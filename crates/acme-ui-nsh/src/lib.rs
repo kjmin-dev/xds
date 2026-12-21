@@ -109,6 +109,14 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::tier2::BarList>()
         .register::<native::tier2::Chart>()
         .register::<native::tier2::Tracker>()
+        .register::<native::tier3::AgentApproval>()
+        .register::<native::tier3::Conversation>()
+        .register::<native::tier3::DiffView>()
+        .register::<native::tier3::Message>()
+        .register::<native::tier3::PromptInput>()
+        .register::<native::tier3::Reasoning>()
+        .register::<native::tier3::Sources>()
+        .register::<native::tier3::ToolCall>()
         .register::<native::typography::CodeBlock>()
         .register::<native::typography::Divider>()
         .register::<native::typography::EmptyState>()
@@ -290,6 +298,29 @@ pub use components::tier2::Tracker;
 pub use components::tier2::TrackerSegment;
 pub use components::tier2::TrackerSize;
 pub use components::tier2::TrackerTone;
+pub use components::tier3::AgentApproval;
+pub use components::tier3::AgentApprovalStatus;
+pub use components::tier3::AgentApprovalTone;
+pub use components::tier3::Conversation;
+pub use components::tier3::DiffLine;
+pub use components::tier3::DiffLineType;
+pub use components::tier3::DiffView;
+pub use components::tier3::DiffViewLayout;
+pub use components::tier3::Message;
+pub use components::tier3::MessageFeedback;
+pub use components::tier3::MessageRole;
+pub use components::tier3::PromptAttachment;
+pub use components::tier3::PromptInput;
+pub use components::tier3::PromptOption;
+pub use components::tier3::PromptTrigger;
+pub use components::tier3::Reasoning;
+pub use components::tier3::ReasoningStep;
+pub use components::tier3::ReasoningStepStatus;
+pub use components::tier3::SourceItem;
+pub use components::tier3::Sources;
+pub use components::tier3::SourcesVariant;
+pub use components::tier3::ToolCall;
+pub use components::tier3::ToolCallStatus;
 pub use components::typography::CodeBlock;
 pub use components::typography::Divider;
 pub use components::typography::EmptyState;
@@ -301,6 +332,7 @@ pub use components::typography::TextTone;
 pub use components::typography::TextVariant;
 pub use components::typography::divider;
 pub use components::typography::text;
+pub use defaults::AgentApprovalDefaults;
 pub use defaults::AlertDialogDefaults;
 pub use defaults::AvatarDefaults;
 pub use defaults::AvatarStackDefaults;
@@ -315,6 +347,7 @@ pub use defaults::CopyButtonDefaults;
 pub use defaults::DateTimePickerDefaults;
 pub use defaults::Defaults;
 pub use defaults::DescriptionListDefaults;
+pub use defaults::DiffViewDefaults;
 pub use defaults::IconButtonDefaults;
 pub use defaults::IconDefaults;
 pub use defaults::MediaCardDefaults;
@@ -322,6 +355,7 @@ pub use defaults::MeterDefaults;
 pub use defaults::ProgressRingDefaults;
 pub use defaults::RatingDefaults;
 pub use defaults::SkeletonDefaults;
+pub use defaults::SourcesDefaults;
 pub use defaults::SparklineDefaults;
 pub use defaults::SpinnerDefaults;
 pub use defaults::SplitButtonDefaults;

@@ -10,6 +10,12 @@
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.svelte";
 export {
+  default as AgentApproval,
+  type AgentApprovalProps,
+  type AgentApprovalStatus,
+  type AgentApprovalTone,
+} from "./AgentApproval.svelte";
+export {
   default as AlertDialog,
   type AlertDialogProps,
   type AlertDialogTone,
@@ -132,6 +138,7 @@ export {
   type CommandPaletteItem,
   type CommandPaletteProps,
 } from "./CommandPalette.svelte";
+export { default as Conversation, type ConversationProps } from "./Conversation.svelte";
 export {
   default as CopyButton,
   type CopyButtonProps,
@@ -158,6 +165,14 @@ export {
   type DescriptionListProps,
 } from "./DescriptionList.svelte";
 export { default as Dialog, type DialogProps } from "./Dialog.svelte";
+export {
+  type DiffLine,
+  type DiffLineType,
+  type DiffSplitRow,
+  default as DiffView,
+  type DiffViewLayout,
+  type DiffViewProps,
+} from "./DiffView.svelte";
 export { default as Divider, type DividerProps } from "./Divider.svelte";
 export { default as Drawer, type DrawerProps } from "./Drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte";
@@ -186,6 +201,12 @@ export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";
+export {
+  default as Message,
+  type MessageFeedback,
+  type MessageProps,
+  type MessageRole,
+} from "./Message.svelte";
 export { default as Meter, type MeterProps, type MeterTone } from "./Meter.svelte";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.svelte";
 export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
@@ -197,8 +218,21 @@ export {
   type ProgressRingProps,
   type ProgressRingSize,
 } from "./ProgressRing.svelte";
+export {
+  type PromptAttachment,
+  default as PromptInput,
+  type PromptInputProps,
+  type PromptOption,
+  type PromptTriggerMatch,
+} from "./PromptInput.svelte";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.svelte";
 export { default as Rating, type RatingProps } from "./Rating.svelte";
+export {
+  default as Reasoning,
+  type ReasoningProps,
+  type ReasoningStep,
+  type ReasoningStepStatus,
+} from "./Reasoning.svelte";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.svelte";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.svelte";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.svelte";
@@ -211,6 +245,12 @@ export {
 } from "./Sidebar.svelte";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
+export {
+  type SourceItem,
+  default as Sources,
+  type SourcesProps,
+  type SourcesVariant,
+} from "./Sources.svelte";
 export {
   default as Sparkline,
   type SparklineProps,
@@ -279,6 +319,7 @@ export {
   type ToggleGroupOption,
   type ToggleGroupProps,
 } from "./ToggleGroup.svelte";
+export { default as ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.svelte";
 export {
   type CustomTooltipVariant,
   default as Tooltip,

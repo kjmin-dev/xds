@@ -26,6 +26,7 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case steps = "steps"
     case tier1
     case tier2
+    case tier3
     case toggleGroup = "toggle-group"
     case typography
     // keep-sorted end
@@ -169,6 +170,7 @@ public struct DesignPreview: View {
                 ExtendedComponentsSection()
                 Tier1Section()
                 Tier2Section()
+                Tier3Section()
                 IconsSection()
             }
         }
@@ -204,6 +206,7 @@ public struct DesignPreview: View {
         case .extended: ExtendedComponentsSection()
         case .tier1: Tier1Section()
         case .tier2: Tier2Section()
+        case .tier3: Tier3Section()
         case .icons: IconsSection()
         }
     }

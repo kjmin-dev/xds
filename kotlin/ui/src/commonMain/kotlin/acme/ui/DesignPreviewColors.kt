@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 private val ComponentColorGroups = setOf(
     // keep-sorted start
     "accordion",
+    "approval",
     "avatar",
     "badge",
     "banner",
@@ -41,12 +42,14 @@ private val ComponentColorGroups = setOf(
     "color",
     "date",
     "dialog",
+    "diff",
     "empty",
     "field",
     "kbd",
     "link",
     "list",
     "menu",
+    "message",
     "pagination",
     "popover",
     "progress",

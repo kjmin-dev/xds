@@ -60,3 +60,11 @@
 @import "./components/bar-list.css";
 @import "./components/chart.css";
 @import "./components/tracker.css";
+@import "./components/agent-approval.css";
+@import "./components/conversation.css";
+@import "./components/diff-view.css";
+@import "./components/message.css";
+@import "./components/prompt-input.css";
+@import "./components/reasoning.css";
+@import "./components/sources.css";
+@import "./components/tool-call.css";

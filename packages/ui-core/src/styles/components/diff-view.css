@@ -1,0 +1,121 @@
+/*
+ * DiffView: unified or split code/text diff viewer with +/- prefixes and optional line numbers.
+ */
+@layer components {
+  .acme-diff-view {
+    display: flex;
+    flex-direction: column;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+    overflow: hidden;
+  }
+
+  .acme-diff-view__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    background-color: var(--acme-color-background-subtle);
+  }
+
+  .acme-diff-view__filename {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-diff-view__stats {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-label-weight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-diff-view__stat--added {
+    color: var(--acme-color-diff-added-text);
+  }
+
+  .acme-diff-view__stat--removed {
+    color: var(--acme-color-diff-removed-text);
+  }
+
+  .acme-diff-view__body {
+    overflow-x: auto;
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-diff-view__line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--acme-space-2);
+    padding: 0 var(--acme-space-3);
+  }
+
+  .acme-diff-view__line[data-type="added"],
+  .acme-diff-view__split-cell[data-type="added"] {
+    background-color: var(--acme-color-diff-added-bg);
+    color: var(--acme-color-diff-added-text);
+  }
+
+  .acme-diff-view__line[data-type="removed"],
+  .acme-diff-view__split-cell[data-type="removed"] {
+    background-color: var(--acme-color-diff-removed-bg);
+    color: var(--acme-color-diff-removed-text);
+  }
+
+  .acme-diff-view__gutter {
+    flex-shrink: 0;
+    min-width: 3ch;
+    text-align: end;
+    color: var(--acme-color-diff-gutter);
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-diff-view__prefix {
+    flex-shrink: 0;
+    width: 1ch;
+    user-select: none;
+    font-weight: var(--acme-typography-body-strong-weight);
+  }
+
+  .acme-diff-view__content {
+    white-space: pre;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .acme-diff-view__split-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-bottom: var(--acme-border-width-thin) solid transparent;
+  }
+
+  .acme-diff-view__split-cell {
+    display: flex;
+    align-items: baseline;
+    gap: var(--acme-space-2);
+    padding: 0 var(--acme-space-3);
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .acme-diff-view__split-cell + .acme-diff-view__split-cell {
+    border-inline-start: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+  }
+}

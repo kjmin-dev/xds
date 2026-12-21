@@ -1,0 +1,85 @@
+import { chevronDown, sparkles } from "@acme/tokens/icons";
+import {
+  REASONING_PARTS,
+  type ReasoningBaseProps,
+  classes,
+  formatDurationMs,
+  isControlled,
+  rootPart,
+} from "@acme/ui-core";
+import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
+import { type RootProps, rootAttributes } from "./root.ts";
+
+export type { ReasoningStep, ReasoningStepStatus } from "@acme/ui-core";
+
+export type ReasoningProps = ReasoningBaseProps &
+  RootProps & {
+    onOpenChange?: (open: boolean) => void;
+  };
+
+const ROOT = rootPart("Reasoning");
+
+export function Reasoning(props: ReasoningProps) {
+  const labels = useLabels();
+  const [uncontrolledOpen, setUncontrolledOpen] = createSignal(props.defaultOpen ?? false);
+  const open = () => (isControlled(props, "open") ? Boolean(props.open) : uncontrolledOpen());
+  const triggerId = createUniqueId();
+  const panelId = createUniqueId();
+
+  const toggle = () => {
+    const next = !open();
+    if (!isControlled(props, "open")) setUncontrolledOpen(next);
+    props.onOpenChange?.(next);
+  };
+
+  return (
+    <div
+      {...rootAttributes(props)}
+      class={classes(ROOT, props.class)}
+      style={props.style}
+      data-open={open() ? "true" : "false"}
+      data-streaming={props.streaming ? "true" : "false"}
+    >
+      <button
+        id={triggerId}
+        type="button"
+        class={REASONING_PARTS.trigger}
+        aria-expanded={open() ? "true" : "false"}
+        aria-controls={panelId}
+        onClick={toggle}
+      >
+        <span class={REASONING_PARTS.header}>
+          <span class={REASONING_PARTS.icon} aria-hidden="true">
+            <Icon icon={sparkles} size="sm" />
+          </span>
+          <span class={REASONING_PARTS.title}>{props.title ?? labels().reasoning}</span>
+          <Show when={props.summary}>
+            {(summary) => <span class={REASONING_PARTS.summary}>{summary()}</span>}
+          </Show>
+        </span>
+        <Show when={props.durationMs !== undefined}>
+          <span class={REASONING_PARTS.duration}>{formatDurationMs(props.durationMs ?? 0)}</span>
+        </Show>
+        <span class={REASONING_PARTS.chevron} aria-hidden="true">
+          <Icon icon={chevronDown} size="sm" />
+        </span>
+      </button>
+      <Show when={open()}>
+        <div id={panelId} role="region" aria-labelledby={triggerId} class={REASONING_PARTS.panel}>
+          <ol class={REASONING_PARTS.list}>
+            <For each={props.steps}>
+              {(step) => (
+                <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
+                  <span class={REASONING_PARTS.stepDot} aria-hidden="true" />
+                  <span class={REASONING_PARTS.stepText}>{step.text}</span>
+                </li>
+              )}
+            </For>
+          </ol>
+        </div>
+      </Show>
+    </div>
+  );
+}

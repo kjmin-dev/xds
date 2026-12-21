@@ -4,6 +4,7 @@
 
 import type { CoreComponent, PointerComponent } from "../generated/catalogs.ts";
 import { view as Accordion } from "./Accordion.tsx";
+import { view as AgentApproval } from "./AgentApproval.tsx";
 import { view as AlertDialog } from "./AlertDialog.tsx";
 import { view as Avatar } from "./Avatar.tsx";
 import { view as AvatarStack } from "./AvatarStack.tsx";
@@ -25,6 +26,7 @@ import { view as Collapsible } from "./Collapsible.tsx";
 import { view as ColorPicker } from "./ColorPicker.tsx";
 import { view as Combobox } from "./Combobox.tsx";
 import { view as CommandPalette } from "./CommandPalette.tsx";
+import { view as Conversation } from "./Conversation.tsx";
 import { view as CopyButton } from "./CopyButton.tsx";
 import { view as CountBadge } from "./CountBadge.tsx";
 import { view as DatePicker } from "./DatePicker.tsx";
@@ -32,6 +34,7 @@ import { view as DateRangePicker } from "./DateRangePicker.tsx";
 import { view as DateTimePicker } from "./DateTimePicker.tsx";
 import { view as DescriptionList } from "./DescriptionList.tsx";
 import { view as Dialog } from "./Dialog.tsx";
+import { view as DiffView } from "./DiffView.tsx";
 import { view as Divider } from "./Divider.tsx";
 import { view as Drawer } from "./Drawer.tsx";
 import { view as EmptyState } from "./EmptyState.tsx";
@@ -47,6 +50,7 @@ import { view as Link } from "./Link.tsx";
 import { view as ListRow } from "./ListRow.tsx";
 import { view as MediaCard } from "./MediaCard.tsx";
 import { view as Menu } from "./Menu.tsx";
+import { view as Message } from "./Message.tsx";
 import { view as Meter } from "./Meter.tsx";
 import { view as NumberField } from "./NumberField.tsx";
 import { view as Pagination } from "./Pagination.tsx";
@@ -54,13 +58,16 @@ import { view as PinInput } from "./PinInput.tsx";
 import { view as Popover } from "./Popover.tsx";
 import { view as ProgressBar } from "./ProgressBar.tsx";
 import { view as ProgressRing } from "./ProgressRing.tsx";
+import { view as PromptInput } from "./PromptInput.tsx";
 import { view as RadioGroup } from "./RadioGroup.tsx";
 import { view as Rating } from "./Rating.tsx";
+import { view as Reasoning } from "./Reasoning.tsx";
 import { view as SearchField } from "./SearchField.tsx";
 import { view as SectionHeader } from "./SectionHeader.tsx";
 import { view as SegmentedControl } from "./SegmentedControl.tsx";
 import { view as Select } from "./Select.tsx";
 import { view as Slider } from "./Slider.tsx";
+import { view as Sources } from "./Sources.tsx";
 import { view as Sparkline } from "./Sparkline.tsx";
 import { view as Spinner } from "./Spinner.tsx";
 import { view as SplitButton } from "./SplitButton.tsx";
@@ -77,6 +84,7 @@ import { view as Thumbnail } from "./Thumbnail.tsx";
 import { view as Timeline } from "./Timeline.tsx";
 import { view as TimePicker } from "./TimePicker.tsx";
 import { view as ToggleGroup } from "./ToggleGroup.tsx";
+import { view as ToolCall } from "./ToolCall.tsx";
 import { view as Tooltip } from "./Tooltip.tsx";
 import { view as Tracker } from "./Tracker.tsx";
 import { view as TreeView } from "./TreeView.tsx";
@@ -85,6 +93,7 @@ import { view as TreeView } from "./TreeView.tsx";
 export const CORE_VIEWS: Views<CoreComponent> = {
   // keep-sorted start
   Accordion,
+  AgentApproval,
   AlertDialog,
   Avatar,
   AvatarStack,
@@ -105,6 +114,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Collapsible,
   ColorPicker,
   Combobox,
+  Conversation,
   CopyButton,
   CountBadge,
   DatePicker,
@@ -112,6 +122,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   DateTimePicker,
   DescriptionList,
   Dialog,
+  DiffView,
   Divider,
   EmptyState,
   Fieldset,
@@ -123,6 +134,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   ListRow,
   MediaCard,
   Menu,
+  Message,
   Meter,
   NumberField,
   Pagination,
@@ -130,13 +142,16 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Popover,
   ProgressBar,
   ProgressRing,
+  PromptInput,
   RadioGroup,
   Rating,
+  Reasoning,
   SearchField,
   SectionHeader,
   SegmentedControl,
   Select,
   Slider,
+  Sources,
   Sparkline,
   Spinner,
   SplitButton,
@@ -153,6 +168,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   TimePicker,
   Timeline,
   ToggleGroup,
+  ToolCall,
   Tracker,
   // keep-sorted end
 };

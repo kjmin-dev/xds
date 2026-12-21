@@ -11,6 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 
+/** The defaults of an [AgentApproval]. */
+@Immutable
+class AgentApprovalDefaults(val tone: AgentApprovalTone? = null)
+
 /** The defaults of an [AlertDialog]. */
 @Immutable
 class AlertDialogDefaults(val tone: AlertDialogTone? = null)
@@ -26,6 +30,10 @@ class DateTimePickerDefaults(val size: DateTimePickerSize? = null)
 /** The defaults of a [DescriptionList]. */
 @Immutable
 class DescriptionListDefaults(val layout: DescriptionListLayout? = null)
+
+/** The defaults of a [DiffView]. */
+@Immutable
+class DiffViewDefaults(val layout: DiffViewLayout? = null)
 
 /** The defaults of a [Meter]. */
 @Immutable
@@ -111,6 +119,10 @@ class StepsDefaults(val layout: StepsLayout? = null)
 @Immutable
 class SkeletonDefaults(val shape: SkeletonShape? = null)
 
+/** The defaults of [Sources]. */
+@Immutable
+class SourcesDefaults(val variant: SourcesVariant? = null)
+
 /** The defaults of a [Spinner]. */
 @Immutable
 class SpinnerDefaults(val size: SpinnerSize? = null)
@@ -161,6 +173,7 @@ class TrackerDefaults(val size: TrackerSize? = null)
  */
 @Immutable
 class ComponentDefaults(
+    val agentApproval: AgentApprovalDefaults = AgentApprovalDefaults(),
     val alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
     val avatar: AvatarDefaults = AvatarDefaults(),
     val avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
@@ -174,6 +187,7 @@ class ComponentDefaults(
     val copyButton: CopyButtonDefaults = CopyButtonDefaults(),
     val dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
     val descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
+    val diffView: DiffViewDefaults = DiffViewDefaults(),
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -182,6 +196,7 @@ class ComponentDefaults(
     val rating: RatingDefaults = RatingDefaults(),
     val steps: StepsDefaults = StepsDefaults(),
     val skeleton: SkeletonDefaults = SkeletonDefaults(),
+    val sources: SourcesDefaults = SourcesDefaults(),
     val sparkline: SparklineDefaults = SparklineDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
     val splitButton: SplitButtonDefaults = SplitButtonDefaults(),
@@ -194,6 +209,7 @@ class ComponentDefaults(
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
     internal fun with(inner: ComponentDefaults) = ComponentDefaults(
+        agentApproval = AgentApprovalDefaults(inner.agentApproval.tone ?: agentApproval.tone),
         alertDialog = AlertDialogDefaults(inner.alertDialog.tone ?: alertDialog.tone),
         avatar = AvatarDefaults(inner.avatar.size ?: avatar.size),
         avatarStack = AvatarStackDefaults(inner.avatarStack.size ?: avatarStack.size),
@@ -207,6 +223,7 @@ class ComponentDefaults(
         copyButton = CopyButtonDefaults(inner.copyButton.variant ?: copyButton.variant, inner.copyButton.size ?: copyButton.size),
         dateTimePicker = DateTimePickerDefaults(inner.dateTimePicker.size ?: dateTimePicker.size),
         descriptionList = DescriptionListDefaults(inner.descriptionList.layout ?: descriptionList.layout),
+        diffView = DiffViewDefaults(inner.diffView.layout ?: diffView.layout),
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
@@ -215,6 +232,7 @@ class ComponentDefaults(
         rating = RatingDefaults(inner.rating.size ?: rating.size),
         steps = StepsDefaults(inner.steps.layout ?: steps.layout),
         skeleton = SkeletonDefaults(inner.skeleton.shape ?: skeleton.shape),
+        sources = SourcesDefaults(inner.sources.variant ?: sources.variant),
         sparkline = SparklineDefaults(inner.sparkline.variant ?: sparkline.variant, inner.sparkline.tone ?: sparkline.tone),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
         splitButton = SplitButtonDefaults(inner.splitButton.variant ?: splitButton.variant, inner.splitButton.size ?: splitButton.size),

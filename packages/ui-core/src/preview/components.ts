@@ -1,4 +1,5 @@
 import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
+import type { AgentApprovalBaseProps } from "../agent-approval.ts";
 import type { AlertDialogBaseProps } from "../alert-dialog.ts";
 import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
@@ -27,6 +28,7 @@ import type { CollapsibleBaseProps } from "../collapsible.ts";
 import type { ColorPickerBaseProps } from "../color-picker.ts";
 import type { ComboboxBaseProps } from "../combobox.ts";
 import type { CommandPaletteBaseProps } from "../command-palette.ts";
+import type { ConversationBaseProps } from "../conversation.ts";
 import type { CopyButtonBaseProps } from "../copy-button.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
@@ -35,6 +37,7 @@ import type { DateTimePickerBaseProps } from "../date-time-picker.ts";
 import type { ComponentDefaults } from "../defaults.ts";
 import type { DescriptionListBaseProps } from "../description-list.ts";
 import type { DialogBaseProps } from "../dialog.ts";
+import type { DiffViewBaseProps } from "../diff-view.ts";
 import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { FieldsetBaseProps } from "../fieldset.ts";
@@ -49,6 +52,7 @@ import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
+import type { MessageBaseProps, MessageFeedback } from "../message.ts";
 import type { MeterBaseProps } from "../meter.ts";
 import type { NumberFieldBaseProps } from "../number-field.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
@@ -56,8 +60,10 @@ import type { PinInputBaseProps } from "../pin-input.ts";
 import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { ProgressRingBaseProps } from "../progress-ring.ts";
+import type { PromptInputBaseProps } from "../prompt-input.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
 import type { RatingBaseProps } from "../rating.ts";
+import type { ReasoningBaseProps } from "../reasoning.ts";
 import type { RootAttributes } from "../root.ts";
 import type { SectionHeaderBaseProps } from "../section-header.ts";
 import type { SegmentedControlBaseProps } from "../segmented-control.ts";
@@ -65,6 +71,7 @@ import type { SelectBaseProps } from "../select.ts";
 import type { SidebarBaseProps } from "../sidebar.ts";
 import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
+import type { SourcesBaseProps } from "../sources.ts";
 import type { SparklineBaseProps } from "../sparkline.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
 import type { SplitButtonBaseProps } from "../split-button.ts";
@@ -84,6 +91,7 @@ import type { TimelineBaseProps } from "../timeline.ts";
 import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { ToggleGroupBaseProps } from "../toggle-group.ts";
+import type { ToolCallBaseProps } from "../tool-call.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
 import type { TrackerBaseProps } from "../tracker.ts";
 import type { TreeViewBaseProps } from "../tree-view.ts";
@@ -103,6 +111,11 @@ interface Own<N> {
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
     onChange: (expanded: string[]) => void;
+  };
+  AgentApproval: AgentApprovalBaseProps & {
+    onApprove?: () => void;
+    onReject?: () => void;
+    onEdit?: () => void;
   };
   AlertDialog: AlertDialogBaseProps & {
     onConfirm?: () => void;
@@ -145,6 +158,10 @@ interface Own<N> {
     onOpenChange?: (open: boolean) => void;
     onSelect?: (id: string) => void;
   };
+  Conversation: ConversationBaseProps & {
+    children?: N;
+    onJumpToLatest?: () => void;
+  };
   CopyButton: CopyButtonBaseProps & { onCopy?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
@@ -152,6 +169,7 @@ interface Own<N> {
   DateTimePicker: DateTimePickerBaseProps & { onValueChange?: (value: string) => void };
   DescriptionList: DescriptionListBaseProps;
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
+  DiffView: DiffViewBaseProps;
   Divider: Record<never, never>;
   Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
   EmptyState: EmptyStateBaseProps & { action?: N };
@@ -171,6 +189,13 @@ interface Own<N> {
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
+  Message: MessageBaseProps & {
+    children?: N;
+    onBranchChange?: (index: number) => void;
+    onCopy?: () => void;
+    onRegenerate?: () => void;
+    onFeedback?: (value: MessageFeedback) => void;
+  };
   Meter: MeterBaseProps;
   NumberField: NumberFieldBaseProps & {
     onChange?: (value: number | null) => void;
@@ -184,8 +209,18 @@ interface Own<N> {
   Popover: PopoverBaseProps & { trigger: N; onOpenChange?: (open: boolean) => void; children?: N };
   ProgressBar: ProgressBarBaseProps;
   ProgressRing: ProgressRingBaseProps;
+  PromptInput: PromptInputBaseProps & {
+    onChange?: (value: string) => void;
+    onSubmit?: (value: string) => void;
+    onStop?: () => void;
+    onModelChange?: (model: string) => void;
+    onAttach?: () => void;
+    onRemoveAttachment?: (id: string) => void;
+    onTrigger?: (trigger: string, query: string) => void;
+  };
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
   Rating: RatingBaseProps & { onChange?: (value: number) => void };
+  Reasoning: ReasoningBaseProps & { onOpenChange?: (open: boolean) => void };
   SearchField: SearchFieldBaseProps &
     Focus & {
       onChange?: (value: string) => void;
@@ -203,6 +238,7 @@ interface Own<N> {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
   };
+  Sources: SourcesBaseProps & { onSelect?: (id: string) => void };
   Sparkline: SparklineBaseProps;
   Spinner: SpinnerBaseProps;
   SplitButton: SplitButtonBaseProps & {
@@ -242,6 +278,7 @@ interface Own<N> {
     onClose: (id: QueuedToast["id"]) => void;
   };
   ToggleGroup: ToggleGroupBaseProps & { onValuesChange?: (values: string[]) => void };
+  ToolCall: ToolCallBaseProps & { onOpenChange?: (open: boolean) => void };
   Tooltip: TooltipBaseProps & { children: N };
   Tracker: TrackerBaseProps;
   TreeView: TreeViewBaseProps & {

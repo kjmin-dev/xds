@@ -72,6 +72,7 @@ import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { tagInput } from "./sections/tag-input.ts";
 import { textFields } from "./sections/text-fields.ts";
+import { tier3 } from "./sections/tier3.ts";
 import { timeline } from "./sections/timeline.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
@@ -151,6 +152,7 @@ const sections = [
   ["BarList", barList],
   ["Chart", chart],
   ["Tracker", tracker],
+  ["AI & Agentic", tier3],
 ] as const satisfies readonly (readonly [string, Content])[];
 
 /** The title of a section, which `?open=` names in page.ts. */
@@ -237,6 +239,8 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     plan: "team",
     preferences: ["notifications", "language"],
     priceRange: [20, 75],
+    promptDraft: "",
+    promptModel: "acme-pro",
     query: "",
     question: ["seats"],
     queued: [],

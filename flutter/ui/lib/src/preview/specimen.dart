@@ -2,6 +2,7 @@ import '../../acme_ui.dart';
 
 // keep-sorted start
 import 'specimens/accordion.dart';
+import 'specimens/agent_approval.dart';
 import 'specimens/alert_dialog.dart';
 import 'specimens/avatar.dart';
 import 'specimens/avatar_stack.dart';
@@ -24,6 +25,7 @@ import 'specimens/code_block.dart';
 import 'specimens/collapsible.dart';
 import 'specimens/color_picker.dart';
 import 'specimens/combobox.dart';
+import 'specimens/conversation.dart';
 import 'specimens/copy_button.dart';
 import 'specimens/count_badge.dart';
 import 'specimens/date_picker.dart';
@@ -31,6 +33,7 @@ import 'specimens/date_range_picker.dart';
 import 'specimens/date_time_picker.dart';
 import 'specimens/description_list.dart';
 import 'specimens/dialog.dart';
+import 'specimens/diff_view.dart';
 import 'specimens/divider.dart';
 import 'specimens/empty_state.dart';
 import 'specimens/fieldset.dart';
@@ -43,6 +46,7 @@ import 'specimens/link.dart';
 import 'specimens/list_row.dart';
 import 'specimens/media_card.dart';
 import 'specimens/menu.dart';
+import 'specimens/message.dart';
 import 'specimens/meter.dart';
 import 'specimens/navigation_rail.dart';
 import 'specimens/number_field.dart';
@@ -51,14 +55,17 @@ import 'specimens/pin_input.dart';
 import 'specimens/popover.dart';
 import 'specimens/progress_bar.dart';
 import 'specimens/progress_ring.dart';
+import 'specimens/prompt_input.dart';
 import 'specimens/radio_group.dart';
 import 'specimens/rating.dart';
+import 'specimens/reasoning.dart';
 import 'specimens/search_field.dart';
 import 'specimens/section_header.dart';
 import 'specimens/segmented_control.dart';
 import 'specimens/select.dart';
 import 'specimens/skeleton.dart';
 import 'specimens/slider.dart';
+import 'specimens/sources.dart';
 import 'specimens/sparkline.dart';
 import 'specimens/spinner.dart';
 import 'specimens/split_button.dart';
@@ -78,6 +85,7 @@ import 'specimens/timeline.dart';
 import 'specimens/toast.dart';
 import 'specimens/toast_queue.dart';
 import 'specimens/toggle_group.dart';
+import 'specimens/tool_call.dart';
 import 'specimens/top_bar.dart';
 import 'specimens/tracker.dart';
 
@@ -97,6 +105,7 @@ class ComponentSpecimen extends StatelessWidget {
   Widget build(BuildContext context) => switch (name) {
     // keep-sorted start
     'Accordion' => const AccordionSpecimen(),
+    'AgentApproval' => const AgentApprovalSpecimen(),
     'AlertDialog' => AlertDialogSpecimen(initiallyOpen: initiallyOpen),
     'Avatar' => const AvatarSpecimen(),
     'AvatarStack' => const AvatarStackSpecimen(),
@@ -119,6 +128,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Collapsible' => const CollapsibleSpecimen(),
     'ColorPicker' => const ColorPickerSpecimen(),
     'Combobox' => const ComboboxSpecimen(),
+    'Conversation' => const ConversationSpecimen(),
     'CopyButton' => const CopyButtonSpecimen(),
     'CountBadge' => const CountBadgeSpecimen(),
     'DatePicker' => DatePickerSpecimen(initiallyOpen: initiallyOpen),
@@ -126,6 +136,7 @@ class ComponentSpecimen extends StatelessWidget {
     'DateTimePicker' => const DateTimePickerSpecimen(),
     'DescriptionList' => const DescriptionListSpecimen(),
     'Dialog' => DialogSpecimen(initiallyOpen: initiallyOpen),
+    'DiffView' => const DiffViewSpecimen(),
     'Divider' => const DividerSpecimen(),
     'EmptyState' => const EmptyStateSpecimen(),
     'Fieldset' => const FieldsetSpecimen(),
@@ -138,6 +149,7 @@ class ComponentSpecimen extends StatelessWidget {
     'ListRow' => const ListRowSpecimen(),
     'MediaCard' => const MediaCardSpecimen(),
     'Menu' => MenuSpecimen(initiallyOpen: initiallyOpen),
+    'Message' => const MessageSpecimen(),
     'Meter' => const MeterSpecimen(),
     'NavigationRail' => const NavigationRailSpecimen(),
     'NumberField' => const NumberFieldSpecimen(),
@@ -146,14 +158,17 @@ class ComponentSpecimen extends StatelessWidget {
     'Popover' => PopoverSpecimen(initiallyOpen: initiallyOpen),
     'ProgressBar' => const ProgressBarSpecimen(),
     'ProgressRing' => const ProgressRingSpecimen(),
+    'PromptInput' => const PromptInputSpecimen(),
     'RadioGroup' => const RadioGroupSpecimen(),
     'Rating' => const RatingSpecimen(),
+    'Reasoning' => const ReasoningSpecimen(),
     'SearchField' => const SearchFieldSpecimen(),
     'SectionHeader' => const SectionHeaderSpecimen(),
     'SegmentedControl' => const SegmentedControlSpecimen(),
     'Select' => SelectSpecimen(initiallyOpen: initiallyOpen),
     'Skeleton' => const SkeletonSpecimen(),
     'Slider' => const SliderSpecimen(),
+    'Sources' => const SourcesSpecimen(),
     'Sparkline' => const SparklineSpecimen(),
     'Spinner' => const SpinnerSpecimen(),
     'SplitButton' => const SplitButtonSpecimen(),
@@ -173,6 +188,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Toast' => ToastSpecimen(initiallyOpen: initiallyOpen),
     'ToastQueue' => const ToastQueueSpecimen(),
     'ToggleGroup' => const ToggleGroupSpecimen(),
+    'ToolCall' => const ToolCallSpecimen(),
     'TopBar' => const TopBarSpecimen(),
     'Tracker' => const TrackerSpecimen(),
     // keep-sorted end

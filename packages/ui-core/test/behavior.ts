@@ -55,6 +55,7 @@ import { describeSwitchAndCheckbox } from "./behavior/switch-and-checkbox.ts";
 import { describeTable } from "./behavior/table.ts";
 import { describeTabs } from "./behavior/tabs.ts";
 import { describeTagInput } from "./behavior/tag-input.ts";
+import { describeTier3 } from "./behavior/tier3.ts";
 import { describeTimePicker } from "./behavior/time-picker.ts";
 import { describeTimeline } from "./behavior/timeline.ts";
 import { describeToastQueue } from "./behavior/toast-queue.ts";
@@ -128,6 +129,7 @@ export function describeBehavior(mount: Mount) {
   describeTable(mount);
   describeTabs(mount);
   describeTagInput(mount);
+  describeTier3(mount);
   describeTimePicker(mount);
   describeTimeline(mount);
   describeToast(mount);

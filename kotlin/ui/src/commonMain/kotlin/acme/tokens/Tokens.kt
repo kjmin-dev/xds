@@ -102,6 +102,9 @@ interface Colors {
     val accordionHeaderBackgroundPressed: Color
     /** The chevron that turns when an item opens. */
     val accordionIcon: Color
+    val approvalLow: Color
+    val approvalMedium: Color
+    val approvalHigh: Color
     val avatarBackground: Color
     val avatarText: Color
     /** The gap between the avatars of a stack. The color of the surface the stack sits on. */
@@ -248,6 +251,11 @@ interface Colors {
     val dialogBorder: Color
     val dialogTitle: Color
     val dialogText: Color
+    val diffAddedBg: Color
+    val diffAddedText: Color
+    val diffRemovedBg: Color
+    val diffRemovedText: Color
+    val diffGutter: Color
     val emptyStateIcon: Color
     val fieldBackground: Color
     val fieldBorder: Color
@@ -284,6 +292,10 @@ interface Colors {
     val menuDangerText: Color
     /** Also while pressed. A neutral fill would not carry the danger text in dark mode. */
     val menuDangerBackgroundHover: Color
+    val messageUserBg: Color
+    val messageUserText: Color
+    val messageAssistantBg: Color
+    val messageAssistantText: Color
     /** A page number, and the chevron of a step. */
     val paginationText: Color
     /** A page or a step has no fill until it is hovered, as a ghost button. */
@@ -456,6 +468,9 @@ interface Colors {
         ColorToken.AccordionHeaderBackgroundHover -> accordionHeaderBackgroundHover
         ColorToken.AccordionHeaderBackgroundPressed -> accordionHeaderBackgroundPressed
         ColorToken.AccordionIcon -> accordionIcon
+        ColorToken.ApprovalLow -> approvalLow
+        ColorToken.ApprovalMedium -> approvalMedium
+        ColorToken.ApprovalHigh -> approvalHigh
         ColorToken.AvatarBackground -> avatarBackground
         ColorToken.AvatarText -> avatarText
         ColorToken.AvatarRing -> avatarRing
@@ -571,6 +586,11 @@ interface Colors {
         ColorToken.DialogBorder -> dialogBorder
         ColorToken.DialogTitle -> dialogTitle
         ColorToken.DialogText -> dialogText
+        ColorToken.DiffAddedBg -> diffAddedBg
+        ColorToken.DiffAddedText -> diffAddedText
+        ColorToken.DiffRemovedBg -> diffRemovedBg
+        ColorToken.DiffRemovedText -> diffRemovedText
+        ColorToken.DiffGutter -> diffGutter
         ColorToken.EmptyStateIcon -> emptyStateIcon
         ColorToken.FieldBackground -> fieldBackground
         ColorToken.FieldBorder -> fieldBorder
@@ -598,6 +618,10 @@ interface Colors {
         ColorToken.MenuItemBackgroundPressed -> menuItemBackgroundPressed
         ColorToken.MenuDangerText -> menuDangerText
         ColorToken.MenuDangerBackgroundHover -> menuDangerBackgroundHover
+        ColorToken.MessageUserBg -> messageUserBg
+        ColorToken.MessageUserText -> messageUserText
+        ColorToken.MessageAssistantBg -> messageAssistantBg
+        ColorToken.MessageAssistantText -> messageAssistantText
         ColorToken.PaginationText -> paginationText
         ColorToken.PaginationBackgroundHover -> paginationBackgroundHover
         ColorToken.PaginationBackgroundPressed -> paginationBackgroundPressed
@@ -741,6 +765,9 @@ interface Colors {
         "accordion-header-background-hover" to accordionHeaderBackgroundHover,
         "accordion-header-background-pressed" to accordionHeaderBackgroundPressed,
         "accordion-icon" to accordionIcon,
+        "approval-low" to approvalLow,
+        "approval-medium" to approvalMedium,
+        "approval-high" to approvalHigh,
         "avatar-background" to avatarBackground,
         "avatar-text" to avatarText,
         "avatar-ring" to avatarRing,
@@ -856,6 +883,11 @@ interface Colors {
         "dialog-border" to dialogBorder,
         "dialog-title" to dialogTitle,
         "dialog-text" to dialogText,
+        "diff-added-bg" to diffAddedBg,
+        "diff-added-text" to diffAddedText,
+        "diff-removed-bg" to diffRemovedBg,
+        "diff-removed-text" to diffRemovedText,
+        "diff-gutter" to diffGutter,
         "empty-state-icon" to emptyStateIcon,
         "field-background" to fieldBackground,
         "field-border" to fieldBorder,
@@ -883,6 +915,10 @@ interface Colors {
         "menu-item-background-pressed" to menuItemBackgroundPressed,
         "menu-danger-text" to menuDangerText,
         "menu-danger-background-hover" to menuDangerBackgroundHover,
+        "message-user-bg" to messageUserBg,
+        "message-user-text" to messageUserText,
+        "message-assistant-bg" to messageAssistantBg,
+        "message-assistant-text" to messageAssistantText,
         "pagination-text" to paginationText,
         "pagination-background-hover" to paginationBackgroundHover,
         "pagination-background-pressed" to paginationBackgroundPressed,
@@ -1027,6 +1063,9 @@ enum class ColorToken {
     AccordionHeaderBackgroundHover,
     AccordionHeaderBackgroundPressed,
     AccordionIcon,
+    ApprovalLow,
+    ApprovalMedium,
+    ApprovalHigh,
     AvatarBackground,
     AvatarText,
     AvatarRing,
@@ -1142,6 +1181,11 @@ enum class ColorToken {
     DialogBorder,
     DialogTitle,
     DialogText,
+    DiffAddedBg,
+    DiffAddedText,
+    DiffRemovedBg,
+    DiffRemovedText,
+    DiffGutter,
     EmptyStateIcon,
     FieldBackground,
     FieldBorder,
@@ -1169,6 +1213,10 @@ enum class ColorToken {
     MenuItemBackgroundPressed,
     MenuDangerText,
     MenuDangerBackgroundHover,
+    MessageUserBg,
+    MessageUserText,
+    MessageAssistantBg,
+    MessageAssistantText,
     PaginationText,
     PaginationBackgroundHover,
     PaginationBackgroundPressed,
@@ -1826,6 +1874,9 @@ private object DefaultLightColors : Colors {
     override val accordionHeaderBackgroundHover = Color(0xFFECECF0)
     override val accordionHeaderBackgroundPressed = Color(0xFFE2E2E8)
     override val accordionIcon = Color(0xFF5C5C66)
+    override val approvalLow = Color(0xFF175CD3)
+    override val approvalMedium = Color(0xFFB54708)
+    override val approvalHigh = Color(0xFFB42318)
     override val avatarBackground = Color(0xFFEEF2FF)
     override val avatarText = Color(0xFF4F46E5)
     override val avatarRing = Color(0xFFFFFFFF)
@@ -1941,6 +1992,11 @@ private object DefaultLightColors : Colors {
     override val dialogBorder = Color(0xFFE2E2E8)
     override val dialogTitle = Color(0xFF18181C)
     override val dialogText = Color(0xFF5C5C66)
+    override val diffAddedBg = Color(0xFFECFDF3)
+    override val diffAddedText = Color(0xFF067647)
+    override val diffRemovedBg = Color(0xFFFEF3F2)
+    override val diffRemovedText = Color(0xFFB42318)
+    override val diffGutter = Color(0xFF5C5C66)
     override val emptyStateIcon = Color(0xFF6E6E79)
     override val fieldBackground = Color(0xFFFFFFFF)
     override val fieldBorder = Color(0xFF84848F)
@@ -1968,6 +2024,10 @@ private object DefaultLightColors : Colors {
     override val menuItemBackgroundPressed = Color(0xFFE2E2E8)
     override val menuDangerText = Color(0xFFB42318)
     override val menuDangerBackgroundHover = Color(0xFFFEF3F2)
+    override val messageUserBg = Color(0xFFEEF2FF)
+    override val messageUserText = Color(0xFF18181C)
+    override val messageAssistantBg = Color(0xFFFFFFFF)
+    override val messageAssistantText = Color(0xFF18181C)
     override val paginationText = Color(0xFF18181C)
     override val paginationBackgroundHover = Color(0xFFECECF0)
     override val paginationBackgroundPressed = Color(0xFFE2E2E8)
@@ -2110,6 +2170,9 @@ private object DefaultDarkColors : Colors {
     override val accordionHeaderBackgroundHover = Color(0xFF222228)
     override val accordionHeaderBackgroundPressed = Color(0xFF2C2C33)
     override val accordionIcon = Color(0xFFA9A9B4)
+    override val approvalLow = Color(0xFF53B1FD)
+    override val approvalMedium = Color(0xFFFDB022)
+    override val approvalHigh = Color(0xFFF97066)
     override val avatarBackground = Color(0xFF1E1B4B)
     override val avatarText = Color(0xFFA5B4FC)
     override val avatarRing = Color(0xFF18181C)
@@ -2225,6 +2288,11 @@ private object DefaultDarkColors : Colors {
     override val dialogBorder = Color(0xFF2C2C33)
     override val dialogTitle = Color(0xFFF5F5F7)
     override val dialogText = Color(0xFFA9A9B4)
+    override val diffAddedBg = Color(0xFF053321)
+    override val diffAddedText = Color(0xFF47CD89)
+    override val diffRemovedBg = Color(0xFF55160C)
+    override val diffRemovedText = Color(0xFFF97066)
+    override val diffGutter = Color(0xFFA9A9B4)
     override val emptyStateIcon = Color(0xFF84848F)
     override val fieldBackground = Color(0xFF0E0E11)
     override val fieldBorder = Color(0xFF84848F)
@@ -2252,6 +2320,10 @@ private object DefaultDarkColors : Colors {
     override val menuItemBackgroundPressed = Color(0xFF2C2C33)
     override val menuDangerText = Color(0xFFF97066)
     override val menuDangerBackgroundHover = Color(0xFF55160C)
+    override val messageUserBg = Color(0xFF1E1B4B)
+    override val messageUserText = Color(0xFFF5F5F7)
+    override val messageAssistantBg = Color(0xFF18181C)
+    override val messageAssistantText = Color(0xFFF5F5F7)
     override val paginationText = Color(0xFFF5F5F7)
     override val paginationBackgroundHover = Color(0xFF2C2C33)
     override val paginationBackgroundPressed = Color(0xFF44444C)
@@ -2388,6 +2460,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val datePickerDisabledText = Color(0xFF84848F)
     override val dialogBorder = Color(0xFF84848F)
     override val dialogText = Color(0xFF44444C)
+    override val diffGutter = Color(0xFF44444C)
     override val emptyStateIcon = Color(0xFF44444C)
     override val fieldBorder = Color(0xFF44444C)
     override val fieldBorderFocus = Color(0xFF4338CA)
@@ -2486,6 +2559,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val datePickerDisabledText = Color(0xFF84848F)
     override val dialogBorder = Color(0xFF5C5C66)
     override val dialogText = Color(0xFFE2E2E8)
+    override val diffGutter = Color(0xFFE2E2E8)
     override val emptyStateIcon = Color(0xFFC9C9D1)
     override val fieldBorder = Color(0xFFC9C9D1)
     override val fieldBorderFocus = Color(0xFFA5B4FC)
@@ -2728,6 +2802,8 @@ enum class LocaleDirection {
 /** Built-in component label strings for one locale, generated from design/locales.json. */
 @Immutable
 class LabelPreset(
+    val approve: String,
+    val attach: String,
     val back: String,
     val breadcrumb: String,
     val browseFiles: String,
@@ -2745,33 +2821,45 @@ class LabelPreset(
     val dismiss: String,
     val done: String,
     val dropFiles: String,
+    val edit: String,
     val editCell: String,
     val end: String,
     val expand: String,
     val expandRow: String,
     val filterColumn: String,
+    val helpful: String,
     val hexColor: String,
     val hue: String,
     val increment: String,
+    val jumpToLatest: String,
     val moreActions: String,
+    val nextBranch: String,
     val nextMonth: String,
     val nextPage: String,
     val nextSlide: String,
     val noMatches: String,
+    val notHelpful: String,
     val pagination: String,
     val pinDigit: String,
+    val previousBranch: String,
     val previousMonth: String,
     val previousPage: String,
     val previousSlide: String,
+    val reasoning: String,
+    val regenerate: String,
+    val reject: String,
     val removeItem: String,
     val resizeColumn: String,
     val resizePane: String,
     val selectAll: String,
     val selectRow: String,
+    val send: String,
     val sortedAscending: String,
     val sortedDescending: String,
+    val sources: String,
     val start: String,
     val stepCompleted: String,
+    val stop: String,
 )
 
 /** Built-in BCP-47 locales with component label presets. */
@@ -2784,6 +2872,8 @@ enum class LabelLocale(
         tag = "ar",
         direction = LocaleDirection.Rtl,
         preset = LabelPreset(
+            approve = "موافقة",
+            attach = "إرفاق",
             back = "رجوع",
             breadcrumb = "مسار التنقل",
             browseFiles = "اختيار ملفات",
@@ -2801,39 +2891,53 @@ enum class LabelLocale(
             dismiss = "تجاهل",
             done = "تم",
             dropFiles = "أفلت الملفات هنا",
+            edit = "تعديل",
             editCell = "تعديل الخلية",
             end = "النهاية",
             expand = "توسيع",
             expandRow = "توسيع الصف",
             filterColumn = "تصفية العمود",
+            helpful = "مفيد",
             hexColor = "لون سداسي عشري",
             hue = "درجة اللون",
             increment = "زيادة",
+            jumpToLatest = "الانتقال إلى الأحدث",
             moreActions = "مزيد من الإجراءات",
+            nextBranch = "الفرع التالي",
             nextMonth = "الشهر التالي",
             nextPage = "الصفحة التالية",
             nextSlide = "الشريحة التالية",
             noMatches = "لا توجد نتائج",
+            notHelpful = "غير مفيد",
             pagination = "ترقيم الصفحات",
             pinDigit = "الرقم {index} من {length}",
+            previousBranch = "الفرع السابق",
             previousMonth = "الشهر السابق",
             previousPage = "الصفحة السابقة",
             previousSlide = "الشريحة السابقة",
+            reasoning = "الاستدلال",
+            regenerate = "إعادة التوليد",
+            reject = "رفض",
             removeItem = "إزالة {name}",
             resizeColumn = "تغيير عرض العمود",
             resizePane = "تغيير حجم اللوحة",
             selectAll = "تحديد الكل",
             selectRow = "تحديد الصف",
+            send = "إرسال",
             sortedAscending = "مرتب تصاعدياً",
             sortedDescending = "مرتب تنازلياً",
+            sources = "المصادر",
             start = "البداية",
             stepCompleted = "مكتمل",
+            stop = "إيقاف",
         ),
     ),
     De(
         tag = "de",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "Genehmigen",
+            attach = "Anhängen",
             back = "Zurück",
             breadcrumb = "Brotkrümelnavigation",
             browseFiles = "Dateien auswählen",
@@ -2851,39 +2955,53 @@ enum class LabelLocale(
             dismiss = "Verwerfen",
             done = "Fertig",
             dropFiles = "Dateien hier ablegen",
+            edit = "Bearbeiten",
             editCell = "Zelle bearbeiten",
             end = "Ende",
             expand = "Ausklappen",
             expandRow = "Zeile ausklappen",
             filterColumn = "Spalte filtern",
+            helpful = "Hilfreich",
             hexColor = "Hex-Farbe",
             hue = "Farbton",
             increment = "Erhöhen",
+            jumpToLatest = "Zum Neuesten",
             moreActions = "Weitere Aktionen",
+            nextBranch = "Nächster Zweig",
             nextMonth = "Nächster Monat",
             nextPage = "Nächste Seite",
             nextSlide = "Nächste Folie",
             noMatches = "Keine Treffer",
+            notHelpful = "Nicht hilfreich",
             pagination = "Seitennummerierung",
             pinDigit = "Ziffer {index} von {length}",
+            previousBranch = "Vorheriger Zweig",
             previousMonth = "Vorheriger Monat",
             previousPage = "Vorherige Seite",
             previousSlide = "Vorherige Folie",
+            reasoning = "Gedankengang",
+            regenerate = "Neu generieren",
+            reject = "Ablehnen",
             removeItem = "{name} entfernen",
             resizeColumn = "Spaltenbreite ändern",
             resizePane = "Bereich skalieren",
             selectAll = "Alle auswählen",
             selectRow = "Zeile auswählen",
+            send = "Senden",
             sortedAscending = "Aufsteigend sortiert",
             sortedDescending = "Absteigend sortiert",
+            sources = "Quellen",
             start = "Start",
             stepCompleted = "Abgeschlossen",
+            stop = "Stoppen",
         ),
     ),
     En(
         tag = "en",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "Approve",
+            attach = "Attach",
             back = "Back",
             breadcrumb = "Breadcrumb",
             browseFiles = "Choose files",
@@ -2901,39 +3019,53 @@ enum class LabelLocale(
             dismiss = "Dismiss",
             done = "Done",
             dropFiles = "Drop files here",
+            edit = "Edit",
             editCell = "Edit cell",
             end = "End",
             expand = "Expand",
             expandRow = "Expand row",
             filterColumn = "Filter column",
+            helpful = "Helpful",
             hexColor = "Hex color",
             hue = "Hue",
             increment = "Increase",
+            jumpToLatest = "Jump to latest",
             moreActions = "More actions",
+            nextBranch = "Next branch",
             nextMonth = "Next month",
             nextPage = "Next page",
             nextSlide = "Next slide",
             noMatches = "No matches",
+            notHelpful = "Not helpful",
             pagination = "Pagination",
             pinDigit = "Digit {index} of {length}",
+            previousBranch = "Previous branch",
             previousMonth = "Previous month",
             previousPage = "Previous page",
             previousSlide = "Previous slide",
+            reasoning = "Reasoning",
+            regenerate = "Regenerate",
+            reject = "Reject",
             removeItem = "Remove {name}",
             resizeColumn = "Resize column",
             resizePane = "Resize pane",
             selectAll = "Select all",
             selectRow = "Select row",
+            send = "Send",
             sortedAscending = "Sorted ascending",
             sortedDescending = "Sorted descending",
+            sources = "Sources",
             start = "Start",
             stepCompleted = "Completed",
+            stop = "Stop",
         ),
     ),
     Es(
         tag = "es",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "Aprobar",
+            attach = "Adjuntar",
             back = "Atrás",
             breadcrumb = "Ruta de navegación",
             browseFiles = "Elegir archivos",
@@ -2951,39 +3083,53 @@ enum class LabelLocale(
             dismiss = "Descartar",
             done = "Listo",
             dropFiles = "Suelta los archivos aquí",
+            edit = "Editar",
             editCell = "Editar celda",
             end = "Fin",
             expand = "Expandir",
             expandRow = "Expandir fila",
             filterColumn = "Filtrar columna",
+            helpful = "Útil",
             hexColor = "Color hexadecimal",
             hue = "Matiz",
             increment = "Aumentar",
+            jumpToLatest = "Ir al final",
             moreActions = "Más acciones",
+            nextBranch = "Siguiente rama",
             nextMonth = "Mes siguiente",
             nextPage = "Página siguiente",
             nextSlide = "Diapositiva siguiente",
             noMatches = "Sin coincidencias",
+            notHelpful = "No útil",
             pagination = "Paginación",
             pinDigit = "Dígito {index} de {length}",
+            previousBranch = "Rama anterior",
             previousMonth = "Mes anterior",
             previousPage = "Página anterior",
             previousSlide = "Diapositiva anterior",
+            reasoning = "Razonamiento",
+            regenerate = "Regenerar",
+            reject = "Rechazar",
             removeItem = "Quitar {name}",
             resizeColumn = "Cambiar tamaño de columna",
             resizePane = "Redimensionar panel",
             selectAll = "Seleccionar todo",
             selectRow = "Seleccionar fila",
+            send = "Enviar",
             sortedAscending = "Orden ascendente",
             sortedDescending = "Orden descendente",
+            sources = "Fuentes",
             start = "Inicio",
             stepCompleted = "Completado",
+            stop = "Detener",
         ),
     ),
     Fr(
         tag = "fr",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "Approuver",
+            attach = "Joindre",
             back = "Retour",
             breadcrumb = "Fil d'Ariane",
             browseFiles = "Choisir des fichiers",
@@ -3001,39 +3147,53 @@ enum class LabelLocale(
             dismiss = "Ignorer",
             done = "Terminé",
             dropFiles = "Déposez les fichiers ici",
+            edit = "Modifier",
             editCell = "Modifier la cellule",
             end = "Fin",
             expand = "Développer",
             expandRow = "Déplier la ligne",
             filterColumn = "Filtrer la colonne",
+            helpful = "Utile",
             hexColor = "Couleur hexadécimale",
             hue = "Teinte",
             increment = "Augmenter",
+            jumpToLatest = "Aller au plus récent",
             moreActions = "Plus d'actions",
+            nextBranch = "Branche suivante",
             nextMonth = "Mois suivant",
             nextPage = "Page suivante",
             nextSlide = "Diapositive suivante",
             noMatches = "Aucun résultat",
+            notHelpful = "Pas utile",
             pagination = "Pagination",
             pinDigit = "Chiffre {index} sur {length}",
+            previousBranch = "Branche précédente",
             previousMonth = "Mois précédent",
             previousPage = "Page précédente",
             previousSlide = "Diapositive précédente",
+            reasoning = "Raisonnement",
+            regenerate = "Régénérer",
+            reject = "Rejeter",
             removeItem = "Retirer {name}",
             resizeColumn = "Redimensionner la colonne",
             resizePane = "Redimensionner le panneau",
             selectAll = "Tout sélectionner",
             selectRow = "Sélectionner la ligne",
+            send = "Envoyer",
             sortedAscending = "Tri croissant",
             sortedDescending = "Tri décroissant",
+            sources = "Sources",
             start = "Début",
             stepCompleted = "Terminé",
+            stop = "Arrêter",
         ),
     ),
     Ja(
         tag = "ja",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "承認",
+            attach = "添付",
             back = "戻る",
             breadcrumb = "パンくずリスト",
             browseFiles = "ファイルを選択",
@@ -3051,39 +3211,53 @@ enum class LabelLocale(
             dismiss = "閉じる",
             done = "完了",
             dropFiles = "ここにファイルをドロップ",
+            edit = "編集",
             editCell = "セルを編集",
             end = "終了",
             expand = "展開",
             expandRow = "行を展開",
             filterColumn = "列をフィルター",
+            helpful = "役に立った",
             hexColor = "16進カラー",
             hue = "色相",
             increment = "増やす",
+            jumpToLatest = "最新へ移動",
             moreActions = "その他の操作",
+            nextBranch = "次の分岐",
             nextMonth = "次の月",
             nextPage = "次のページ",
             nextSlide = "次のスライド",
             noMatches = "一致する項目がありません",
+            notHelpful = "役に立たなかった",
             pagination = "ページネーション",
             pinDigit = "{length}桁中{index}桁目",
+            previousBranch = "前の分岐",
             previousMonth = "前の月",
             previousPage = "前のページ",
             previousSlide = "前のスライド",
+            reasoning = "推論",
+            regenerate = "再生成",
+            reject = "拒否",
             removeItem = "{name}を削除",
             resizeColumn = "列幅を変更",
             resizePane = "ペインのサイズを変更",
             selectAll = "すべて選択",
             selectRow = "行を選択",
+            send = "送信",
             sortedAscending = "昇順で並べ替え済み",
             sortedDescending = "降順で並べ替え済み",
+            sources = "出典",
             start = "開始",
             stepCompleted = "完了",
+            stop = "停止",
         ),
     ),
     Ko(
         tag = "ko",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "승인",
+            attach = "첨부",
             back = "뒤로",
             breadcrumb = "이동 경로",
             browseFiles = "파일 선택",
@@ -3101,39 +3275,53 @@ enum class LabelLocale(
             dismiss = "닫기",
             done = "완료",
             dropFiles = "여기에 파일 놓기",
+            edit = "수정",
             editCell = "셀 편집",
             end = "끝",
             expand = "펼치기",
             expandRow = "행 펼치기",
             filterColumn = "열 필터",
+            helpful = "도움이 됨",
             hexColor = "16진수 색상",
             hue = "색조",
             increment = "증가",
+            jumpToLatest = "최신으로 이동",
             moreActions = "추가 작업",
+            nextBranch = "다음 분기",
             nextMonth = "다음 달",
             nextPage = "다음 페이지",
             nextSlide = "다음 슬라이드",
             noMatches = "일치하는 항목 없음",
+            notHelpful = "도움이 안 됨",
             pagination = "페이지 탐색",
             pinDigit = "{length}자리 중 {index}번째 자리",
+            previousBranch = "이전 분기",
             previousMonth = "이전 달",
             previousPage = "이전 페이지",
             previousSlide = "이전 슬라이드",
+            reasoning = "사고 과정",
+            regenerate = "재생성",
+            reject = "거부",
             removeItem = "{name} 제거",
             resizeColumn = "열 너비 조절",
             resizePane = "패널 크기 조절",
             selectAll = "모두 선택",
             selectRow = "행 선택",
+            send = "전송",
             sortedAscending = "오름차순 정렬됨",
             sortedDescending = "내림차순 정렬됨",
+            sources = "출처",
             start = "시작",
             stepCompleted = "완료됨",
+            stop = "중단",
         ),
     ),
     ZhHans(
         tag = "zh-Hans",
         direction = LocaleDirection.Ltr,
         preset = LabelPreset(
+            approve = "批准",
+            attach = "附件",
             back = "返回",
             breadcrumb = "面包屑导航",
             browseFiles = "选择文件",
@@ -3151,33 +3339,45 @@ enum class LabelLocale(
             dismiss = "关闭",
             done = "完成",
             dropFiles = "将文件拖放到此处",
+            edit = "编辑",
             editCell = "编辑单元格",
             end = "结束",
             expand = "展开",
             expandRow = "展开行",
             filterColumn = "筛选列",
+            helpful = "有帮助",
             hexColor = "十六进制颜色",
             hue = "色相",
             increment = "增加",
+            jumpToLatest = "跳至最新",
             moreActions = "更多操作",
+            nextBranch = "下一分支",
             nextMonth = "下个月",
             nextPage = "下一页",
             nextSlide = "下一张幻灯片",
             noMatches = "无匹配项",
+            notHelpful = "无帮助",
             pagination = "分页",
             pinDigit = "第 {index} 位，共 {length} 位",
+            previousBranch = "上一分支",
             previousMonth = "上个月",
             previousPage = "上一页",
             previousSlide = "上一张幻灯片",
+            reasoning = "推理过程",
+            regenerate = "重新生成",
+            reject = "拒绝",
             removeItem = "移除 {name}",
             resizeColumn = "调整列宽",
             resizePane = "调整面板大小",
             selectAll = "全选",
             selectRow = "选择行",
+            send = "发送",
             sortedAscending = "已升序排列",
             sortedDescending = "已降序排列",
+            sources = "来源",
             start = "开始",
             stepCompleted = "已完成",
+            stop = "停止",
         ),
     ),
     ;

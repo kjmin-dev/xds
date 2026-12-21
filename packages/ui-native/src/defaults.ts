@@ -3,6 +3,7 @@
 // `Defaults` do the same, for the same components and options.
 
 import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
+import type { AgentApprovalTone } from "./AgentApproval.tsx";
 import type { AlertDialogTone } from "./AlertDialog.tsx";
 import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeToneStyle } from "./Badge.tsx";
@@ -15,12 +16,14 @@ import type { ChipVariantStyle } from "./Chip.tsx";
 import type { CopyButtonSize, CopyButtonVariant } from "./CopyButton.tsx";
 import type { DateTimePickerSize } from "./DateTimePicker.tsx";
 import type { DescriptionListLayout } from "./DescriptionList.tsx";
+import type { DiffViewLayout } from "./DiffView.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
 import type { MeterTone } from "./Meter.tsx";
 import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { RatingSize } from "./Rating.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
+import type { SourcesVariant } from "./Sources.tsx";
 import type { SparklineTone, SparklineVariant } from "./Sparkline.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
 import type { SplitButtonSize, SplitButtonVariant } from "./SplitButton.tsx";
@@ -36,6 +39,7 @@ import type { TrackerSize } from "./Tracker.tsx";
  * contract lists as a set of values. `defaults.test.ts` holds this to design/components.json.
  */
 export const DEFAULT_OPTIONS = {
+  AgentApproval: ["tone"],
   AlertDialog: ["tone"],
   Avatar: ["size"],
   AvatarStack: ["size"],
@@ -49,6 +53,7 @@ export const DEFAULT_OPTIONS = {
   CopyButton: ["variant", "size"],
   DateTimePicker: ["size"],
   DescriptionList: ["layout"],
+  DiffView: ["layout"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -56,6 +61,7 @@ export const DEFAULT_OPTIONS = {
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
+  Sources: ["variant"],
   Sparkline: ["variant", "tone"],
   Spinner: ["size"],
   SplitButton: ["variant", "size"],
@@ -70,6 +76,7 @@ export const DEFAULT_OPTIONS = {
 
 /** What each component takes when the app passes nothing for an option. */
 export type ComponentDefaults = {
+  AgentApproval?: { tone?: AgentApprovalTone };
   AlertDialog?: { tone?: AlertDialogTone };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
@@ -83,6 +90,7 @@ export type ComponentDefaults = {
   CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
   DateTimePicker?: { size?: DateTimePickerSize };
   DescriptionList?: { layout?: DescriptionListLayout };
+  DiffView?: { layout?: DiffViewLayout };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
@@ -90,6 +98,7 @@ export type ComponentDefaults = {
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
+  Sources?: { variant?: SourcesVariant };
   Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
   SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };

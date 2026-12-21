@@ -57,6 +57,8 @@ export type DesignState = {
   plan: string;
   preferences: readonly string[];
   priceRange: readonly [number, number];
+  promptDraft: string;
+  promptModel: string;
   query: string;
   question: readonly string[];
   // The toasts the queue shows in turn.

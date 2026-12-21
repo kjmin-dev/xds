@@ -18,7 +18,7 @@ A catalog lists the components an app can draw, with their options. Each one's I
 
 | Catalog | ID | Components |
 | --- | --- | --- |
-| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The <!-- a2ui:core-count -->70<!-- /a2ui --> components every client has |
+| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The <!-- a2ui:core-count -->78<!-- /a2ui --> components every client has |
 | xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | <!-- a2ui:pointer-names -->CommandPalette, Drawer, HoverCard, Kbd, Tooltip and TreeView<!-- /a2ui --> |
 | xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | <!-- a2ui:touch-names -->BottomSheet<!-- /a2ui --> |
 
@@ -243,7 +243,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->25<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->26<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
 
 <!-- a2ui:cases -->
 | Case | What it shows |
@@ -272,6 +272,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 | `structured-inputs` | Independent choices, an empty numeric value, a leading-zero code, and explicit flow steps bound to the model. |
 | `tier1-components` | ButtonGroup, Calendar, DescriptionList, InputGroup, Meter, Sparkline, SplitButton, StatCard, StatusDot, and Timeline. |
 | `tier2-data-viz` | BarList, Chart, and Tracker rendered from semantic design tokens. |
+| `tier3-ai-primitives` | Conversation, Message, Reasoning, ToolCall, AgentApproval, DiffView, Sources, and PromptInput rendered from semantic design tokens. |
 | `toolbar` | An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model. |
 <!-- /a2ui -->
 

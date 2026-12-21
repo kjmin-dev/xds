@@ -1,0 +1,142 @@
+/*
+ * ToolCall: collapsible execution trace card with status, duration, input, and output.
+ */
+@layer components {
+  .acme-tool-call {
+    display: flex;
+    flex-direction: column;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-surface);
+    overflow: hidden;
+  }
+
+  .acme-tool-call__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+    width: 100%;
+    min-height: var(--acme-size-control-md);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border: none;
+    background: transparent;
+    color: var(--acme-color-text-primary);
+    text-align: start;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-tool-call__trigger:focus-visible {
+    box-shadow: inset 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-tool-call__header {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    min-width: 0;
+    flex: 1;
+  }
+
+  .acme-tool-call__status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--acme-space-2);
+    border-radius: var(--acme-radius-full);
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: 1.5;
+    background-color: var(--acme-color-background-subtle);
+    color: var(--acme-color-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .acme-tool-call[data-status="running"] .acme-tool-call__status {
+    background-color: var(--acme-color-status-info-subtle);
+    color: var(--acme-color-status-info);
+  }
+
+  .acme-tool-call[data-status="success"] .acme-tool-call__status {
+    background-color: var(--acme-color-status-success-subtle);
+    color: var(--acme-color-status-success);
+  }
+
+  .acme-tool-call[data-status="error"] .acme-tool-call__status {
+    background-color: var(--acme-color-status-danger-subtle);
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-tool-call__name {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-tool-call__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    flex-shrink: 0;
+  }
+
+  .acme-tool-call__duration {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-tool-call__chevron {
+    display: inline-flex;
+    color: var(--acme-color-text-secondary);
+    transition: transform var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  .acme-tool-call__trigger[aria-expanded="true"] .acme-tool-call__chevron {
+    transform: rotate(180deg);
+  }
+
+  .acme-tool-call__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-3);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    background-color: var(--acme-color-background-subtle);
+  }
+
+  .acme-tool-call__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-tool-call__section-label {
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .acme-tool-call__code {
+    margin: 0;
+    padding: var(--acme-space-2);
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-background-surface);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-primary);
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+}

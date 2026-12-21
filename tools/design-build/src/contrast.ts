@@ -109,6 +109,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
       PART,
     ),
   ],
+  approval: ["low", "medium", "high"].flatMap((level) => on(`approval.${level}`, SURFACES, PART)),
   avatar: [
     ...on("avatar.text", ["avatar.background"], TEXT),
     ...on("avatar.overflow-text", ["avatar.overflow-background"], TEXT),
@@ -290,6 +291,11 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("button.ghost.text", ["dialog.background"], TEXT),
     ...on("field.border", ["dialog.background"], PART),
   ],
+  diff: [
+    ...on("diff.added-text", ["diff.added-bg"], TEXT),
+    ...on("diff.removed-text", ["diff.removed-bg"], TEXT),
+    ...on("diff.gutter", SURFACES, TEXT),
+  ],
   drawer: [
     ...[
       "dialog.title",
@@ -395,6 +401,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("menu.text", ["sheet.background"], TEXT),
     ...on("menu.danger-text", ["sheet.background"], TEXT),
     ...on("menu.icon", ["sheet.background"], PART),
+  ],
+  message: [
+    ...on("message.user-text", ["message.user-bg"], TEXT),
+    ...on("message.assistant-text", ["message.assistant-bg"], TEXT),
   ],
   meter: [
     ...["progress.fill", "status.success", "status.warning", "status.danger"].flatMap((fill) =>

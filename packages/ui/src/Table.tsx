@@ -3,20 +3,31 @@ import {
   classes,
   columnSort,
   createRowScroller,
+  expandIcon,
+  filterTableRows,
+  groupTableRows,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
   rootAttributes,
   rootPart,
+  setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCellEdit,
+  type TableFilter,
+  type TableRow,
   type TableSort,
+  tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
+  toggleExpandedRow,
+  toggleHiddenColumn,
   toggleTableRowSelection,
+  visibleTableColumns,
 } from "@acme/ui-core";
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -24,7 +35,14 @@ import { Pagination } from "./Pagination.tsx";
 import type { RootProps } from "./root.ts";
 import { useVirtualRows } from "./virtual-rows.ts";
 
-export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
+export type {
+  SortDirection,
+  TableCellEdit,
+  TableColumn,
+  TableFilter,
+  TableRow,
+  TableSort,
+} from "@acme/ui-core";
 
 export type TableProps = TableBaseProps &
   RootProps & {
@@ -37,6 +55,14 @@ export type TableProps = TableBaseProps &
     onSelectedRowsChange?: (ids: string[]) => void;
     /** Called with the 1-based page number when paginated. */
     onPageChange?: (page: number) => void;
+    /** Called with the updated list of expanded row IDs when `expandable` is on. */
+    onExpandedRowsChange?: (ids: string[]) => void;
+    /** Called with the updated per-column filters when filtering is enabled. */
+    onFiltersChange?: (filters: TableFilter[]) => void;
+    /** Called with the updated list of hidden column keys when `columnToggle` is on. */
+    onHiddenColumnsChange?: (keys: string[]) => void;
+    /** Called when an inline cell edit is committed. */
+    onCellEdit?: (edit: TableCellEdit) => void;
   };
 
 const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
@@ -44,7 +70,8 @@ const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 /**
  * Rows of data under a row of column headers, to read and compare across. Supports sortable
  * columns, optional sticky header/first column, pointer column resizing, row multi-selection,
- * and integrated pagination.
+ * integrated pagination, expandable detail rows, per-column filtering, column visibility toggles,
+ * row grouping, and inline cell editing.
  */
 export function Table(props: TableProps) {
   const labels = useLabels();
@@ -62,26 +89,60 @@ export function Table(props: TableProps) {
     page,
     pageSize,
     totalRows,
+    expandable = false,
+    expandedRows,
+    filterable = false,
+    filters,
+    columnToggle = false,
+    hiddenColumns,
+    groupBy,
+    editable = false,
     onSortChange,
     onSelectedRowsChange,
     onPageChange,
+    onExpandedRowsChange,
+    onFiltersChange,
+    onHiddenColumnsChange,
+    onCellEdit,
     className,
     style,
   } = props;
   const resizeColumnLabel = props.resizeColumnLabel ?? labels.resizeColumn;
   const selectAllLabel = props.selectAllLabel ?? labels.selectAll;
   const selectRowLabel = props.selectRowLabel ?? labels.selectRow;
+  const expandRowLabel = props.expandRowLabel ?? labels.expandRow;
+  const collapseRowLabel = props.collapseRowLabel ?? labels.collapseRow;
+  const filterColumnLabel = props.filterColumnLabel ?? labels.filterColumn;
+  const columnsLabel = props.columnsLabel ?? labels.columns;
+  const editCellLabel = props.editCellLabel ?? labels.editCell;
 
   const [internalPage, setInternalPage] = useState(1);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [internalExpandedRows, setInternalExpandedRows] = useState<string[]>([]);
+  const [internalFilters, setInternalFilters] = useState<TableFilter[]>([]);
+  const [internalHiddenColumns, setInternalHiddenColumns] = useState<string[]>([]);
+  const [editingCell, setEditingCell] = useState<{ rowId: string; columnKey: string } | null>(null);
+  const [draftValue, setDraftValue] = useState("");
+  const editClosedRef = useRef(false);
 
+  const activeExpandedRows = expandedRows !== undefined ? expandedRows : internalExpandedRows;
+  const activeFilters = filters !== undefined ? filters : internalFilters;
+  const activeHiddenColumns = hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns;
+
+  const visibleColumns = visibleTableColumns(columns, activeHiddenColumns);
+  const filteredRows = filterTableRows(rows, columns, activeFilters);
   const activePage = page ?? internalPage;
-  const paged = paginatedTableRows(rows, activePage, pageSize, totalRows);
+  const paged = paginatedTableRows(filteredRows, activePage, pageSize, totalRows);
   const visibleRows = paged.rows;
+  const groups = groupBy ? groupTableRows(visibleRows, columns, groupBy) : [];
+  const isGrouped = Boolean(groupBy && groups.length > 0);
+  const showFilterRow = Boolean(filterable || visibleColumns.some((c) => c.column.filterable));
   const selectAll = tableSelectAllState(visibleRows, selectedRows);
   const selectedSet = new Set(selectedRows ?? []);
-  const colSpan = columns.length + (selectable ? 1 : 0);
-  const virtual = isVirtualTable(visibleRows);
+  const expandedSet = new Set(activeExpandedRows);
+  const hiddenSet = new Set(activeHiddenColumns);
+  const colSpan = Math.max(1, visibleColumns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0));
+  const virtual = !isGrouped && !expandable && isVirtualTable(visibleRows);
   const [scroller] = useState(() => createRowScroller({ rowHeight: 40, followAncestor: true }));
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const drawn = useVirtualRows(
@@ -96,6 +157,42 @@ export function Table(props: TableProps) {
   const handlePageChange = (nextPage: number) => {
     if (page === undefined) setInternalPage(nextPage);
     onPageChange?.(nextPage);
+  };
+
+  const handleToggleExpand = (rowId: string) => {
+    const next = toggleExpandedRow(activeExpandedRows, rowId);
+    if (expandedRows === undefined) setInternalExpandedRows(next);
+    onExpandedRowsChange?.(next);
+  };
+
+  const handleFilterChange = (columnKey: string, value: string) => {
+    const next = setTableFilter(activeFilters, columnKey, value);
+    if (filters === undefined) setInternalFilters(next);
+    onFiltersChange?.(next);
+  };
+
+  const handleToggleColumn = (columnKey: string) => {
+    const next = toggleHiddenColumn(activeHiddenColumns, columnKey);
+    if (hiddenColumns === undefined) setInternalHiddenColumns(next);
+    onHiddenColumnsChange?.(next);
+  };
+
+  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+    editClosedRef.current = false;
+    setEditingCell({ rowId, columnKey });
+    setDraftValue(currentValue);
+  };
+
+  const commitEdit = (rowId: string, columnKey: string, value: string) => {
+    if (editClosedRef.current) return;
+    editClosedRef.current = true;
+    setEditingCell(null);
+    onCellEdit?.({ rowId, column: columnKey, value });
+  };
+
+  const cancelEdit = () => {
+    editClosedRef.current = true;
+    setEditingCell(null);
   };
 
   const startResize = (key: string, event: PointerEvent<HTMLButtonElement>) => {
@@ -125,6 +222,100 @@ export function Table(props: TableProps) {
     setColumnWidths((prev) => ({ ...prev, [key]: clampColumnWidth(current + delta) }));
   };
 
+  const renderDataRow = (row: TableRow, rowIndex: number, isVirtualRow: boolean) => {
+    const isSelected = selectable && selectedSet.has(row.id);
+    const isExpanded = expandable && expandedSet.has(row.id);
+    return (
+      <Fragment key={row.id}>
+        <tr
+          aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
+          aria-selected={selectable ? isSelected : undefined}
+          className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+        >
+          {expandable && (
+            <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
+              {row.details !== undefined && (
+                <button
+                  type="button"
+                  className={TABLE_PARTS.expandBtn}
+                  aria-expanded={isExpanded}
+                  aria-label={`${isExpanded ? collapseRowLabel : expandRowLabel}: ${row.cells[0] ?? row.id}`}
+                  onClick={() => handleToggleExpand(row.id)}
+                >
+                  <Icon icon={expandIcon(isExpanded)} size="xs" />
+                </button>
+              )}
+            </td>
+          )}
+          {selectable && (
+            <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
+              <Checkbox
+                aria-label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
+                checked={isSelected}
+                onChange={() =>
+                  onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))
+                }
+              />
+            </td>
+          )}
+          {visibleColumns.map(({ column, index }) => {
+            const cellValue = row.cells[index] ?? "";
+            const isEditable = Boolean(editable || column.editable);
+            const isEditing =
+              isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === column.key;
+            return (
+              <td
+                key={column.key}
+                className={classes(TABLE_PARTS.cell, column.align === "end" && TABLE_PARTS.end)}
+              >
+                {isEditing ? (
+                  <input
+                    type="text"
+                    className={TABLE_PARTS.cellInput}
+                    aria-label={`${editCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`}
+                    value={draftValue}
+                    ref={(element) => {
+                      if (element && document.activeElement !== element) element.focus();
+                    }}
+                    onChange={(event) => setDraftValue(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        commitEdit(row.id, column.key, event.currentTarget.value);
+                      } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        cancelEdit();
+                      }
+                    }}
+                    onBlur={(event) => commitEdit(row.id, column.key, event.currentTarget.value)}
+                  />
+                ) : isEditable ? (
+                  <button
+                    type="button"
+                    className={TABLE_PARTS.cellBtn}
+                    aria-label={`${editCellLabel}: ${column.label}, ${cellValue}`}
+                    onClick={() => startEdit(row.id, column.key, cellValue)}
+                  >
+                    {cellValue}
+                  </button>
+                ) : (
+                  row.cells[index]
+                )}
+              </td>
+            );
+          })}
+        </tr>
+        {isExpanded && row.details !== undefined && (
+          <tr className={TABLE_PARTS.detailRow}>
+            <td className={TABLE_PARTS.detailCell} colSpan={colSpan}>
+              {row.details}
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
+  };
+
   return (
     <div
       {...rootAttributes(props)}
@@ -136,6 +327,27 @@ export function Table(props: TableProps) {
       )}
       style={style}
     >
+      {columnToggle && (
+        <div className={TABLE_PARTS.toolbar} role="group" aria-label={columnsLabel}>
+          <span className={TABLE_PARTS.toolbarLabel}>{columnsLabel}</span>
+          {columns
+            .filter((column) => column.hideable !== false)
+            .map((column) => {
+              const isVisible = !hiddenSet.has(column.key);
+              return (
+                <button
+                  key={column.key}
+                  type="button"
+                  className={TABLE_PARTS.columnToggle}
+                  aria-pressed={isVisible}
+                  onClick={() => handleToggleColumn(column.key)}
+                >
+                  {column.label}
+                </button>
+              );
+            })}
+        </div>
+      )}
       <table
         className={TABLE_PARTS.table}
         aria-label={label}
@@ -143,6 +355,13 @@ export function Table(props: TableProps) {
       >
         <thead>
           <tr className={TABLE_PARTS.row}>
+            {expandable && (
+              <th
+                scope="col"
+                className={classes(TABLE_PARTS.header, TABLE_PARTS.expand)}
+                aria-label={expandRowLabel}
+              />
+            )}
             {selectable && (
               <th scope="col" className={classes(TABLE_PARTS.header, TABLE_PARTS.select)}>
                 <Checkbox
@@ -155,7 +374,7 @@ export function Table(props: TableProps) {
                 />
               </th>
             )}
-            {columns.map((column) => {
+            {visibleColumns.map(({ column }) => {
               const direction = columnSort(sort, column.key);
               const width = columnWidths[column.key];
               return (
@@ -193,6 +412,34 @@ export function Table(props: TableProps) {
               );
             })}
           </tr>
+          {showFilterRow && (
+            <tr className={TABLE_PARTS.filterRow}>
+              {expandable && (
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- empty alignment cell in filter row
+                <td className={classes(TABLE_PARTS.filterCell, TABLE_PARTS.expand)} />
+              )}
+              {selectable && (
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- empty alignment cell in filter row
+                <td className={classes(TABLE_PARTS.filterCell, TABLE_PARTS.select)} />
+              )}
+              {visibleColumns.map(({ column }) => (
+                <td key={column.key} className={TABLE_PARTS.filterCell}>
+                  {(filterable || column.filterable) && (
+                    <input
+                      type="text"
+                      className={TABLE_PARTS.filterInput}
+                      aria-label={`${filterColumnLabel}: ${column.label}`}
+                      placeholder={column.label}
+                      value={tableFilterValue(activeFilters, column.key)}
+                      onChange={(event) =>
+                        handleFilterChange(column.key, event.currentTarget.value)
+                      }
+                    />
+                  )}
+                </td>
+              ))}
+            </tr>
+          )}
         </thead>
         <tbody ref={bodyRef}>
           {visibleRows.length === 0 && empty !== undefined ? (
@@ -201,6 +448,17 @@ export function Table(props: TableProps) {
                 {empty}
               </td>
             </tr>
+          ) : isGrouped ? (
+            groups.map((group) => (
+              <Fragment key={group.key}>
+                <tr className={TABLE_PARTS.groupRow}>
+                  <td className={TABLE_PARTS.groupCell} colSpan={colSpan}>
+                    {group.key} ({group.rows.length})
+                  </td>
+                </tr>
+                {group.rows.map((row, rowIndex) => renderDataRow(row, rowIndex, false))}
+              </Fragment>
+            ))
           ) : (
             <>
               {virtual && drawn.before > 0 ? (
@@ -209,40 +467,7 @@ export function Table(props: TableProps) {
                   <td colSpan={colSpan} style={{ height: `${drawn.before}px` }} />
                 </tr>
               ) : null}
-              {drawn.items.map((row, rowIndex) => {
-                const isSelected = selectable && selectedSet.has(row.id);
-                return (
-                  <tr
-                    key={row.id}
-                    aria-rowindex={virtual ? drawn.start + rowIndex + 2 : undefined}
-                    aria-selected={selectable ? isSelected : undefined}
-                    className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
-                  >
-                    {selectable && (
-                      <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
-                        <Checkbox
-                          aria-label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
-                          checked={isSelected}
-                          onChange={() =>
-                            onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))
-                          }
-                        />
-                      </td>
-                    )}
-                    {columns.map((column, index) => (
-                      <td
-                        key={column.key}
-                        className={classes(
-                          TABLE_PARTS.cell,
-                          column.align === "end" && TABLE_PARTS.end,
-                        )}
-                      >
-                        {row.cells[index]}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
+              {drawn.items.map((row, rowIndex) => renderDataRow(row, rowIndex, virtual))}
               {virtual && drawn.after > 0 ? (
                 <tr aria-hidden="true" className="acme-table__spacer">
                   {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}

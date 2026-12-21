@@ -10,11 +10,13 @@ mod a11y;
 mod alert_dialog;
 #[cfg(test)]
 mod api_contract;
+mod bar_list;
 mod breadcrumb;
 mod button_group;
 mod button_variants;
 mod calendar;
 mod carousel;
+mod chart;
 mod checkbox_group;
 mod code_block;
 mod collapsible;
@@ -64,11 +66,16 @@ mod time_picker;
 mod timeline;
 mod toast_queue;
 mod toggle_group;
+mod tracker;
 mod tree_view;
 mod virtual_rows;
 
 pub use acme_tokens::{LabelLocale, LocaleDirection};
 pub use alert_dialog::{AlertDialog, AlertDialogTone};
+pub use bar_list::BarList;
+pub use bar_list::BarListItem;
+pub use bar_list::BarListSize;
+pub use bar_list::BarListTone;
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_group::{ButtonGroup, ButtonGroupOrientation};
 pub use button_variants::{
@@ -84,6 +91,9 @@ pub use button_variants::{
 };
 pub use calendar::Calendar;
 pub use carousel::{Carousel, CarouselItem};
+pub use chart::Chart;
+pub use chart::ChartSeries;
+pub use chart::ChartVariant;
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
 pub use code_block::CodeBlock;
@@ -106,7 +116,10 @@ pub use copy_button::{CopyButton, CopyButtonSize, CopyButtonVariant};
 pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
 pub use date_time_picker::{DateTimePicker, DateTimePickerSize};
+pub use defaults::BarListDefaults;
+pub use defaults::ChartDefaults;
 pub use defaults::RatingDefaults;
+pub use defaults::TrackerDefaults;
 pub use defaults::{
     AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
     ButtonDefaults, CardDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
@@ -153,6 +166,8 @@ pub use status_dot::{StatusDot, StatusDotSize, StatusDotTone};
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
+pub use table::TableCellEdit;
+pub use table::TableFilter;
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableRows, TableSort};
 pub use table_data::TableData;
 pub use tag_input::{TagInput, TagInputSize};
@@ -166,6 +181,10 @@ pub use timeline::{Timeline, TimelineItem, TimelineTone};
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 pub use toggle_group::ToggleGroup;
 pub use toggle_group::ToggleGroupOption;
+pub use tracker::Tracker;
+pub use tracker::TrackerSegment;
+pub use tracker::TrackerSize;
+pub use tracker::TrackerTone;
 pub use tree_view::TreeNode;
 pub use tree_view::TreeView;
 

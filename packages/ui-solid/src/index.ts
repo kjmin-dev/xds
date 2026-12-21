@@ -40,6 +40,14 @@ export {
   defineBannerTone,
   isCustomBannerTone,
 } from "./Banner.tsx";
+export {
+  BarList,
+  type BarListItem,
+  type BarListProps,
+  type BarListRow,
+  type BarListSize,
+  type BarListTone,
+} from "./BarList.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export {
   Button,
@@ -77,6 +85,13 @@ export {
   isCustomCardVariant,
 } from "./Card.tsx";
 export { Carousel, type CarouselProps } from "./Carousel.tsx";
+export {
+  Chart,
+  type ChartColorIndex,
+  type ChartProps,
+  type ChartSeries,
+  type ChartVariant,
+} from "./Chart.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export {
@@ -198,7 +213,9 @@ export { Switch, type SwitchProps } from "./Switch.tsx";
 export {
   type SortDirection,
   Table,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
   type TableProps,
   type TableRow,
   type TableSort,
@@ -242,6 +259,13 @@ export {
   type TooltipVariant,
   type TooltipVariantStyle,
 } from "./Tooltip.tsx";
+export {
+  Tracker,
+  type TrackerProps,
+  type TrackerSegment,
+  type TrackerSize,
+  type TrackerTone,
+} from "./Tracker.tsx";
 export { TreeView, type TreeNode, type TreeViewProps } from "./TreeView.tsx";
 export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";
 // keep-sorted end

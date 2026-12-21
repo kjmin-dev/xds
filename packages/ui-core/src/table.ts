@@ -1,4 +1,11 @@
-import { arrowDown, arrowUp, arrowUpDown, type IconGlyph } from "@acme/tokens/icons";
+import {
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  chevronDown,
+  chevronRight,
+  type IconGlyph,
+} from "@acme/tokens/icons";
 
 /** A column of a Table. */
 export type TableColumn = {
@@ -10,6 +17,12 @@ export type TableColumn = {
   align?: "start" | "end";
   /** Its header is a button that asks for the rows sorted by it, through `onSortChange`. */
   sortable?: boolean;
+  /** Enables a per-column filter input for this column. */
+  filterable?: boolean;
+  /** Enables inline cell editing for cells in this column. */
+  editable?: boolean;
+  /** Whether this column can be hidden via `columnToggle`. Defaults to true when `columnToggle` is on. */
+  hideable?: boolean;
 };
 
 /** A row of a Table: its values, one for each column, in the columns' order. */
@@ -17,12 +30,26 @@ export type TableRow = {
   /** Tells the row from the others. */
   id: string;
   cells: readonly string[];
+  /** Optional expanded detail content shown when the row is expanded. */
+  details?: string;
 };
 
 export type SortDirection = "ascending" | "descending";
 
 /** The column the rows are sorted by, by its `key`, and in which order. */
 export type TableSort = { column: string; direction: SortDirection };
+
+/** An active filter query on a single column. */
+export type TableFilter = { column: string; value: string };
+
+/** Payload emitted when an inline cell edit is committed. */
+export type TableCellEdit = { rowId: string; column: string; value: string };
+
+/** A visible column paired with its original index in `columns` / `row.cells`. */
+export type VisibleTableColumn = { column: TableColumn; index: number };
+
+/** A group of rows sharing a value in the `groupBy` column. */
+export type TableRowGroup = { key: string; rows: TableRow[] };
 
 /** Table's props in every framework, short of event handlers. */
 export type TableBaseProps = {
@@ -57,6 +84,32 @@ export type TableBaseProps = {
   pageSize?: number;
   /** Total row count for server-side pagination (when omitted, slices `rows` client-side). */
   totalRows?: number;
+  /** Enables expandable detail rows for rows that define `details`. */
+  expandable?: boolean;
+  /** Controlled list of expanded row IDs. */
+  expandedRows?: readonly string[];
+  /** Accessible name for expanding a row. */
+  expandRowLabel?: string;
+  /** Accessible name for collapsing a row. */
+  collapseRowLabel?: string;
+  /** Enables per-column filter inputs across all columns. */
+  filterable?: boolean;
+  /** Controlled list of active per-column filters. */
+  filters?: readonly TableFilter[];
+  /** Accessible name prefix for per-column filter inputs. */
+  filterColumnLabel?: string;
+  /** Shows a column visibility toggle toolbar above the table. */
+  columnToggle?: boolean;
+  /** Controlled list of hidden column keys. */
+  hiddenColumns?: readonly string[];
+  /** Accessible name and label for the column visibility toolbar. */
+  columnsLabel?: string;
+  /** Column key used to group visible rows under labeled group headers. */
+  groupBy?: string;
+  /** Enables inline cell editing across all columns. */
+  editable?: boolean;
+  /** Accessible name prefix for editable cells and inline editors. */
+  editCellLabel?: string;
 };
 
 export const TABLE_MIN_COLUMN_WIDTH = 72;
@@ -64,6 +117,100 @@ export const TABLE_MAX_COLUMN_WIDTH = 640;
 
 export function clampColumnWidth(width: number): number {
   return Math.max(TABLE_MIN_COLUMN_WIDTH, Math.min(TABLE_MAX_COLUMN_WIDTH, Math.round(width)));
+}
+
+export function visibleTableColumns(
+  columns: readonly TableColumn[],
+  hiddenColumns: readonly string[] | undefined,
+): VisibleTableColumn[] {
+  if (!hiddenColumns || hiddenColumns.length === 0) {
+    return columns.map((column, index) => ({ column, index }));
+  }
+  const hidden = new Set(hiddenColumns);
+  const visible: VisibleTableColumn[] = [];
+  for (let index = 0; index < columns.length; index++) {
+    const column = columns[index];
+    if (column && !hidden.has(column.key)) {
+      visible.push({ column, index });
+    }
+  }
+  return visible;
+}
+
+export function filterTableRows(
+  rows: readonly TableRow[],
+  columns: readonly TableColumn[],
+  filters: readonly TableFilter[] | undefined,
+): readonly TableRow[] {
+  if (!filters || filters.length === 0) return rows;
+  const active: { index: number; query: string }[] = [];
+  for (const filter of filters) {
+    const query = filter.value.trim().toLowerCase();
+    if (!query) continue;
+    const index = columns.findIndex((column) => column.key === filter.column);
+    if (index !== -1) active.push({ index, query });
+  }
+  if (active.length === 0) return rows;
+  return rows.filter((row) =>
+    active.every(({ index, query }) => (row.cells[index] ?? "").toLowerCase().includes(query)),
+  );
+}
+
+export function groupTableRows(
+  rows: readonly TableRow[],
+  columns: readonly TableColumn[],
+  groupBy: string | undefined,
+): TableRowGroup[] {
+  if (!groupBy) return [];
+  const index = columns.findIndex((column) => column.key === groupBy);
+  if (index === -1) return [];
+  const groups = new Map<string, TableRow[]>();
+  for (const row of rows) {
+    const key = row.cells[index] ?? "";
+    const existing = groups.get(key);
+    if (existing) existing.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups.entries()].map(([key, groupRows]) => ({ key, rows: groupRows }));
+}
+
+export function toggleExpandedRow(
+  expandedRows: readonly string[] | undefined,
+  id: string,
+): string[] {
+  const current = expandedRows ?? [];
+  return current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+}
+
+export function toggleHiddenColumn(
+  hiddenColumns: readonly string[] | undefined,
+  key: string,
+): string[] {
+  const current = hiddenColumns ?? [];
+  return current.includes(key) ? current.filter((item) => item !== key) : [...current, key];
+}
+
+export function setTableFilter(
+  filters: readonly TableFilter[] | undefined,
+  column: string,
+  value: string,
+): TableFilter[] {
+  const current = filters ?? [];
+  if (value === "") {
+    return current.filter((item) => item.column !== column);
+  }
+  const exists = current.some((item) => item.column === column);
+  if (exists) {
+    return current.map((item) => (item.column === column ? { column, value } : item));
+  }
+  return [...current, { column, value }];
+}
+
+export function tableFilterValue(
+  filters: readonly TableFilter[] | undefined,
+  column: string,
+): string {
+  return filters?.find((item) => item.column === column)?.value ?? "";
 }
 
 export function paginatedTableRows(
@@ -149,6 +296,11 @@ export function sortIcon(direction: SortDirection | undefined): IconGlyph {
   return direction === "ascending" ? arrowUp : direction === "descending" ? arrowDown : arrowUpDown;
 }
 
+/** The chevron on an expandable row's toggle button: down when expanded, right when collapsed. */
+export function expandIcon(expanded: boolean): IconGlyph {
+  return expanded ? chevronDown : chevronRight;
+}
+
 /**
  * The classes of a Table's parts beside its root, `acme-table`, the frame that scrolls sideways
  * when the columns do not fit: the `<table>`, a header cell, the button of a sortable one, a
@@ -169,4 +321,18 @@ export const TABLE_PARTS = {
   stickyHeader: "acme-table--sticky-header",
   stickyFirstColumn: "acme-table--sticky-first-column",
   rowSelected: "acme-table__row--selected",
+  toolbar: "acme-table__toolbar",
+  toolbarLabel: "acme-table__toolbar-label",
+  columnToggle: "acme-table__column-toggle",
+  filterRow: "acme-table__filter-row",
+  filterCell: "acme-table__filter-cell",
+  filterInput: "acme-table__filter-input",
+  expand: "acme-table__expand",
+  expandBtn: "acme-table__expand-btn",
+  detailRow: "acme-table__detail-row",
+  detailCell: "acme-table__detail-cell",
+  groupRow: "acme-table__group-row",
+  groupCell: "acme-table__group-cell",
+  cellBtn: "acme-table__cell-btn",
+  cellInput: "acme-table__cell-input",
 } as const;

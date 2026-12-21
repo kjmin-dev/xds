@@ -137,6 +137,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
       TEXT,
     ),
   ],
+  "bar-list": [
+    ...on("text.primary", ["bar-list.fill", "bar-list.track"], TEXT),
+    ...on("bar-list.bar", SURFACES, PART),
+  ],
   breadcrumb: [
     ...on("breadcrumb.current", SURFACES, TEXT),
     ...on("breadcrumb.separator", SURFACES, PART),
@@ -179,6 +183,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("carousel.active", ["carousel.background", ...SURFACES], PART),
     ...on("carousel.inactive", ["carousel.background", ...SURFACES], PART),
     ...on("carousel.text", ["carousel.background"], TEXT),
+  ],
+  chart: [
+    ...["1", "2", "3", "4", "5", "6"].flatMap((slot) => on(`chart.${slot}`, SURFACES, PART)),
+    ...on("chart.axis", SURFACES, TEXT),
   ],
   // A switch and a checkbox have to be visible when off, and their state has to be readable.
   checkbox: [
@@ -561,6 +569,9 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("top-bar.action", ["top-bar.background"], TEXT),
     ...on("top-bar.action", ["top-bar.action-background"], PART),
   ],
+  tracker: ["success", "warning", "danger", "info", "empty"].flatMap((tone) =>
+    on(`tracker.${tone}`, SURFACES, PART),
+  ),
   tree: [
     ...on("tree.disabled", ["tree.background", "tree.selected-background"], TEXT),
     ...on("tree.border", ["tree.background", "tree.selected-background"], PART),

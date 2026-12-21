@@ -67,6 +67,7 @@ import { StepsSection } from "../src/design/StepsSection.tsx";
 import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
 import { Tier1Section } from "../src/design/Tier1Section.tsx";
+import { Tier2Section } from "../src/design/Tier2Section.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
 import { ToggleGroupSection } from "../src/design/ToggleGroupSection.tsx";
 import { GlassPreview } from "../src/GlassPreview.tsx";
@@ -167,6 +168,7 @@ function Design() {
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
     <NewComponentsSection key="extended-components" />,
     <Tier1Section key="tier1-components" />,
+    <Tier2Section key="tier2-components" />,
     <ToastSection
       key="toast"
       onOpenToast={() => setToast(true)}

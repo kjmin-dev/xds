@@ -808,6 +808,163 @@
       }
     },
     {
+      "name": "BarList",
+      "purpose": "Displays horizontal proportional ranking bars pairing each item label with a relative bar fill and value.",
+      "options": {
+        "tone": [
+          "accent",
+          "neutral",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "size": [
+          "sm",
+          "md"
+        ],
+        "fields": [
+          "label",
+          "items",
+          "max",
+          "showValues",
+          "sort"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "BarListItem[]",
+            "required": true
+          },
+          "max": {
+            "type": "number"
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "showValues": {
+            "type": "boolean"
+          },
+          "sort": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onSelect": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus"
+      ],
+      "accessibility": "Renders an accessible list named by `label`; when `onSelect` is provided, each row is an interactive button announcing the item label and formatted value.",
+      "tokens": [
+        "color.bar-list",
+        "color.text",
+        "color.status",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/BarList.tsx",
+          "symbol": "BarList"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/BarList.tsx",
+          "symbol": "BarList"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/BarList.vue",
+          "symbol": "BarList"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/BarList.svelte",
+          "symbol": "BarList"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/bar_list.rs",
+          "symbol": "BarList"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier2.rs",
+          "symbol": "BarList"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier2.rs",
+          "symbol": "BarList"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/BarList.tsx",
+          "symbol": "BarList"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/BarList.kt",
+          "symbol": "BarList"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/bar_list.dart",
+          "symbol": "BarList"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/BarList.swift",
+          "symbol": "AcmeBarList"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "value": {
+                "type": "number",
+                "required": true
+              },
+              "formattedValue": {
+                "type": "string"
+              }
+            }
+          },
+          "max": {
+            "type": "number"
+          },
+          "showValues": {
+            "type": "boolean"
+          },
+          "sort": {
+            "type": "boolean"
+          },
+          "onSelect": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "BottomSheet",
       "purpose": "A panel that slides up over the screen for a short task or a set of choices.",
       "options": {
@@ -1958,6 +2115,158 @@
           "note": "Draws a slide, in TSX on NSH. A slide crosses to the Rust component as data, so it holds its `label`, and `renderItem` is called with the place of each slide, counted from 0. On the other clients the slide holds its content."
         }
       ]
+    },
+    {
+      "name": "Chart",
+      "purpose": "Renders token-driven data visualizations supporting line, area, bar, pie, and donut variants with optional axes, grid lines, and legends.",
+      "options": {
+        "variant": [
+          "line",
+          "area",
+          "bar",
+          "pie",
+          "donut"
+        ],
+        "fields": [
+          "label",
+          "series",
+          "categories",
+          "height",
+          "showGrid",
+          "showLegend",
+          "showAxis"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "series": {
+            "type": "ChartSeries[]",
+            "required": true
+          },
+          "categories": {
+            "type": "string[]"
+          },
+          "height": {
+            "type": "number"
+          },
+          "showGrid": {
+            "type": "boolean"
+          },
+          "showLegend": {
+            "type": "boolean"
+          },
+          "showAxis": {
+            "type": "boolean"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Exposes an accessible graphic region (`role=\"img\"` on the web) named by `label` with series names visible in the legend.",
+      "tokens": [
+        "color.chart",
+        "color.text",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Chart.tsx",
+          "symbol": "Chart"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Chart.tsx",
+          "symbol": "Chart"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Chart.vue",
+          "symbol": "Chart"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Chart.svelte",
+          "symbol": "Chart"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/chart.rs",
+          "symbol": "Chart"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier2.rs",
+          "symbol": "Chart"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier2.rs",
+          "symbol": "Chart"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Chart.tsx",
+          "symbol": "Chart"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Chart.kt",
+          "symbol": "Chart"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/chart.dart",
+          "symbol": "Chart"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Chart.swift",
+          "symbol": "AcmeChart"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "series": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "data": {
+                "type": "numbers",
+                "required": true
+              },
+              "colorIndex": {
+                "type": "number"
+              }
+            }
+          },
+          "categories": {
+            "type": "strings"
+          },
+          "height": {
+            "type": "number"
+          },
+          "showGrid": {
+            "type": "boolean"
+          },
+          "showLegend": {
+            "type": "boolean"
+          },
+          "showAxis": {
+            "type": "boolean"
+          }
+        }
+      }
     },
     {
       "name": "Checkbox",
@@ -10552,13 +10861,26 @@
           "page",
           "pageSize",
           "totalRows",
-          "resizeColumnLabel"
+          "resizeColumnLabel",
+          "expandedRows",
+          "expandRowLabel",
+          "collapseRowLabel",
+          "filters",
+          "filterColumnLabel",
+          "hiddenColumns",
+          "columnsLabel",
+          "groupBy",
+          "editCellLabel"
         ],
         "flags": [
           "stickyHeader",
           "stickyFirstColumn",
           "resizableColumns",
-          "selectable"
+          "selectable",
+          "expandable",
+          "filterable",
+          "columnToggle",
+          "editable"
         ]
       },
       "api": {
@@ -10619,6 +10941,45 @@
           },
           "totalRows": {
             "type": "number"
+          },
+          "expandable": {
+            "type": "boolean"
+          },
+          "expandedRows": {
+            "type": "string[]"
+          },
+          "expandRowLabel": {
+            "type": "string"
+          },
+          "collapseRowLabel": {
+            "type": "string"
+          },
+          "filterable": {
+            "type": "boolean"
+          },
+          "filters": {
+            "type": "TableFilter[]"
+          },
+          "filterColumnLabel": {
+            "type": "string"
+          },
+          "columnToggle": {
+            "type": "boolean"
+          },
+          "hiddenColumns": {
+            "type": "string[]"
+          },
+          "columnsLabel": {
+            "type": "string"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "editCellLabel": {
+            "type": "string"
           }
         },
         "events": {
@@ -10630,6 +10991,18 @@
           },
           "onPageChange": {
             "type": "(page: number) => void"
+          },
+          "onExpandedRowsChange": {
+            "type": "(ids: string[]) => void"
+          },
+          "onFiltersChange": {
+            "type": "(filters: TableFilter[]) => void"
+          },
+          "onHiddenColumnsChange": {
+            "type": "(keys: string[]) => void"
+          },
+          "onCellEdit": {
+            "type": "(edit: TableCellEdit) => void"
           }
         }
       },
@@ -10806,6 +11179,15 @@
               "sortable": {
                 "type": "boolean",
                 "description": "Its header is a button that asks for the rows sorted by this column. Give the table `onSortChange`."
+              },
+              "filterable": {
+                "type": "boolean"
+              },
+              "editable": {
+                "type": "boolean"
+              },
+              "hideable": {
+                "type": "boolean"
               }
             },
             "required": true
@@ -10822,6 +11204,10 @@
                 "type": "strings",
                 "description": "The row's values, one for each column, in the columns' order.",
                 "required": true
+              },
+              "details": {
+                "type": "string",
+                "description": "Optional expanded detail content shown when the row is expanded."
               }
             },
             "required": true,
@@ -10896,17 +11282,77 @@
           },
           "resizeColumnLabel": {
             "type": "string"
+          },
+          "expandedRows": {
+            "type": "strings",
+            "description": "The IDs of currently expanded rows when `expandable` is on."
+          },
+          "onExpandedRowsChange": {
+            "type": "action"
+          },
+          "expandRowLabel": {
+            "type": "string"
+          },
+          "collapseRowLabel": {
+            "type": "string"
+          },
+          "filters": {
+            "type": "list",
+            "bind": true,
+            "item": {
+              "column": {
+                "type": "key",
+                "required": true
+              },
+              "value": {
+                "type": "string",
+                "required": true
+              }
+            },
+            "description": "Active per-column filter queries."
+          },
+          "onFiltersChange": {
+            "type": "action"
+          },
+          "filterColumnLabel": {
+            "type": "string"
+          },
+          "hiddenColumns": {
+            "type": "strings",
+            "description": "Keys of columns currently hidden by the column visibility toggle."
+          },
+          "onHiddenColumnsChange": {
+            "type": "action"
+          },
+          "columnsLabel": {
+            "type": "string"
+          },
+          "groupBy": {
+            "type": "key",
+            "description": "Column key used to group visible rows under labeled group headers."
+          },
+          "onCellEdit": {
+            "type": "action"
+          },
+          "editCellLabel": {
+            "type": "string"
           }
         },
         "value": [
           "sort",
           "selectedRows",
-          "page"
+          "page",
+          "expandedRows",
+          "filters",
+          "hiddenColumns"
         ],
         "shows": [
           "sort",
           "selectedRows",
-          "page"
+          "page",
+          "expandedRows",
+          "filters",
+          "hiddenColumns"
         ]
       }
     },
@@ -12948,6 +13394,123 @@
       }
     },
     {
+      "name": "Tracker",
+      "purpose": "Displays a compact horizontal strip of status blocks representing uptime, health, or discrete interval states.",
+      "options": {
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "label",
+          "segments"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "segments": {
+            "type": "TrackerSegment[]",
+            "required": true
+          },
+          "size": {
+            "type": "enum"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Exposes an accessible group named by `label` with each segment carrying its status label when provided.",
+      "tokens": [
+        "color.tracker",
+        "space",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Tracker.tsx",
+          "symbol": "Tracker"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Tracker.tsx",
+          "symbol": "Tracker"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Tracker.vue",
+          "symbol": "Tracker"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Tracker.svelte",
+          "symbol": "Tracker"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/tracker.rs",
+          "symbol": "Tracker"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier2.rs",
+          "symbol": "Tracker"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier2.rs",
+          "symbol": "Tracker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Tracker.tsx",
+          "symbol": "Tracker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Tracker.kt",
+          "symbol": "Tracker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/tracker.dart",
+          "symbol": "Tracker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Tracker.swift",
+          "symbol": "AcmeTracker"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "segments": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "tone": {
+                "type": "enum",
+                "required": true,
+                "values": [
+                  "success",
+                  "warning",
+                  "danger",
+                  "info",
+                  "empty"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "TreeView",
       "purpose": "A navigable hierarchy of selectable items.",
       "options": {
@@ -13154,10 +13717,22 @@
         "TreeView"
       ]
     },
+    "collapseRow": {
+      "default": "Collapse row",
+      "components": [
+        "Table"
+      ]
+    },
     "colorArea": {
       "default": "Color area",
       "components": [
         "ColorPicker"
+      ]
+    },
+    "columns": {
+      "default": "Columns",
+      "components": [
+        "Table"
       ]
     },
     "confirm": {
@@ -13204,6 +13779,12 @@
         "FileUpload"
       ]
     },
+    "editCell": {
+      "default": "Edit cell",
+      "components": [
+        "Table"
+      ]
+    },
     "end": {
       "default": "End",
       "components": [
@@ -13215,6 +13796,18 @@
       "default": "Expand",
       "components": [
         "TreeView"
+      ]
+    },
+    "expandRow": {
+      "default": "Expand row",
+      "components": [
+        "Table"
+      ]
+    },
+    "filterColumn": {
+      "default": "Filter column",
+      "components": [
+        "Table"
       ]
     },
     "hexColor": {

@@ -14,7 +14,9 @@ public struct ComponentLabels: Sendable, Equatable {
     public var clear: String?
     public var close: String?
     public var collapse: String?
+    public var collapseRow: String?
     public var colorArea: String?
+    public var columns: String?
     public var confirm: String?
     public var copied: String?
     public var copy: String?
@@ -22,8 +24,11 @@ public struct ComponentLabels: Sendable, Equatable {
     public var dismiss: String?
     public var done: String?
     public var dropFiles: String?
+    public var editCell: String?
     public var end: String?
     public var expand: String?
+    public var expandRow: String?
+    public var filterColumn: String?
     public var hexColor: String?
     public var hue: String?
     public var increment: String?
@@ -57,7 +62,9 @@ public struct ComponentLabels: Sendable, Equatable {
         clear: String? = nil,
         close: String? = nil,
         collapse: String? = nil,
+        collapseRow: String? = nil,
         colorArea: String? = nil,
+        columns: String? = nil,
         confirm: String? = nil,
         copied: String? = nil,
         copy: String? = nil,
@@ -65,8 +72,11 @@ public struct ComponentLabels: Sendable, Equatable {
         dismiss: String? = nil,
         done: String? = nil,
         dropFiles: String? = nil,
+        editCell: String? = nil,
         end: String? = nil,
         expand: String? = nil,
+        expandRow: String? = nil,
+        filterColumn: String? = nil,
         hexColor: String? = nil,
         hue: String? = nil,
         increment: String? = nil,
@@ -109,7 +119,12 @@ public struct ComponentLabels: Sendable, Equatable {
         self.moreActions = moreActions
         self.nextMonth = nextMonth
         self.expand = expand
+        self.expandRow = expandRow
         self.collapse = collapse
+        self.collapseRow = collapseRow
+        self.columns = columns
+        self.editCell = editCell
+        self.filterColumn = filterColumn
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
         self.selectAll = selectAll
@@ -143,7 +158,9 @@ public struct ComponentLabels: Sendable, Equatable {
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
+            collapseRow: preset.collapseRow,
             colorArea: preset.colorArea,
+            columns: preset.columns,
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
@@ -151,8 +168,11 @@ public struct ComponentLabels: Sendable, Equatable {
             dismiss: preset.dismiss,
             done: preset.done,
             dropFiles: preset.dropFiles,
+            editCell: preset.editCell,
             end: preset.end,
             expand: preset.expand,
+            expandRow: preset.expandRow,
+            filterColumn: preset.filterColumn,
             hexColor: preset.hexColor,
             hue: preset.hue,
             increment: preset.increment,
@@ -205,7 +225,9 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let clear: String
     public let close: String
     public let collapse: String
+    public let collapseRow: String
     public let colorArea: String
+    public let columns: String
     public let confirm: String
     public let copied: String
     public let copy: String
@@ -213,8 +235,11 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let dismiss: String
     public let done: String
     public let dropFiles: String
+    public let editCell: String
     public let end: String
     public let expand: String
+    public let expandRow: String
+    public let filterColumn: String
     public let hexColor: String
     public let hue: String
     public let increment: String
@@ -248,7 +273,9 @@ public struct BuiltInLabels: Sendable, Equatable {
         clear: String,
         close: String,
         collapse: String,
+        collapseRow: String,
         colorArea: String,
+        columns: String,
         confirm: String,
         copied: String,
         copy: String,
@@ -256,8 +283,11 @@ public struct BuiltInLabels: Sendable, Equatable {
         dismiss: String,
         done: String,
         dropFiles: String,
+        editCell: String,
         end: String,
         expand: String,
+        expandRow: String,
+        filterColumn: String,
         hexColor: String,
         hue: String,
         increment: String,
@@ -300,7 +330,12 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.moreActions = moreActions
         self.nextMonth = nextMonth
         self.expand = expand
+        self.expandRow = expandRow
         self.collapse = collapse
+        self.collapseRow = collapseRow
+        self.columns = columns
+        self.editCell = editCell
+        self.filterColumn = filterColumn
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
         self.selectAll = selectAll
@@ -332,7 +367,9 @@ public struct BuiltInLabels: Sendable, Equatable {
         clear: "Clear",
         close: "Close",
         collapse: "Collapse",
+        collapseRow: "Collapse row",
         colorArea: "Color area",
+        columns: "Columns",
         confirm: "Confirm",
         copied: "Copied",
         copy: "Copy",
@@ -340,8 +377,11 @@ public struct BuiltInLabels: Sendable, Equatable {
         dismiss: "Dismiss",
         done: "Done",
         dropFiles: "Drop files here",
+        editCell: "Edit cell",
         end: "End",
         expand: "Expand",
+        expandRow: "Expand row",
+        filterColumn: "Filter column",
         hexColor: "Hex color",
         hue: "Hue",
         increment: "Increase",
@@ -378,7 +418,9 @@ public struct BuiltInLabels: Sendable, Equatable {
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
+            collapseRow: preset.collapseRow,
             colorArea: preset.colorArea,
+            columns: preset.columns,
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
@@ -386,8 +428,11 @@ public struct BuiltInLabels: Sendable, Equatable {
             dismiss: preset.dismiss,
             done: preset.done,
             dropFiles: preset.dropFiles,
+            editCell: preset.editCell,
             end: preset.end,
             expand: preset.expand,
+            expandRow: preset.expandRow,
+            filterColumn: preset.filterColumn,
             hexColor: preset.hexColor,
             hue: preset.hue,
             increment: preset.increment,
@@ -445,7 +490,9 @@ public struct BuiltInLabels: Sendable, Equatable {
             "clear": clear,
             "close": close,
             "collapse": collapse,
+            "collapseRow": collapseRow,
             "colorArea": colorArea,
+            "columns": columns,
             "confirm": confirm,
             "copied": copied,
             "copy": copy,
@@ -453,8 +500,11 @@ public struct BuiltInLabels: Sendable, Equatable {
             "dismiss": dismiss,
             "done": done,
             "dropFiles": dropFiles,
+            "editCell": editCell,
             "end": end,
             "expand": expand,
+            "expandRow": expandRow,
+            "filterColumn": filterColumn,
             "hexColor": hexColor,
             "hue": hue,
             "increment": increment,
@@ -491,7 +541,9 @@ public struct BuiltInLabels: Sendable, Equatable {
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
             collapse: inner.collapse ?? collapse,
+            collapseRow: inner.collapseRow ?? collapseRow,
             colorArea: inner.colorArea ?? colorArea,
+            columns: inner.columns ?? columns,
             confirm: inner.confirm ?? confirm,
             copied: inner.copied ?? copied,
             copy: inner.copy ?? copy,
@@ -499,8 +551,11 @@ public struct BuiltInLabels: Sendable, Equatable {
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
             dropFiles: inner.dropFiles ?? dropFiles,
+            editCell: inner.editCell ?? editCell,
             end: inner.end ?? end,
             expand: inner.expand ?? expand,
+            expandRow: inner.expandRow ?? expandRow,
+            filterColumn: inner.filterColumn ?? filterColumn,
             hexColor: inner.hexColor ?? hexColor,
             hue: inner.hue ?? hue,
             increment: inner.increment ?? increment,

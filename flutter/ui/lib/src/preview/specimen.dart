@@ -7,6 +7,7 @@ import 'specimens/avatar.dart';
 import 'specimens/avatar_stack.dart';
 import 'specimens/badge.dart';
 import 'specimens/banner.dart';
+import 'specimens/bar_list.dart';
 import 'specimens/bottom_sheet.dart';
 import 'specimens/breadcrumb.dart';
 import 'specimens/button.dart';
@@ -14,6 +15,7 @@ import 'specimens/button_group.dart';
 import 'specimens/calendar.dart';
 import 'specimens/card.dart';
 import 'specimens/carousel.dart';
+import 'specimens/chart.dart';
 import 'specimens/checkbox.dart';
 import 'specimens/checkbox_group.dart';
 import 'specimens/chip.dart';
@@ -77,6 +79,7 @@ import 'specimens/toast.dart';
 import 'specimens/toast_queue.dart';
 import 'specimens/toggle_group.dart';
 import 'specimens/top_bar.dart';
+import 'specimens/tracker.dart';
 
 // keep-sorted end
 
@@ -99,6 +102,7 @@ class ComponentSpecimen extends StatelessWidget {
     'AvatarStack' => const AvatarStackSpecimen(),
     'Badge' => const BadgeSpecimen(),
     'Banner' => const BannerSpecimen(),
+    'BarList' => const BarListSpecimen(),
     'BottomSheet' => BottomSheetSpecimen(initiallyOpen: initiallyOpen),
     'Breadcrumb' => const BreadcrumbSpecimen(),
     'Button' => const ButtonSpecimen(),
@@ -106,6 +110,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Calendar' => const CalendarSpecimen(),
     'Card' => const CardSpecimen(),
     'Carousel' => const CarouselSpecimen(),
+    'Chart' => const ChartSpecimen(),
     'Checkbox' => const CheckboxSpecimen(),
     'CheckboxGroup' => const CheckboxGroupSpecimen(),
     'Chip' => const ChipSpecimen(),
@@ -169,6 +174,7 @@ class ComponentSpecimen extends StatelessWidget {
     'ToastQueue' => const ToastQueueSpecimen(),
     'ToggleGroup' => const ToggleGroupSpecimen(),
     'TopBar' => const TopBarSpecimen(),
+    'Tracker' => const TrackerSpecimen(),
     // keep-sorted end
     _ => throw ArgumentError.value(name, 'name', 'Unknown component'),
   };

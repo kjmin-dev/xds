@@ -2,19 +2,31 @@
   @component
   Rows of data under a row of column headers, to read and compare across. Supports sortable
   columns, optional sticky header/first column, pointer column resizing, row multi-selection,
-  and integrated pagination.
+  integrated pagination, expandable detail rows, per-column filtering, column visibility toggles,
+  row grouping, and inline cell editing.
 -->
 <script module lang="ts">
-  import type { TableBaseProps, TableSort } from "@acme/ui-core";
+  import type { TableBaseProps, TableCellEdit, TableFilter, TableSort } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
 
-  export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
+  export type {
+    SortDirection,
+    TableCellEdit,
+    TableColumn,
+    TableFilter,
+    TableRow,
+    TableSort,
+  } from "@acme/ui-core";
 
   export type TableProps = TableBaseProps &
     RootProps & {
       onSortChange?: (sort: TableSort) => void;
       onSelectedRowsChange?: (ids: string[]) => void;
       onPageChange?: (page: number) => void;
+      onExpandedRowsChange?: (ids: string[]) => void;
+      onFiltersChange?: (filters: TableFilter[]) => void;
+      onHiddenColumnsChange?: (keys: string[]) => void;
+      onCellEdit?: (edit: TableCellEdit) => void;
     };
 </script>
 
@@ -24,16 +36,25 @@
     classes,
     columnSort,
     createRowScroller,
+    expandIcon,
+    filterTableRows,
+    groupTableRows,
     isVirtualTable,
     nextSort,
     paginatedTableRows,
     rootAttributes,
     rootPart,
+    setTableFilter,
     sortIcon,
     TABLE_PARTS,
+    type TableRow,
+    tableFilterValue,
     tableSelectAllState,
     toggleAllTableRows,
+    toggleExpandedRow,
+    toggleHiddenColumn,
     toggleTableRowSelection,
+    visibleTableColumns,
   } from "@acme/ui-core";
   import Checkbox from "./Checkbox.svelte";
   import Icon from "./Icon.svelte";
@@ -58,9 +79,26 @@
     page,
     pageSize,
     totalRows,
+    expandable = false,
+    expandedRows,
+    expandRowLabel,
+    collapseRowLabel,
+    filterable = false,
+    filters,
+    filterColumnLabel,
+    columnToggle = false,
+    hiddenColumns,
+    columnsLabel,
+    groupBy,
+    editable = false,
+    editCellLabel,
     onSortChange,
     onSelectedRowsChange,
     onPageChange,
+    onExpandedRowsChange,
+    onFiltersChange,
+    onHiddenColumnsChange,
+    onCellEdit,
     class: className,
     style,
     ...rest
@@ -69,13 +107,38 @@
   const labels = useLabels();
   let internalPage = $state(1);
   let columnWidths = $state<Record<string, number>>({});
+  let internalExpandedRows = $state<string[]>([]);
+  let internalFilters = $state<TableFilter[]>([]);
+  let internalHiddenColumns = $state<string[]>([]);
+  let editingCell = $state<{ rowId: string; columnKey: string } | null>(null);
+  let draftValue = $state("");
+  let editClosed = false;
 
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
-  const paged = $derived(paginatedTableRows(rows, page ?? internalPage, pageSize, totalRows));
+  const activeExpandedRows = $derived(
+    expandedRows !== undefined ? expandedRows : internalExpandedRows,
+  );
+  const activeFilters = $derived(filters !== undefined ? filters : internalFilters);
+  const activeHiddenColumns = $derived(
+    hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns,
+  );
+  const visibleColumns = $derived(visibleTableColumns(columns, activeHiddenColumns));
+  const hideableColumns = $derived(columns.filter((column) => column.hideable !== false));
+  const filteredRows = $derived(filterTableRows(rows, columns, activeFilters));
+  const paged = $derived(
+    paginatedTableRows(filteredRows, page ?? internalPage, pageSize, totalRows),
+  );
   const visibleRows = $derived(paged.rows);
+  const groups = $derived(groupBy ? groupTableRows(visibleRows, columns, groupBy) : []);
+  const isGrouped = $derived(Boolean(groupBy && groups.length > 0));
+  const showFilterRow = $derived(
+    Boolean(filterable || visibleColumns.some((entry) => entry.column.filterable)),
+  );
   const selectAll = $derived(tableSelectAllState(visibleRows, selectedRows));
-  const colSpan = $derived(columns.length + (selectable ? 1 : 0));
-  const virtual = $derived(isVirtualTable(visibleRows));
+  const colSpan = $derived(
+    Math.max(1, visibleColumns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0)),
+  );
+  const virtual = $derived(!isGrouped && !expandable && isVirtualTable(visibleRows));
   const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
   let body = $state<HTMLTableSectionElement>();
   const drawn = createVirtualRows(
@@ -89,10 +152,55 @@
   const effectiveResizeLabel = $derived(resizeColumnLabel ?? labels().resizeColumn);
   const effectiveSelectAllLabel = $derived(selectAllLabel ?? labels().selectAll);
   const effectiveSelectRowLabel = $derived(selectRowLabel ?? labels().selectRow);
+  const effectiveExpandRowLabel = $derived(expandRowLabel ?? labels().expandRow);
+  const effectiveCollapseRowLabel = $derived(collapseRowLabel ?? labels().collapseRow);
+  const effectiveFilterColumnLabel = $derived(filterColumnLabel ?? labels().filterColumn);
+  const effectiveColumnsLabel = $derived(columnsLabel ?? labels().columns);
+  const effectiveEditCellLabel = $derived(editCellLabel ?? labels().editCell);
 
   function handlePageChange(nextPage: number) {
     if (page === undefined) internalPage = nextPage;
     onPageChange?.(nextPage);
+  }
+
+  function handleToggleExpand(rowId: string) {
+    const next = toggleExpandedRow(activeExpandedRows, rowId);
+    if (expandedRows === undefined) internalExpandedRows = next;
+    onExpandedRowsChange?.(next);
+  }
+
+  function handleFilterChange(columnKey: string, value: string) {
+    const next = setTableFilter(activeFilters, columnKey, value);
+    if (filters === undefined) internalFilters = next;
+    onFiltersChange?.(next);
+  }
+
+  function handleToggleColumn(columnKey: string) {
+    const next = toggleHiddenColumn(activeHiddenColumns, columnKey);
+    if (hiddenColumns === undefined) internalHiddenColumns = next;
+    onHiddenColumnsChange?.(next);
+  }
+
+  function focusOnMount(node: HTMLInputElement) {
+    if (document.activeElement !== node) node.focus();
+  }
+
+  function startEdit(rowId: string, columnKey: string, currentValue: string) {
+    editClosed = false;
+    editingCell = { rowId, columnKey };
+    draftValue = currentValue;
+  }
+
+  function commitEdit(rowId: string, columnKey: string, value: string) {
+    if (editClosed) return;
+    editClosed = true;
+    editingCell = null;
+    onCellEdit?.({ rowId, column: columnKey, value });
+  }
+
+  function cancelEdit() {
+    editClosed = true;
+    editingCell = null;
   }
 
   function startResize(key: string, event: PointerEvent) {
@@ -125,6 +233,87 @@
   }
 </script>
 
+{#snippet dataRow(row: TableRow, rowIndex: number, isVirtualRow: boolean)}
+  {@const isSelected = Boolean(selectable && selectedRows?.includes(row.id))}
+  {@const isExpanded = Boolean(expandable && activeExpandedRows.includes(row.id))}
+  <tr
+    aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
+    aria-selected={selectable ? isSelected : undefined}
+    class={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+  >
+    {#if expandable}
+      <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
+        {#if row.details !== undefined}
+          <button
+            type="button"
+            class={TABLE_PARTS.expandBtn}
+            aria-expanded={isExpanded}
+            aria-label={`${isExpanded ? effectiveCollapseRowLabel : effectiveExpandRowLabel}: ${row.cells[0] ?? row.id}`}
+            onclick={() => handleToggleExpand(row.id)}
+          >
+            <Icon icon={expandIcon(isExpanded)} size="xs" />
+          </button>
+        {/if}
+      </td>
+    {/if}
+    {#if selectable}
+      <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
+        <Checkbox
+          aria-label={`${effectiveSelectRowLabel} ${row.cells[0] ?? row.id}`}
+          checked={isSelected}
+          onChange={() => onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))}
+        />
+      </td>
+    {/if}
+    {#each visibleColumns as entry (entry.column.key)}
+      {@const cellValue = row.cells[entry.index] ?? ""}
+      {@const isEditable = Boolean(editable || entry.column.editable)}
+      {@const isEditing =
+        isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === entry.column.key}
+      <td class={classes(TABLE_PARTS.cell, end(entry.column.align))}>
+        {#if isEditing}
+          <input
+            type="text"
+            class={TABLE_PARTS.cellInput}
+            aria-label={`${effectiveEditCellLabel}: ${entry.column.label}, ${row.cells[0] ?? row.id}`}
+            value={draftValue}
+            use:focusOnMount
+            oninput={(event) => {
+              draftValue = event.currentTarget.value;
+            }}
+            onkeydown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitEdit(row.id, entry.column.key, event.currentTarget.value);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                cancelEdit();
+              }
+            }}
+            onblur={(event) => commitEdit(row.id, entry.column.key, event.currentTarget.value)}
+          />
+        {:else if isEditable}
+          <button
+            type="button"
+            class={TABLE_PARTS.cellBtn}
+            aria-label={`${effectiveEditCellLabel}: ${entry.column.label}, ${cellValue}`}
+            onclick={() => startEdit(row.id, entry.column.key, cellValue)}
+          >
+            {cellValue}
+          </button>
+        {:else}
+          {row.cells[entry.index]}
+        {/if}
+      </td>
+    {/each}
+  </tr>
+  {#if isExpanded && row.details !== undefined}
+    <tr class={TABLE_PARTS.detailRow}>
+      <td class={TABLE_PARTS.detailCell} colspan={colSpan}>{row.details}</td>
+    </tr>
+  {/if}
+{/snippet}
+
 <div
   {...rootAttributes(rest)}
   class={classes(
@@ -135,6 +324,22 @@
   )}
   {style}
 >
+  {#if columnToggle}
+    <div class={TABLE_PARTS.toolbar} role="group" aria-label={effectiveColumnsLabel}>
+      <span class={TABLE_PARTS.toolbarLabel}>{effectiveColumnsLabel}</span>
+      {#each hideableColumns as column (column.key)}
+        {@const isVisible = !activeHiddenColumns.includes(column.key)}
+        <button
+          type="button"
+          class={TABLE_PARTS.columnToggle}
+          aria-pressed={isVisible}
+          onclick={() => handleToggleColumn(column.key)}
+        >
+          {column.label}
+        </button>
+      {/each}
+    </div>
+  {/if}
   <table
     class={TABLE_PARTS.table}
     aria-label={label}
@@ -142,6 +347,13 @@
   >
     <thead>
       <tr class={TABLE_PARTS.row}>
+        {#if expandable}
+          <th
+            scope="col"
+            class={classes(TABLE_PARTS.header, TABLE_PARTS.expand)}
+            aria-label={effectiveExpandRowLabel}
+          ></th>
+        {/if}
         {#if selectable}
           <th scope="col" class={classes(TABLE_PARTS.header, TABLE_PARTS.select)}>
             <Checkbox
@@ -152,7 +364,8 @@
             />
           </th>
         {/if}
-        {#each columns as column (column.key)}
+        {#each visibleColumns as entry (entry.column.key)}
+          {@const column = entry.column}
           {@const direction = columnSort(sort, column.key)}
           {@const width = columnWidths[column.key]}
           <th
@@ -188,12 +401,48 @@
           </th>
         {/each}
       </tr>
+      {#if showFilterRow}
+        <tr class={TABLE_PARTS.filterRow}>
+          {#if expandable}
+            <td class={classes(TABLE_PARTS.filterCell, TABLE_PARTS.expand)}></td>
+          {/if}
+          {#if selectable}
+            <td class={classes(TABLE_PARTS.filterCell, TABLE_PARTS.select)}></td>
+          {/if}
+          {#each visibleColumns as entry (entry.column.key)}
+            <td class={TABLE_PARTS.filterCell}>
+              {#if filterable || entry.column.filterable}
+                <input
+                  type="text"
+                  class={TABLE_PARTS.filterInput}
+                  aria-label={`${effectiveFilterColumnLabel}: ${entry.column.label}`}
+                  placeholder={entry.column.label}
+                  value={tableFilterValue(activeFilters, entry.column.key)}
+                  oninput={(event) =>
+                    handleFilterChange(entry.column.key, event.currentTarget.value)}
+                />
+              {/if}
+            </td>
+          {/each}
+        </tr>
+      {/if}
     </thead>
     <tbody bind:this={body}>
       {#if visibleRows.length === 0 && empty !== undefined}
         <tr class={TABLE_PARTS.row}>
           <td class={TABLE_PARTS.empty} colspan={colSpan}>{empty}</td>
         </tr>
+      {:else if isGrouped}
+        {#each groups as group (group.key)}
+          <tr class={TABLE_PARTS.groupRow}>
+            <td class={TABLE_PARTS.groupCell} colspan={colSpan}>
+              {group.key} ({group.rows.length})
+            </td>
+          </tr>
+          {#each group.rows as row, rowIndex (row.id)}
+            {@render dataRow(row, rowIndex, false)}
+          {/each}
+        {/each}
       {:else}
         {#if virtual && drawn.before > 0}
           <tr aria-hidden="true" class="acme-table__spacer">
@@ -201,26 +450,7 @@
           </tr>
         {/if}
         {#each drawn.items as row, rowIndex (row.id)}
-          {@const isSelected = Boolean(selectable && selectedRows?.includes(row.id))}
-          <tr
-            aria-rowindex={virtual ? drawn.start + rowIndex + 2 : undefined}
-            aria-selected={selectable ? isSelected : undefined}
-            class={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
-          >
-            {#if selectable}
-              <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
-                <Checkbox
-                  aria-label={`${effectiveSelectRowLabel} ${row.cells[0] ?? row.id}`}
-                  checked={isSelected}
-                  onChange={() =>
-                    onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))}
-                />
-              </td>
-            {/if}
-            {#each columns as column, index (column.key)}
-              <td class={classes(TABLE_PARTS.cell, end(column.align))}>{row.cells[index]}</td>
-            {/each}
-          </tr>
+          {@render dataRow(row, rowIndex, virtual)}
         {/each}
         {#if virtual && drawn.after > 0}
           <tr aria-hidden="true" class="acme-table__spacer">

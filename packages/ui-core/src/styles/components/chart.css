@@ -1,0 +1,130 @@
+@layer components {
+  .acme-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    width: 100%;
+  }
+
+  .acme-chart__svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .acme-chart__grid {
+    stroke: var(--acme-color-chart-grid);
+    stroke-width: 1;
+  }
+
+  .acme-chart__axis {
+    fill: var(--acme-color-chart-axis);
+    font-size: var(--acme-typography-detail-size);
+  }
+
+  .acme-chart__line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .acme-chart__area {
+    opacity: 0.18;
+    stroke: none;
+  }
+
+  .acme-chart__bar {
+    rx: 2;
+  }
+
+  .acme-chart__slice {
+    stroke: var(--acme-color-background-surface);
+    stroke-width: 1.5;
+  }
+
+  .acme-chart [data-color="1"] {
+    stroke: var(--acme-color-chart-1);
+    fill: var(--acme-color-chart-1);
+  }
+
+  .acme-chart [data-color="2"] {
+    stroke: var(--acme-color-chart-2);
+    fill: var(--acme-color-chart-2);
+  }
+
+  .acme-chart [data-color="3"] {
+    stroke: var(--acme-color-chart-3);
+    fill: var(--acme-color-chart-3);
+  }
+
+  .acme-chart [data-color="4"] {
+    stroke: var(--acme-color-chart-4);
+    fill: var(--acme-color-chart-4);
+  }
+
+  .acme-chart [data-color="5"] {
+    stroke: var(--acme-color-chart-5);
+    fill: var(--acme-color-chart-5);
+  }
+
+  .acme-chart [data-color="6"] {
+    stroke: var(--acme-color-chart-6);
+    fill: var(--acme-color-chart-6);
+  }
+
+  .acme-chart__line[data-color] {
+    fill: none;
+  }
+
+  .acme-chart__area[data-color],
+  .acme-chart__bar[data-color] {
+    stroke: none;
+  }
+
+  .acme-chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--acme-space-3);
+    font-size: var(--acme-typography-detail-size);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-chart__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-chart__legend-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--acme-radius-full);
+    flex-shrink: 0;
+  }
+
+  .acme-chart__legend-swatch[data-color="1"] {
+    background-color: var(--acme-color-chart-1);
+  }
+
+  .acme-chart__legend-swatch[data-color="2"] {
+    background-color: var(--acme-color-chart-2);
+  }
+
+  .acme-chart__legend-swatch[data-color="3"] {
+    background-color: var(--acme-color-chart-3);
+  }
+
+  .acme-chart__legend-swatch[data-color="4"] {
+    background-color: var(--acme-color-chart-4);
+  }
+
+  .acme-chart__legend-swatch[data-color="5"] {
+    background-color: var(--acme-color-chart-5);
+  }
+
+  .acme-chart__legend-swatch[data-color="6"] {
+    background-color: var(--acme-color-chart-6);
+  }
+}

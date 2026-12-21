@@ -1,0 +1,40 @@
+@layer components {
+  .acme-tracker {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+    height: 1.5rem;
+  }
+
+  .acme-tracker[data-size="sm"] {
+    height: 1rem;
+  }
+
+  .acme-tracker[data-size="lg"] {
+    height: 2rem;
+  }
+
+  .acme-tracker__segment {
+    flex: 1 1 0%;
+    min-width: 2px;
+    border-radius: var(--acme-radius-xs);
+    background-color: var(--acme-color-tracker-empty);
+  }
+
+  .acme-tracker__segment[data-tone="success"] {
+    background-color: var(--acme-color-tracker-success);
+  }
+
+  .acme-tracker__segment[data-tone="warning"] {
+    background-color: var(--acme-color-tracker-warning);
+  }
+
+  .acme-tracker__segment[data-tone="danger"] {
+    background-color: var(--acme-color-tracker-danger);
+  }
+
+  .acme-tracker__segment[data-tone="info"] {
+    background-color: var(--acme-color-tracker-info);
+  }
+}

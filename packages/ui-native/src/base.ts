@@ -42,6 +42,7 @@ export {
   minus,
   plus,
   search,
+  slidersHorizontal,
   star,
   starHalf,
   upload,

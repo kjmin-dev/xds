@@ -7,8 +7,10 @@ import 'package:flutter/widgets.dart';
 import 'alert_dialog.dart' show AlertDialogTone;
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
+import 'bar_list.dart' show BarListSize, BarListTone;
 import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show CardVariantStyle, MediaLayout, ThumbnailRatio;
+import 'chart.dart' show ChartVariant;
 import 'choices.dart' show ChipVariantStyle;
 import 'copy_button.dart' show CopyButtonSize, CopyButtonVariant;
 import 'date_time_picker.dart' show DateTimePickerSize;
@@ -23,6 +25,7 @@ import 'status_dot.dart' show StatusDotSize, StatusDotTone;
 import 'steps.dart' show StepsLayout;
 import 'tag_input.dart' show TagInputSize;
 import 'text.dart' show TextTone, TextVariantStyle;
+import 'tracker.dart' show TrackerSize;
 
 /// The defaults of an `AlertDialog`.
 @immutable
@@ -119,6 +122,14 @@ final class BannerDefaults {
   final BannerToneStyle? tone;
 }
 
+/// The defaults of a `BarList`.
+@immutable
+final class BarListDefaults {
+  const BarListDefaults({this.tone, this.size});
+  final BarListTone? tone;
+  final BarListSize? size;
+}
+
 /// The defaults of a `Button`.
 @immutable
 final class ButtonDefaults {
@@ -132,6 +143,13 @@ final class ButtonDefaults {
 final class CardDefaults {
   const CardDefaults({this.variant});
   final CardVariantStyle? variant;
+}
+
+/// The defaults of a `Chart`.
+@immutable
+final class ChartDefaults {
+  const ChartDefaults({this.variant});
+  final ChartVariant? variant;
 }
 
 /// The defaults of a `Chip`.
@@ -219,6 +237,13 @@ final class ToggleGroupDefaults {
   final ControlSize? size;
 }
 
+/// The defaults of a `Tracker`.
+@immutable
+final class TrackerDefaults {
+  const TrackerDefaults({this.size});
+  final TrackerSize? size;
+}
+
 /// What the components inside [Defaults] take for an option they are given no value for. An
 /// option left null keeps the value of the [Defaults] around this one, or else the component's
 /// own default.
@@ -230,8 +255,10 @@ final class ComponentDefaults {
     this.avatarStack = const AvatarStackDefaults(),
     this.badge = const BadgeDefaults(),
     this.banner = const BannerDefaults(),
+    this.barList = const BarListDefaults(),
     this.button = const ButtonDefaults(),
     this.card = const CardDefaults(),
+    this.chart = const ChartDefaults(),
     this.chip = const ChipDefaults(),
     this.copyButton = const CopyButtonDefaults(),
     this.dateTimePicker = const DateTimePickerDefaults(),
@@ -252,6 +279,7 @@ final class ComponentDefaults {
     this.text = const TextDefaults(),
     this.thumbnail = const ThumbnailDefaults(),
     this.toggleGroup = const ToggleGroupDefaults(),
+    this.tracker = const TrackerDefaults(),
   });
 
   final AlertDialogDefaults alertDialog;
@@ -259,8 +287,10 @@ final class ComponentDefaults {
   final AvatarStackDefaults avatarStack;
   final BadgeDefaults badge;
   final BannerDefaults banner;
+  final BarListDefaults barList;
   final ButtonDefaults button;
   final CardDefaults card;
+  final ChartDefaults chart;
   final ChipDefaults chip;
   final CopyButtonDefaults copyButton;
   final DateTimePickerDefaults dateTimePicker;
@@ -281,6 +311,7 @@ final class ComponentDefaults {
   final TextDefaults text;
   final ThumbnailDefaults thumbnail;
   final ToggleGroupDefaults toggleGroup;
+  final TrackerDefaults tracker;
 
   /// These defaults with every option [inner] gives in place of this one's.
   ComponentDefaults merge(ComponentDefaults inner) => ComponentDefaults(
@@ -293,11 +324,16 @@ final class ComponentDefaults {
     ),
     badge: BadgeDefaults(tone: inner.badge.tone ?? badge.tone),
     banner: BannerDefaults(tone: inner.banner.tone ?? banner.tone),
+    barList: BarListDefaults(
+      tone: inner.barList.tone ?? barList.tone,
+      size: inner.barList.size ?? barList.size,
+    ),
     button: ButtonDefaults(
       variant: inner.button.variant ?? button.variant,
       size: inner.button.size ?? button.size,
     ),
     card: CardDefaults(variant: inner.card.variant ?? card.variant),
+    chart: ChartDefaults(variant: inner.chart.variant ?? chart.variant),
     chip: ChipDefaults(variant: inner.chip.variant ?? chip.variant),
     copyButton: CopyButtonDefaults(
       variant: inner.copyButton.variant ?? copyButton.variant,
@@ -348,6 +384,7 @@ final class ComponentDefaults {
     toggleGroup: ToggleGroupDefaults(
       size: inner.toggleGroup.size ?? toggleGroup.size,
     ),
+    tracker: TrackerDefaults(size: inner.tracker.size ?? tracker.size),
   );
 }
 
@@ -387,9 +424,12 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.avatarStack.size == b.avatarStack.size &&
     a.badge.tone == b.badge.tone &&
     a.banner.tone == b.banner.tone &&
+    a.barList.tone == b.barList.tone &&
+    a.barList.size == b.barList.size &&
     a.button.variant == b.button.variant &&
     a.button.size == b.button.size &&
     a.card.variant == b.card.variant &&
+    a.chart.variant == b.chart.variant &&
     a.chip.variant == b.chip.variant &&
     a.copyButton.variant == b.copyButton.variant &&
     a.copyButton.size == b.copyButton.size &&
@@ -415,4 +455,5 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.text.variant == b.text.variant &&
     a.text.tone == b.text.tone &&
     a.thumbnail.ratio == b.thumbnail.ratio &&
-    a.toggleGroup.size == b.toggleGroup.size;
+    a.toggleGroup.size == b.toggleGroup.size &&
+    a.tracker.size == b.tracker.size;

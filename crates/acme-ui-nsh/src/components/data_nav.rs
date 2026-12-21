@@ -963,6 +963,49 @@ pub struct TableSort {
     pub direction: SortDirection,
 }
 
+/// A per-column filter applied to a [`Table`].
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
+pub struct TableFilter {
+    /// Identifier of the filtered column.
+    pub column: SharedString,
+    /// Substring query matched against cell values.
+    pub value: SharedString,
+}
+
+impl TableFilter {
+    pub fn new(column: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        Self {
+            column: column.into(),
+            value: value.into(),
+        }
+    }
+}
+
+/// An inline edit committed on a [`Table`] cell.
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
+pub struct TableCellEdit {
+    /// Identifier of the edited row.
+    pub row_id: SharedString,
+    /// Identifier of the edited column.
+    pub column: SharedString,
+    /// New cell text committed by the user.
+    pub value: SharedString,
+}
+
+impl TableCellEdit {
+    pub fn new(
+        row_id: impl Into<SharedString>,
+        column: impl Into<SharedString>,
+        value: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            row_id: row_id.into(),
+            column: column.into(),
+            value: value.into(),
+        }
+    }
+}
+
 /// Column definition for [`Table`].
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct TableColumn {
@@ -973,6 +1016,15 @@ pub struct TableColumn {
     pub sortable: bool,
     #[prop(default)]
     pub numeric: bool,
+    /// Enables a per-column filter input when the table is `filterable`.
+    #[prop(default)]
+    pub filterable: bool,
+    /// Enables inline cell editing when the table is `editable`.
+    #[prop(default)]
+    pub editable: bool,
+    /// Allows the column to be toggled from the column visibility toolbar.
+    #[prop(default)]
+    pub hideable: bool,
 }
 
 impl TableColumn {
@@ -983,6 +1035,9 @@ impl TableColumn {
             width: None,
             sortable: false,
             numeric: false,
+            filterable: false,
+            editable: false,
+            hideable: false,
         }
     }
 
@@ -1000,6 +1055,21 @@ impl TableColumn {
         self.numeric = numeric;
         self
     }
+
+    pub const fn filterable(mut self, filterable: bool) -> Self {
+        self.filterable = filterable;
+        self
+    }
+
+    pub const fn editable(mut self, editable: bool) -> Self {
+        self.editable = editable;
+        self
+    }
+
+    pub const fn hideable(mut self, hideable: bool) -> Self {
+        self.hideable = hideable;
+        self
+    }
 }
 
 /// Row payload for [`Table`].
@@ -1007,6 +1077,8 @@ impl TableColumn {
 pub struct TableRow {
     pub id: SharedString,
     pub cells: Vec<SharedString>,
+    /// Secondary detail text shown beneath the row when expanded.
+    pub details: Option<SharedString>,
 }
 
 impl TableRow {
@@ -1017,7 +1089,13 @@ impl TableRow {
         Self {
             id: id.into(),
             cells: cells.into_iter().map(Into::into).collect(),
+            details: None,
         }
+    }
+
+    pub fn details(mut self, details: impl Into<SharedString>) -> Self {
+        self.details = Some(details.into());
+        self
     }
 }
 
@@ -1055,7 +1133,8 @@ impl TableData {
     }
 }
 
-/// Virtualized data table with sorting, row selection, sticky header, and pagination.
+/// Virtualized data table with sorting, row selection, sticky header, pagination, expandable
+/// rows, column filtering, column visibility toggling, row grouping, and inline cell editing.
 pub struct Table {
     label: Option<SharedString>,
     columns: Vec<TableColumn>,
@@ -1076,6 +1155,23 @@ pub struct Table {
     on_sort_change: Option<Rc<dyn Fn(Option<TableSort>)>>,
     on_selected_rows_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     on_page_change: Option<Rc<dyn Fn(usize)>>,
+    expandable: bool,
+    expanded_rows: Vec<SharedString>,
+    on_expanded_rows_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    expand_row_label: Option<SharedString>,
+    collapse_row_label: Option<SharedString>,
+    filterable: bool,
+    filters: Vec<TableFilter>,
+    on_filters_change: Option<Rc<dyn Fn(Vec<TableFilter>)>>,
+    filter_column_label: Option<SharedString>,
+    column_toggle: bool,
+    hidden_columns: Vec<SharedString>,
+    on_hidden_columns_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    columns_label: Option<SharedString>,
+    group_by: Option<SharedString>,
+    editable: bool,
+    on_cell_edit: Option<Rc<dyn Fn(TableCellEdit)>>,
+    edit_cell_label: Option<SharedString>,
     style: StyleRefinement,
 }
 
@@ -1104,6 +1200,23 @@ impl Table {
             on_sort_change: None,
             on_selected_rows_change: None,
             on_page_change: None,
+            expandable: false,
+            expanded_rows: Vec::new(),
+            on_expanded_rows_change: None,
+            expand_row_label: None,
+            collapse_row_label: None,
+            filterable: false,
+            filters: Vec::new(),
+            on_filters_change: None,
+            filter_column_label: None,
+            column_toggle: false,
+            hidden_columns: Vec::new(),
+            on_hidden_columns_change: None,
+            columns_label: None,
+            group_by: None,
+            editable: false,
+            on_cell_edit: None,
+            edit_cell_label: None,
             style: StyleRefinement::default(),
         }
     }
@@ -1198,9 +1311,140 @@ impl Table {
         self.on_page_change = Some(Rc::new(handler));
         self
     }
+
+    pub const fn expandable(mut self, expandable: bool) -> Self {
+        self.expandable = expandable;
+        self
+    }
+
+    pub fn expanded_rows(
+        mut self,
+        rows: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.expanded_rows = rows.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn on_expanded_rows_change(
+        mut self,
+        handler: impl Fn(Vec<SharedString>) + 'static,
+    ) -> Self {
+        self.on_expanded_rows_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn expand_row_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.expand_row_label = Some(label.into());
+        self
+    }
+
+    pub fn collapse_row_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.collapse_row_label = Some(label.into());
+        self
+    }
+
+    pub const fn filterable(mut self, filterable: bool) -> Self {
+        self.filterable = filterable;
+        self
+    }
+
+    pub fn filters(mut self, filters: impl IntoIterator<Item = TableFilter>) -> Self {
+        self.filters = filters.into_iter().collect();
+        self
+    }
+
+    pub fn on_filters_change(mut self, handler: impl Fn(Vec<TableFilter>) + 'static) -> Self {
+        self.on_filters_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn filter_column_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.filter_column_label = Some(label.into());
+        self
+    }
+
+    pub const fn column_toggle(mut self, toggle: bool) -> Self {
+        self.column_toggle = toggle;
+        self
+    }
+
+    pub fn hidden_columns(
+        mut self,
+        columns: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.hidden_columns = columns.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn on_hidden_columns_change(
+        mut self,
+        handler: impl Fn(Vec<SharedString>) + 'static,
+    ) -> Self {
+        self.on_hidden_columns_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn columns_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.columns_label = Some(label.into());
+        self
+    }
+
+    pub fn group_by(mut self, column: impl Into<SharedString>) -> Self {
+        self.group_by = Some(column.into());
+        self
+    }
+
+    pub const fn editable(mut self, editable: bool) -> Self {
+        self.editable = editable;
+        self
+    }
+
+    pub fn on_cell_edit(mut self, handler: impl Fn(TableCellEdit) + 'static) -> Self {
+        self.on_cell_edit = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn edit_cell_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.edit_cell_label = Some(label.into());
+        self
+    }
 }
 
 styled_root!(Table);
+
+fn nsh_row_matches_filters(
+    row: &TableRow,
+    columns: &[TableColumn],
+    filters: &[TableFilter],
+) -> bool {
+    filters.iter().all(|filter| {
+        let query = filter.value.trim();
+        if query.is_empty() {
+            return true;
+        }
+        let Some(col_index) = columns.iter().position(|col| col.id == filter.column) else {
+            return true;
+        };
+        let cell_text = row.cells.get(col_index).map_or("", SharedString::as_str);
+        cell_text.to_lowercase().contains(&query.to_lowercase())
+    })
+}
+
+fn nsh_upsert_filter(
+    filters: &[TableFilter],
+    column: &SharedString,
+    value: SharedString,
+) -> Vec<TableFilter> {
+    let mut next: Vec<TableFilter> = filters
+        .iter()
+        .filter(|filter| &filter.column != column)
+        .cloned()
+        .collect();
+    if !value.is_empty() {
+        next.push(TableFilter::new(column.clone(), value));
+    }
+    next
+}
 
 impl IntoElement for Table {
     fn into_element(self) -> AnyElement {
@@ -1211,9 +1455,34 @@ impl IntoElement for Table {
         let rows: Rc<[TableRow]> = Rc::from(self.rows);
         let sort_sig = signal(self.sort);
         let selected = signal(self.selected_rows);
+        let expanded = signal(self.expanded_rows);
+        let filters_sig = signal(self.filters);
+        let hidden_sig = signal(self.hidden_columns);
+        let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
+        let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
+
         let selectable = self.selectable;
+        let expandable = self.expandable;
+        let filterable = self.filterable;
+        let column_toggle = self.column_toggle;
+        let editable = self.editable;
+        let group_by = self.group_by;
+
         let on_sort = self.on_sort_change;
         let on_select = self.on_selected_rows_change;
+        let on_expand = self.on_expanded_rows_change;
+        let on_filters = self.on_filters_change;
+        let on_hidden = self.on_hidden_columns_change;
+        let on_cell_edit = self.on_cell_edit;
+
+        let select_all_label = self.select_all_label.unwrap_or(l.select_all);
+        let expand_row_label = self.expand_row_label.unwrap_or(l.expand_row);
+        let collapse_row_label = self.collapse_row_label.unwrap_or(l.collapse_row);
+        let filter_column_label = self.filter_column_label.unwrap_or(l.filter_column);
+        let columns_label = self.columns_label.unwrap_or(l.columns);
+        let edit_cell_label = self.edit_cell_label.unwrap_or(l.edit_cell);
+        let empty_text = self.empty.unwrap_or_else(|| SharedString::from("No rows"));
+
         let _extra = (
             self.sticky_header,
             self.sticky_first_column,
@@ -1222,92 +1491,648 @@ impl IntoElement for Table {
             self.select_row_label,
         );
 
-        let mut header = view()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .h(px(s.control_md))
-            .px(px(t.space.s3))
-            .bg(token_color(|c| c.table_header_background))
-            .border_b_1()
-            .border_color(token_color(|c| c.table_border));
+        let use_rich_mode =
+            expandable || filterable || column_toggle || editable || group_by.is_some();
 
-        if selectable {
-            let all_rows = rows.clone();
-            let on_sel_all = on_select.clone();
-            let all_selected =
-                selected.with_untracked(|v| !all_rows.is_empty() && v.len() == all_rows.len());
-            header = header.child(
-                view().w(px(32.0)).child(
-                    checkbox(all_selected)
-                        .label(self.select_all_label.unwrap_or(l.select_all))
-                        .on_change(move |checked| {
-                            let next = if checked {
-                                all_rows.iter().map(|r| r.id.clone()).collect()
-                            } else {
-                                Vec::new()
-                            };
-                            selected.set(next.clone());
-                            if let Some(cb) = &on_sel_all {
-                                cb(next);
-                            }
-                        }),
-                ),
-            );
+        let mut container = view()
+            .flex_col()
+            .w_full()
+            .rounded(px(t.radius.md))
+            .border_1()
+            .border_color(token_color(|c| c.table_border))
+            .bg(token_color(|c| c.background_surface))
+            .overflow_hidden()
+            .role(AccessibilityRole::Grid);
+
+        if let Some(lbl) = self.label {
+            container = container.label(lbl);
         }
 
-        for col in columns.iter() {
-            let col_id = col.id.clone();
-            let sortable = col.sortable;
-            let on_sort_cb = on_sort.clone();
-            let mut cell = nsh_base::button()
-                .disabled(!sortable)
-                .flex_row()
-                .items_center()
-                .gap(px(t.space.s1))
-                .child(
-                    text(col.label.clone())
-                        .typography(t.typography.label)
-                        .text_color(token_color(|c| c.text_secondary)),
-                );
-            if let Some(w) = col.width {
-                cell = cell.w(px(w));
-            } else {
-                cell = cell.flex_1();
-            }
-            if sortable {
-                cell = cell.on_press(move |(): &()| {
-                    let next = sort_sig.with_untracked(|cur| match cur {
-                        Some(s)
-                            if s.column == col_id && s.direction == SortDirection::Ascending =>
-                        {
-                            Some(TableSort {
-                                column: col_id.clone(),
-                                direction: SortDirection::Descending,
-                            })
-                        }
-                        Some(s) if s.column == col_id => None,
-                        _ => Some(TableSort {
-                            column: col_id.clone(),
-                            direction: SortDirection::Ascending,
-                        }),
-                    });
-                    sort_sig.set(next.clone());
-                    if let Some(cb) = &on_sort_cb {
-                        cb(next);
+        // Column visibility toggle toolbar.
+        if column_toggle {
+            let cols_for_bar = columns.clone();
+            let on_hidden_bar = on_hidden.clone();
+            let bar_label = columns_label;
+            container = container.child(dynamic(move || {
+                let hidden_now = hidden_sig.get();
+                let has_hideable = cols_for_bar.iter().any(|c| c.hideable);
+                let mut bar = view()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(t.space.s2))
+                    .w_full()
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s2))
+                    .bg(token_color(|c| c.table_header_background))
+                    .border_b_1()
+                    .border_color(token_color(|c| c.table_border))
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(t.space.s1))
+                            .child(
+                                icon(tokens::Icon::SlidersHorizontal)
+                                    .icon_size(IconSize::Sm)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .child(
+                                text(bar_label.clone())
+                                    .typography(t.typography.label)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            ),
+                    );
+                for col in cols_for_bar.iter() {
+                    if has_hideable && !col.hideable {
+                        continue;
                     }
-                });
+                    let col_id = col.id.clone();
+                    let is_hidden = hidden_now.contains(&col_id);
+                    let on_h = on_hidden_bar.clone();
+                    let mut chip = nsh_base::button()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(t.space.s1))
+                        .px(px(t.space.s2))
+                        .py(px(t.space.s0_5))
+                        .rounded(px(t.radius.sm))
+                        .border_1()
+                        .border_color(if is_hidden {
+                            token_color(|c| c.border_default)
+                        } else {
+                            token_color(|c| c.accent_default)
+                        })
+                        .bg(if is_hidden {
+                            token_color(|c| c.background_surface)
+                        } else {
+                            token_color(|c| c.accent_subtle)
+                        })
+                        .on_press(move |(): &()| {
+                            let next = hidden_sig.with_untracked(|cur| {
+                                let mut v = cur.clone();
+                                if let Some(pos) = v.iter().position(|x| x == &col_id) {
+                                    v.remove(pos);
+                                } else {
+                                    v.push(col_id.clone());
+                                }
+                                v
+                            });
+                            hidden_sig.set(next.clone());
+                            if let Some(cb) = &on_h {
+                                cb(next);
+                            }
+                        });
+                    if !is_hidden {
+                        chip = chip.child(
+                            icon(tokens::Icon::Check)
+                                .icon_size(IconSize::Sm)
+                                .text_color(token_color(|c| c.text_accent)),
+                        );
+                    }
+                    chip = chip.child(
+                        text(col.label.clone())
+                            .typography(t.typography.detail)
+                            .text_color(if is_hidden {
+                                token_color(|c| c.text_secondary)
+                            } else {
+                                token_color(|c| c.text_accent)
+                            }),
+                    );
+                    bar = bar.child(chip);
+                }
+                bar.into_element()
+            }));
+        }
+
+        // Header row (reactive to hidden_columns when column_toggle is enabled).
+        let build_header = {
+            let columns = columns.clone();
+            let rows = rows.clone();
+            let on_sort = on_sort.clone();
+            let on_select = on_select.clone();
+            move |hidden_now: &[SharedString]| {
+                let mut header = view()
+                    .flex_row()
+                    .items_center()
+                    .w_full()
+                    .h(px(s.control_md))
+                    .px(px(t.space.s3))
+                    .bg(token_color(|c| c.table_header_background))
+                    .border_b_1()
+                    .border_color(token_color(|c| c.table_border));
+
+                if expandable {
+                    header = header.child(view().w(px(32.0)));
+                }
+
+                if selectable {
+                    let all_rows = rows.clone();
+                    let on_sel_all = on_select.clone();
+                    let all_selected = selected
+                        .with_untracked(|v| !all_rows.is_empty() && v.len() == all_rows.len());
+                    header = header.child(
+                        view().w(px(32.0)).child(
+                            checkbox(all_selected)
+                                .label(select_all_label.clone())
+                                .on_change(move |checked| {
+                                    let next = if checked {
+                                        all_rows.iter().map(|r| r.id.clone()).collect()
+                                    } else {
+                                        Vec::new()
+                                    };
+                                    selected.set(next.clone());
+                                    if let Some(cb) = &on_sel_all {
+                                        cb(next);
+                                    }
+                                }),
+                        ),
+                    );
+                }
+
+                for col in columns.iter() {
+                    if hidden_now.contains(&col.id) {
+                        continue;
+                    }
+                    let col_id = col.id.clone();
+                    let sortable = col.sortable;
+                    let on_sort_cb = on_sort.clone();
+                    let mut cell = nsh_base::button()
+                        .disabled(!sortable)
+                        .flex_row()
+                        .items_center()
+                        .gap(px(t.space.s1))
+                        .child(
+                            text(col.label.clone())
+                                .typography(t.typography.label)
+                                .text_color(token_color(|c| c.text_secondary)),
+                        );
+                    if let Some(w) = col.width {
+                        cell = cell.w(px(w));
+                    } else {
+                        cell = cell.flex_1();
+                    }
+                    if sortable {
+                        cell = cell.on_press(move |(): &()| {
+                            let next = sort_sig.with_untracked(|cur| match cur {
+                                Some(s)
+                                    if s.column == col_id
+                                        && s.direction == SortDirection::Ascending =>
+                                {
+                                    Some(TableSort {
+                                        column: col_id.clone(),
+                                        direction: SortDirection::Descending,
+                                    })
+                                }
+                                Some(s) if s.column == col_id => None,
+                                _ => Some(TableSort {
+                                    column: col_id.clone(),
+                                    direction: SortDirection::Ascending,
+                                }),
+                            });
+                            sort_sig.set(next.clone());
+                            if let Some(cb) = &on_sort_cb {
+                                cb(next);
+                            }
+                        });
+                    }
+                    header = header.child(cell);
+                }
+                header.into_element()
             }
-            header = header.child(cell);
+        };
+
+        if column_toggle {
+            container = container.child(dynamic(move || {
+                let hidden_now = hidden_sig.get();
+                build_header(&hidden_now)
+            }));
+        } else {
+            let hidden_now = hidden_sig.get_untracked();
+            container = container.child(build_header(&hidden_now));
+        }
+
+        // Per-column filter row.
+        if filterable {
+            let cols_for_filter = columns.clone();
+            let on_filters_cb = on_filters.clone();
+            let filter_lbl = filter_column_label;
+            container = container.child(dynamic(move || {
+                let hidden_now = hidden_sig.get();
+                let mut frow = view()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(t.space.s2))
+                    .w_full()
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s1))
+                    .bg(token_color(|c| c.table_header_background))
+                    .border_b_1()
+                    .border_color(token_color(|c| c.table_border));
+
+                if expandable {
+                    frow = frow.child(view().w(px(32.0)));
+                }
+                if selectable {
+                    frow = frow.child(view().w(px(32.0)));
+                }
+
+                for col in cols_for_filter.iter() {
+                    if hidden_now.contains(&col.id) {
+                        continue;
+                    }
+                    let mut cell = view();
+                    if let Some(w) = col.width {
+                        cell = cell.w(px(w));
+                    } else {
+                        cell = cell.flex_1();
+                    }
+                    if col.filterable {
+                        let col_id = col.id.clone();
+                        let current_val = filters_sig.with_untracked(|fs| {
+                            fs.iter()
+                                .find(|f| f.column == col_id)
+                                .map_or_else(String::new, |f| f.value.to_string())
+                        });
+                        let on_f = on_filters_cb.clone();
+                        let ph = format!("{filter_lbl}: {}", col.label);
+                        cell = cell.child(
+                            view()
+                                .w_full()
+                                .px(px(t.space.s2))
+                                .py(px(t.space.s0_5))
+                                .rounded(px(t.radius.sm))
+                                .bg(token_color(|c| c.background_surface))
+                                .border_1()
+                                .border_color(token_color(|c| c.border_control))
+                                .child(
+                                    nsh_base::input()
+                                        .default_value(current_val)
+                                        .placeholder(ph)
+                                        .w_full()
+                                        .typography(t.typography.detail)
+                                        .text_color(token_color(|c| c.text_primary))
+                                        .on_change(move |val: &str| {
+                                            let next = filters_sig.with_untracked(|cur| {
+                                                nsh_upsert_filter(
+                                                    cur,
+                                                    &col_id,
+                                                    SharedString::from(val.to_owned()),
+                                                )
+                                            });
+                                            filters_sig.set(next.clone());
+                                            if let Some(cb) = &on_f {
+                                                cb(next);
+                                            }
+                                        }),
+                                ),
+                        );
+                    }
+                    frow = frow.child(cell);
+                }
+                frow.into_element()
+            }));
         }
 
         let row_count = rows.len();
-        let body = if row_count == 0 {
+        let body = if use_rich_mode {
+            let cols = columns;
+            let rows_ref = rows;
+            let group_col_index = group_by
+                .as_ref()
+                .and_then(|key| cols.iter().position(|col| &col.id == key));
+            dynamic(move || {
+                let hidden_now = hidden_sig.get();
+                let filters_now = filters_sig.get();
+                let expanded_now = expanded.get();
+                let active_edit = editing_cell.get();
+
+                let filtered: Vec<&TableRow> = if filters_now.is_empty() {
+                    rows_ref.iter().collect()
+                } else {
+                    rows_ref
+                        .iter()
+                        .filter(|row| nsh_row_matches_filters(row, &cols, &filters_now))
+                        .collect()
+                };
+
+                if filtered.is_empty() {
+                    return view()
+                        .p(px(t.space.s6))
+                        .items_center()
+                        .child(
+                            text(empty_text.clone())
+                                .typography(t.typography.body)
+                                .text_color(token_color(|c| c.text_secondary)),
+                        )
+                        .into_element();
+                }
+
+                let render_row = |row: &TableRow| -> AnyElement {
+                    let row_id = row.id.clone();
+                    let is_expanded = expandable && expanded_now.contains(&row_id);
+                    let mut line = view()
+                        .flex_row()
+                        .items_center()
+                        .w_full()
+                        .min_h(px(s.list_row))
+                        .px(px(t.space.s3))
+                        .py(px(t.space.s1))
+                        .border_b_1()
+                        .border_color(token_color(|c| c.table_border))
+                        .hover(|st| st.bg(token_color(|c| c.list_row_background_hover)));
+
+                    if expandable {
+                        if row.details.is_some() {
+                            let toggle_id = row_id.clone();
+                            let on_exp = on_expand.clone();
+                            let lbl = if is_expanded {
+                                collapse_row_label.clone()
+                            } else {
+                                expand_row_label.clone()
+                            };
+                            let chevron = if is_expanded {
+                                tokens::Icon::ChevronDown
+                            } else {
+                                tokens::Icon::ChevronRight
+                            };
+                            line = line.child(
+                                view().w(px(32.0)).items_center().justify_center().child(
+                                    nsh_base::button()
+                                        .accessibility_label(Some(lbl))
+                                        .size(px(24.0))
+                                        .items_center()
+                                        .justify_center()
+                                        .rounded(px(t.radius.sm))
+                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                        .on_press(move |(): &()| {
+                                            let next = expanded.with_untracked(|cur| {
+                                                let mut v = cur.clone();
+                                                if let Some(pos) =
+                                                    v.iter().position(|x| x == &toggle_id)
+                                                {
+                                                    v.remove(pos);
+                                                } else {
+                                                    v.push(toggle_id.clone());
+                                                }
+                                                v
+                                            });
+                                            expanded.set(next.clone());
+                                            if let Some(cb) = &on_exp {
+                                                cb(next);
+                                            }
+                                        })
+                                        .child(
+                                            icon(chevron)
+                                                .icon_size(IconSize::Sm)
+                                                .text_color(token_color(|c| c.text_secondary)),
+                                        ),
+                                ),
+                            );
+                        } else {
+                            line = line.child(view().w(px(32.0)));
+                        }
+                    }
+
+                    if selectable {
+                        let sel_id = row_id.clone();
+                        let is_sel = selected.with_untracked(|v| v.contains(&sel_id));
+                        let on_sel = on_select.clone();
+                        line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
+                            move |checked| {
+                                let next = selected.with_untracked(|cur| {
+                                    let mut v = cur.clone();
+                                    if checked {
+                                        if !v.contains(&sel_id) {
+                                            v.push(sel_id.clone());
+                                        }
+                                    } else {
+                                        v.retain(|x| x != &sel_id);
+                                    }
+                                    v
+                                });
+                                selected.set(next.clone());
+                                if let Some(cb) = &on_sel {
+                                    cb(next);
+                                }
+                            },
+                        )));
+                    }
+
+                    for (col_idx, col) in cols.iter().enumerate() {
+                        if hidden_now.contains(&col.id) {
+                            continue;
+                        }
+                        let val = row
+                            .cells
+                            .get(col_idx)
+                            .cloned()
+                            .unwrap_or_else(|| SharedString::from(""));
+                        let is_editing = editable
+                            && col.editable
+                            && active_edit
+                                .as_ref()
+                                .is_some_and(|(r, c)| r == &row_id && c == &col.id);
+
+                        let mut cell = view().flex_row().items_center().gap(px(t.space.s1));
+                        if let Some(w) = col.width {
+                            cell = cell.w(px(w));
+                        } else {
+                            cell = cell.flex_1();
+                        }
+
+                        if is_editing {
+                            let commit_row = row_id.clone();
+                            let commit_col = col.id.clone();
+                            let on_edit_submit = on_cell_edit.clone();
+                            let on_edit_btn = on_cell_edit.clone();
+                            let commit_row_btn = row_id.clone();
+                            let commit_col_btn = col.id.clone();
+                            cell = cell
+                                .child(
+                                    view()
+                                        .flex_1()
+                                        .px(px(t.space.s1))
+                                        .py(px(t.space.s0_5))
+                                        .rounded(px(t.radius.sm))
+                                        .bg(token_color(|c| c.background_surface))
+                                        .border_1()
+                                        .border_color(token_color(|c| c.accent_default))
+                                        .child(
+                                            nsh_base::input()
+                                                .default_value(val.to_string())
+                                                .w_full()
+                                                .typography(t.typography.body)
+                                                .text_color(token_color(|c| c.text_primary))
+                                                .on_change(move |next_val: &str| {
+                                                    editing_draft.set(SharedString::from(
+                                                        next_val.to_owned(),
+                                                    ));
+                                                })
+                                                .on_submit(move |submitted: &str| {
+                                                    editing_cell.set(None);
+                                                    if let Some(cb) = &on_edit_submit {
+                                                        cb(TableCellEdit::new(
+                                                            commit_row.clone(),
+                                                            commit_col.clone(),
+                                                            submitted.to_owned(),
+                                                        ));
+                                                    }
+                                                }),
+                                        ),
+                                )
+                                .child(
+                                    nsh_base::button()
+                                        .accessibility_label(Some(edit_cell_label.clone()))
+                                        .p(px(t.space.s0_5))
+                                        .rounded(px(t.radius.sm))
+                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                        .on_press(move |(): &()| {
+                                            let next_val = editing_draft.get_untracked();
+                                            editing_cell.set(None);
+                                            if let Some(cb) = &on_edit_btn {
+                                                cb(TableCellEdit::new(
+                                                    commit_row_btn.clone(),
+                                                    commit_col_btn.clone(),
+                                                    next_val,
+                                                ));
+                                            }
+                                        })
+                                        .child(
+                                            icon(tokens::Icon::Check)
+                                                .icon_size(IconSize::Sm)
+                                                .text_color(token_color(|c| c.text_accent)),
+                                        ),
+                                )
+                                .child(
+                                    nsh_base::button()
+                                        .p(px(t.space.s0_5))
+                                        .rounded(px(t.radius.sm))
+                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                        .on_press(move |(): &()| {
+                                            editing_cell.set(None);
+                                        })
+                                        .child(
+                                            icon(tokens::Icon::X)
+                                                .icon_size(IconSize::Sm)
+                                                .text_color(token_color(|c| c.text_secondary)),
+                                        ),
+                                );
+                        } else if editable && col.editable {
+                            let start_row = row_id.clone();
+                            let start_col = col.id.clone();
+                            let start_val = val.clone();
+                            cell = cell.child(
+                                nsh_base::button()
+                                    .accessibility_label(Some(SharedString::from(format!(
+                                        "{edit_cell_label}: {}",
+                                        col.label
+                                    ))))
+                                    .w_full()
+                                    .px(px(t.space.s1))
+                                    .py(px(t.space.s0_5))
+                                    .rounded(px(t.radius.sm))
+                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                    .on_press(move |(): &()| {
+                                        editing_draft.set(start_val.clone());
+                                        editing_cell
+                                            .set(Some((start_row.clone(), start_col.clone())));
+                                    })
+                                    .child(
+                                        text(val)
+                                            .typography(t.typography.body)
+                                            .text_color(token_color(|c| c.text_primary)),
+                                    ),
+                            );
+                        } else {
+                            cell = cell.child(
+                                text(val)
+                                    .typography(t.typography.body)
+                                    .text_color(token_color(|c| c.text_primary)),
+                            );
+                        }
+                        line = line.child(cell);
+                    }
+
+                    if is_expanded && let Some(details) = &row.details {
+                        view()
+                            .flex_col()
+                            .w_full()
+                            .child(line)
+                            .child(
+                                view()
+                                    .w_full()
+                                    .ps(px(32.0 + t.space.s3))
+                                    .pe(px(t.space.s3))
+                                    .py(px(t.space.s2))
+                                    .bg(token_color(|c| c.table_header_background))
+                                    .border_b_1()
+                                    .border_color(token_color(|c| c.table_border))
+                                    .child(
+                                        text(details.clone())
+                                            .typography(t.typography.detail)
+                                            .text_color(token_color(|c| c.text_secondary)),
+                                    ),
+                            )
+                            .into_element()
+                    } else {
+                        line.into_element()
+                    }
+                };
+
+                let mut body_col = view().flex_col().w_full();
+                if let Some(group_col) = group_col_index {
+                    let mut groups: Vec<(SharedString, Vec<&TableRow>)> = Vec::new();
+                    for row in filtered {
+                        let key = row
+                            .cells
+                            .get(group_col)
+                            .cloned()
+                            .unwrap_or_else(|| SharedString::from(""));
+                        if let Some((_, members)) =
+                            groups.iter_mut().find(|(group_key, _)| *group_key == key)
+                        {
+                            members.push(row);
+                        } else {
+                            groups.push((key, vec![row]));
+                        }
+                    }
+                    for (group_val, members) in groups {
+                        body_col = body_col.child(
+                            view()
+                                .w_full()
+                                .px(px(t.space.s3))
+                                .py(px(t.space.s1))
+                                .bg(token_color(|c| c.table_header_background))
+                                .border_b_1()
+                                .border_color(token_color(|c| c.table_border))
+                                .child(
+                                    text(SharedString::from(format!(
+                                        "{group_val} ({})",
+                                        members.len()
+                                    )))
+                                    .typography(t.typography.label)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                                ),
+                        );
+                        for row in members {
+                            body_col = body_col.child(render_row(row));
+                        }
+                    }
+                } else {
+                    for row in filtered {
+                        body_col = body_col.child(render_row(row));
+                    }
+                }
+                body_col.into_element()
+            })
+            .into_element()
+        } else if row_count == 0 {
             view()
                 .p(px(t.space.s6))
                 .items_center()
                 .child(
-                    text(self.empty.unwrap_or_else(|| SharedString::from("No rows")))
+                    text(empty_text)
                         .typography(t.typography.body)
                         .text_color(token_color(|c| c.text_secondary)),
                 )
@@ -1317,6 +2142,7 @@ impl IntoElement for Table {
             let list_h = ((row_count as f32) * row_h).min(360.0).max(row_h);
             let cols = columns;
             let rows_ref = rows;
+            let hidden_now = hidden_sig.get_untracked();
             list(row_count, move |pos: Position| {
                 let row = &rows_ref[pos.index()];
                 let row_id = row.id.clone();
@@ -1355,6 +2181,9 @@ impl IntoElement for Table {
                 }
 
                 for (col_idx, col) in cols.iter().enumerate() {
+                    if hidden_now.contains(&col.id) {
+                        continue;
+                    }
                     let val = row
                         .cells
                         .get(col_idx)
@@ -1380,21 +2209,7 @@ impl IntoElement for Table {
             .into_element()
         };
 
-        let mut container = view()
-            .flex_col()
-            .w_full()
-            .rounded(px(t.radius.md))
-            .border_1()
-            .border_color(token_color(|c| c.table_border))
-            .bg(token_color(|c| c.background_surface))
-            .overflow_hidden()
-            .role(AccessibilityRole::Grid)
-            .child(header)
-            .child(body);
-
-        if let Some(lbl) = self.label {
-            container = container.label(lbl);
-        }
+        container = container.child(body);
 
         if let Some(page_size) = self.page_size {
             let total = self.total_rows.unwrap_or(row_count);

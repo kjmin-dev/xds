@@ -41,6 +41,14 @@ export {
   isCustomBannerTone,
 } from "./Banner.svelte";
 export {
+  default as BarList,
+  type BarListItem,
+  type BarListProps,
+  type BarListRow,
+  type BarListSize,
+  type BarListTone,
+} from "./BarList.svelte";
+export {
   type BreadcrumbItem,
   type BreadcrumbProps,
   default as Breadcrumb,
@@ -85,6 +93,13 @@ export {
   isCustomCardVariant,
 } from "./Card.svelte";
 export { default as Carousel, type CarouselProps } from "./Carousel.svelte";
+export {
+  default as Chart,
+  type ChartColorIndex,
+  type ChartProps,
+  type ChartSeries,
+  type ChartVariant,
+} from "./Chart.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";
 export {
   default as CheckboxGroup,
@@ -223,7 +238,9 @@ export { default as Switch, type SwitchProps } from "./Switch.svelte";
 export {
   type SortDirection,
   default as Table,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
   type TableProps,
   type TableRow,
   type TableSort,
@@ -276,6 +293,13 @@ export {
   type TooltipVariant,
   type TooltipVariantStyle,
 } from "./Tooltip.svelte";
+export {
+  default as Tracker,
+  type TrackerProps,
+  type TrackerSegment,
+  type TrackerSize,
+  type TrackerTone,
+} from "./Tracker.svelte";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.svelte";
 export type { RootProps } from "./root.ts";
 export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";

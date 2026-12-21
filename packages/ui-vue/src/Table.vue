@@ -3,17 +3,27 @@ import {
   clampColumnWidth,
   columnSort,
   createRowScroller,
+  expandIcon,
+  filterTableRows,
+  groupTableRows,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
   rootPart,
+  setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCellEdit,
+  type TableFilter,
   type TableSort,
+  tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
+  toggleExpandedRow,
+  toggleHiddenColumn,
   toggleTableRowSelection,
+  visibleTableColumns,
 } from "@acme/ui-core";
 import { computed, ref, useTemplateRef } from "vue";
 import Checkbox from "./Checkbox.vue";
@@ -22,7 +32,14 @@ import { useLabels } from "./labels.ts";
 import Pagination from "./Pagination.vue";
 import { useVirtualRows } from "./virtual-rows.ts";
 
-export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
+export type {
+  SortDirection,
+  TableCellEdit,
+  TableColumn,
+  TableFilter,
+  TableRow,
+  TableSort,
+} from "@acme/ui-core";
 export type TableProps = TableBaseProps;
 
 const props = withDefaults(defineProps<TableProps>(), {
@@ -30,25 +47,74 @@ const props = withDefaults(defineProps<TableProps>(), {
   stickyFirstColumn: false,
   resizableColumns: false,
   selectable: false,
+  expandable: false,
+  filterable: false,
+  columnToggle: false,
+  editable: false,
 });
 const emit = defineEmits<{
   sortChange: [sort: TableSort];
   selectedRowsChange: [ids: string[]];
   pageChange: [page: number];
+  expandedRowsChange: [ids: string[]];
+  filtersChange: [filters: TableFilter[]];
+  hiddenColumnsChange: [keys: string[]];
+  cellEdit: [edit: TableCellEdit];
 }>();
 
 const labels = useLabels();
 const internalPage = ref(1);
 const columnWidths = ref<Record<string, number>>({});
+const internalExpandedRows = ref<string[]>([]);
+const internalFilters = ref<TableFilter[]>([]);
+const internalHiddenColumns = ref<string[]>([]);
+const editingCell = ref<{ rowId: string; columnKey: string } | null>(null);
+const draftValue = ref("");
+let editClosed = false;
 
 const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : undefined);
+const activeExpandedRows = computed(() =>
+  props.expandedRows !== undefined ? props.expandedRows : internalExpandedRows.value,
+);
+const activeFilters = computed(() =>
+  props.filters !== undefined ? props.filters : internalFilters.value,
+);
+const activeHiddenColumns = computed(() =>
+  props.hiddenColumns !== undefined ? props.hiddenColumns : internalHiddenColumns.value,
+);
+const visibleColumns = computed(() =>
+  visibleTableColumns(props.columns, activeHiddenColumns.value),
+);
+const hideableColumns = computed(() => props.columns.filter((column) => column.hideable !== false));
+const filteredRows = computed(() =>
+  filterTableRows(props.rows, props.columns, activeFilters.value),
+);
 const paged = computed(() =>
-  paginatedTableRows(props.rows, props.page ?? internalPage.value, props.pageSize, props.totalRows),
+  paginatedTableRows(
+    filteredRows.value,
+    props.page ?? internalPage.value,
+    props.pageSize,
+    props.totalRows,
+  ),
 );
 const visibleRows = computed(() => paged.value.rows);
+const groups = computed(() =>
+  props.groupBy ? groupTableRows(visibleRows.value, props.columns, props.groupBy) : [],
+);
+const isGrouped = computed(() => Boolean(props.groupBy && groups.value.length > 0));
+const showFilterRow = computed(() =>
+  Boolean(props.filterable || visibleColumns.value.some((entry) => entry.column.filterable)),
+);
 const selectAll = computed(() => tableSelectAllState(visibleRows.value, props.selectedRows));
-const colSpan = computed(() => props.columns.length + (props.selectable ? 1 : 0));
-const virtual = computed(() => isVirtualTable(visibleRows.value));
+const colSpan = computed(() =>
+  Math.max(
+    1,
+    visibleColumns.value.length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0),
+  ),
+);
+const virtual = computed(
+  () => !isGrouped.value && !props.expandable && isVirtualTable(visibleRows.value),
+);
 const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
 const body = useTemplateRef<HTMLTableSectionElement>("body");
 const drawn = useVirtualRows(
@@ -62,12 +128,79 @@ const drawn = useVirtualRows(
 const resolvedResizeLabel = computed(() => props.resizeColumnLabel ?? labels.value.resizeColumn);
 const resolvedSelectAllLabel = computed(() => props.selectAllLabel ?? labels.value.selectAll);
 const resolvedSelectRowLabel = computed(() => props.selectRowLabel ?? labels.value.selectRow);
+const resolvedExpandRowLabel = computed(() => props.expandRowLabel ?? labels.value.expandRow);
+const resolvedCollapseRowLabel = computed(() => props.collapseRowLabel ?? labels.value.collapseRow);
+const resolvedFilterColumnLabel = computed(
+  () => props.filterColumnLabel ?? labels.value.filterColumn,
+);
+const resolvedColumnsLabel = computed(() => props.columnsLabel ?? labels.value.columns);
+const resolvedEditCellLabel = computed(() => props.editCellLabel ?? labels.value.editCell);
 
 const isRowSelected = (id: string) => Boolean(props.selectable && props.selectedRows?.includes(id));
+const isRowExpanded = (id: string) =>
+  Boolean(props.expandable && activeExpandedRows.value.includes(id));
+const isColumnVisible = (key: string) => !activeHiddenColumns.value.includes(key);
+const isCellEditing = (rowId: string, columnKey: string, columnEditable?: boolean) =>
+  Boolean(props.editable || columnEditable) &&
+  editingCell.value?.rowId === rowId &&
+  editingCell.value?.columnKey === columnKey;
 
 const handlePageChange = (nextPage: number) => {
   if (props.page === undefined) internalPage.value = nextPage;
   emit("pageChange", nextPage);
+};
+
+const handleToggleExpand = (rowId: string) => {
+  const next = toggleExpandedRow(activeExpandedRows.value, rowId);
+  if (props.expandedRows === undefined) internalExpandedRows.value = next;
+  emit("expandedRowsChange", next);
+};
+
+const handleFilterChange = (columnKey: string, event: Event) => {
+  const value = (event.target as HTMLInputElement).value;
+  const next = setTableFilter(activeFilters.value, columnKey, value);
+  if (props.filters === undefined) internalFilters.value = next;
+  emit("filtersChange", next);
+};
+
+const handleToggleColumn = (columnKey: string) => {
+  const next = toggleHiddenColumn(activeHiddenColumns.value, columnKey);
+  if (props.hiddenColumns === undefined) internalHiddenColumns.value = next;
+  emit("hiddenColumnsChange", next);
+};
+
+const focusCellInput = (el: unknown) => {
+  if (el instanceof HTMLInputElement && document.activeElement !== el) {
+    el.focus();
+  }
+};
+
+const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+  editClosed = false;
+  editingCell.value = { rowId, columnKey };
+  draftValue.value = currentValue;
+};
+
+const commitEdit = (rowId: string, columnKey: string, value: string) => {
+  if (editClosed) return;
+  editClosed = true;
+  editingCell.value = null;
+  emit("cellEdit", { rowId, column: columnKey, value });
+};
+
+const cancelEdit = () => {
+  editClosed = true;
+  editingCell.value = null;
+};
+
+const handleEditKeyDown = (rowId: string, columnKey: string, event: KeyboardEvent) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    commitEdit(rowId, columnKey, (event.target as HTMLInputElement).value);
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    cancelEdit();
+  }
 };
 
 const startResize = (key: string, event: PointerEvent) => {
@@ -108,6 +241,24 @@ const keyResize = (key: string, event: KeyboardEvent) => {
       stickyFirstColumn && TABLE_PARTS.stickyFirstColumn,
     ]"
   >
+    <div
+      v-if="columnToggle"
+      :class="TABLE_PARTS.toolbar"
+      role="group"
+      :aria-label="resolvedColumnsLabel"
+    >
+      <span :class="TABLE_PARTS.toolbarLabel">{{ resolvedColumnsLabel }}</span>
+      <button
+        v-for="column in hideableColumns"
+        :key="column.key"
+        type="button"
+        :class="TABLE_PARTS.columnToggle"
+        :aria-pressed="isColumnVisible(column.key)"
+        @click="handleToggleColumn(column.key)"
+      >
+        {{ column.label }}
+      </button>
+    </div>
     <table
       :class="TABLE_PARTS.table"
       :aria-label="label"
@@ -115,6 +266,12 @@ const keyResize = (key: string, event: KeyboardEvent) => {
     >
       <thead>
         <tr :class="TABLE_PARTS.row">
+          <th
+            v-if="expandable"
+            scope="col"
+            :class="[TABLE_PARTS.header, TABLE_PARTS.expand]"
+            :aria-label="resolvedExpandRowLabel"
+          />
           <th v-if="selectable" scope="col" :class="[TABLE_PARTS.header, TABLE_PARTS.select]">
             <Checkbox
               :aria-label="resolvedSelectAllLabel"
@@ -126,7 +283,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             />
           </th>
           <th
-            v-for="column in columns"
+            v-for="{ column } in visibleColumns"
             :key="column.key"
             scope="col"
             :aria-sort="columnSort(sort, column.key)"
@@ -162,11 +319,102 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             />
           </th>
         </tr>
+        <tr v-if="showFilterRow" :class="TABLE_PARTS.filterRow">
+          <td v-if="expandable" :class="[TABLE_PARTS.filterCell, TABLE_PARTS.expand]" />
+          <td v-if="selectable" :class="[TABLE_PARTS.filterCell, TABLE_PARTS.select]" />
+          <td
+            v-for="{ column } in visibleColumns"
+            :key="column.key"
+            :class="TABLE_PARTS.filterCell"
+          >
+            <input
+              v-if="filterable || column.filterable"
+              type="text"
+              :class="TABLE_PARTS.filterInput"
+              :aria-label="`${resolvedFilterColumnLabel}: ${column.label}`"
+              :placeholder="column.label"
+              :value="tableFilterValue(activeFilters, column.key)"
+              @input="handleFilterChange(column.key, $event)"
+            />
+          </td>
+        </tr>
       </thead>
       <tbody ref="body">
         <tr v-if="visibleRows.length === 0 && empty !== undefined" :class="TABLE_PARTS.row">
           <td :class="TABLE_PARTS.empty" :colspan="colSpan">{{ empty }}</td>
         </tr>
+        <template v-else-if="isGrouped">
+          <template v-for="group in groups" :key="group.key">
+            <tr :class="TABLE_PARTS.groupRow">
+              <td :class="TABLE_PARTS.groupCell" :colspan="colSpan">
+                {{ group.key }} ({{ group.rows.length }})
+              </td>
+            </tr>
+            <template v-for="row in group.rows" :key="row.id">
+              <tr
+                :aria-selected="selectable ? isRowSelected(row.id) : undefined"
+                :class="[TABLE_PARTS.row, isRowSelected(row.id) && TABLE_PARTS.rowSelected]"
+              >
+                <td v-if="expandable" :class="[TABLE_PARTS.cell, TABLE_PARTS.expand]">
+                  <button
+                    v-if="row.details !== undefined"
+                    type="button"
+                    :class="TABLE_PARTS.expandBtn"
+                    :aria-expanded="isRowExpanded(row.id)"
+                    :aria-label="`${isRowExpanded(row.id) ? resolvedCollapseRowLabel : resolvedExpandRowLabel}: ${row.cells[0] ?? row.id}`"
+                    @click="handleToggleExpand(row.id)"
+                  >
+                    <Icon :icon="expandIcon(isRowExpanded(row.id))" size="xs" />
+                  </button>
+                </td>
+                <td v-if="selectable" :class="[TABLE_PARTS.cell, TABLE_PARTS.select]">
+                  <Checkbox
+                    :aria-label="`${resolvedSelectRowLabel} ${row.cells[0] ?? row.id}`"
+                    :checked="isRowSelected(row.id)"
+                    @update:checked="
+                      emit('selectedRowsChange', toggleTableRowSelection(selectedRows, row.id))
+                    "
+                  />
+                </td>
+                <td
+                  v-for="{ column, index } in visibleColumns"
+                  :key="column.key"
+                  :class="[TABLE_PARTS.cell, end(column.align)]"
+                >
+                  <input
+                    v-if="isCellEditing(row.id, column.key, column.editable)"
+                    :ref="focusCellInput"
+                    type="text"
+                    :class="TABLE_PARTS.cellInput"
+                    :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`"
+                    :value="draftValue"
+                    @input="draftValue = ($event.target as HTMLInputElement).value"
+                    @keydown="handleEditKeyDown(row.id, column.key, $event)"
+                    @blur="
+                      commitEdit(row.id, column.key, ($event.target as HTMLInputElement).value)
+                    "
+                  />
+                  <button
+                    v-else-if="editable || column.editable"
+                    type="button"
+                    :class="TABLE_PARTS.cellBtn"
+                    :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[index] ?? ''}`"
+                    @click="startEdit(row.id, column.key, row.cells[index] ?? '')"
+                  >
+                    {{ row.cells[index] ?? "" }}
+                  </button>
+                  <template v-else>{{ row.cells[index] }}</template>
+                </td>
+              </tr>
+              <tr
+                v-if="isRowExpanded(row.id) && row.details !== undefined"
+                :class="TABLE_PARTS.detailRow"
+              >
+                <td :class="TABLE_PARTS.detailCell" :colspan="colSpan">{{ row.details }}</td>
+              </tr>
+            </template>
+          </template>
+        </template>
         <template v-else>
           <tr
             v-if="virtual && drawn.before.value > 0"
@@ -175,30 +423,68 @@ const keyResize = (key: string, event: KeyboardEvent) => {
           >
             <td :colspan="colSpan" :style="{ height: `${drawn.before.value}px` }" />
           </tr>
-          <tr
-            v-for="(row, rowIndex) in drawn.items.value"
-            :key="row.id"
-            :aria-rowindex="virtual ? drawn.start.value + rowIndex + 2 : undefined"
-            :aria-selected="selectable ? isRowSelected(row.id) : undefined"
-            :class="[TABLE_PARTS.row, isRowSelected(row.id) && TABLE_PARTS.rowSelected]"
-          >
-            <td v-if="selectable" :class="[TABLE_PARTS.cell, TABLE_PARTS.select]">
-              <Checkbox
-                :aria-label="`${resolvedSelectRowLabel} ${row.cells[0] ?? row.id}`"
-                :checked="isRowSelected(row.id)"
-                @update:checked="
-                  emit('selectedRowsChange', toggleTableRowSelection(selectedRows, row.id))
-                "
-              />
-            </td>
-            <td
-              v-for="(column, index) in columns"
-              :key="column.key"
-              :class="[TABLE_PARTS.cell, end(column.align)]"
+          <template v-for="(row, rowIndex) in drawn.items.value" :key="row.id">
+            <tr
+              :aria-rowindex="virtual ? drawn.start.value + rowIndex + 2 : undefined"
+              :aria-selected="selectable ? isRowSelected(row.id) : undefined"
+              :class="[TABLE_PARTS.row, isRowSelected(row.id) && TABLE_PARTS.rowSelected]"
             >
-              {{ row.cells[index] }}
-            </td>
-          </tr>
+              <td v-if="expandable" :class="[TABLE_PARTS.cell, TABLE_PARTS.expand]">
+                <button
+                  v-if="row.details !== undefined"
+                  type="button"
+                  :class="TABLE_PARTS.expandBtn"
+                  :aria-expanded="isRowExpanded(row.id)"
+                  :aria-label="`${isRowExpanded(row.id) ? resolvedCollapseRowLabel : resolvedExpandRowLabel}: ${row.cells[0] ?? row.id}`"
+                  @click="handleToggleExpand(row.id)"
+                >
+                  <Icon :icon="expandIcon(isRowExpanded(row.id))" size="xs" />
+                </button>
+              </td>
+              <td v-if="selectable" :class="[TABLE_PARTS.cell, TABLE_PARTS.select]">
+                <Checkbox
+                  :aria-label="`${resolvedSelectRowLabel} ${row.cells[0] ?? row.id}`"
+                  :checked="isRowSelected(row.id)"
+                  @update:checked="
+                    emit('selectedRowsChange', toggleTableRowSelection(selectedRows, row.id))
+                  "
+                />
+              </td>
+              <td
+                v-for="{ column, index } in visibleColumns"
+                :key="column.key"
+                :class="[TABLE_PARTS.cell, end(column.align)]"
+              >
+                <input
+                  v-if="isCellEditing(row.id, column.key, column.editable)"
+                  :ref="focusCellInput"
+                  type="text"
+                  :class="TABLE_PARTS.cellInput"
+                  :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`"
+                  :value="draftValue"
+                  @input="draftValue = ($event.target as HTMLInputElement).value"
+                  @keydown="handleEditKeyDown(row.id, column.key, $event)"
+                  @blur="commitEdit(row.id, column.key, ($event.target as HTMLInputElement).value)"
+                />
+                <button
+                  v-else-if="editable || column.editable"
+                  type="button"
+                  :class="TABLE_PARTS.cellBtn"
+                  :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[index] ?? ''}`"
+                  @click="startEdit(row.id, column.key, row.cells[index] ?? '')"
+                >
+                  {{ row.cells[index] ?? "" }}
+                </button>
+                <template v-else>{{ row.cells[index] }}</template>
+              </td>
+            </tr>
+            <tr
+              v-if="isRowExpanded(row.id) && row.details !== undefined"
+              :class="TABLE_PARTS.detailRow"
+            >
+              <td :class="TABLE_PARTS.detailCell" :colspan="colSpan">{{ row.details }}</td>
+            </tr>
+          </template>
           <tr v-if="virtual && drawn.after.value > 0" aria-hidden="true" class="acme-table__spacer">
             <td :colspan="colSpan" :style="{ height: `${drawn.after.value}px` }" />
           </tr>

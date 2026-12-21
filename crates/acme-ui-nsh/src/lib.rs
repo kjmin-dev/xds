@@ -106,6 +106,9 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::surfaces::Collapsible>()
         .register::<native::surfaces::ListRow>()
         .register::<native::surfaces::StatCard>()
+        .register::<native::tier2::BarList>()
+        .register::<native::tier2::Chart>()
+        .register::<native::tier2::Tracker>()
         .register::<native::typography::CodeBlock>()
         .register::<native::typography::Divider>()
         .register::<native::typography::EmptyState>()
@@ -166,8 +169,10 @@ pub use components::data_nav::Steps;
 pub use components::data_nav::StepsLayout;
 pub use components::data_nav::TabItem;
 pub use components::data_nav::Table;
+pub use components::data_nav::TableCellEdit;
 pub use components::data_nav::TableColumn;
 pub use components::data_nav::TableData;
+pub use components::data_nav::TableFilter;
 pub use components::data_nav::TableRow;
 pub use components::data_nav::TableSort;
 pub use components::data_nav::Tabs;
@@ -274,6 +279,17 @@ pub use components::surfaces::ListRow;
 pub use components::surfaces::StatCard;
 pub use components::surfaces::StatCardDeltaTone;
 pub use components::surfaces::card;
+pub use components::tier2::BarList;
+pub use components::tier2::BarListItem;
+pub use components::tier2::BarListSize;
+pub use components::tier2::BarListTone;
+pub use components::tier2::Chart;
+pub use components::tier2::ChartSeries;
+pub use components::tier2::ChartVariant;
+pub use components::tier2::Tracker;
+pub use components::tier2::TrackerSegment;
+pub use components::tier2::TrackerSize;
+pub use components::tier2::TrackerTone;
 pub use components::typography::CodeBlock;
 pub use components::typography::Divider;
 pub use components::typography::EmptyState;
@@ -290,8 +306,10 @@ pub use defaults::AvatarDefaults;
 pub use defaults::AvatarStackDefaults;
 pub use defaults::BadgeDefaults;
 pub use defaults::BannerDefaults;
+pub use defaults::BarListDefaults;
 pub use defaults::ButtonDefaults;
 pub use defaults::CardDefaults;
+pub use defaults::ChartDefaults;
 pub use defaults::ChipDefaults;
 pub use defaults::CopyButtonDefaults;
 pub use defaults::DateTimePickerDefaults;
@@ -314,6 +332,7 @@ pub use defaults::TextDefaults;
 pub use defaults::ThumbnailDefaults;
 pub use defaults::ToggleGroupDefaults;
 pub use defaults::TooltipDefaults;
+pub use defaults::TrackerDefaults;
 pub use defaults::defaults;
 pub use defaults::set_defaults;
 pub use direction::Direction;

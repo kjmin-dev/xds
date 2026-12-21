@@ -7,8 +7,10 @@ import type { AlertDialogTone } from "./AlertDialog.tsx";
 import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeToneStyle } from "./Badge.tsx";
 import type { BannerToneStyle } from "./Banner.tsx";
+import type { BarListSize, BarListTone } from "./BarList.tsx";
 import type { ButtonVariantStyle } from "./Button.tsx";
 import type { CardVariantStyle } from "./Card.tsx";
+import type { ChartVariant } from "./Chart.tsx";
 import type { ChipVariantStyle } from "./Chip.tsx";
 import type { CopyButtonSize, CopyButtonVariant } from "./CopyButton.tsx";
 import type { DateTimePickerSize } from "./DateTimePicker.tsx";
@@ -27,6 +29,7 @@ import type { TagInputSize } from "./TagInput.tsx";
 import type { TextTone, TextVariantStyle } from "./Text.tsx";
 import type { ControlSize } from "./theme.ts";
 import type { ThumbnailRatio } from "./Thumbnail.tsx";
+import type { TrackerSize } from "./Tracker.tsx";
 
 /**
  * The options an app may give a component's default for, by component: each one the component
@@ -38,8 +41,10 @@ export const DEFAULT_OPTIONS = {
   AvatarStack: ["size"],
   Badge: ["tone"],
   Banner: ["tone"],
+  BarList: ["size", "tone"],
   Button: ["variant", "size"],
   Card: ["variant"],
+  Chart: ["variant"],
   Chip: ["variant"],
   CopyButton: ["variant", "size"],
   DateTimePicker: ["size"],
@@ -60,6 +65,7 @@ export const DEFAULT_OPTIONS = {
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
   ToggleGroup: ["size"],
+  Tracker: ["size"],
 } as const;
 
 /** What each component takes when the app passes nothing for an option. */
@@ -69,8 +75,10 @@ export type ComponentDefaults = {
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeToneStyle };
   Banner?: { tone?: BannerToneStyle };
+  BarList?: { size?: BarListSize; tone?: BarListTone };
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Card?: { variant?: CardVariantStyle };
+  Chart?: { variant?: ChartVariant };
   Chip?: { variant?: ChipVariantStyle };
   CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
   DateTimePicker?: { size?: DateTimePickerSize };
@@ -91,6 +99,7 @@ export type ComponentDefaults = {
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };
+  Tracker?: { size?: TrackerSize };
 };
 
 // The type and the list name the same options, so neither can gain one alone.

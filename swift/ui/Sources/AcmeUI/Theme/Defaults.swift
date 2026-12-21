@@ -178,6 +178,32 @@ public struct BannerDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeBarList`.
+public struct BarListDefaults: Sendable, Equatable {
+    public var tone: AcmeBarListTone?
+    public var size: AcmeBarListSize?
+    public init(tone: AcmeBarListTone? = nil, size: AcmeBarListSize? = nil) {
+        self.tone = tone
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeChart`.
+public struct ChartDefaults: Sendable, Equatable {
+    public var variant: AcmeChartVariant?
+    public init(variant: AcmeChartVariant? = nil) {
+        self.variant = variant
+    }
+}
+
+/// The defaults of an `AcmeTracker`.
+public struct TrackerDefaults: Sendable, Equatable {
+    public var size: AcmeTrackerSize?
+    public init(size: AcmeTrackerSize? = nil) {
+        self.size = size
+    }
+}
+
 /// The defaults of an `AcmeButton`.
 public struct ButtonDefaults: Sendable, Equatable {
     public var variant: ButtonVariant?
@@ -486,8 +512,10 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var avatarStack: AvatarStackDefaults
     public var badge: BadgeDefaults
     public var banner: BannerDefaults
+    public var barList: BarListDefaults
     public var button: ButtonDefaults
     public var card: CardDefaults
+    public var chart: ChartDefaults
     public var chip: ChipDefaults
     public var copyButton: CopyButtonDefaults
     public var dateTimePicker: DateTimePickerDefaults
@@ -508,6 +536,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var text: TextDefaults
     public var thumbnail: ThumbnailDefaults
     public var toggleGroup: ToggleGroupDefaults
+    public var tracker: TrackerDefaults
     // keep-sorted end
 
     public init(
@@ -517,8 +546,10 @@ public struct ComponentDefaults: Sendable, Equatable {
         avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
         badge: BadgeDefaults = BadgeDefaults(),
         banner: BannerDefaults = BannerDefaults(),
+        barList: BarListDefaults = BarListDefaults(),
         button: ButtonDefaults = ButtonDefaults(),
         card: CardDefaults = CardDefaults(),
+        chart: ChartDefaults = ChartDefaults(),
         chip: ChipDefaults = ChipDefaults(),
         copyButton: CopyButtonDefaults = CopyButtonDefaults(),
         dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
@@ -538,7 +569,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         tagInput: TagInputDefaults = TagInputDefaults(),
         text: TextDefaults = TextDefaults(),
         thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
-        toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults()
+        toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
+        tracker: TrackerDefaults = TrackerDefaults()
         // keep-sorted end
     ) {
         self.alertDialog = alertDialog
@@ -546,8 +578,10 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.avatarStack = avatarStack
         self.badge = badge
         self.banner = banner
+        self.barList = barList
         self.button = button
         self.card = card
+        self.chart = chart
         self.chip = chip
         self.copyButton = copyButton
         self.dateTimePicker = dateTimePicker
@@ -568,6 +602,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.text = text
         self.thumbnail = thumbnail
         self.toggleGroup = toggleGroup
+        self.tracker = tracker
     }
 
     /// Returns these defaults with every non-nil option from `inner` overriding this one's.
@@ -578,8 +613,13 @@ public struct ComponentDefaults: Sendable, Equatable {
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
             badge: badge.merging(inner.badge),
             banner: banner.merging(inner.banner),
+            barList: BarListDefaults(
+                tone: inner.barList.tone ?? barList.tone,
+                size: inner.barList.size ?? barList.size
+            ),
             button: button.merging(inner.button),
             card: card.merging(inner.card),
+            chart: ChartDefaults(variant: inner.chart.variant ?? chart.variant),
             chip: chip.merging(inner.chip),
             copyButton: CopyButtonDefaults(
                 variant: inner.copyButton.variant ?? copyButton.variant,
@@ -615,7 +655,8 @@ public struct ComponentDefaults: Sendable, Equatable {
             tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
             text: text.merging(inner.text),
             thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio),
-            toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size)
+            toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size),
+            tracker: TrackerDefaults(size: inner.tracker.size ?? tracker.size)
         )
     }
 }

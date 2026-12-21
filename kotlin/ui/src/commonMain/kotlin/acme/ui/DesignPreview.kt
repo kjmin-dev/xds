@@ -160,6 +160,7 @@ fun DesignPreviewScreen(
                     "steps" to { StepsSection() },
                     "extended" to { ExtendedComponentsSection() },
                     "tier1" to { Tier1ComponentsSection() },
+                    "tier2" to { Tier2ComponentsSection() },
                     "rating" to { RatingSection() },
                     "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },

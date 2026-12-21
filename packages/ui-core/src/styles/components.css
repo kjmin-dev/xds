@@ -57,3 +57,6 @@
 @import "./components/stat-card.css";
 @import "./components/status-dot.css";
 @import "./components/timeline.css";
+@import "./components/bar-list.css";
+@import "./components/chart.css";
+@import "./components/tracker.css";

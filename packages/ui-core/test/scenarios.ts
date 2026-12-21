@@ -2,10 +2,12 @@ import type { Screen } from "../src/preview/model.ts";
 import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
 import { alertDialog } from "./scenarios/alert-dialog.ts";
+import { barList } from "./scenarios/bar-list.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { buttonGroup } from "./scenarios/button-group.ts";
 import { calendar } from "./scenarios/calendar.ts";
 import { carousel } from "./scenarios/carousel.ts";
+import { chart } from "./scenarios/chart.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
 import { collapsible } from "./scenarios/collapsible.ts";
 import { colorPicker } from "./scenarios/color-picker.ts";
@@ -59,6 +61,7 @@ import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
 import { toggleGroup } from "./scenarios/toggle-group.ts";
 import { tooltip } from "./scenarios/tooltip.ts";
+import { tracker } from "./scenarios/tracker.ts";
 import { treeView } from "./scenarios/tree-view.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
 import { virtualRows } from "./scenarios/virtual-rows.ts";
@@ -72,10 +75,12 @@ export const SCREENS = {
   accessibility: accessibility(),
   accordion: accordion(),
   "alert-dialog": alertDialog(),
+  "bar-list": barList(),
   breadcrumb: breadcrumb(),
   "button-group": buttonGroup(),
   calendar: calendar(),
   carousel: carousel(),
+  chart: chart(),
   "checkbox-group": checkboxGroup(),
   collapsible: collapsible(),
   "color-picker": colorPicker(),
@@ -125,6 +130,7 @@ export const SCREENS = {
   "toast-queue": toastQueue(),
   "toggle-group": toggleGroup(),
   tooltip: tooltip(),
+  tracker: tracker(),
   "tree-view": treeView(),
   uncontrolled: uncontrolled(),
   "virtual-rows": virtualRows(),

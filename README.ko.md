@@ -124,12 +124,14 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   AvatarStack,
   Badge,
   Banner,
+  BarList,
   Breadcrumb,
   Button,
   ButtonGroup,
   Calendar,
   Card,
   Carousel,
+  Chart,
   Checkbox,
   CheckboxGroup,
   Chip,
@@ -189,7 +191,8 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   TimePicker,
   Toast,
   ToastQueue,
-  ToggleGroup. <!-- /components -->
+  ToggleGroup,
+  Tracker. <!-- /components -->
   터치 기반의 네 클라이언트(React Native, Compose, Flutter, SwiftUI)에는 TopBar, TabBar, NavigationRail, BottomSheet가, 포인터 기반의 클라이언트(네 웹 클라이언트와 GPUI)에는 Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, TreeView가 추가로 포함됩니다. NSH는 하나의 라이브러리로 두 종류의 기기에서 모두 실행되므로 두 묶음을 모두 제공하며, 컴포넌트는 실행되는 기기에 맞는 형태를 취합니다. 포인터에서는 조밀한 크기로 트리거 옆에 열리고, 터치에서는 터치 크기로 바텀 시트로 열립니다.
 - 각 앱에는 모든 토큰과 컴포넌트를 한 화면에서 확인할 수 있는 디자인 프리뷰 화면이 포함되어 있습니다. 웹 앱들은 하나의 프리뷰를 공유합니다. 프리뷰는 `packages/ui-core`에 타입이 있는 데이터로 한 번만 정의되어 있고, 각 웹 라이브러리의 작은 렌더러가 이를 그립니다.
 

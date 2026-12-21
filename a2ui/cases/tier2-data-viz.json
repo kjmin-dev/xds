@@ -1,0 +1,90 @@
+{
+  "name": "tier2-data-viz",
+  "title": "Tier 2 data visualization components",
+  "description": "BarList, Chart, and Tracker rendered from semantic design tokens.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "tier2",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "tier2",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["chart", "bars", "tracker"]
+          },
+          {
+            "id": "chart",
+            "component": "Chart",
+            "label": "Revenue trend",
+            "variant": "line",
+            "categories": ["Jan", "Feb", "Mar", "Apr"],
+            "series": [
+              {
+                "id": "revenue",
+                "label": "Revenue",
+                "data": [24, 38, 32, 48]
+              }
+            ]
+          },
+          {
+            "id": "bars",
+            "component": "BarList",
+            "label": "Traffic sources",
+            "items": [
+              {
+                "id": "direct",
+                "label": "Direct",
+                "value": 456,
+                "formattedValue": "456"
+              },
+              {
+                "id": "search",
+                "label": "Search",
+                "value": 320,
+                "formattedValue": "320"
+              }
+            ]
+          },
+          {
+            "id": "tracker",
+            "component": "Tracker",
+            "label": "API uptime",
+            "segments": [
+              {
+                "id": "d1",
+                "tone": "success",
+                "label": "Day 1: Operational"
+              },
+              {
+                "id": "d2",
+                "tone": "warning",
+                "label": "Day 2: Degraded"
+              },
+              {
+                "id": "d3",
+                "tone": "success",
+                "label": "Day 3: Operational"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    { "role": "figure", "name": "Revenue trend" },
+    { "role": "list", "name": "Traffic sources" },
+    { "role": "group", "name": "API uptime" }
+  ],
+  "steps": [],
+  "actions": []
+}

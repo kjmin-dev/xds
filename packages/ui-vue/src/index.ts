@@ -37,6 +37,14 @@ export {
   type BannerToneStyle,
   type CustomBannerTone,
 } from "./Banner.vue";
+export {
+  default as BarList,
+  type BarListItem,
+  type BarListProps,
+  type BarListRow,
+  type BarListSize,
+  type BarListTone,
+} from "./BarList.vue";
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
 export {
@@ -47,6 +55,13 @@ export {
 export { default as Calendar, type CalendarProps } from "./Calendar.vue";
 export { default as Card, type CardProps } from "./Card.vue";
 export { default as Carousel, type CarouselProps } from "./Carousel.vue";
+export {
+  default as Chart,
+  type ChartColorIndex,
+  type ChartProps,
+  type ChartSeries,
+  type ChartVariant,
+} from "./Chart.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
 export {
   default as CheckboxGroup,
@@ -158,7 +173,9 @@ export { default as Switch, type SwitchProps } from "./Switch.vue";
 export {
   type SortDirection,
   default as Table,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
   type TableProps,
   type TableRow,
   type TableSort,
@@ -183,6 +200,13 @@ export {
   type ToggleGroupProps,
 } from "./ToggleGroup.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
+export {
+  default as Tracker,
+  type TrackerProps,
+  type TrackerSegment,
+  type TrackerSize,
+  type TrackerTone,
+} from "./Tracker.vue";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
 export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";

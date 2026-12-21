@@ -63,6 +63,10 @@ class BadgeDefaults(val tone: BadgeToneStyle? = null)
 @Immutable
 class BannerDefaults(val tone: BannerToneStyle? = null)
 
+/** The defaults of a [BarList]. */
+@Immutable
+class BarListDefaults(val tone: BarListTone? = null, val size: BarListSize? = null)
+
 /** The defaults of a [Button]. */
 @Immutable
 class ButtonDefaults(val variant: ButtonVariantStyle? = null, val size: ControlSize? = null)
@@ -70,6 +74,10 @@ class ButtonDefaults(val variant: ButtonVariantStyle? = null, val size: ControlS
 /** The defaults of a [Card]. */
 @Immutable
 class CardDefaults(val variant: CardVariantStyle? = null)
+
+/** The defaults of a [Chart]. */
+@Immutable
+class ChartDefaults(val variant: ChartVariant? = null)
 
 /** The defaults of a [Chip]. */
 @Immutable
@@ -142,6 +150,10 @@ class ThumbnailDefaults(val ratio: ThumbnailRatio? = null)
 @Immutable
 class ToggleGroupDefaults(val size: ControlSize? = null)
 
+/** The defaults of a [Tracker]. */
+@Immutable
+class TrackerDefaults(val size: TrackerSize? = null)
+
 /**
  * What the components inside [Defaults] take for an option they are given no value for. An
  * option left null keeps the value of the [Defaults] around this one, or else the component's
@@ -154,8 +166,10 @@ class ComponentDefaults(
     val avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
     val badge: BadgeDefaults = BadgeDefaults(),
     val banner: BannerDefaults = BannerDefaults(),
+    val barList: BarListDefaults = BarListDefaults(),
     val button: ButtonDefaults = ButtonDefaults(),
     val card: CardDefaults = CardDefaults(),
+    val chart: ChartDefaults = ChartDefaults(),
     val chip: ChipDefaults = ChipDefaults(),
     val copyButton: CopyButtonDefaults = CopyButtonDefaults(),
     val dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
@@ -176,6 +190,7 @@ class ComponentDefaults(
     val text: TextDefaults = TextDefaults(),
     val thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
     val toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
+    val tracker: TrackerDefaults = TrackerDefaults(),
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
     internal fun with(inner: ComponentDefaults) = ComponentDefaults(
@@ -184,8 +199,10 @@ class ComponentDefaults(
         avatarStack = AvatarStackDefaults(inner.avatarStack.size ?: avatarStack.size),
         badge = BadgeDefaults(inner.badge.tone ?: badge.tone),
         banner = BannerDefaults(inner.banner.tone ?: banner.tone),
+        barList = BarListDefaults(inner.barList.tone ?: barList.tone, inner.barList.size ?: barList.size),
         button = ButtonDefaults(inner.button.variant ?: button.variant, inner.button.size ?: button.size),
         card = CardDefaults(inner.card.variant ?: card.variant),
+        chart = ChartDefaults(inner.chart.variant ?: chart.variant),
         chip = ChipDefaults(inner.chip.variant ?: chip.variant),
         copyButton = CopyButtonDefaults(inner.copyButton.variant ?: copyButton.variant, inner.copyButton.size ?: copyButton.size),
         dateTimePicker = DateTimePickerDefaults(inner.dateTimePicker.size ?: dateTimePicker.size),
@@ -206,6 +223,7 @@ class ComponentDefaults(
         text = text.with(inner.text),
         thumbnail = ThumbnailDefaults(inner.thumbnail.ratio ?: thumbnail.ratio),
         toggleGroup = ToggleGroupDefaults(inner.toggleGroup.size ?: toggleGroup.size),
+        tracker = TrackerDefaults(inner.tracker.size ?: tracker.size),
     )
 }
 

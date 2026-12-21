@@ -1,5 +1,6 @@
 import type { AgentApprovalTone } from "./agent-approval.ts";
 import type { AlertDialogTone } from "./alert-dialog.ts";
+import type { AspectRatioValue } from "./aspect-ratio.ts";
 import type { AvatarSize } from "./avatar.ts";
 import type { BadgeToneStyle } from "./badge.ts";
 import type { BannerToneStyle } from "./banner.ts";
@@ -15,6 +16,7 @@ import type { DiffViewLayout } from "./diff-view.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { MeterTone } from "./meter.ts";
+import type { NativeSelectSize } from "./native-select.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
 import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
@@ -22,6 +24,7 @@ import type { SourcesVariant } from "./sources.ts";
 import type { SparklineTone, SparklineVariant } from "./sparkline.ts";
 import type { SpinnerSize } from "./spinner.ts";
 import type { SplitButtonSize, SplitButtonVariant } from "./split-button.ts";
+import type { StackLayout } from "./stack.ts";
 import type { StatusDotSize, StatusDotTone } from "./status-dot.ts";
 import type { TagInputSize } from "./tag-input.ts";
 import type { TextTone, TextVariantStyle } from "./text.ts";
@@ -37,6 +40,7 @@ import type { TrackerSize } from "./tracker.ts";
 export const DEFAULT_OPTIONS = {
   AgentApproval: ["tone"],
   AlertDialog: ["tone"],
+  AspectRatio: ["ratio"],
   Avatar: ["size"],
   AvatarStack: ["size"],
   Badge: ["tone"],
@@ -54,6 +58,7 @@ export const DEFAULT_OPTIONS = {
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
   Meter: ["tone"],
+  NativeSelect: ["size"],
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
@@ -61,6 +66,7 @@ export const DEFAULT_OPTIONS = {
   Sparkline: ["variant", "tone"],
   Spinner: ["size"],
   SplitButton: ["variant", "size"],
+  Stack: ["layout"],
   StatusDot: ["size", "tone"],
   Steps: ["layout"],
   TagInput: ["size"],
@@ -79,6 +85,7 @@ export const DEFAULT_OPTIONS = {
 export type ComponentDefaults = {
   AgentApproval?: { tone?: AgentApprovalTone };
   AlertDialog?: { tone?: AlertDialogTone };
+  AspectRatio?: { ratio?: AspectRatioValue };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeToneStyle };
@@ -96,6 +103,7 @@ export type ComponentDefaults = {
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
   Meter?: { tone?: MeterTone };
+  NativeSelect?: { size?: NativeSelectSize };
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: SkeletonShape };
@@ -103,6 +111,7 @@ export type ComponentDefaults = {
   Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
   SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };
+  Stack?: { layout?: StackLayout };
   StatusDot?: { tone?: StatusDotTone; size?: StatusDotSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   TagInput?: { size?: TagInputSize };

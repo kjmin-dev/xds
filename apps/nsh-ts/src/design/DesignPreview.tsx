@@ -34,6 +34,7 @@ import { Pickers } from "./sections/Pickers.tsx";
 import { Tier1 } from "./sections/Tier1.tsx";
 import { Tier2 } from "./sections/Tier2.tsx";
 import { Tier3 } from "./sections/Tier3.tsx";
+import { Tier4 } from "./sections/Tier4.tsx";
 import { Touch } from "./sections/Touch.tsx";
 
 function Toolbar() {
@@ -144,6 +145,7 @@ export function DesignPreview() {
         <Tier1 />
         <Tier2 />
         <Tier3 />
+        <Tier4 />
         {input() === "touch" ? <Touch /> : null}
       </View>
     </Scroll>

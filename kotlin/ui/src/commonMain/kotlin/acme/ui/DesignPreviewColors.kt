@@ -44,6 +44,7 @@ private val ComponentColorGroups = setOf(
     "dialog",
     "diff",
     "empty",
+    "fab",
     "field",
     "kbd",
     "link",
@@ -62,6 +63,7 @@ private val ComponentColorGroups = setOf(
     "skeleton",
     "slider",
     "splitter",
+    "swipe",
     "switch",
     "tab",
     "table",
@@ -70,6 +72,7 @@ private val ComponentColorGroups = setOf(
     "toast",
     "tooltip",
     "top",
+    "tour",
     "tracker",
     "tree",
     // keep-sorted end

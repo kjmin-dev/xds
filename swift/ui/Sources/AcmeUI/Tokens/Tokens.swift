@@ -244,6 +244,10 @@ public struct ColorTokens: Sendable, Equatable {
     public let diffRemovedText: Color
     public let diffGutter: Color
     public let emptyStateIcon: Color
+    public let fabBackground: Color
+    public let fabText: Color
+    public let fabNeutralBackground: Color
+    public let fabNeutralText: Color
     public let fieldBackground: Color
     public let fieldBorder: Color
     public let fieldBorderFocus: Color
@@ -342,6 +346,10 @@ public struct ColorTokens: Sendable, Equatable {
     public let splitterHandle: Color
     public let splitterBackground: Color
     public let splitterFocus: Color
+    public let swipeAccentBg: Color
+    public let swipeAccentText: Color
+    public let swipeDangerBg: Color
+    public let swipeDangerText: Color
     /// Off. It holds 3:1 against the page, so the control is visible before it is on.
     public let switchTrack: Color
     public let switchTrackOn: Color
@@ -388,6 +396,9 @@ public struct ColorTokens: Sendable, Equatable {
     public let topBarAction: Color
     /// The round fill behind the back button.
     public let topBarActionBackground: Color
+    public let tourBackground: Color
+    public let tourBorder: Color
+    public let tourText: Color
     public let trackerSuccess: Color
     public let trackerWarning: Color
     public let trackerDanger: Color
@@ -578,6 +589,10 @@ public struct ColorTokens: Sendable, Equatable {
         diffRemovedText: Color,
         diffGutter: Color,
         emptyStateIcon: Color,
+        fabBackground: Color,
+        fabText: Color,
+        fabNeutralBackground: Color,
+        fabNeutralText: Color,
         fieldBackground: Color,
         fieldBorder: Color,
         fieldBorderFocus: Color,
@@ -651,6 +666,10 @@ public struct ColorTokens: Sendable, Equatable {
         splitterHandle: Color,
         splitterBackground: Color,
         splitterFocus: Color,
+        swipeAccentBg: Color,
+        swipeAccentText: Color,
+        swipeDangerBg: Color,
+        swipeDangerText: Color,
         switchTrack: Color,
         switchTrackOn: Color,
         switchThumb: Color,
@@ -683,6 +702,9 @@ public struct ColorTokens: Sendable, Equatable {
         topBarText: Color,
         topBarAction: Color,
         topBarActionBackground: Color,
+        tourBackground: Color,
+        tourBorder: Color,
+        tourText: Color,
         trackerSuccess: Color,
         trackerWarning: Color,
         trackerDanger: Color,
@@ -872,6 +894,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.diffRemovedText = diffRemovedText
         self.diffGutter = diffGutter
         self.emptyStateIcon = emptyStateIcon
+        self.fabBackground = fabBackground
+        self.fabText = fabText
+        self.fabNeutralBackground = fabNeutralBackground
+        self.fabNeutralText = fabNeutralText
         self.fieldBackground = fieldBackground
         self.fieldBorder = fieldBorder
         self.fieldBorderFocus = fieldBorderFocus
@@ -945,6 +971,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.splitterHandle = splitterHandle
         self.splitterBackground = splitterBackground
         self.splitterFocus = splitterFocus
+        self.swipeAccentBg = swipeAccentBg
+        self.swipeAccentText = swipeAccentText
+        self.swipeDangerBg = swipeDangerBg
+        self.swipeDangerText = swipeDangerText
         self.switchTrack = switchTrack
         self.switchTrackOn = switchTrackOn
         self.switchThumb = switchThumb
@@ -977,6 +1007,9 @@ public struct ColorTokens: Sendable, Equatable {
         self.topBarText = topBarText
         self.topBarAction = topBarAction
         self.topBarActionBackground = topBarActionBackground
+        self.tourBackground = tourBackground
+        self.tourBorder = tourBorder
+        self.tourText = tourText
         self.trackerSuccess = trackerSuccess
         self.trackerWarning = trackerWarning
         self.trackerDanger = trackerDanger
@@ -1170,6 +1203,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .diffRemovedText: diffRemovedText
         case .diffGutter: diffGutter
         case .emptyStateIcon: emptyStateIcon
+        case .fabBackground: fabBackground
+        case .fabText: fabText
+        case .fabNeutralBackground: fabNeutralBackground
+        case .fabNeutralText: fabNeutralText
         case .fieldBackground: fieldBackground
         case .fieldBorder: fieldBorder
         case .fieldBorderFocus: fieldBorderFocus
@@ -1243,6 +1280,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .splitterHandle: splitterHandle
         case .splitterBackground: splitterBackground
         case .splitterFocus: splitterFocus
+        case .swipeAccentBg: swipeAccentBg
+        case .swipeAccentText: swipeAccentText
+        case .swipeDangerBg: swipeDangerBg
+        case .swipeDangerText: swipeDangerText
         case .switchTrack: switchTrack
         case .switchTrackOn: switchTrackOn
         case .switchThumb: switchThumb
@@ -1275,6 +1316,9 @@ public struct ColorTokens: Sendable, Equatable {
         case .topBarText: topBarText
         case .topBarAction: topBarAction
         case .topBarActionBackground: topBarActionBackground
+        case .tourBackground: tourBackground
+        case .tourBorder: tourBorder
+        case .tourText: tourText
         case .trackerSuccess: trackerSuccess
         case .trackerWarning: trackerWarning
         case .trackerDanger: trackerDanger
@@ -1469,6 +1513,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("diff-removed-text", diffRemovedText),
             ("diff-gutter", diffGutter),
             ("empty-state-icon", emptyStateIcon),
+            ("fab-background", fabBackground),
+            ("fab-text", fabText),
+            ("fab-neutral-background", fabNeutralBackground),
+            ("fab-neutral-text", fabNeutralText),
             ("field-background", fieldBackground),
             ("field-border", fieldBorder),
             ("field-border-focus", fieldBorderFocus),
@@ -1542,6 +1590,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("splitter-handle", splitterHandle),
             ("splitter-background", splitterBackground),
             ("splitter-focus", splitterFocus),
+            ("swipe-accent-bg", swipeAccentBg),
+            ("swipe-accent-text", swipeAccentText),
+            ("swipe-danger-bg", swipeDangerBg),
+            ("swipe-danger-text", swipeDangerText),
             ("switch-track", switchTrack),
             ("switch-track-on", switchTrackOn),
             ("switch-thumb", switchThumb),
@@ -1574,6 +1626,9 @@ public struct ColorTokens: Sendable, Equatable {
             ("top-bar-text", topBarText),
             ("top-bar-action", topBarAction),
             ("top-bar-action-background", topBarActionBackground),
+            ("tour-background", tourBackground),
+            ("tour-border", tourBorder),
+            ("tour-text", tourText),
             ("tracker-success", trackerSuccess),
             ("tracker-warning", trackerWarning),
             ("tracker-danger", trackerDanger),
@@ -1768,6 +1823,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case diffRemovedText = "diff.removed-text"
     case diffGutter = "diff.gutter"
     case emptyStateIcon = "empty-state.icon"
+    case fabBackground = "fab.background"
+    case fabText = "fab.text"
+    case fabNeutralBackground = "fab.neutral-background"
+    case fabNeutralText = "fab.neutral-text"
     case fieldBackground = "field.background"
     case fieldBorder = "field.border"
     case fieldBorderFocus = "field.border-focus"
@@ -1841,6 +1900,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case splitterHandle = "splitter.handle"
     case splitterBackground = "splitter.background"
     case splitterFocus = "splitter.focus"
+    case swipeAccentBg = "swipe.accent-bg"
+    case swipeAccentText = "swipe.accent-text"
+    case swipeDangerBg = "swipe.danger-bg"
+    case swipeDangerText = "swipe.danger-text"
     case switchTrack = "switch.track"
     case switchTrackOn = "switch.track-on"
     case switchThumb = "switch.thumb"
@@ -1873,6 +1936,9 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case topBarText = "top-bar.text"
     case topBarAction = "top-bar.action"
     case topBarActionBackground = "top-bar.action-background"
+    case tourBackground = "tour.background"
+    case tourBorder = "tour.border"
+    case tourText = "tour.text"
     case trackerSuccess = "tracker.success"
     case trackerWarning = "tracker.warning"
     case trackerDanger = "tracker.danger"
@@ -2713,6 +2779,10 @@ private let defaultThemeLightColors = ColorTokens(
     diffRemovedText: srgb(0xb42318),
     diffGutter: srgb(0x5c5c66),
     emptyStateIcon: srgb(0x6e6e79),
+    fabBackground: srgb(0x4f46e5),
+    fabText: srgb(0xffffff),
+    fabNeutralBackground: srgb(0xececf0),
+    fabNeutralText: srgb(0x18181c),
     fieldBackground: srgb(0xffffff),
     fieldBorder: srgb(0x84848f),
     fieldBorderFocus: srgb(0x4f46e5),
@@ -2786,6 +2856,10 @@ private let defaultThemeLightColors = ColorTokens(
     splitterHandle: srgb(0x84848f),
     splitterBackground: srgb(0xf5f5f7),
     splitterFocus: srgb(0x4f46e5),
+    swipeAccentBg: srgb(0x4f46e5),
+    swipeAccentText: srgb(0xffffff),
+    swipeDangerBg: srgb(0xd92d20),
+    swipeDangerText: srgb(0xffffff),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x4f46e5),
     switchThumb: srgb(0xffffff),
@@ -2818,6 +2892,9 @@ private let defaultThemeLightColors = ColorTokens(
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4f46e5),
     topBarActionBackground: srgb(0xececf0),
+    tourBackground: srgb(0xffffff),
+    tourBorder: srgb(0x84848f),
+    tourText: srgb(0x18181c),
     trackerSuccess: srgb(0x067647),
     trackerWarning: srgb(0xb54708),
     trackerDanger: srgb(0xb42318),
@@ -3009,6 +3086,10 @@ private let defaultThemeDarkColors = ColorTokens(
     diffRemovedText: srgb(0xf97066),
     diffGutter: srgb(0xa9a9b4),
     emptyStateIcon: srgb(0x84848f),
+    fabBackground: srgb(0x5b5ef0),
+    fabText: srgb(0xffffff),
+    fabNeutralBackground: srgb(0x2c2c33),
+    fabNeutralText: srgb(0xf5f5f7),
     fieldBackground: srgb(0x0e0e11),
     fieldBorder: srgb(0x84848f),
     fieldBorderFocus: srgb(0x818cf8),
@@ -3082,6 +3163,10 @@ private let defaultThemeDarkColors = ColorTokens(
     splitterHandle: srgb(0x84848f),
     splitterBackground: srgb(0x0e0e11),
     splitterFocus: srgb(0x818cf8),
+    swipeAccentBg: srgb(0x5b5ef0),
+    swipeAccentText: srgb(0xffffff),
+    swipeDangerBg: srgb(0xd92d20),
+    swipeDangerText: srgb(0xffffff),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x5b5ef0),
     switchThumb: srgb(0xffffff),
@@ -3114,6 +3199,9 @@ private let defaultThemeDarkColors = ColorTokens(
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xa5b4fc),
     topBarActionBackground: srgb(0x2c2c33),
+    tourBackground: srgb(0x222228),
+    tourBorder: srgb(0x84848f),
+    tourText: srgb(0xf5f5f7),
     trackerSuccess: srgb(0x47cd89),
     trackerWarning: srgb(0xfdb022),
     trackerDanger: srgb(0xf97066),
@@ -3305,6 +3393,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     diffRemovedText: srgb(0xb42318),
     diffGutter: srgb(0x44444c),
     emptyStateIcon: srgb(0x44444c),
+    fabBackground: srgb(0x4338ca),
+    fabText: srgb(0xffffff),
+    fabNeutralBackground: srgb(0xececf0),
+    fabNeutralText: srgb(0x18181c),
     fieldBackground: srgb(0xffffff),
     fieldBorder: srgb(0x44444c),
     fieldBorderFocus: srgb(0x4338ca),
@@ -3378,6 +3470,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     splitterHandle: srgb(0x44444c),
     splitterBackground: srgb(0xf5f5f7),
     splitterFocus: srgb(0x4338ca),
+    swipeAccentBg: srgb(0x4338ca),
+    swipeAccentText: srgb(0xffffff),
+    swipeDangerBg: srgb(0xd92d20),
+    swipeDangerText: srgb(0xffffff),
     switchTrack: srgb(0x44444c),
     switchTrackOn: srgb(0x4338ca),
     switchThumb: srgb(0xffffff),
@@ -3410,6 +3506,9 @@ private let defaultThemeLightMoreColors = ColorTokens(
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4338ca),
     topBarActionBackground: srgb(0xececf0),
+    tourBackground: srgb(0xffffff),
+    tourBorder: srgb(0x44444c),
+    tourText: srgb(0x18181c),
     trackerSuccess: srgb(0x067647),
     trackerWarning: srgb(0xb54708),
     trackerDanger: srgb(0xb42318),
@@ -3601,6 +3700,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     diffRemovedText: srgb(0xf97066),
     diffGutter: srgb(0xe2e2e8),
     emptyStateIcon: srgb(0xc9c9d1),
+    fabBackground: srgb(0x5b5ef0),
+    fabText: srgb(0xffffff),
+    fabNeutralBackground: srgb(0x2c2c33),
+    fabNeutralText: srgb(0xf5f5f7),
     fieldBackground: srgb(0x0e0e11),
     fieldBorder: srgb(0xc9c9d1),
     fieldBorderFocus: srgb(0xa5b4fc),
@@ -3674,6 +3777,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     splitterHandle: srgb(0xc9c9d1),
     splitterBackground: srgb(0x0e0e11),
     splitterFocus: srgb(0xa5b4fc),
+    swipeAccentBg: srgb(0x5b5ef0),
+    swipeAccentText: srgb(0xffffff),
+    swipeDangerBg: srgb(0xd92d20),
+    swipeDangerText: srgb(0xffffff),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x5b5ef0),
     switchThumb: srgb(0xffffff),
@@ -3706,6 +3813,9 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xc7d2fe),
     topBarActionBackground: srgb(0x2c2c33),
+    tourBackground: srgb(0x222228),
+    tourBorder: srgb(0xc9c9d1),
+    tourText: srgb(0xf5f5f7),
     trackerSuccess: srgb(0x47cd89),
     trackerWarning: srgb(0xfdb022),
     trackerDanger: srgb(0xf97066),
@@ -4305,6 +4415,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let collapseRow: String
     public let colorArea: String
     public let columns: String
+    public let complete: String
     public let confirm: String
     public let copied: String
     public let copy: String
@@ -4318,12 +4429,15 @@ public struct LabelPreset: Sendable, Equatable {
     public let expand: String
     public let expandRow: String
     public let filterColumn: String
+    public let finish: String
     public let helpful: String
     public let hexColor: String
     public let hue: String
     public let increment: String
     public let jumpToLatest: String
     public let moreActions: String
+    public let moveDown: String
+    public let moveUp: String
     public let nextBranch: String
     public let nextMonth: String
     public let nextPage: String
@@ -4337,6 +4451,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let previousPage: String
     public let previousSlide: String
     public let reasoning: String
+    public let refresh: String
     public let regenerate: String
     public let reject: String
     public let removeItem: String
@@ -4345,12 +4460,16 @@ public struct LabelPreset: Sendable, Equatable {
     public let selectAll: String
     public let selectRow: String
     public let send: String
+    public let showLess: String
+    public let showMore: String
+    public let skip: String
     public let sortedAscending: String
     public let sortedDescending: String
     public let sources: String
     public let start: String
     public let stepCompleted: String
     public let stop: String
+    public let zoom: String
 
     public init(
         approve: String,
@@ -4365,6 +4484,7 @@ public struct LabelPreset: Sendable, Equatable {
         collapseRow: String,
         colorArea: String,
         columns: String,
+        complete: String,
         confirm: String,
         copied: String,
         copy: String,
@@ -4378,12 +4498,15 @@ public struct LabelPreset: Sendable, Equatable {
         expand: String,
         expandRow: String,
         filterColumn: String,
+        finish: String,
         helpful: String,
         hexColor: String,
         hue: String,
         increment: String,
         jumpToLatest: String,
         moreActions: String,
+        moveDown: String,
+        moveUp: String,
         nextBranch: String,
         nextMonth: String,
         nextPage: String,
@@ -4397,6 +4520,7 @@ public struct LabelPreset: Sendable, Equatable {
         previousPage: String,
         previousSlide: String,
         reasoning: String,
+        refresh: String,
         regenerate: String,
         reject: String,
         removeItem: String,
@@ -4405,12 +4529,16 @@ public struct LabelPreset: Sendable, Equatable {
         selectAll: String,
         selectRow: String,
         send: String,
+        showLess: String,
+        showMore: String,
+        skip: String,
         sortedAscending: String,
         sortedDescending: String,
         sources: String,
         start: String,
         stepCompleted: String,
-        stop: String
+        stop: String,
+        zoom: String
     ) {
         self.approve = approve
         self.attach = attach
@@ -4424,6 +4552,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.collapseRow = collapseRow
         self.colorArea = colorArea
         self.columns = columns
+        self.complete = complete
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
@@ -4437,12 +4566,15 @@ public struct LabelPreset: Sendable, Equatable {
         self.expand = expand
         self.expandRow = expandRow
         self.filterColumn = filterColumn
+        self.finish = finish
         self.helpful = helpful
         self.hexColor = hexColor
         self.hue = hue
         self.increment = increment
         self.jumpToLatest = jumpToLatest
         self.moreActions = moreActions
+        self.moveDown = moveDown
+        self.moveUp = moveUp
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.nextPage = nextPage
@@ -4456,6 +4588,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.previousPage = previousPage
         self.previousSlide = previousSlide
         self.reasoning = reasoning
+        self.refresh = refresh
         self.regenerate = regenerate
         self.reject = reject
         self.removeItem = removeItem
@@ -4464,12 +4597,16 @@ public struct LabelPreset: Sendable, Equatable {
         self.selectAll = selectAll
         self.selectRow = selectRow
         self.send = send
+        self.showLess = showLess
+        self.showMore = showMore
+        self.skip = skip
         self.sortedAscending = sortedAscending
         self.sortedDescending = sortedDescending
         self.sources = sources
         self.start = start
         self.stepCompleted = stepCompleted
         self.stop = stop
+        self.zoom = zoom
     }
 }
 
@@ -4515,6 +4652,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "طي الصف",
                 colorArea: "منطقة اللون",
                 columns: "الأعمدة",
+                complete: "إكمال",
                 confirm: "تأكيد",
                 copied: "تم النسخ",
                 copy: "نسخ",
@@ -4528,12 +4666,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "توسيع",
                 expandRow: "توسيع الصف",
                 filterColumn: "تصفية العمود",
+                finish: "إنهاء",
                 helpful: "مفيد",
                 hexColor: "لون سداسي عشري",
                 hue: "درجة اللون",
                 increment: "زيادة",
                 jumpToLatest: "الانتقال إلى الأحدث",
                 moreActions: "مزيد من الإجراءات",
+                moveDown: "نقل لأسفل",
+                moveUp: "نقل لأعلى",
                 nextBranch: "الفرع التالي",
                 nextMonth: "الشهر التالي",
                 nextPage: "الصفحة التالية",
@@ -4547,6 +4688,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "الصفحة السابقة",
                 previousSlide: "الشريحة السابقة",
                 reasoning: "الاستدلال",
+                refresh: "تحديث",
                 regenerate: "إعادة التوليد",
                 reject: "رفض",
                 removeItem: "إزالة {name}",
@@ -4555,12 +4697,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "تحديد الكل",
                 selectRow: "تحديد الصف",
                 send: "إرسال",
+                showLess: "عرض أقل",
+                showMore: "عرض المزيد",
+                skip: "تخطي",
                 sortedAscending: "مرتب تصاعدياً",
                 sortedDescending: "مرتب تنازلياً",
                 sources: "المصادر",
                 start: "البداية",
                 stepCompleted: "مكتمل",
-                stop: "إيقاف"
+                stop: "إيقاف",
+                zoom: "تكبير"
             )
         case .de:
             LabelPreset(
@@ -4576,6 +4722,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "Zeile einklappen",
                 colorArea: "Farbbereich",
                 columns: "Spalten",
+                complete: "Abschließen",
                 confirm: "Bestätigen",
                 copied: "Kopiert",
                 copy: "Kopieren",
@@ -4589,12 +4736,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "Ausklappen",
                 expandRow: "Zeile ausklappen",
                 filterColumn: "Spalte filtern",
+                finish: "Fertig",
                 helpful: "Hilfreich",
                 hexColor: "Hex-Farbe",
                 hue: "Farbton",
                 increment: "Erhöhen",
                 jumpToLatest: "Zum Neuesten",
                 moreActions: "Weitere Aktionen",
+                moveDown: "Nach unten",
+                moveUp: "Nach oben",
                 nextBranch: "Nächster Zweig",
                 nextMonth: "Nächster Monat",
                 nextPage: "Nächste Seite",
@@ -4608,6 +4758,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Vorherige Seite",
                 previousSlide: "Vorherige Folie",
                 reasoning: "Gedankengang",
+                refresh: "Aktualisieren",
                 regenerate: "Neu generieren",
                 reject: "Ablehnen",
                 removeItem: "{name} entfernen",
@@ -4616,12 +4767,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "Alle auswählen",
                 selectRow: "Zeile auswählen",
                 send: "Senden",
+                showLess: "Weniger anzeigen",
+                showMore: "Mehr anzeigen",
+                skip: "Überspringen",
                 sortedAscending: "Aufsteigend sortiert",
                 sortedDescending: "Absteigend sortiert",
                 sources: "Quellen",
                 start: "Start",
                 stepCompleted: "Abgeschlossen",
-                stop: "Stoppen"
+                stop: "Stoppen",
+                zoom: "Zoom"
             )
         case .en:
             LabelPreset(
@@ -4637,6 +4792,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "Collapse row",
                 colorArea: "Color area",
                 columns: "Columns",
+                complete: "Complete",
                 confirm: "Confirm",
                 copied: "Copied",
                 copy: "Copy",
@@ -4650,12 +4806,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "Expand",
                 expandRow: "Expand row",
                 filterColumn: "Filter column",
+                finish: "Finish",
                 helpful: "Helpful",
                 hexColor: "Hex color",
                 hue: "Hue",
                 increment: "Increase",
                 jumpToLatest: "Jump to latest",
                 moreActions: "More actions",
+                moveDown: "Move down",
+                moveUp: "Move up",
                 nextBranch: "Next branch",
                 nextMonth: "Next month",
                 nextPage: "Next page",
@@ -4669,6 +4828,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Previous page",
                 previousSlide: "Previous slide",
                 reasoning: "Reasoning",
+                refresh: "Refresh",
                 regenerate: "Regenerate",
                 reject: "Reject",
                 removeItem: "Remove {name}",
@@ -4677,12 +4837,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "Select all",
                 selectRow: "Select row",
                 send: "Send",
+                showLess: "Show less",
+                showMore: "Show more",
+                skip: "Skip",
                 sortedAscending: "Sorted ascending",
                 sortedDescending: "Sorted descending",
                 sources: "Sources",
                 start: "Start",
                 stepCompleted: "Completed",
-                stop: "Stop"
+                stop: "Stop",
+                zoom: "Zoom"
             )
         case .es:
             LabelPreset(
@@ -4698,6 +4862,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "Contraer fila",
                 colorArea: "Área de color",
                 columns: "Columnas",
+                complete: "Completar",
                 confirm: "Confirmar",
                 copied: "Copiado",
                 copy: "Copiar",
@@ -4711,12 +4876,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "Expandir",
                 expandRow: "Expandir fila",
                 filterColumn: "Filtrar columna",
+                finish: "Finalizar",
                 helpful: "Útil",
                 hexColor: "Color hexadecimal",
                 hue: "Matiz",
                 increment: "Aumentar",
                 jumpToLatest: "Ir al final",
                 moreActions: "Más acciones",
+                moveDown: "Bajar",
+                moveUp: "Subir",
                 nextBranch: "Siguiente rama",
                 nextMonth: "Mes siguiente",
                 nextPage: "Página siguiente",
@@ -4730,6 +4898,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Página anterior",
                 previousSlide: "Diapositiva anterior",
                 reasoning: "Razonamiento",
+                refresh: "Actualizar",
                 regenerate: "Regenerar",
                 reject: "Rechazar",
                 removeItem: "Quitar {name}",
@@ -4738,12 +4907,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "Seleccionar todo",
                 selectRow: "Seleccionar fila",
                 send: "Enviar",
+                showLess: "Mostrar menos",
+                showMore: "Mostrar más",
+                skip: "Omitir",
                 sortedAscending: "Orden ascendente",
                 sortedDescending: "Orden descendente",
                 sources: "Fuentes",
                 start: "Inicio",
                 stepCompleted: "Completado",
-                stop: "Detener"
+                stop: "Detener",
+                zoom: "Zoom"
             )
         case .fr:
             LabelPreset(
@@ -4759,6 +4932,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "Replier la ligne",
                 colorArea: "Zone de couleur",
                 columns: "Colonnes",
+                complete: "Terminer",
                 confirm: "Confirmer",
                 copied: "Copié",
                 copy: "Copier",
@@ -4772,12 +4946,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "Développer",
                 expandRow: "Déplier la ligne",
                 filterColumn: "Filtrer la colonne",
+                finish: "Finir",
                 helpful: "Utile",
                 hexColor: "Couleur hexadécimale",
                 hue: "Teinte",
                 increment: "Augmenter",
                 jumpToLatest: "Aller au plus récent",
                 moreActions: "Plus d'actions",
+                moveDown: "Descendre",
+                moveUp: "Monter",
                 nextBranch: "Branche suivante",
                 nextMonth: "Mois suivant",
                 nextPage: "Page suivante",
@@ -4791,6 +4968,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Page précédente",
                 previousSlide: "Diapositive précédente",
                 reasoning: "Raisonnement",
+                refresh: "Actualiser",
                 regenerate: "Régénérer",
                 reject: "Rejeter",
                 removeItem: "Retirer {name}",
@@ -4799,12 +4977,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "Tout sélectionner",
                 selectRow: "Sélectionner la ligne",
                 send: "Envoyer",
+                showLess: "Voir moins",
+                showMore: "Voir plus",
+                skip: "Passer",
                 sortedAscending: "Tri croissant",
                 sortedDescending: "Tri décroissant",
                 sources: "Sources",
                 start: "Début",
                 stepCompleted: "Terminé",
-                stop: "Arrêter"
+                stop: "Arrêter",
+                zoom: "Zoom"
             )
         case .ja:
             LabelPreset(
@@ -4820,6 +5002,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "行を折りたたむ",
                 colorArea: "カラー領域",
                 columns: "列",
+                complete: "完了",
                 confirm: "確認",
                 copied: "コピーしました",
                 copy: "コピー",
@@ -4833,12 +5016,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "展開",
                 expandRow: "行を展開",
                 filterColumn: "列をフィルター",
+                finish: "終了",
                 helpful: "役に立った",
                 hexColor: "16進カラー",
                 hue: "色相",
                 increment: "増やす",
                 jumpToLatest: "最新へ移動",
                 moreActions: "その他の操作",
+                moveDown: "下へ移動",
+                moveUp: "上へ移動",
                 nextBranch: "次の分岐",
                 nextMonth: "次の月",
                 nextPage: "次のページ",
@@ -4852,6 +5038,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "前のページ",
                 previousSlide: "前のスライド",
                 reasoning: "推論",
+                refresh: "更新",
                 regenerate: "再生成",
                 reject: "拒否",
                 removeItem: "{name}を削除",
@@ -4860,12 +5047,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "すべて選択",
                 selectRow: "行を選択",
                 send: "送信",
+                showLess: "折りたたむ",
+                showMore: "もっと見る",
+                skip: "スキップ",
                 sortedAscending: "昇順で並べ替え済み",
                 sortedDescending: "降順で並べ替え済み",
                 sources: "出典",
                 start: "開始",
                 stepCompleted: "完了",
-                stop: "停止"
+                stop: "停止",
+                zoom: "ズーム"
             )
         case .ko:
             LabelPreset(
@@ -4881,6 +5072,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "행 접기",
                 colorArea: "색상 영역",
                 columns: "열",
+                complete: "완료",
                 confirm: "확인",
                 copied: "복사됨",
                 copy: "복사",
@@ -4894,12 +5086,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "펼치기",
                 expandRow: "행 펼치기",
                 filterColumn: "열 필터",
+                finish: "마침",
                 helpful: "도움이 됨",
                 hexColor: "16진수 색상",
                 hue: "색조",
                 increment: "증가",
                 jumpToLatest: "최신으로 이동",
                 moreActions: "추가 작업",
+                moveDown: "아래로 이동",
+                moveUp: "위로 이동",
                 nextBranch: "다음 분기",
                 nextMonth: "다음 달",
                 nextPage: "다음 페이지",
@@ -4913,6 +5108,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "이전 페이지",
                 previousSlide: "이전 슬라이드",
                 reasoning: "사고 과정",
+                refresh: "새로고침",
                 regenerate: "재생성",
                 reject: "거부",
                 removeItem: "{name} 제거",
@@ -4921,12 +5117,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "모두 선택",
                 selectRow: "행 선택",
                 send: "전송",
+                showLess: "접기",
+                showMore: "더 보기",
+                skip: "건너뛰기",
                 sortedAscending: "오름차순 정렬됨",
                 sortedDescending: "내림차순 정렬됨",
                 sources: "출처",
                 start: "시작",
                 stepCompleted: "완료됨",
-                stop: "중단"
+                stop: "중단",
+                zoom: "확대/축소"
             )
         case .zhHans:
             LabelPreset(
@@ -4942,6 +5142,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 collapseRow: "收起行",
                 colorArea: "颜色区域",
                 columns: "列",
+                complete: "完成",
                 confirm: "确认",
                 copied: "已复制",
                 copy: "复制",
@@ -4955,12 +5156,15 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 expand: "展开",
                 expandRow: "展开行",
                 filterColumn: "筛选列",
+                finish: "结束",
                 helpful: "有帮助",
                 hexColor: "十六进制颜色",
                 hue: "色相",
                 increment: "增加",
                 jumpToLatest: "跳至最新",
                 moreActions: "更多操作",
+                moveDown: "下移",
+                moveUp: "上移",
                 nextBranch: "下一分支",
                 nextMonth: "下个月",
                 nextPage: "下一页",
@@ -4974,6 +5178,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "上一页",
                 previousSlide: "上一张幻灯片",
                 reasoning: "推理过程",
+                refresh: "刷新",
                 regenerate: "重新生成",
                 reject: "拒绝",
                 removeItem: "移除 {name}",
@@ -4982,12 +5187,16 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 selectAll: "全选",
                 selectRow: "选择行",
                 send: "发送",
+                showLess: "收起",
+                showMore: "展开更多",
+                skip: "跳过",
                 sortedAscending: "已升序排列",
                 sortedDescending: "已降序排列",
                 sources: "来源",
                 start: "开始",
                 stepCompleted: "已完成",
-                stop: "停止"
+                stop: "停止",
+                zoom: "缩放"
             )
         }
     }

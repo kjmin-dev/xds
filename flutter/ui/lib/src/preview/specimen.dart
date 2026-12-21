@@ -4,6 +4,8 @@ import '../../acme_ui.dart';
 import 'specimens/accordion.dart';
 import 'specimens/agent_approval.dart';
 import 'specimens/alert_dialog.dart';
+import 'specimens/app_shell.dart';
+import 'specimens/aspect_ratio.dart';
 import 'specimens/avatar.dart';
 import 'specimens/avatar_stack.dart';
 import 'specimens/badge.dart';
@@ -36,18 +38,22 @@ import 'specimens/dialog.dart';
 import 'specimens/diff_view.dart';
 import 'specimens/divider.dart';
 import 'specimens/empty_state.dart';
+import 'specimens/fab.dart';
 import 'specimens/fieldset.dart';
 import 'specimens/file_upload.dart';
 import 'specimens/form_field.dart';
+import 'specimens/form_wizard.dart';
 import 'specimens/icon.dart';
 import 'specimens/icon_button.dart';
 import 'specimens/input_group.dart';
+import 'specimens/lightbox.dart';
 import 'specimens/link.dart';
 import 'specimens/list_row.dart';
 import 'specimens/media_card.dart';
 import 'specimens/menu.dart';
 import 'specimens/message.dart';
 import 'specimens/meter.dart';
+import 'specimens/native_select.dart';
 import 'specimens/navigation_rail.dart';
 import 'specimens/number_field.dart';
 import 'specimens/pagination.dart';
@@ -56,6 +62,7 @@ import 'specimens/popover.dart';
 import 'specimens/progress_bar.dart';
 import 'specimens/progress_ring.dart';
 import 'specimens/prompt_input.dart';
+import 'specimens/pull_to_refresh.dart';
 import 'specimens/radio_group.dart';
 import 'specimens/rating.dart';
 import 'specimens/reasoning.dart';
@@ -65,13 +72,17 @@ import 'specimens/segmented_control.dart';
 import 'specimens/select.dart';
 import 'specimens/skeleton.dart';
 import 'specimens/slider.dart';
+import 'specimens/sortable_list.dart';
 import 'specimens/sources.dart';
 import 'specimens/sparkline.dart';
 import 'specimens/spinner.dart';
 import 'specimens/split_button.dart';
+import 'specimens/spoiler.dart';
+import 'specimens/stack.dart';
 import 'specimens/stat_card.dart';
 import 'specimens/status_dot.dart';
 import 'specimens/steps.dart';
+import 'specimens/swipeable_row.dart';
 import 'specimens/switch.dart';
 import 'specimens/tab_bar.dart';
 import 'specimens/table.dart';
@@ -87,7 +98,9 @@ import 'specimens/toast_queue.dart';
 import 'specimens/toggle_group.dart';
 import 'specimens/tool_call.dart';
 import 'specimens/top_bar.dart';
+import 'specimens/tour.dart';
 import 'specimens/tracker.dart';
+import 'specimens/wheel_picker.dart';
 
 // keep-sorted end
 
@@ -107,6 +120,8 @@ class ComponentSpecimen extends StatelessWidget {
     'Accordion' => const AccordionSpecimen(),
     'AgentApproval' => const AgentApprovalSpecimen(),
     'AlertDialog' => AlertDialogSpecimen(initiallyOpen: initiallyOpen),
+    'AppShell' => const AppShellSpecimen(),
+    'AspectRatio' => const AspectRatioSpecimen(),
     'Avatar' => const AvatarSpecimen(),
     'AvatarStack' => const AvatarStackSpecimen(),
     'Badge' => const BadgeSpecimen(),
@@ -139,18 +154,22 @@ class ComponentSpecimen extends StatelessWidget {
     'DiffView' => const DiffViewSpecimen(),
     'Divider' => const DividerSpecimen(),
     'EmptyState' => const EmptyStateSpecimen(),
+    'Fab' => const FabSpecimen(),
     'Fieldset' => const FieldsetSpecimen(),
     'FileUpload' => const FileUploadSpecimen(),
     'FormField' => const FormFieldSpecimen(),
+    'FormWizard' => const FormWizardSpecimen(),
     'Icon' => const IconSpecimen(),
     'IconButton' => const IconButtonSpecimen(),
     'InputGroup' => const InputGroupSpecimen(),
+    'Lightbox' => LightboxSpecimen(initiallyOpen: initiallyOpen),
     'Link' => const LinkSpecimen(),
     'ListRow' => const ListRowSpecimen(),
     'MediaCard' => const MediaCardSpecimen(),
     'Menu' => MenuSpecimen(initiallyOpen: initiallyOpen),
     'Message' => const MessageSpecimen(),
     'Meter' => const MeterSpecimen(),
+    'NativeSelect' => const NativeSelectSpecimen(),
     'NavigationRail' => const NavigationRailSpecimen(),
     'NumberField' => const NumberFieldSpecimen(),
     'Pagination' => const PaginationSpecimen(),
@@ -159,6 +178,7 @@ class ComponentSpecimen extends StatelessWidget {
     'ProgressBar' => const ProgressBarSpecimen(),
     'ProgressRing' => const ProgressRingSpecimen(),
     'PromptInput' => const PromptInputSpecimen(),
+    'PullToRefresh' => const PullToRefreshSpecimen(),
     'RadioGroup' => const RadioGroupSpecimen(),
     'Rating' => const RatingSpecimen(),
     'Reasoning' => const ReasoningSpecimen(),
@@ -168,13 +188,17 @@ class ComponentSpecimen extends StatelessWidget {
     'Select' => SelectSpecimen(initiallyOpen: initiallyOpen),
     'Skeleton' => const SkeletonSpecimen(),
     'Slider' => const SliderSpecimen(),
+    'SortableList' => const SortableListSpecimen(),
     'Sources' => const SourcesSpecimen(),
     'Sparkline' => const SparklineSpecimen(),
     'Spinner' => const SpinnerSpecimen(),
     'SplitButton' => const SplitButtonSpecimen(),
+    'Spoiler' => const SpoilerSpecimen(),
+    'Stack' => const StackSpecimen(),
     'StatCard' => const StatCardSpecimen(),
     'StatusDot' => const StatusDotSpecimen(),
     'Steps' => const StepsSpecimen(),
+    'SwipeableRow' => const SwipeableRowSpecimen(),
     'Switch' => const SwitchSpecimen(),
     'TabBar' => const TabBarSpecimen(),
     'Table' => const TableSpecimen(),
@@ -190,7 +214,9 @@ class ComponentSpecimen extends StatelessWidget {
     'ToggleGroup' => const ToggleGroupSpecimen(),
     'ToolCall' => const ToolCallSpecimen(),
     'TopBar' => const TopBarSpecimen(),
+    'Tour' => const TourSpecimen(),
     'Tracker' => const TrackerSpecimen(),
+    'WheelPicker' => const WheelPickerSpecimen(),
     // keep-sorted end
     _ => throw ArgumentError.value(name, 'name', 'Unknown component'),
   };

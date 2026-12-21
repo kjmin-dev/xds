@@ -1,5 +1,14 @@
 export 'package:flutter/widgets.dart'
-    hide Banner, FormField, Icon, RadioGroup, Table, TableRow, Text;
+    hide
+        AspectRatio,
+        Banner,
+        FormField,
+        Icon,
+        RadioGroup,
+        Stack,
+        Table,
+        TableRow,
+        Text;
 
 export 'src/components.dart';
 export 'src/defaults.dart';

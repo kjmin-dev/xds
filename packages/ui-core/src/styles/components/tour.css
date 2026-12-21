@@ -1,0 +1,110 @@
+/*
+ * Tour: step-by-step coachmark walkthrough card guiding users through features.
+ */
+@layer components {
+  .acme-tour {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+    max-width: 24rem;
+    padding: var(--acme-space-4);
+    border: var(--acme-border-width-thin) solid var(--acme-color-tour-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-tour-background);
+    color: var(--acme-color-tour-text);
+    box-shadow: var(--acme-shadow-overlay);
+  }
+
+  .acme-tour__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-tour__title {
+    margin: 0;
+    font-size: var(--acme-typography-body-strong-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-body-strong-line-height);
+    color: var(--acme-color-tour-text);
+  }
+
+  .acme-tour__counter {
+    font-size: var(--acme-typography-footnote-size);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-tour__description {
+    margin: 0;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-tour__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-tour__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-tour__skip,
+  .acme-tour__previous,
+  .acme-tour__next,
+  .acme-tour__finish {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--acme-size-control-sm);
+    padding: 0 var(--acme-space-3);
+    border-radius: var(--acme-radius-sm);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    cursor: pointer;
+    outline: none;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-tour__skip {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-tour__next,
+  .acme-tour__finish {
+    border-color: transparent;
+    background-color: var(--acme-color-accent-default);
+    color: var(--acme-color-text-on-accent);
+  }
+
+  .acme-tour__previous:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .acme-tour__skip:focus-visible,
+  .acme-tour__previous:focus-visible,
+  .acme-tour__next:focus-visible,
+  .acme-tour__finish:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  @media (forced-colors: active) {
+    .acme-tour__next,
+    .acme-tour__finish {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

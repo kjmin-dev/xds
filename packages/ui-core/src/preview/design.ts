@@ -73,6 +73,7 @@ import { tabs } from "./sections/tabs.ts";
 import { tagInput } from "./sections/tag-input.ts";
 import { textFields } from "./sections/text-fields.ts";
 import { tier3 } from "./sections/tier3.ts";
+import { tier4 } from "./sections/tier4.ts";
 import { timeline } from "./sections/timeline.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
@@ -153,6 +154,7 @@ const sections = [
   ["Chart", chart],
   ["Tracker", tracker],
   ["AI & Agentic", tier3],
+  ["Layout & Modality", tier4],
 ] as const satisfies readonly (readonly [string, Content])[];
 
 /** The title of a section, which `?open=` names in page.ts. */
@@ -221,9 +223,12 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     fontSize: 16,
     formatting: ["bold", "italic"],
     leave: undefined,
+    lightboxIndex: 0,
+    lightboxOpen: false,
     liked: true,
     linked: "Nothing followed yet.",
     meetingTime: undefined,
+    nativeRole: "editor",
     notes:
       "Ship the weekly report on Monday.\nAsk Grace about the numbers for March.\nBook the room.\nSend the agenda.",
     notifications: true,
@@ -255,6 +260,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     selectedTableRows: [],
     sharing: false,
     shirt: undefined,
+    sortableOrder: ["tokens", "primitives", "preview"],
     startDate: undefined,
     stay: { start: "2026-03-10", end: "2026-03-14" },
     submitted: "",
@@ -263,8 +269,11 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     theme: document.documentElement.dataset.theme,
     timeZone: undefined,
     toast: open === "toast",
+    tourOpen: false,
+    tourStep: 0,
     view: "week",
     volume: 60,
+    wizardStep: 0,
     // keep-sorted end
   };
   const main = el(

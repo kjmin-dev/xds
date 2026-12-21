@@ -29,6 +29,12 @@ export {
   type AlertDialogTone,
 } from "./alert-dialog.ts";
 export { afterAnimations } from "./animation.ts";
+export { APP_SHELL_PARTS, type AppShellBaseProps } from "./app-shell.ts";
+export {
+  ASPECT_RATIO_PARTS,
+  type AspectRatioBaseProps,
+  type AspectRatioValue,
+} from "./aspect-ratio.ts";
 export {
   type AvatarStackBaseProps,
   avatarStack,
@@ -367,6 +373,12 @@ export {
 } from "./focus.ts";
 export { FORM_FIELD_PARTS, type FormFieldBaseProps } from "./form-field.ts";
 export {
+  clampWizardStep,
+  FORM_WIZARD_PARTS,
+  type FormWizardBaseProps,
+  type FormWizardStep,
+} from "./form-wizard.ts";
+export {
   enterHoverCard,
   type HoverCardBaseProps,
   hoverCardOptions,
@@ -396,6 +408,12 @@ export {
   resolveLabelLocale,
   resolveProvidedLabels,
 } from "./labels.ts";
+export {
+  clampLightboxIndex,
+  LIGHTBOX_PARTS,
+  type LightboxBaseProps,
+  type LightboxItem,
+} from "./lightbox.ts";
 export {
   LINK_ICON,
   LINK_PARTS,
@@ -430,6 +448,12 @@ export {
   opensOnPress,
 } from "./menu.ts";
 export {
+  MENUBAR_PARTS,
+  type MenubarBaseProps,
+  type MenubarItem,
+  type MenubarMenu,
+} from "./menubar.ts";
+export {
   MESSAGE_PARTS,
   type MessageBaseProps,
   type MessageFeedback,
@@ -445,6 +469,12 @@ export {
   type ResolvedMeterTone,
   resolveMeterTone,
 } from "./meter.ts";
+export {
+  NATIVE_SELECT_PARTS,
+  type NativeSelectBaseProps,
+  type NativeSelectOption,
+  type NativeSelectSize,
+} from "./native-select.ts";
 export {
   type NumberFieldBaseProps,
   numberFieldAria,
@@ -521,6 +551,11 @@ export {
 } from "./reasoning.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
+export {
+  SCROLL_AREA_PARTS,
+  type ScrollAreaBaseProps,
+  type ScrollOrientation,
+} from "./scroll-area.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
 export {
   type SegmentedControlBaseProps,
@@ -572,6 +607,12 @@ export {
   syncSliderInputs,
 } from "./slider.ts";
 export {
+  reorderSortableIds,
+  SORTABLE_LIST_PARTS,
+  type SortableListBaseProps,
+  type SortableListItem,
+} from "./sortable-list.ts";
+export {
   SOURCES_PARTS,
   type SourceItem,
   type SourcesBaseProps,
@@ -596,6 +637,15 @@ export {
   type SplitButtonVariant,
 } from "./split-button.ts";
 export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
+export { SPOILER_PARTS, type SpoilerBaseProps } from "./spoiler.ts";
+export {
+  STACK_PARTS,
+  type StackAlign,
+  type StackBaseProps,
+  type StackGap,
+  type StackJustify,
+  type StackLayout,
+} from "./stack.ts";
 export { STAT_CARD_PARTS, type StatCardBaseProps, type StatDeltaTone } from "./stat-card.ts";
 export {
   STATUS_DOT_PARTS,
@@ -751,6 +801,12 @@ export {
   toolCallStatusLabel,
 } from "./tool-call.ts";
 export {
+  moveToolbarFocus,
+  TOOLBAR_PARTS,
+  type ToolbarBaseProps,
+  type ToolbarOrientation,
+} from "./toolbar.ts";
+export {
   type CustomTooltipVariant,
   defineTooltipVariant,
   isCustomTooltipVariant,
@@ -769,6 +825,7 @@ export {
   tooltipStyleString,
   tooltipVariantAttributes,
 } from "./tooltip.ts";
+export { clampTourStep, TOUR_PARTS, type TourBaseProps, type TourStep } from "./tour.ts";
 export {
   TRACKER_PARTS,
   type TrackerBaseProps,

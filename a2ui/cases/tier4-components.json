@@ -1,0 +1,202 @@
+{
+  "name": "tier4-components",
+  "title": "Tier 4 layout, modality & navigation",
+  "description": "Stack, AspectRatio, NativeSelect, Spoiler, FormWizard, SortableList, Lightbox, Tour, ScrollArea, and Toolbar rendered from semantic design tokens.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "tier4",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "wizardStep": 0,
+          "region": "kr",
+          "spoilerExpanded": false,
+          "lightboxOpen": false,
+          "lightboxIndex": 0,
+          "tourOpen": true,
+          "tourStep": 0
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "tier4",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": [
+              "toolbar",
+              "stack",
+              "aspect",
+              "native_select",
+              "spoiler",
+              "wizard",
+              "sortable",
+              "scroll_area",
+              "tour",
+              "lightbox"
+            ]
+          },
+          {
+            "id": "toolbar",
+            "component": "Toolbar",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "label": "Formatting actions",
+            "orientation": "horizontal",
+            "children": ["tb_bold", "tb_italic"]
+          },
+          {
+            "id": "tb_bold",
+            "component": "Button",
+            "label": "Bold",
+            "variant": "secondary",
+            "size": "sm"
+          },
+          {
+            "id": "tb_italic",
+            "component": "Button",
+            "label": "Italic",
+            "variant": "secondary",
+            "size": "sm"
+          },
+          {
+            "id": "stack",
+            "component": "Stack",
+            "layout": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "children": ["stack_badge_1", "stack_badge_2"]
+          },
+          {
+            "id": "stack_badge_1",
+            "component": "Badge",
+            "label": "Tier 4",
+            "tone": "accent"
+          },
+          {
+            "id": "stack_badge_2",
+            "component": "Badge",
+            "label": "Responsive",
+            "tone": "neutral"
+          },
+          {
+            "id": "aspect",
+            "component": "AspectRatio",
+            "ratio": "16:9",
+            "children": ["aspect_caption"]
+          },
+          {
+            "id": "aspect_caption",
+            "component": "Text",
+            "text": "16:9 preview frame"
+          },
+          {
+            "id": "native_select",
+            "component": "NativeSelect",
+            "label": "Region",
+            "value": { "@path": "/region" },
+            "options": [
+              { "value": "kr", "label": "Seoul" },
+              { "value": "jp", "label": "Tokyo" },
+              { "value": "us", "label": "Oregon" }
+            ]
+          },
+          {
+            "id": "spoiler",
+            "component": "Spoiler",
+            "label": "Release summary",
+            "maxLines": 2,
+            "expanded": { "@path": "/spoilerExpanded" },
+            "children": ["spoiler_body"]
+          },
+          {
+            "id": "spoiler_body",
+            "component": "Text",
+            "text": "Tier 4 adds layout primitives, guided forms, media viewers, and accessible sorting."
+          },
+          {
+            "id": "wizard",
+            "component": "FormWizard",
+            "label": "Workspace setup",
+            "currentStep": { "@path": "/wizardStep" },
+            "steps": [
+              { "id": "basics", "title": "Basics", "description": "Name your workspace." },
+              { "id": "review", "title": "Review", "description": "Confirm settings." }
+            ],
+            "children": ["wizard_body"]
+          },
+          {
+            "id": "wizard_body",
+            "component": "Text",
+            "text": "Configure step options."
+          },
+          {
+            "id": "sortable",
+            "component": "SortableList",
+            "label": "Build steps",
+            "items": [
+              { "id": "tokens", "label": "Tokens", "description": "Compile DTCG tokens" },
+              { "id": "tests", "label": "Tests", "description": "Run contract checks" }
+            ]
+          },
+          {
+            "id": "scroll_area",
+            "component": "ScrollArea",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "label": "Activity log",
+            "orientation": "vertical",
+            "maxHeight": 120,
+            "children": ["scroll_text"]
+          },
+          {
+            "id": "scroll_text",
+            "component": "Text",
+            "text": "Scrollable log entries."
+          },
+          {
+            "id": "tour",
+            "component": "Tour",
+            "open": { "@path": "/tourOpen" },
+            "currentStep": { "@path": "/tourStep" },
+            "steps": [
+              {
+                "id": "step1",
+                "title": "Explore tokens",
+                "description": "Switch themes and contrast modes."
+              },
+              {
+                "id": "step2",
+                "title": "Check parity",
+                "description": "Every client follows the same contract."
+              }
+            ]
+          },
+          {
+            "id": "lightbox",
+            "component": "Lightbox",
+            "open": { "@path": "/lightboxOpen" },
+            "index": { "@path": "/lightboxIndex" },
+            "items": [
+              {
+                "id": "slide1",
+                "src": "https://example.com/slide1.png",
+                "alt": "Design preview slide",
+                "caption": "Token overview"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    { "role": "toolbar", "name": "Formatting actions" },
+    { "role": "combobox", "name": "Region" }
+  ],
+  "steps": [],
+  "actions": []
+}

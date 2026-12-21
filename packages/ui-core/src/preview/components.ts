@@ -1,6 +1,8 @@
 import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
 import type { AgentApprovalBaseProps } from "../agent-approval.ts";
 import type { AlertDialogBaseProps } from "../alert-dialog.ts";
+import type { AppShellBaseProps } from "../app-shell.ts";
+import type { AspectRatioBaseProps } from "../aspect-ratio.ts";
 import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
 import type { BadgeBaseProps } from "../badge.ts";
@@ -43,17 +45,21 @@ import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { FieldsetBaseProps } from "../fieldset.ts";
 import type { FileUploadBaseProps, UploadFile } from "../file-upload.ts";
 import type { FormFieldBaseProps } from "../form-field.ts";
+import type { FormWizardBaseProps } from "../form-wizard.ts";
 import type { HoverCardBaseProps } from "../hover-card.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { InputGroupBaseProps } from "../input-group.ts";
 import type { KbdBaseProps } from "../kbd.ts";
 import type { ComponentLabels } from "../labels.ts";
+import type { LightboxBaseProps } from "../lightbox.ts";
 import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
+import type { MenubarBaseProps } from "../menubar.ts";
 import type { MessageBaseProps, MessageFeedback } from "../message.ts";
 import type { MeterBaseProps } from "../meter.ts";
+import type { NativeSelectBaseProps } from "../native-select.ts";
 import type { NumberFieldBaseProps } from "../number-field.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
 import type { PinInputBaseProps } from "../pin-input.ts";
@@ -65,17 +71,21 @@ import type { RadioGroupBaseProps } from "../radio-group.ts";
 import type { RatingBaseProps } from "../rating.ts";
 import type { ReasoningBaseProps } from "../reasoning.ts";
 import type { RootAttributes } from "../root.ts";
+import type { ScrollAreaBaseProps } from "../scroll-area.ts";
 import type { SectionHeaderBaseProps } from "../section-header.ts";
 import type { SegmentedControlBaseProps } from "../segmented-control.ts";
 import type { SelectBaseProps } from "../select.ts";
 import type { SidebarBaseProps } from "../sidebar.ts";
 import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
+import type { SortableListBaseProps } from "../sortable-list.ts";
 import type { SourcesBaseProps } from "../sources.ts";
 import type { SparklineBaseProps } from "../sparkline.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
 import type { SplitButtonBaseProps } from "../split-button.ts";
 import type { SplitterBaseProps } from "../splitter.ts";
+import type { SpoilerBaseProps } from "../spoiler.ts";
+import type { StackBaseProps } from "../stack.ts";
 import type { StatCardBaseProps } from "../stat-card.ts";
 import type { StatusDotBaseProps } from "../status-dot.ts";
 import type { StepsBaseProps } from "../steps.ts";
@@ -92,7 +102,9 @@ import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { ToggleGroupBaseProps } from "../toggle-group.ts";
 import type { ToolCallBaseProps } from "../tool-call.ts";
+import type { ToolbarBaseProps } from "../toolbar.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
+import type { TourBaseProps } from "../tour.ts";
 import type { TrackerBaseProps } from "../tracker.ts";
 import type { TreeViewBaseProps } from "../tree-view.ts";
 
@@ -122,6 +134,16 @@ interface Own<N> {
     onCancel?: () => void;
     onOpenChange?: (open: boolean) => void;
   };
+  AppShell: AppShellBaseProps & {
+    topBar?: N;
+    sidebar?: N;
+    navigationRail?: N;
+    tabBar?: N;
+    drawer?: N;
+    children: N;
+    onDrawerOpenChange?: (open: boolean) => void;
+  };
+  AspectRatio: AspectRatioBaseProps & { children: N };
   Avatar: AvatarBaseProps;
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
@@ -176,6 +198,11 @@ interface Own<N> {
   Fieldset: FieldsetBaseProps & { children?: N };
   FileUpload: FileUploadBaseProps & { onFilesChange?: (files: UploadFile[]) => void };
   FormField: FormFieldBaseProps & { children?: N };
+  FormWizard: FormWizardBaseProps & {
+    children?: N;
+    onStepChange?: (step: number) => void;
+    onComplete?: () => void;
+  };
   HoverCard: HoverCardBaseProps & {
     trigger: N;
     children: N;
@@ -185,10 +212,15 @@ interface Own<N> {
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
   InputGroup: InputGroupBaseProps & { children?: N };
   Kbd: KbdBaseProps;
+  Lightbox: LightboxBaseProps & {
+    onIndexChange?: (index: number) => void;
+    onOpenChange?: (open: boolean) => void;
+  };
   Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
+  Menubar: MenubarBaseProps & { onSelect?: (id: string) => void };
   Message: MessageBaseProps & {
     children?: N;
     onBranchChange?: (index: number) => void;
@@ -197,6 +229,7 @@ interface Own<N> {
     onFeedback?: (value: MessageFeedback) => void;
   };
   Meter: MeterBaseProps;
+  NativeSelect: NativeSelectBaseProps & { onChange?: (value: string) => void };
   NumberField: NumberFieldBaseProps & {
     onChange?: (value: number | null) => void;
     onCommit?: (value: number | null) => void;
@@ -221,6 +254,7 @@ interface Own<N> {
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
   Rating: RatingBaseProps & { onChange?: (value: number) => void };
   Reasoning: ReasoningBaseProps & { onOpenChange?: (open: boolean) => void };
+  ScrollArea: ScrollAreaBaseProps & { children: N };
   SearchField: SearchFieldBaseProps &
     Focus & {
       onChange?: (value: string) => void;
@@ -238,6 +272,7 @@ interface Own<N> {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
   };
+  SortableList: SortableListBaseProps & { onReorder?: (ids: string[]) => void };
   Sources: SourcesBaseProps & { onSelect?: (id: string) => void };
   Sparkline: SparklineBaseProps;
   Spinner: SpinnerBaseProps;
@@ -246,6 +281,8 @@ interface Own<N> {
     onSelect?: (id: string) => void;
   };
   Splitter: SplitterBaseProps<string> & { onSizesChange?: (sizes: number[]) => void };
+  Spoiler: SpoilerBaseProps & { children: N; onExpandedChange?: (expanded: boolean) => void };
+  Stack: StackBaseProps & { children: N };
   StatCard: StatCardBaseProps;
   StatusDot: StatusDotBaseProps;
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
@@ -279,7 +316,13 @@ interface Own<N> {
   };
   ToggleGroup: ToggleGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   ToolCall: ToolCallBaseProps & { onOpenChange?: (open: boolean) => void };
+  Toolbar: ToolbarBaseProps & { children: N };
   Tooltip: TooltipBaseProps & { children: N };
+  Tour: TourBaseProps & {
+    onStepChange?: (step: number) => void;
+    onOpenChange?: (open: boolean) => void;
+    onComplete?: () => void;
+  };
   Tracker: TrackerBaseProps;
   TreeView: TreeViewBaseProps & {
     onExpandedChange?: (ids: string[]) => void;
@@ -335,6 +378,7 @@ export type NodeProp<N extends ComponentName> = {
  */
 export const NODE_PROPS = {
   // keep-sorted start
+  AppShell: ["drawer", "navigationRail", "sidebar", "tabBar", "topBar"],
   Card: ["actions", "media"],
   Dialog: ["actions"],
   Drawer: ["actions"],

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'agent_approval.dart' show AgentApprovalTone;
 import 'alert_dialog.dart' show AlertDialogTone;
+import 'aspect_ratio.dart' show AspectRatioValue;
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
 import 'bar_list.dart' show BarListSize, BarListTone;
@@ -17,13 +18,16 @@ import 'copy_button.dart' show CopyButtonSize, CopyButtonVariant;
 import 'date_time_picker.dart' show DateTimePickerSize;
 import 'description_list.dart' show DescriptionListLayout;
 import 'diff_view.dart' show DiffViewLayout;
+import 'fab.dart' show FabSize, FabTone;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'meter.dart' show MeterTone;
+import 'native_select.dart' show NativeSelectSize;
 import 'progress_ring.dart' show ProgressRingSize;
 import 'sources.dart' show SourcesVariant;
 import 'sparkline.dart' show SparklineTone, SparklineVariant;
 import 'split_button.dart' show SplitButtonVariant;
+import 'stack.dart' show StackLayout;
 import 'status_dot.dart' show StatusDotSize, StatusDotTone;
 import 'steps.dart' show StepsLayout;
 import 'tag_input.dart' show TagInputSize;
@@ -42,6 +46,35 @@ final class AgentApprovalDefaults {
 final class AlertDialogDefaults {
   const AlertDialogDefaults({this.tone});
   final AlertDialogTone? tone;
+}
+
+/// The defaults of an `AspectRatio`.
+@immutable
+final class AspectRatioDefaults {
+  const AspectRatioDefaults({this.ratio});
+  final AspectRatioValue? ratio;
+}
+
+/// The defaults of a `Fab`.
+@immutable
+final class FabDefaults {
+  const FabDefaults({this.size, this.tone});
+  final FabSize? size;
+  final FabTone? tone;
+}
+
+/// The defaults of a `NativeSelect`.
+@immutable
+final class NativeSelectDefaults {
+  const NativeSelectDefaults({this.size});
+  final NativeSelectSize? size;
+}
+
+/// The defaults of a `Stack`.
+@immutable
+final class StackDefaults {
+  const StackDefaults({this.layout});
+  final StackLayout? layout;
 }
 
 /// The defaults of a `CopyButton`.
@@ -276,6 +309,7 @@ final class ComponentDefaults {
   const ComponentDefaults({
     this.agentApproval = const AgentApprovalDefaults(),
     this.alertDialog = const AlertDialogDefaults(),
+    this.aspectRatio = const AspectRatioDefaults(),
     this.avatar = const AvatarDefaults(),
     this.avatarStack = const AvatarStackDefaults(),
     this.badge = const BadgeDefaults(),
@@ -289,10 +323,12 @@ final class ComponentDefaults {
     this.dateTimePicker = const DateTimePickerDefaults(),
     this.descriptionList = const DescriptionListDefaults(),
     this.diffView = const DiffViewDefaults(),
+    this.fab = const FabDefaults(),
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
     this.meter = const MeterDefaults(),
+    this.nativeSelect = const NativeSelectDefaults(),
     this.progressRing = const ProgressRingDefaults(),
     this.rating = const RatingDefaults(),
     this.steps = const StepsDefaults(),
@@ -301,6 +337,7 @@ final class ComponentDefaults {
     this.sparkline = const SparklineDefaults(),
     this.spinner = const SpinnerDefaults(),
     this.splitButton = const SplitButtonDefaults(),
+    this.stack = const StackDefaults(),
     this.statusDot = const StatusDotDefaults(),
     this.tagInput = const TagInputDefaults(),
     this.text = const TextDefaults(),
@@ -311,6 +348,7 @@ final class ComponentDefaults {
 
   final AgentApprovalDefaults agentApproval;
   final AlertDialogDefaults alertDialog;
+  final AspectRatioDefaults aspectRatio;
   final AvatarDefaults avatar;
   final AvatarStackDefaults avatarStack;
   final BadgeDefaults badge;
@@ -324,10 +362,12 @@ final class ComponentDefaults {
   final DateTimePickerDefaults dateTimePicker;
   final DescriptionListDefaults descriptionList;
   final DiffViewDefaults diffView;
+  final FabDefaults fab;
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
   final MeterDefaults meter;
+  final NativeSelectDefaults nativeSelect;
   final ProgressRingDefaults progressRing;
   final RatingDefaults rating;
   final StepsDefaults steps;
@@ -336,6 +376,7 @@ final class ComponentDefaults {
   final SparklineDefaults sparkline;
   final SpinnerDefaults spinner;
   final SplitButtonDefaults splitButton;
+  final StackDefaults stack;
   final StatusDotDefaults statusDot;
   final TagInputDefaults tagInput;
   final TextDefaults text;
@@ -350,6 +391,9 @@ final class ComponentDefaults {
     ),
     alertDialog: AlertDialogDefaults(
       tone: inner.alertDialog.tone ?? alertDialog.tone,
+    ),
+    aspectRatio: AspectRatioDefaults(
+      ratio: inner.aspectRatio.ratio ?? aspectRatio.ratio,
     ),
     avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
     avatarStack: AvatarStackDefaults(
@@ -381,6 +425,10 @@ final class ComponentDefaults {
     diffView: DiffViewDefaults(
       layout: inner.diffView.layout ?? diffView.layout,
     ),
+    fab: FabDefaults(
+      size: inner.fab.size ?? fab.size,
+      tone: inner.fab.tone ?? fab.tone,
+    ),
     icon: IconDefaults(size: inner.icon.size ?? icon.size),
     iconButton: IconButtonDefaults(
       variant: inner.iconButton.variant ?? iconButton.variant,
@@ -391,6 +439,9 @@ final class ComponentDefaults {
       layout: inner.mediaCard.layout ?? mediaCard.layout,
     ),
     meter: MeterDefaults(tone: inner.meter.tone ?? meter.tone),
+    nativeSelect: NativeSelectDefaults(
+      size: inner.nativeSelect.size ?? nativeSelect.size,
+    ),
     progressRing: ProgressRingDefaults(
       size: inner.progressRing.size ?? progressRing.size,
     ),
@@ -406,6 +457,7 @@ final class ComponentDefaults {
       variant: inner.splitButton.variant ?? splitButton.variant,
       size: inner.splitButton.size ?? splitButton.size,
     ),
+    stack: StackDefaults(layout: inner.stack.layout ?? stack.layout),
     statusDot: StatusDotDefaults(
       size: inner.statusDot.size ?? statusDot.size,
       tone: inner.statusDot.tone ?? statusDot.tone,
@@ -458,6 +510,7 @@ class _DefaultsScope extends InheritedWidget {
 bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.agentApproval.tone == b.agentApproval.tone &&
     a.alertDialog.tone == b.alertDialog.tone &&
+    a.aspectRatio.ratio == b.aspectRatio.ratio &&
     a.avatar.size == b.avatar.size &&
     a.avatarStack.size == b.avatarStack.size &&
     a.badge.tone == b.badge.tone &&
@@ -474,11 +527,14 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.dateTimePicker.size == b.dateTimePicker.size &&
     a.descriptionList.layout == b.descriptionList.layout &&
     a.diffView.layout == b.diffView.layout &&
+    a.fab.size == b.fab.size &&
+    a.fab.tone == b.fab.tone &&
     a.icon.size == b.icon.size &&
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
     a.mediaCard.layout == b.mediaCard.layout &&
     a.meter.tone == b.meter.tone &&
+    a.nativeSelect.size == b.nativeSelect.size &&
     a.progressRing.size == b.progressRing.size &&
     a.rating.size == b.rating.size &&
     a.steps.layout == b.steps.layout &&
@@ -489,6 +545,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.spinner.size == b.spinner.size &&
     a.splitButton.variant == b.splitButton.variant &&
     a.splitButton.size == b.splitButton.size &&
+    a.stack.layout == b.stack.layout &&
     a.statusDot.size == b.statusDot.size &&
     a.statusDot.tone == b.statusDot.tone &&
     a.tagInput.size == b.tagInput.size &&

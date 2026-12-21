@@ -178,6 +178,10 @@
   --color-acme-diff-removed-text: var(--acme-color-diff-removed-text);
   --color-acme-diff-gutter: var(--acme-color-diff-gutter);
   --color-acme-empty-state-icon: var(--acme-color-empty-state-icon);
+  --color-acme-fab-background: var(--acme-color-fab-background);
+  --color-acme-fab-text: var(--acme-color-fab-text);
+  --color-acme-fab-neutral-background: var(--acme-color-fab-neutral-background);
+  --color-acme-fab-neutral-text: var(--acme-color-fab-neutral-text);
   --color-acme-field-background: var(--acme-color-field-background);
   --color-acme-field-border: var(--acme-color-field-border);
   --color-acme-field-border-focus: var(--acme-color-field-border-focus);
@@ -251,6 +255,10 @@
   --color-acme-splitter-handle: var(--acme-color-splitter-handle);
   --color-acme-splitter-background: var(--acme-color-splitter-background);
   --color-acme-splitter-focus: var(--acme-color-splitter-focus);
+  --color-acme-swipe-accent-bg: var(--acme-color-swipe-accent-bg);
+  --color-acme-swipe-accent-text: var(--acme-color-swipe-accent-text);
+  --color-acme-swipe-danger-bg: var(--acme-color-swipe-danger-bg);
+  --color-acme-swipe-danger-text: var(--acme-color-swipe-danger-text);
   --color-acme-switch-track: var(--acme-color-switch-track);
   --color-acme-switch-track-on: var(--acme-color-switch-track-on);
   --color-acme-switch-thumb: var(--acme-color-switch-thumb);
@@ -283,6 +291,9 @@
   --color-acme-top-bar-text: var(--acme-color-top-bar-text);
   --color-acme-top-bar-action: var(--acme-color-top-bar-action);
   --color-acme-top-bar-action-background: var(--acme-color-top-bar-action-background);
+  --color-acme-tour-background: var(--acme-color-tour-background);
+  --color-acme-tour-border: var(--acme-color-tour-border);
+  --color-acme-tour-text: var(--acme-color-tour-text);
   --color-acme-tracker-success: var(--acme-color-tracker-success);
   --color-acme-tracker-warning: var(--acme-color-tracker-warning);
   --color-acme-tracker-danger: var(--acme-color-tracker-danger);

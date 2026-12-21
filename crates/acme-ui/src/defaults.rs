@@ -9,6 +9,7 @@ use gpui_kit::{App, Global};
 
 use crate::AgentApprovalTone;
 use crate::AlertDialogTone;
+use crate::AspectRatioValue;
 use crate::AvatarSize;
 use crate::BadgeTone;
 use crate::BadgeToneStyle;
@@ -38,6 +39,7 @@ use crate::DiffViewLayout;
 use crate::IconSize;
 use crate::MediaCardLayout;
 use crate::MeterTone;
+use crate::NativeSelectSize;
 use crate::ProgressRingSize;
 use crate::SkeletonShape;
 use crate::SourcesVariant;
@@ -45,6 +47,7 @@ use crate::SparklineTone;
 use crate::SparklineVariant;
 use crate::SpinnerSize;
 use crate::SplitButtonVariant;
+use crate::StackLayout;
 use crate::StatusDotSize;
 use crate::StatusDotTone;
 use crate::StepsLayout;
@@ -469,6 +472,24 @@ pub struct TrackerDefaults {
     pub size: Option<TrackerSize>,
 }
 
+/// The defaults of an [`AspectRatio`](crate::AspectRatio).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AspectRatioDefaults {
+    pub ratio: Option<AspectRatioValue>,
+}
+
+/// The defaults of a [`NativeSelect`](crate::NativeSelect).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NativeSelectDefaults {
+    pub size: Option<NativeSelectSize>,
+}
+
+/// The defaults of a [`Stack`](crate::Stack).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StackDefaults {
+    pub layout: Option<StackLayout>,
+}
+
 /// What the components take for an option they are given no value for. An option left `None`
 /// keeps the component's own default. Register them with [`set_defaults`]:
 ///
@@ -488,6 +509,7 @@ pub struct TrackerDefaults {
 pub struct Defaults {
     pub agent_approval: AgentApprovalDefaults,
     pub alert_dialog: AlertDialogDefaults,
+    pub aspect_ratio: AspectRatioDefaults,
     pub avatar: AvatarDefaults,
     pub avatar_stack: AvatarStackDefaults,
     pub badge: BadgeDefaults,
@@ -505,6 +527,7 @@ pub struct Defaults {
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
     pub meter: MeterDefaults,
+    pub native_select: NativeSelectDefaults,
     pub progress_ring: ProgressRingDefaults,
     pub rating: RatingDefaults,
     pub steps: StepsDefaults,
@@ -513,6 +536,7 @@ pub struct Defaults {
     pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
     pub split_button: SplitButtonDefaults,
+    pub stack: StackDefaults,
     pub status_dot: StatusDotDefaults,
     pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
@@ -541,14 +565,14 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::{
-        AgentApprovalDefaults, AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults,
-        BadgeDefaults, BannerDefaults, BarListDefaults, ButtonDefaults, CardDefaults,
-        ChartDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults, Defaults,
-        DescriptionListDefaults, DiffViewDefaults, IconButtonDefaults, IconDefaults,
-        MediaCardDefaults, MeterDefaults, ProgressRingDefaults, RatingDefaults, SkeletonDefaults,
-        SourcesDefaults, SparklineDefaults, SpinnerDefaults, SplitButtonDefaults,
-        StatusDotDefaults, StepsDefaults, TagInputDefaults, TextDefaults, ThumbnailDefaults,
-        ToggleGroupDefaults, TooltipDefaults, TrackerDefaults,
+        AgentApprovalDefaults, AlertDialogDefaults, AspectRatioDefaults, AvatarDefaults,
+        AvatarStackDefaults, BadgeDefaults, BannerDefaults, BarListDefaults, ButtonDefaults,
+        CardDefaults, ChartDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
+        Defaults, DescriptionListDefaults, DiffViewDefaults, IconButtonDefaults, IconDefaults,
+        MediaCardDefaults, MeterDefaults, NativeSelectDefaults, ProgressRingDefaults,
+        RatingDefaults, SkeletonDefaults, SourcesDefaults, SparklineDefaults, SpinnerDefaults,
+        SplitButtonDefaults, StackDefaults, StatusDotDefaults, StepsDefaults, TagInputDefaults,
+        TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, TrackerDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -561,6 +585,7 @@ mod tests {
         let Defaults {
             agent_approval: AgentApprovalDefaults { tone: _ },
             alert_dialog: AlertDialogDefaults { tone: _ },
+            aspect_ratio: AspectRatioDefaults { ratio: _ },
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
             badge:
@@ -608,6 +633,7 @@ mod tests {
                 },
             media_card: MediaCardDefaults { layout: _ },
             meter: MeterDefaults { tone: _ },
+            native_select: NativeSelectDefaults { size: _ },
             progress_ring: ProgressRingDefaults { size: _ },
             rating: RatingDefaults { size: _ },
             steps: StepsDefaults { layout: _ },
@@ -624,6 +650,7 @@ mod tests {
                     variant: _,
                     size: _,
                 },
+            stack: StackDefaults { layout: _ },
             status_dot: StatusDotDefaults { size: _, tone: _ },
             tag_input: TagInputDefaults { size: _ },
             text:
@@ -644,6 +671,7 @@ mod tests {
         BTreeMap::from([
             ("AgentApproval", vec!["tone"]),
             ("AlertDialog", vec!["tone"]),
+            ("AspectRatio", vec!["ratio"]),
             ("Avatar", vec!["size"]),
             ("AvatarStack", vec!["size"]),
             ("Badge", vec!["tone"]),
@@ -661,6 +689,7 @@ mod tests {
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
             ("Meter", vec!["tone"]),
+            ("NativeSelect", vec!["size"]),
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
@@ -668,6 +697,7 @@ mod tests {
             ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
             ("SplitButton", vec!["size", "variant"]),
+            ("Stack", vec!["layout"]),
             ("StatusDot", vec!["size", "tone"]),
             ("Steps", vec!["layout"]),
             ("TagInput", vec!["size"]),

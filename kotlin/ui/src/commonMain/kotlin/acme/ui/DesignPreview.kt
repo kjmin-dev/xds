@@ -162,6 +162,7 @@ fun DesignPreviewScreen(
                     "tier1" to { Tier1ComponentsSection() },
                     "tier2" to { Tier2ComponentsSection() },
                     "tier3" to { Tier3ComponentsSection() },
+                    "tier4" to { Tier4ComponentsSection() },
                     "rating" to { RatingSection() },
                     "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },

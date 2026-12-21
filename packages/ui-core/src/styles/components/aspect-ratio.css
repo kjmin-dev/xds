@@ -1,0 +1,48 @@
+/*
+ * AspectRatio: constrains child media or layout content to a semantic aspect ratio.
+ */
+@layer components {
+  .acme-aspect-ratio {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--acme-radius-md);
+    aspect-ratio: 16 / 9;
+  }
+
+  .acme-aspect-ratio[data-ratio="1:1"] {
+    aspect-ratio: 1 / 1;
+  }
+
+  .acme-aspect-ratio[data-ratio="4:3"] {
+    aspect-ratio: 4 / 3;
+  }
+
+  .acme-aspect-ratio[data-ratio="16:9"] {
+    aspect-ratio: 16 / 9;
+  }
+
+  .acme-aspect-ratio[data-ratio="21:9"] {
+    aspect-ratio: 21 / 9;
+  }
+
+  .acme-aspect-ratio[data-ratio="3:4"] {
+    aspect-ratio: 3 / 4;
+  }
+
+  .acme-aspect-ratio__content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .acme-aspect-ratio__content > img,
+  .acme-aspect-ratio__content > video,
+  .acme-aspect-ratio__content > iframe {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}

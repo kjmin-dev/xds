@@ -18,6 +18,7 @@ use crate::components::overlays::AlertDialogTone;
 use crate::components::pickers::DateTimePickerSize;
 use crate::components::tier2::{BarListSize, BarListTone, ChartVariant, TrackerSize};
 use crate::components::tier3::{AgentApprovalTone, DiffViewLayout, SourcesVariant};
+use crate::components::tier4::{AspectRatioPreset, FabSize, FabTone, StackLayout};
 use crate::components::typography::{TextTone, TextVariant};
 use crate::variants::{
     BadgeToneStyle, BannerToneStyle, ButtonVariantStyle, CardVariant, CardVariantStyle,
@@ -330,6 +331,27 @@ pub struct SourcesDefaults {
     pub variant: Option<SourcesVariant>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AspectRatioDefaults {
+    pub ratio: Option<AspectRatioPreset>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FabDefaults {
+    pub size: Option<FabSize>,
+    pub tone: Option<FabTone>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NativeSelectDefaults {
+    pub size: Option<ControlSize>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StackDefaults {
+    pub layout: Option<StackLayout>,
+}
+
 /// Option defaults for every component that accepts an enumerated variant, size, tone, shape,
 /// ratio, or layout.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -337,6 +359,7 @@ pub struct Defaults {
     // keep-sorted start
     pub agent_approval: AgentApprovalDefaults,
     pub alert_dialog: AlertDialogDefaults,
+    pub aspect_ratio: AspectRatioDefaults,
     pub avatar: AvatarDefaults,
     pub avatar_stack: AvatarStackDefaults,
     pub badge: BadgeDefaults,
@@ -350,10 +373,12 @@ pub struct Defaults {
     pub date_time_picker: DateTimePickerDefaults,
     pub description_list: DescriptionListDefaults,
     pub diff_view: DiffViewDefaults,
+    pub fab: FabDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
     pub meter: MeterDefaults,
+    pub native_select: NativeSelectDefaults,
     pub progress_ring: ProgressRingDefaults,
     pub rating: RatingDefaults,
     pub skeleton: SkeletonDefaults,
@@ -361,6 +386,7 @@ pub struct Defaults {
     pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
     pub split_button: SplitButtonDefaults,
+    pub stack: StackDefaults,
     pub status_dot: StatusDotDefaults,
     pub steps: StepsDefaults,
     pub tag_input: TagInputDefaults,
@@ -395,6 +421,7 @@ mod tests {
         let Defaults {
             agent_approval: AgentApprovalDefaults { tone: _ },
             alert_dialog: AlertDialogDefaults { tone: _ },
+            aspect_ratio: AspectRatioDefaults { ratio: _ },
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
             badge:
@@ -433,6 +460,7 @@ mod tests {
             date_time_picker: DateTimePickerDefaults { size: _ },
             description_list: DescriptionListDefaults { layout: _ },
             diff_view: DiffViewDefaults { layout: _ },
+            fab: FabDefaults { size: _, tone: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -442,6 +470,7 @@ mod tests {
                 },
             media_card: MediaCardDefaults { layout: _ },
             meter: MeterDefaults { tone: _ },
+            native_select: NativeSelectDefaults { size: _ },
             progress_ring: ProgressRingDefaults { size: _ },
             rating: RatingDefaults { size: _ },
             skeleton: SkeletonDefaults { shape: _ },
@@ -457,6 +486,7 @@ mod tests {
                     variant: _,
                     size: _,
                 },
+            stack: StackDefaults { layout: _ },
             status_dot: StatusDotDefaults { size: _, tone: _ },
             steps: StepsDefaults { layout: _ },
             tag_input: TagInputDefaults { size: _ },
@@ -479,6 +509,7 @@ mod tests {
         BTreeMap::from([
             ("AgentApproval", vec!["tone"]),
             ("AlertDialog", vec!["tone"]),
+            ("AspectRatio", vec!["ratio"]),
             ("Avatar", vec!["size"]),
             ("AvatarStack", vec!["size"]),
             ("Badge", vec!["tone"]),
@@ -492,10 +523,12 @@ mod tests {
             ("DateTimePicker", vec!["size"]),
             ("DescriptionList", vec!["layout"]),
             ("DiffView", vec!["layout"]),
+            ("Fab", vec!["size", "tone"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
             ("Meter", vec!["tone"]),
+            ("NativeSelect", vec!["size"]),
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
@@ -503,6 +536,7 @@ mod tests {
             ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
             ("SplitButton", vec!["size", "variant"]),
+            ("Stack", vec!["layout"]),
             ("StatusDot", vec!["size", "tone"]),
             ("Steps", vec!["layout"]),
             ("TagInput", vec!["size"]),

@@ -11,6 +11,8 @@ export {
   type AgentApprovalTone,
 } from "./AgentApproval.tsx";
 export { AlertDialog, type AlertDialogProps, type AlertDialogTone } from "./AlertDialog.tsx";
+export { AppShell, type AppShellProps } from "./AppShell.tsx";
+export { AspectRatio, type AspectRatioProps, type AspectRatioRatio } from "./AspectRatio.tsx";
 export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
 export {
@@ -129,6 +131,7 @@ export {
   type DiffViewProps,
 } from "./DiffView.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
+export { Fab, type FabAction, type FabProps, type FabSize, type FabTone } from "./Fab.tsx";
 export { Fieldset, type FieldsetProps } from "./Fieldset.tsx";
 export {
   FileUpload,
@@ -137,16 +140,24 @@ export {
   type UploadFile,
 } from "./FileUpload.tsx";
 export { FormField, type FormFieldProps } from "./FormField.tsx";
+export { FormWizard, type FormWizardProps, type FormWizardStep } from "./FormWizard.tsx";
 export type { Surface } from "./Glass";
 export { Icon, type IconGlyph, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { InputGroup, type InputGroupProps } from "./InputGroup.tsx";
+export { Lightbox, type LightboxItem, type LightboxProps } from "./Lightbox.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
 export { Message, type MessageFeedback, type MessageProps, type MessageRole } from "./Message.tsx";
 export { Meter, type MeterProps, type MeterTone } from "./Meter.tsx";
+export {
+  NativeSelect,
+  type NativeSelectOption,
+  type NativeSelectProps,
+  type NativeSelectSize,
+} from "./NativeSelect.tsx";
 export {
   NavigationRail,
   type NavigationRailItem,
@@ -164,6 +175,7 @@ export {
   type PromptInputProps,
   type PromptOption,
 } from "./PromptInput.tsx";
+export { PullToRefresh, type PullToRefreshProps } from "./PullToRefresh.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { Rating, type RatingProps, type RatingSize } from "./Rating.tsx";
 export {
@@ -178,6 +190,7 @@ export { SegmentedControl, type SegmentedControlProps } from "./SegmentedControl
 export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
+export { SortableList, type SortableListItem, type SortableListProps } from "./SortableList.tsx";
 export { type SourceItem, Sources, type SourcesProps, type SourcesVariant } from "./Sources.tsx";
 export {
   Sparkline,
@@ -193,6 +206,15 @@ export {
   type SplitButtonSize,
   type SplitButtonVariant,
 } from "./SplitButton.tsx";
+export { Spoiler, type SpoilerProps } from "./Spoiler.tsx";
+export {
+  Stack,
+  type StackAlign,
+  type StackGap,
+  type StackJustify,
+  type StackLayout,
+  type StackProps,
+} from "./Stack.tsx";
 export { StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.tsx";
 export {
   StatusDot,
@@ -201,6 +223,12 @@ export {
   type StatusDotTone,
 } from "./StatusDot.tsx";
 export { Steps, type StepsProps, type StepsLayout, type StepItem } from "./Steps.tsx";
+export {
+  SwipeableRow,
+  type SwipeAction,
+  type SwipeActionTone,
+  type SwipeableRowProps,
+} from "./SwipeableRow.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
 export {
@@ -240,6 +268,7 @@ export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
+export { Tour, type TourProps, type TourStep } from "./Tour.tsx";
 export {
   Tracker,
   type TrackerProps,
@@ -247,7 +276,9 @@ export {
   type TrackerSize,
   type TrackerTone,
 } from "./Tracker.tsx";
+export { type WheelOption, WheelPicker, type WheelPickerProps } from "./WheelPicker.tsx";
 export { type ComponentDefaults, Defaults } from "./defaults.ts";
+export { type HapticKind, triggerHaptic } from "./haptics.ts";
 export {
   type ComponentLabels,
   directionForLocale,

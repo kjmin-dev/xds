@@ -56,6 +56,7 @@ import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { tier3 } from "./scenarios/tier3.ts";
+import { tier4 } from "./scenarios/tier4.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
 import { timeline } from "./scenarios/timeline.ts";
 import { toastQueue } from "./scenarios/toast-queue.ts";
@@ -126,6 +127,7 @@ export const SCREENS = {
   tabs: tabs(),
   "tag-input": tagInput(),
   tier3: tier3(),
+  tier4: tier4(),
   "time-picker": timePicker(),
   timeline: timeline(),
   toast: toast(),

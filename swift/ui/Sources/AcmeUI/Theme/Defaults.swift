@@ -20,6 +20,40 @@ public struct AlertDialogDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeAspectRatio`.
+public struct AspectRatioDefaults: Sendable, Equatable {
+    public var ratio: AcmeAspectRatioValue?
+    public init(ratio: AcmeAspectRatioValue? = nil) {
+        self.ratio = ratio
+    }
+}
+
+/// The defaults of an `AcmeFab`.
+public struct FabDefaults: Sendable, Equatable {
+    public var size: AcmeFabSize?
+    public var tone: AcmeFabTone?
+    public init(size: AcmeFabSize? = nil, tone: AcmeFabTone? = nil) {
+        self.size = size
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeNativeSelect`.
+public struct NativeSelectDefaults: Sendable, Equatable {
+    public var size: AcmeNativeSelectSize?
+    public init(size: AcmeNativeSelectSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeStack`.
+public struct StackDefaults: Sendable, Equatable {
+    public var layout: AcmeStackLayout?
+    public init(layout: AcmeStackLayout? = nil) {
+        self.layout = layout
+    }
+}
+
 /// The defaults of an `AcmeCopyButton`.
 public struct CopyButtonDefaults: Sendable, Equatable {
     public var variant: CopyButtonVariant?
@@ -533,6 +567,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     // keep-sorted start
     public var agentApproval: AgentApprovalDefaults
     public var alertDialog: AlertDialogDefaults
+    public var aspectRatio: AspectRatioDefaults
     public var avatar: AvatarDefaults
     public var avatarStack: AvatarStackDefaults
     public var badge: BadgeDefaults
@@ -546,10 +581,12 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var dateTimePicker: DateTimePickerDefaults
     public var descriptionList: DescriptionListDefaults
     public var diffView: DiffViewDefaults
+    public var fab: FabDefaults
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
     public var meter: MeterDefaults
+    public var nativeSelect: NativeSelectDefaults
     public var progressRing: ProgressRingDefaults
     public var rating: RatingDefaults
     public var skeleton: SkeletonDefaults
@@ -557,6 +594,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var sparkline: SparklineDefaults
     public var spinner: SpinnerDefaults
     public var splitButton: SplitButtonDefaults
+    public var stack: StackDefaults
     public var statusDot: StatusDotDefaults
     public var steps: StepsDefaults
     public var tagInput: TagInputDefaults
@@ -570,6 +608,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         // keep-sorted start
         agentApproval: AgentApprovalDefaults = AgentApprovalDefaults(),
         alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
+        aspectRatio: AspectRatioDefaults = AspectRatioDefaults(),
         avatar: AvatarDefaults = AvatarDefaults(),
         avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
         badge: BadgeDefaults = BadgeDefaults(),
@@ -583,10 +622,12 @@ public struct ComponentDefaults: Sendable, Equatable {
         dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
         descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
         diffView: DiffViewDefaults = DiffViewDefaults(),
+        fab: FabDefaults = FabDefaults(),
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
         meter: MeterDefaults = MeterDefaults(),
+        nativeSelect: NativeSelectDefaults = NativeSelectDefaults(),
         progressRing: ProgressRingDefaults = ProgressRingDefaults(),
         rating: RatingDefaults = RatingDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
@@ -594,6 +635,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         sparkline: SparklineDefaults = SparklineDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
         splitButton: SplitButtonDefaults = SplitButtonDefaults(),
+        stack: StackDefaults = StackDefaults(),
         statusDot: StatusDotDefaults = StatusDotDefaults(),
         steps: StepsDefaults = StepsDefaults(),
         tagInput: TagInputDefaults = TagInputDefaults(),
@@ -605,6 +647,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     ) {
         self.agentApproval = agentApproval
         self.alertDialog = alertDialog
+        self.aspectRatio = aspectRatio
         self.avatar = avatar
         self.avatarStack = avatarStack
         self.badge = badge
@@ -618,10 +661,12 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.dateTimePicker = dateTimePicker
         self.descriptionList = descriptionList
         self.diffView = diffView
+        self.fab = fab
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
         self.meter = meter
+        self.nativeSelect = nativeSelect
         self.progressRing = progressRing
         self.rating = rating
         self.skeleton = skeleton
@@ -629,6 +674,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.sparkline = sparkline
         self.spinner = spinner
         self.splitButton = splitButton
+        self.stack = stack
         self.statusDot = statusDot
         self.steps = steps
         self.tagInput = tagInput
@@ -645,6 +691,7 @@ public struct ComponentDefaults: Sendable, Equatable {
                 tone: inner.agentApproval.tone ?? agentApproval.tone
             ),
             alertDialog: AlertDialogDefaults(tone: inner.alertDialog.tone ?? alertDialog.tone),
+            aspectRatio: AspectRatioDefaults(ratio: inner.aspectRatio.ratio ?? aspectRatio.ratio),
             avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
             badge: badge.merging(inner.badge),
@@ -668,10 +715,15 @@ public struct ComponentDefaults: Sendable, Equatable {
                 layout: inner.descriptionList.layout ?? descriptionList.layout
             ),
             diffView: DiffViewDefaults(layout: inner.diffView.layout ?? diffView.layout),
+            fab: FabDefaults(
+                size: inner.fab.size ?? fab.size,
+                tone: inner.fab.tone ?? fab.tone
+            ),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
             meter: MeterDefaults(tone: inner.meter.tone ?? meter.tone),
+            nativeSelect: NativeSelectDefaults(size: inner.nativeSelect.size ?? nativeSelect.size),
             progressRing: ProgressRingDefaults(size: inner.progressRing.size ?? progressRing.size),
             rating: RatingDefaults(size: inner.rating.size ?? rating.size),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
@@ -685,6 +737,7 @@ public struct ComponentDefaults: Sendable, Equatable {
                 variant: inner.splitButton.variant ?? splitButton.variant,
                 size: inner.splitButton.size ?? splitButton.size
             ),
+            stack: StackDefaults(layout: inner.stack.layout ?? stack.layout),
             statusDot: StatusDotDefaults(
                 size: inner.statusDot.size ?? statusDot.size,
                 tone: inner.statusDot.tone ?? statusDot.tone

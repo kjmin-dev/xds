@@ -15,4 +15,5 @@ pub mod sheet;
 pub mod surfaces;
 pub mod tier2;
 pub mod tier3;
+pub mod tier4;
 pub mod typography;

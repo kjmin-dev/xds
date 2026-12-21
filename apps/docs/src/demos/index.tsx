@@ -2,6 +2,8 @@ import { A2uiDemo } from "./A2uiDemo.tsx";
 import { AccordionDemo } from "./AccordionDemo.tsx";
 import { AgentApprovalDemo } from "./AgentApprovalDemo.tsx";
 import { AlertDialogDemo } from "./AlertDialogDemo.tsx";
+import { AppShellDemo } from "./AppShellDemo.tsx";
+import { AspectRatioDemo } from "./AspectRatioDemo.tsx";
 import { AvatarDemo } from "./AvatarDemo.tsx";
 import { AvatarStackDemo } from "./AvatarStackDemo.tsx";
 import { BadgeDemo } from "./BadgeDemo.tsx";
@@ -42,17 +44,21 @@ import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
 import { FieldsetDemo } from "./FieldsetDemo.tsx";
 import { FileUploadDemo } from "./FileUploadDemo.tsx";
 import { FormFieldDemo } from "./FormFieldDemo.tsx";
+import { FormWizardDemo } from "./FormWizardDemo.tsx";
 import { HoverCardDemo } from "./HoverCardDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
 import { InputGroupDemo } from "./InputGroupDemo.tsx";
 import { KbdDemo } from "./KbdDemo.tsx";
+import { LightboxDemo } from "./LightboxDemo.tsx";
 import { LinkDemo } from "./LinkDemo.tsx";
 import { ListRowDemo } from "./ListRowDemo.tsx";
 import { MediaCardDemo } from "./MediaCardDemo.tsx";
+import { MenubarDemo } from "./MenubarDemo.tsx";
 import { MenuDemo } from "./MenuDemo.tsx";
 import { MessageDemo } from "./MessageDemo.tsx";
 import { MeterDemo } from "./MeterDemo.tsx";
+import { NativeSelectDemo } from "./NativeSelectDemo.tsx";
 import { NumberFieldDemo } from "./NumberFieldDemo.tsx";
 import { PaginationDemo } from "./PaginationDemo.tsx";
 import { PinInputDemo } from "./PinInputDemo.tsx";
@@ -63,6 +69,7 @@ import { PromptInputDemo } from "./PromptInputDemo.tsx";
 import { RadioGroupDemo } from "./RadioGroupDemo.tsx";
 import { RatingDemo } from "./RatingDemo.tsx";
 import { ReasoningDemo } from "./ReasoningDemo.tsx";
+import { ScrollAreaDemo } from "./ScrollAreaDemo.tsx";
 import { SearchFieldDemo } from "./SearchFieldDemo.tsx";
 import { SectionHeaderDemo } from "./SectionHeaderDemo.tsx";
 import { SegmentedControlDemo } from "./SegmentedControlDemo.tsx";
@@ -70,11 +77,14 @@ import { SelectDemo } from "./SelectDemo.tsx";
 import { SidebarDemo } from "./SidebarDemo.tsx";
 import { SkeletonDemo } from "./SkeletonDemo.tsx";
 import { SliderDemo } from "./SliderDemo.tsx";
+import { SortableListDemo } from "./SortableListDemo.tsx";
 import { SourcesDemo } from "./SourcesDemo.tsx";
 import { SparklineDemo } from "./SparklineDemo.tsx";
 import { SpinnerDemo } from "./SpinnerDemo.tsx";
 import { SplitButtonDemo } from "./SplitButtonDemo.tsx";
 import { SplitterDemo } from "./SplitterDemo.tsx";
+import { SpoilerDemo } from "./SpoilerDemo.tsx";
+import { StackDemo } from "./StackDemo.tsx";
 import { StatCardDemo } from "./StatCardDemo.tsx";
 import { StatusDotDemo } from "./StatusDotDemo.tsx";
 import { StepsDemo } from "./StepsDemo.tsx";
@@ -90,8 +100,10 @@ import { TimePickerDemo } from "./TimePickerDemo.tsx";
 import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
 import { ToggleGroupDemo } from "./ToggleGroupDemo.tsx";
+import { ToolbarDemo } from "./ToolbarDemo.tsx";
 import { ToolCallDemo } from "./ToolCallDemo.tsx";
 import { TooltipDemo } from "./TooltipDemo.tsx";
+import { TourDemo } from "./TourDemo.tsx";
 import { TrackerDemo } from "./TrackerDemo.tsx";
 import { TreeViewDemo } from "./TreeViewDemo.tsx";
 
@@ -102,6 +114,8 @@ const DEMOS = {
   accordion: AccordionDemo,
   "agent-approval": AgentApprovalDemo,
   "alert-dialog": AlertDialogDemo,
+  "app-shell": AppShellDemo,
+  "aspect-ratio": AspectRatioDemo,
   avatar: AvatarDemo,
   "avatar-stack": AvatarStackDemo,
   badge: BadgeDemo,
@@ -138,17 +152,21 @@ const DEMOS = {
   fieldset: FieldsetDemo,
   "file-upload": FileUploadDemo,
   "form-field": FormFieldDemo,
+  "form-wizard": FormWizardDemo,
   "hover-card": HoverCardDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
   "input-group": InputGroupDemo,
   kbd: KbdDemo,
+  lightbox: LightboxDemo,
   link: LinkDemo,
   "list-row": ListRowDemo,
   "media-card": MediaCardDemo,
   menu: MenuDemo,
+  menubar: MenubarDemo,
   message: MessageDemo,
   meter: MeterDemo,
+  "native-select": NativeSelectDemo,
   "number-field": NumberFieldDemo,
   pagination: PaginationDemo,
   "pin-input": PinInputDemo,
@@ -159,6 +177,7 @@ const DEMOS = {
   "radio-group": RadioGroupDemo,
   rating: RatingDemo,
   reasoning: ReasoningDemo,
+  "scroll-area": ScrollAreaDemo,
   "search-field": SearchFieldDemo,
   "section-header": SectionHeaderDemo,
   "segmented-control": SegmentedControlDemo,
@@ -166,11 +185,14 @@ const DEMOS = {
   sidebar: SidebarDemo,
   skeleton: SkeletonDemo,
   slider: SliderDemo,
+  "sortable-list": SortableListDemo,
   sources: SourcesDemo,
   sparkline: SparklineDemo,
   spinner: SpinnerDemo,
   "split-button": SplitButtonDemo,
   splitter: SplitterDemo,
+  spoiler: SpoilerDemo,
+  stack: StackDemo,
   "stat-card": StatCardDemo,
   "status-dot": StatusDotDemo,
   steps: StepsDemo,
@@ -187,7 +209,9 @@ const DEMOS = {
   "toast-queue": ToastQueueDemo,
   "toggle-group": ToggleGroupDemo,
   "tool-call": ToolCallDemo,
+  toolbar: ToolbarDemo,
   tooltip: TooltipDemo,
+  tour: TourDemo,
   tracker: TrackerDemo,
   "tree-view": TreeViewDemo,
   // keep-sorted end

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
+  createItemPropsCache,
   createRowScroller,
   enterTreeBranch,
   isVirtual,
@@ -9,6 +10,7 @@ import {
   treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
+  VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 import * as tree from "@zag-js/tree-view";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/vue";
@@ -67,6 +69,13 @@ const service = useMachine(
   })),
 );
 const api = computed(() => tree.connect<PropTypes, TreeNode>(service, normalizeProps));
+const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
+const nodeProps = (row: { node: TreeNode; indexPath: number[] }) => {
+  const { style: _style, ...rest } = api.value.getNodeProps(row);
+  return keep(`item:${row.node.id}`, rest);
+};
+const toggleProps = (row: { node: TreeNode; indexPath: number[] }) =>
+  keep(`toggle:${row.node.id}`, api.value.getNodeExpandTriggerProps(row));
 const visibleNodes = computed(() => api.value.getVisibleNodes());
 const virtual = computed(() => isVirtual(visibleNodes.value));
 const drawn = useVirtualRows(
@@ -111,7 +120,18 @@ watch(root, (element, _, onCleanup) => {
     <div
       v-for="row in drawn.items.value"
       :key="row.node.id"
-      v-bind="api.getNodeProps(row)"
+      v-memo="[
+        nodeProps(row),
+        row.node.children?.length ? toggleProps(row) : undefined,
+        api.getNodeState(row).depth,
+        api.getNodeState(row).expanded,
+        row.node.label,
+        row.node.icon,
+        labels.collapse,
+        labels.expand,
+      ]"
+      v-bind="nodeProps(row)"
+      :style="{ '--depth': api.getNodeState(row).depth }"
       role="treeitem"
       @keydown="enterTreeBranch"
       :aria-label="row.node.label"
@@ -119,7 +139,7 @@ watch(root, (element, _, onCleanup) => {
     >
       <span
         v-if="row.node.children?.length"
-        v-bind="api.getNodeExpandTriggerProps(row)"
+        v-bind="toggleProps(row)"
         class="acme-tree-view__toggle"
         :title="api.getNodeState(row).expanded ? labels.collapse : labels.expand"
       >

@@ -308,13 +308,15 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         }
         .background(
             AcmeBottomSheet(open: $isOpen, title: label ?? placeholder) {
+                let filtered = filteredOptions
+                let selectedValues = multiple ? Set(multipleValues?.wrappedValue ?? []) : []
                 VStack(spacing: theme.space.s3) {
                     AcmeSearchField(
                         value: $query,
                         placeholder: placeholder,
                         autoFocus: true,
                         onSubmit: {
-                            if let first = filteredOptions.first(where: { !$0.disabled }) {
+                            if let first = filtered.first(where: { !$0.disabled }) {
                                 choose(first.value)
                                 if multiple {
                                     query = ""
@@ -324,7 +326,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     )
                     .padding(.horizontal, theme.space.s4)
 
-                    if filteredOptions.isEmpty {
+                    if filtered.isEmpty {
                         AcmeText(
                             emptyLabel ?? labels.noMatches,
                             variant: .detail,
@@ -336,8 +338,10 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     } else {
                         ScrollView(.vertical) {
                             LazyVStack(spacing: 0) {
-                                ForEach(filteredOptions) { option in
-                                    let selected = isSelected(option.value)
+                                ForEach(filtered) { option in
+                                    let selected = multiple
+                                        ? selectedValues.contains(option.value)
+                                        : singleValue?.wrappedValue == option.value
                                     AcmeListRow(
                                         title: option.label,
                                         description: option.description,

@@ -1,7 +1,5 @@
 package acme.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -10,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,24 +62,23 @@ fun Spinner(
 /** The drawing itself, for components that put a spinner in their own color, such as a button. */
 @Composable
 internal fun SpinnerArc(color: Color, diameter: Dp, modifier: Modifier = Modifier) {
-    // People who ask for less motion get a slow pulse instead of a spin, not a frozen ring.
     val reduced = LocalReducedMotion.current
-    val transition = rememberInfiniteTransition()
-    val turn by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (reduced) 0f else 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 800, easing = LinearEasing)),
-    )
-    val pulse by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (reduced) 0.4f else 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1000, easing = LinearEasing), RepeatMode.Reverse),
-    )
-    Canvas(modifier.size(diameter).graphicsLayer { alpha = pulse }) {
+    // Skip the infinite transition when reduced motion is active so no idle frame ticker runs.
+    val turnState = if (reduced) {
+        null
+    } else {
+        rememberInfiniteTransition().animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 800, easing = LinearEasing)),
+        )
+    }
+    Canvas(modifier.size(diameter)) {
         // The proportions of the web spinner: a ring of radius 9 and stroke 3 in a box of 24.
         val unit = this.size.minDimension / 24f
         val ring = Size(18 * unit, 18 * unit)
         val corner = Offset(3 * unit, 3 * unit)
+        val turn = turnState?.value ?: 0f
         // A faint full ring under the arc, so the spinner has a shape even in a still image.
         drawArc(color.copy(alpha = 0.25f), 0f, 360f, false, corner, ring, style = Stroke(3 * unit))
         drawArc(color, turn - 90f, 90f, false, corner, ring, style = Stroke(3 * unit, cap = StrokeCap.Round))

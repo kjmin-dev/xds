@@ -14,6 +14,7 @@
 import { space } from "@acme/tokens";
 import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
+  createItemPropsCache,
   createRowScroller,
   hiddenSelectOptions,
   isVirtual,
@@ -27,6 +28,7 @@ import {
   selectedLabels,
   selectOptionIds,
   underlayLayerStyle,
+  VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -140,6 +142,11 @@ const service = useMachine(
   })),
 );
 const api = computed(() => select.connect(service, normalizeProps));
+const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
+const itemProps = (option: SelectOption<Value>) =>
+  keep(`item:${option.value}`, api.value.getItemProps({ item: option }));
+const itemTextProps = (option: SelectOption<Value>) =>
+  keep(`text:${option.value}`, api.value.getItemTextProps({ item: option }));
 // Zag's key handlers read whether a search by typing is under way when the field renders, and
 // a search ends on a timer, which renders nothing: long after a search, Space would still
 // search for a space instead of opening the list or choosing. A handler taken from the machine
@@ -275,7 +282,16 @@ const content = computed(() => {
             <div
               v-for="(option, offset) in rowItems"
               :key="option.value"
-              v-bind="api.getItemProps({ item: option })"
+              v-memo="[
+                itemProps(option),
+                itemTextProps(option),
+                api.getItemState({ item: option }).selected,
+                option.label,
+                option.description,
+                rowStart + offset,
+                rowCount,
+              ]"
+              v-bind="itemProps(option)"
               :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
               :aria-describedby="
                 option.description ? selectOptionIds(id, rowStart + offset).description : undefined
@@ -286,7 +302,7 @@ const content = computed(() => {
             >
               <span class="acme-select__item-words">
                 <span
-                  v-bind="api.getItemTextProps({ item: option })"
+                  v-bind="itemTextProps(option)"
                   :id="selectOptionIds(id, rowStart + offset).label"
                   class="acme-select__item-label"
                 >

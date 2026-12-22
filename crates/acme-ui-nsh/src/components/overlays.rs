@@ -893,51 +893,60 @@ impl Menu {
     fn into_sheet(self) -> AnyElement {
         let t = theme();
         let open = signal(self.default_open);
-        let mut rows = view().flex_col().w_full().gap(px(t.space.s0_5));
-        if let Some(label) = self.label.clone() {
-            rows = rows.role(AccessibilityRole::Menu).label(label);
-        }
-        for entry in self.entries {
-            rows = match entry {
-                MenuEntry::Separator => rows.child(divider().my(px(t.space.s1))),
-                MenuEntry::Item(item) => {
-                    let on_select = item.on_select;
-                    rows.child(row(
-                        Row {
-                            label: item.label,
-                            icon: item.icon,
-                            danger: item.danger,
-                            disabled: item.disabled,
-                        },
-                        None,
-                        move || {
-                            open.set(false);
-                            if let Some(on_select) = &on_select {
-                                on_select();
-                            }
-                        },
-                    ))
-                }
-            };
-        }
+        let entries: Rc<[MenuEntry]> = Rc::from(self.entries);
+        let label = self.label;
+        let menu_label = label.clone();
         let trigger = opener(
             self.trigger,
             self.trigger_mode == MenuTriggerMode::Context,
             move || open.get(),
             move || open.set(true),
         );
+        let content = when(
+            move || open.get(),
+            move || {
+                let mut rows = view().flex_col().w_full().gap(px(t.space.s0_5));
+                if let Some(label) = menu_label.clone() {
+                    rows = rows.role(AccessibilityRole::Menu).label(label);
+                }
+                for entry in entries.iter() {
+                    rows = match entry {
+                        MenuEntry::Separator => rows.child(divider().my(px(t.space.s1))),
+                        MenuEntry::Item(item) => {
+                            let on_select = item.on_select.clone();
+                            rows.child(row(
+                                Row {
+                                    label: item.label.clone(),
+                                    icon: item.icon,
+                                    danger: item.danger,
+                                    disabled: item.disabled,
+                                },
+                                None,
+                                move || {
+                                    open.set(false);
+                                    if let Some(on_select) = &on_select {
+                                        on_select();
+                                    }
+                                },
+                            ))
+                        }
+                    };
+                }
+                // A long menu scrolls inside the sheet, which keeps the page showing above it.
+                scroll()
+                    .w_full()
+                    .max_h(px(window().height.0 * LIST_SHARE))
+                    .child(rows)
+            },
+        );
         let panel = sheet(
             move || open.get(),
             Rc::new(move || open.set(false)),
             SheetOptions {
-                title: self.label,
+                title: label,
                 ..SheetOptions::default()
             },
-            // A long menu scrolls inside the sheet, which keeps the page showing above it.
-            scroll()
-                .w_full()
-                .max_h(px(window().height.0 * LIST_SHARE))
-                .child(rows),
+            content,
         );
         apply_style(view().child(trigger).child(panel), self.style).into_element()
     }
@@ -956,63 +965,71 @@ impl IntoElement for Menu {
             MenuAlign::End => Align::End,
         };
         let _mode = self.trigger_mode;
+        let entries: Rc<[MenuEntry]> = Rc::from(self.entries);
+        let label = self.label;
 
-        let mut list_col = view().flex_col().min_w(px(180.0)).gap(px(2.0));
-        if let Some(lbl) = self.label {
-            list_col = list_col.role(AccessibilityRole::Menu).label(lbl);
-        }
-        for entry in self.entries {
-            match entry {
-                MenuEntry::Separator => {
-                    list_col = list_col.child(divider().my(px(t.space.s1)));
+        let list_col = when(
+            move || open.get(),
+            move || {
+                let mut list_col = view().flex_col().min_w(px(180.0)).gap(px(2.0));
+                if let Some(lbl) = label.clone() {
+                    list_col = list_col.role(AccessibilityRole::Menu).label(lbl);
                 }
-                MenuEntry::Item(item) => {
-                    let fg = if item.disabled {
-                        token_color(|c| c.text_disabled)
-                    } else if item.danger {
-                        token_color(|c| c.status_danger)
-                    } else {
-                        token_color(|c| c.text_primary)
-                    };
-                    let mut row = nsh_base::button()
-                        .disabled(item.disabled)
-                        .role(Some(AccessibilityRole::Menuitem))
-                        .flex_row()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(t.space.s3))
-                        .w_full()
-                        .h(px(s.control_sm))
-                        .px(px(t.space.s2))
-                        .rounded(px(t.radius.sm))
-                        .hover(|st| st.bg(token_color(|c| c.control_hover)));
+                for entry in entries.iter() {
+                    match entry {
+                        MenuEntry::Separator => {
+                            list_col = list_col.child(divider().my(px(t.space.s1)));
+                        }
+                        MenuEntry::Item(item) => {
+                            let fg = if item.disabled {
+                                token_color(|c| c.text_disabled)
+                            } else if item.danger {
+                                token_color(|c| c.status_danger)
+                            } else {
+                                token_color(|c| c.text_primary)
+                            };
+                            let mut row = nsh_base::button()
+                                .disabled(item.disabled)
+                                .role(Some(AccessibilityRole::Menuitem))
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(t.space.s3))
+                                .w_full()
+                                .h(px(s.control_sm))
+                                .px(px(t.space.s2))
+                                .rounded(px(t.radius.sm))
+                                .hover(|st| st.bg(token_color(|c| c.control_hover)));
 
-                    let mut left = view().flex_row().items_center().gap(px(t.space.s2));
-                    if let Some(ic) = item.icon {
-                        left = left.child(icon(ic).icon_size(IconSize::Sm).text_color(fg));
-                    }
-                    left = left.child(
-                        text(item.label)
-                            .typography(t.typography.body)
-                            .text_color(fg),
-                    );
-                    row = row.child(left);
-                    if let Some(sc) = item.shortcut {
-                        row = row.child(Kbd::new(sc));
-                    }
-                    if let Some(cb) = item.on_select {
-                        let disabled = item.disabled;
-                        row = row.on_press(move |(): &()| {
-                            if !disabled {
-                                open.set(false);
-                                cb();
+                            let mut left = view().flex_row().items_center().gap(px(t.space.s2));
+                            if let Some(ic) = item.icon {
+                                left = left.child(icon(ic).icon_size(IconSize::Sm).text_color(fg));
                             }
-                        });
+                            left = left.child(
+                                text(item.label.clone())
+                                    .typography(t.typography.body)
+                                    .text_color(fg),
+                            );
+                            row = row.child(left);
+                            if let Some(sc) = item.shortcut.clone() {
+                                row = row.child(Kbd::new(sc));
+                            }
+                            if let Some(cb) = item.on_select.clone() {
+                                let disabled = item.disabled;
+                                row = row.on_press(move |(): &()| {
+                                    if !disabled {
+                                        open.set(false);
+                                        cb();
+                                    }
+                                });
+                            }
+                            list_col = list_col.child(row);
+                        }
                     }
-                    list_col = list_col.child(row);
                 }
-            }
-        }
+                list_col
+            },
+        );
 
         let trigger = trigger(self.trigger);
         let pop = nsh_base::popover()
@@ -1246,16 +1263,16 @@ impl IntoElement for CommandPalette {
         let on_select = self.on_select;
         let _shortcut = self.shortcut;
 
-        let cmds_filter = cmds.clone();
+        let lowercase_labels: Rc<[String]> = cmds.iter().map(|c| c.label.to_lowercase()).collect();
         let filtered = computed(move || {
             let needle = query.get().to_lowercase();
             let idxs: Vec<usize> = if needle.is_empty() {
-                (0..cmds_filter.len()).collect()
+                (0..lowercase_labels.len()).collect()
             } else {
-                cmds_filter
+                lowercase_labels
                     .iter()
                     .enumerate()
-                    .filter_map(|(i, c)| c.label.to_lowercase().contains(&needle).then_some(i))
+                    .filter_map(|(i, label)| label.contains(&needle).then_some(i))
                     .collect()
             };
             Rc::new(idxs)

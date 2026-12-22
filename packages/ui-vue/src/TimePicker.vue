@@ -10,6 +10,7 @@
 import { space } from "@acme/tokens";
 import { check, clock } from "@acme/tokens/icons";
 import {
+  createItemPropsCache,
   createRowScroller,
   type IsoTime,
   isVirtual,
@@ -22,6 +23,7 @@ import {
   timePickerIds,
   timePickerLocale,
   underlayLayerStyle,
+  VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -106,6 +108,11 @@ const service = useMachine(
   })),
 );
 const api = computed(() => select.connect(service, normalizeProps));
+const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
+const itemProps = (option: SelectOption<IsoTime>) =>
+  keep(`item:${option.value}`, api.value.getItemProps({ item: option }));
+const itemTextProps = (option: SelectOption<IsoTime>) =>
+  keep(`text:${option.value}`, api.value.getItemTextProps({ item: option }));
 // As in Select: a handler taken from the machine when the key comes reads whether a search by
 // typing is still under way.
 const current = () => select.connect(service, normalizeProps);
@@ -212,16 +219,21 @@ const content = computed(() => {
             <div
               v-for="(option, offset) in rowItems"
               :key="option.value"
-              v-bind="api.getItemProps({ item: option })"
+              v-memo="[
+                itemProps(option),
+                itemTextProps(option),
+                api.getItemState({ item: option }).selected,
+                option.label,
+                rowStart + offset,
+                rowCount,
+              ]"
+              v-bind="itemProps(option)"
               :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
               :aria-setsize="rowCount"
               class="acme-time-picker__item"
             >
               <span class="acme-time-picker__item-words">
-                <span
-                  v-bind="api.getItemTextProps({ item: option })"
-                  class="acme-time-picker__item-label"
-                >
+                <span v-bind="itemTextProps(option)" class="acme-time-picker__item-label">
                   {{ option.label }}
                 </span>
               </span>

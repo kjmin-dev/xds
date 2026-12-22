@@ -14,7 +14,16 @@ import {
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/react";
 import * as tree from "@zag-js/tree-view";
-import { type CSSProperties, memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  memo,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -71,39 +80,53 @@ export function TreeView(props: TreeViewProps) {
     ".acme-tree-view__item",
   );
 
+  const hostRef = useRef<{
+    multiple: boolean;
+    selected: readonly string[];
+    select: (ids: string[]) => void;
+    virtual: boolean;
+  }>({
+    multiple: false,
+    selected: [],
+    select: () => {},
+    virtual: false,
+  });
+
   useLayoutEffect(() => {
     visibleNodesRef.current = visibleNodes;
-  }, [visibleNodes]);
+    hostRef.current = {
+      multiple: props.multiple === true,
+      selected: api.selectedValue,
+      select: (ids) => api.setSelectedValue(ids),
+      virtual,
+    };
+  });
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    return ranges.follow(root, {
+      multiple: () => hostRef.current.multiple,
+      selected: () => hostRef.current.selected,
+      select: (ids) => hostRef.current.select(ids),
+      visibleRows: () =>
+        visibleNodesRef.current.map((row) => ({
+          id: row.node.id,
+          disabled: Boolean(row.node.disabled),
+        })),
+      reveal: (nodeId) => {
+        if (!hostRef.current.virtual) return;
+        const index = visibleNodesRef.current.findIndex((row) => row.node.id === nodeId);
+        if (index >= 0) scroller.reveal({ index });
+      },
+    });
+  }, [ranges, scroller]);
 
   return (
     <div
       {...api.getTreeProps()}
       {...rootAttributes(props)}
-      ref={(root) => {
-        rootRef.current = root;
-        return root
-          ? ranges.follow(root, {
-              multiple: () => props.multiple === true,
-              selected: () => api.selectedValue,
-              select: (ids) => api.setSelectedValue(ids),
-              visibleRows: virtual
-                ? () =>
-                    visibleNodesRef.current.map((row) => ({
-                      id: row.node.id,
-                      disabled: Boolean(row.node.disabled),
-                    }))
-                : undefined,
-              reveal: virtual
-                ? (nodeId) => {
-                    const index = visibleNodesRef.current.findIndex(
-                      (row) => row.node.id === nodeId,
-                    );
-                    if (index >= 0) scroller.reveal({ index });
-                  }
-                : undefined,
-            })
-          : undefined;
-      }}
+      ref={rootRef}
       role="tree"
       aria-label={props.label}
       aria-labelledby={undefined}

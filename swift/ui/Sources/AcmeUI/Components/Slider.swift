@@ -259,12 +259,15 @@ public struct AcmeSlider: View {
                                 thumbSize: thumb,
                                 layoutDirection: layoutDirection
                             )
-                            binding.wrappedValue = Self.quantize(
+                            let quantized = Self.quantize(
                                 min + f * (max - min),
                                 min: min,
                                 max: max,
                                 step: step
                             )
+                            if quantized != binding.wrappedValue {
+                                binding.wrappedValue = quantized
+                            }
                         }
                 )
             }
@@ -278,9 +281,15 @@ public struct AcmeSlider: View {
                 guard !inactive, max > min else { return }
                 switch direction {
                 case .increment:
-                    binding.wrappedValue = Self.quantize(current + step, min: min, max: max, step: step)
+                    let next = Self.quantize(current + step, min: min, max: max, step: step)
+                    if next != binding.wrappedValue {
+                        binding.wrappedValue = next
+                    }
                 case .decrement:
-                    binding.wrappedValue = Self.quantize(current - step, min: min, max: max, step: step)
+                    let next = Self.quantize(current - step, min: min, max: max, step: step)
+                    if next != binding.wrappedValue {
+                        binding.wrappedValue = next
+                    }
                 @unknown default:
                     break
                 }
@@ -333,21 +342,27 @@ public struct AcmeSlider: View {
                                 guard !inactive, max > min else { return }
                                 switch direction {
                                 case .increment:
-                                    binding.wrappedValue = Self.updateLower(
+                                    let next = Self.updateLower(
                                         clamped.lowerBound + step,
                                         in: clamped,
                                         min: min,
                                         max: max,
                                         step: step
                                     )
+                                    if next != binding.wrappedValue {
+                                        binding.wrappedValue = next
+                                    }
                                 case .decrement:
-                                    binding.wrappedValue = Self.updateLower(
+                                    let next = Self.updateLower(
                                         clamped.lowerBound - step,
                                         in: clamped,
                                         min: min,
                                         max: max,
                                         step: step
                                     )
+                                    if next != binding.wrappedValue {
+                                        binding.wrappedValue = next
+                                    }
                                 @unknown default:
                                     break
                                 }
@@ -366,21 +381,27 @@ public struct AcmeSlider: View {
                                 guard !inactive, max > min else { return }
                                 switch direction {
                                 case .increment:
-                                    binding.wrappedValue = Self.updateUpper(
+                                    let next = Self.updateUpper(
                                         clamped.upperBound + step,
                                         in: clamped,
                                         min: min,
                                         max: max,
                                         step: step
                                     )
+                                    if next != binding.wrappedValue {
+                                        binding.wrappedValue = next
+                                    }
                                 case .decrement:
-                                    binding.wrappedValue = Self.updateUpper(
+                                    let next = Self.updateUpper(
                                         clamped.upperBound - step,
                                         in: clamped,
                                         min: min,
                                         max: max,
                                         step: step
                                     )
+                                    if next != binding.wrappedValue {
+                                        binding.wrappedValue = next
+                                    }
                                 @unknown default:
                                     break
                                 }
@@ -420,9 +441,10 @@ public struct AcmeSlider: View {
                             if activeThumb == nil {
                                 activeThumb = picked
                             }
+                            let next: ClosedRange<Double>
                             switch picked {
                             case .lower:
-                                binding.wrappedValue = Self.updateLower(
+                                next = Self.updateLower(
                                     raw,
                                     in: current,
                                     min: min,
@@ -430,13 +452,16 @@ public struct AcmeSlider: View {
                                     step: step
                                 )
                             case .upper:
-                                binding.wrappedValue = Self.updateUpper(
+                                next = Self.updateUpper(
                                     raw,
                                     in: current,
                                     min: min,
                                     max: max,
                                     step: step
                                 )
+                            }
+                            if next != binding.wrappedValue {
+                                binding.wrappedValue = next
                             }
                         }
                         .onEnded { _ in

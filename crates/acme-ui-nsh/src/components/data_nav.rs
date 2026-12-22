@@ -5,7 +5,8 @@
 //! `Table` and `TreeView` virtualize large datasets through `nsh_core::prelude::list` so
 //! 10,000+ rows/nodes mount only the visible viewport (`O(viewport)`).
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -124,6 +125,7 @@ impl IntoElement for Tabs {
             let val_panel = item.value;
             let on_cb = on_change.clone();
             let disabled = item.disabled;
+            let ever_active = signal(active.with_untracked(|cur| cur == &val_panel));
 
             let mut tab_el = nsh_base::tab()
                 .selected(move || active.get() == val_sel)
@@ -143,6 +145,9 @@ impl IntoElement for Tabs {
                 .hover(|st| st.bg(token_color(|c| c.control_hover)))
                 .on_press(move |(): &()| {
                     if !disabled {
+                        if !ever_active.get_untracked() {
+                            ever_active.set(true);
+                        }
                         active.set(val_press.clone());
                         if let Some(cb) = &on_cb {
                             cb(val_press.clone());
@@ -166,17 +171,22 @@ impl IntoElement for Tabs {
                 tab_el = tab_el.flex_1();
             }
             bar = bar.child(tab_el);
-            panels.push((val_panel, item.content));
+            panels.push((val_panel, ever_active, item.content));
         }
 
         let mut col = view().flex_col().w_full().gap(px(t.space.s3)).child(bar);
-        for (val_panel, content) in panels {
-            col = col.child(
-                view()
-                    .w_full()
-                    .style_when(move || active.get() != val_panel, |st| st.hidden())
-                    .child(content),
-            );
+        for (val_panel, ever_active, content) in panels {
+            let content = Rc::new(RefCell::new(Some(content)));
+            col = col.child(when(
+                move || ever_active.get(),
+                move || {
+                    let val_panel = val_panel.clone();
+                    view()
+                        .w_full()
+                        .style_when(move || active.get() != val_panel, |st| st.hidden())
+                        .children(content.borrow_mut().take())
+                },
+            ));
         }
         apply_style(col, self.style).into_element()
     }
@@ -712,6 +722,13 @@ impl Sidebar {
 
 styled_root!(Sidebar);
 
+const SIDEBAR_VIRTUALIZE_FROM: usize = 50;
+
+enum SidebarRow {
+    Title(SharedString),
+    Item(SidebarItem),
+}
+
 impl IntoElement for Sidebar {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -720,82 +737,117 @@ impl IntoElement for Sidebar {
         let on_change = self.on_change;
         let collapsed = self.collapsed;
 
-        let mut body = view().flex_col().flex_1().gap(px(t.space.s3));
-        for section in self.sections {
-            let mut sec_col = view().flex_col().gap(px(2.0));
-            if !collapsed && let Some(title) = section.title {
-                sec_col = sec_col.child(
-                    text(title)
-                        .px(px(t.space.s2))
-                        .py(px(t.space.s1))
-                        .typography(t.typography.footnote)
-                        .text_color(token_color(|c| c.text_tertiary)),
-                );
-            }
-            for item in section.items {
-                let val_sel = item.value.clone();
-                let val_bg = item.value.clone();
-                let val_fg = item.value.clone();
-                let val_click = item.value;
-                let on_cb = on_change.clone();
-                let mut btn = nsh_base::button()
-                    .selected(move || active.get() == val_sel)
-                    .flex_row()
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .h(px(s.control_md))
-                    .px(px(t.space.s2))
-                    .rounded(px(t.radius.md))
-                    .bg(move || {
-                        if active.get() == val_bg {
-                            token_color(|c| c.accent_subtle)
-                        } else {
-                            AdaptiveColor::TRANSPARENT
-                        }
-                    })
-                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                    .on_press(move |(): &()| {
-                        active.set(val_click.clone());
-                        if let Some(cb) = &on_cb {
-                            cb(val_click.clone());
-                        }
-                    });
-
-                let val_icon = val_fg.clone();
-                if let Some(ic) = item.icon {
-                    btn = btn.child(icon(ic).icon_size(IconSize::Sm).text_color(move || {
-                        if active.get() == val_icon {
-                            token_color(|c| c.text_accent)
-                        } else {
-                            token_color(|c| c.text_primary)
-                        }
-                    }));
-                }
-                if !collapsed {
-                    btn = btn.child(
-                        text(item.label)
-                            .flex_1()
-                            .typography(t.typography.label)
-                            .text_color(move || {
-                                if active.get() == val_fg {
-                                    token_color(|c| c.text_accent)
-                                } else {
-                                    token_color(|c| c.text_primary)
-                                }
-                            }),
-                    );
-                    if let Some(badge) = item.badge {
-                        btn = btn.child(
-                            text(badge)
-                                .typography(t.typography.footnote)
-                                .text_color(token_color(|c| c.text_tertiary)),
-                        );
+        let build_item = move |item: &SidebarItem, on_cb: Option<Rc<dyn Fn(SharedString)>>| {
+            let val_sel = item.value.clone();
+            let val_bg = item.value.clone();
+            let val_fg = item.value.clone();
+            let val_click = item.value.clone();
+            let mut btn = nsh_base::button()
+                .selected(move || active.get() == val_sel)
+                .flex_row()
+                .items_center()
+                .gap(px(t.space.s2))
+                .h(px(s.control_md))
+                .px(px(t.space.s2))
+                .rounded(px(t.radius.md))
+                .bg(move || {
+                    if active.get() == val_bg {
+                        token_color(|c| c.accent_subtle)
+                    } else {
+                        AdaptiveColor::TRANSPARENT
                     }
-                }
-                sec_col = sec_col.child(btn);
+                })
+                .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                .on_press(move |(): &()| {
+                    active.set(val_click.clone());
+                    if let Some(cb) = &on_cb {
+                        cb(val_click.clone());
+                    }
+                });
+
+            let val_icon = val_fg.clone();
+            if let Some(ic) = item.icon {
+                btn = btn.child(icon(ic).icon_size(IconSize::Sm).text_color(move || {
+                    if active.get() == val_icon {
+                        token_color(|c| c.text_accent)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    }
+                }));
             }
-            body = body.child(sec_col);
-        }
+            if !collapsed {
+                btn = btn.child(
+                    text(item.label.clone())
+                        .flex_1()
+                        .typography(t.typography.label)
+                        .text_color(move || {
+                            if active.get() == val_fg {
+                                token_color(|c| c.text_accent)
+                            } else {
+                                token_color(|c| c.text_primary)
+                            }
+                        }),
+                );
+                if let Some(badge) = item.badge.clone() {
+                    btn = btn.child(
+                        text(badge)
+                            .typography(t.typography.footnote)
+                            .text_color(token_color(|c| c.text_tertiary)),
+                    );
+                }
+            }
+            btn
+        };
+
+        let total_items: usize = self.sections.iter().map(|sec| sec.items.len()).sum();
+        let body_el = if total_items > SIDEBAR_VIRTUALIZE_FROM {
+            let mut rows = Vec::with_capacity(total_items + self.sections.len());
+            for section in self.sections {
+                if !collapsed && let Some(title) = section.title {
+                    rows.push(SidebarRow::Title(title));
+                }
+                for item in section.items {
+                    rows.push(SidebarRow::Item(item));
+                }
+            }
+            let rows: Rc<[SidebarRow]> = Rc::from(rows);
+            let row_count = rows.len();
+            let row_h = s.control_md;
+            let list_h = ((row_count as f32) * row_h).min(360.0).max(row_h);
+            list(row_count, move |pos: Position| match &rows[pos.index()] {
+                SidebarRow::Title(title) => text(title.clone())
+                    .px(px(t.space.s2))
+                    .py(px(t.space.s1))
+                    .typography(t.typography.footnote)
+                    .text_color(token_color(|c| c.text_tertiary))
+                    .into_element(),
+                SidebarRow::Item(item) => build_item(item, on_change.clone()).into_element(),
+            })
+            .estimated_item_size(px(row_h))
+            .flex_1()
+            .w_full()
+            .h(px(list_h))
+            .into_element()
+        } else {
+            let mut body = view().flex_col().flex_1().gap(px(t.space.s3));
+            for section in self.sections {
+                let mut sec_col = view().flex_col().gap(px(2.0));
+                if !collapsed && let Some(title) = section.title {
+                    sec_col = sec_col.child(
+                        text(title)
+                            .px(px(t.space.s2))
+                            .py(px(t.space.s1))
+                            .typography(t.typography.footnote)
+                            .text_color(token_color(|c| c.text_tertiary)),
+                    );
+                }
+                for item in &section.items {
+                    sec_col = sec_col.child(build_item(item, on_change.clone()));
+                }
+                body = body.child(sec_col);
+            }
+            scroll().flex_1().child(body).into_element()
+        };
 
         let mut rail = view()
             .flex_col()
@@ -813,7 +865,7 @@ impl IntoElement for Sidebar {
         if let Some(header) = self.header {
             rail = rail.child(header);
         }
-        rail = rail.child(scroll().flex_1().child(body));
+        rail = rail.child(body_el);
         if let Some(footer) = self.footer {
             rail = rail.child(footer);
         }
@@ -1454,10 +1506,13 @@ impl IntoElement for Table {
         let columns: Rc<[TableColumn]> = Rc::from(self.columns);
         let rows: Rc<[TableRow]> = Rc::from(self.rows);
         let sort_sig = signal(self.sort);
-        let selected = signal(self.selected_rows);
-        let expanded = signal(self.expanded_rows);
+        let selected: Signal<Rc<HashSet<SharedString>>> =
+            signal(Rc::new(self.selected_rows.into_iter().collect()));
+        let expanded: Signal<Rc<HashSet<SharedString>>> =
+            signal(Rc::new(self.expanded_rows.into_iter().collect()));
         let filters_sig = signal(self.filters);
-        let hidden_sig = signal(self.hidden_columns);
+        let hidden_sig: Signal<Rc<HashSet<SharedString>>> =
+            signal(Rc::new(self.hidden_columns.into_iter().collect()));
         let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
         let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
 
@@ -1569,18 +1624,17 @@ impl IntoElement for Table {
                             token_color(|c| c.accent_subtle)
                         })
                         .on_press(move |(): &()| {
-                            let next = hidden_sig.with_untracked(|cur| {
-                                let mut v = cur.clone();
-                                if let Some(pos) = v.iter().position(|x| x == &col_id) {
-                                    v.remove(pos);
-                                } else {
-                                    v.push(col_id.clone());
+                            let next_set = hidden_sig.with_untracked(|cur| {
+                                let mut set = (**cur).clone();
+                                if !set.remove(&col_id) {
+                                    set.insert(col_id.clone());
                                 }
-                                v
+                                set
                             });
-                            hidden_sig.set(next.clone());
+                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
+                            hidden_sig.set(Rc::new(next_set));
                             if let Some(cb) = &on_h {
-                                cb(next);
+                                cb(next_vec);
                             }
                         });
                     if !is_hidden {
@@ -1611,7 +1665,7 @@ impl IntoElement for Table {
             let rows = rows.clone();
             let on_sort = on_sort.clone();
             let on_select = on_select.clone();
-            move |hidden_now: &[SharedString]| {
+            move |hidden_now: &HashSet<SharedString>| {
                 let mut header = view()
                     .flex_row()
                     .items_center()
@@ -1636,14 +1690,16 @@ impl IntoElement for Table {
                             checkbox(all_selected)
                                 .label(select_all_label.clone())
                                 .on_change(move |checked| {
-                                    let next = if checked {
+                                    let next_vec: Vec<SharedString> = if checked {
                                         all_rows.iter().map(|r| r.id.clone()).collect()
                                     } else {
                                         Vec::new()
                                     };
-                                    selected.set(next.clone());
+                                    let next_set: HashSet<SharedString> =
+                                        next_vec.iter().cloned().collect();
+                                    selected.set(Rc::new(next_set));
                                     if let Some(cb) = &on_sel_all {
-                                        cb(next);
+                                        cb(next_vec);
                                     }
                                 }),
                         ),
@@ -1866,20 +1922,18 @@ impl IntoElement for Table {
                                         .rounded(px(t.radius.sm))
                                         .hover(|st| st.bg(token_color(|c| c.control_hover)))
                                         .on_press(move |(): &()| {
-                                            let next = expanded.with_untracked(|cur| {
-                                                let mut v = cur.clone();
-                                                if let Some(pos) =
-                                                    v.iter().position(|x| x == &toggle_id)
-                                                {
-                                                    v.remove(pos);
-                                                } else {
-                                                    v.push(toggle_id.clone());
+                                            let next_set = expanded.with_untracked(|cur| {
+                                                let mut set = (**cur).clone();
+                                                if !set.remove(&toggle_id) {
+                                                    set.insert(toggle_id.clone());
                                                 }
-                                                v
+                                                set
                                             });
-                                            expanded.set(next.clone());
+                                            let next_vec: Vec<SharedString> =
+                                                next_set.iter().cloned().collect();
+                                            expanded.set(Rc::new(next_set));
                                             if let Some(cb) = &on_exp {
-                                                cb(next);
+                                                cb(next_vec);
                                             }
                                         })
                                         .child(
@@ -1900,20 +1954,20 @@ impl IntoElement for Table {
                         let on_sel = on_select.clone();
                         line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
                             move |checked| {
-                                let next = selected.with_untracked(|cur| {
-                                    let mut v = cur.clone();
+                                let next_set = selected.with_untracked(|cur| {
+                                    let mut set = (**cur).clone();
                                     if checked {
-                                        if !v.contains(&sel_id) {
-                                            v.push(sel_id.clone());
-                                        }
+                                        set.insert(sel_id.clone());
                                     } else {
-                                        v.retain(|x| x != &sel_id);
+                                        set.remove(&sel_id);
                                     }
-                                    v
+                                    set
                                 });
-                                selected.set(next.clone());
+                                let next_vec: Vec<SharedString> =
+                                    next_set.iter().cloned().collect();
+                                selected.set(Rc::new(next_set));
                                 if let Some(cb) = &on_sel {
-                                    cb(next);
+                                    cb(next_vec);
                                 }
                             },
                         )));
@@ -2161,20 +2215,19 @@ impl IntoElement for Table {
                     let on_sel = on_select.clone();
                     line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
                         move |checked| {
-                            let next = selected.with_untracked(|cur| {
-                                let mut v = cur.clone();
+                            let next_set = selected.with_untracked(|cur| {
+                                let mut set = (**cur).clone();
                                 if checked {
-                                    if !v.contains(&row_id) {
-                                        v.push(row_id.clone());
-                                    }
+                                    set.insert(row_id.clone());
                                 } else {
-                                    v.retain(|x| x != &row_id);
+                                    set.remove(&row_id);
                                 }
-                                v
+                                set
                             });
-                            selected.set(next.clone());
+                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
+                            selected.set(Rc::new(next_set));
                             if let Some(cb) = &on_sel {
-                                cb(next);
+                                cb(next_vec);
                             }
                         },
                     )));
@@ -2272,7 +2325,7 @@ struct FlatTreeRow {
 
 fn flatten_tree(
     nodes: &[TreeNode],
-    expanded: &[SharedString],
+    expanded: &HashSet<SharedString>,
     depth: usize,
     out: &mut Vec<FlatTreeRow>,
 ) {
@@ -2355,8 +2408,10 @@ impl IntoElement for TreeView {
         let t = theme();
         let s = sizes();
         let nodes: Rc<[TreeNode]> = Rc::from(self.nodes);
-        let expanded = signal(self.expanded);
-        let selected = signal(self.selected);
+        let expanded: Signal<Rc<HashSet<SharedString>>> =
+            signal(Rc::new(self.expanded.into_iter().collect()));
+        let selected: Signal<Rc<HashSet<SharedString>>> =
+            signal(Rc::new(self.selected.into_iter().collect()));
         let multiple = self.multiple;
         let on_exp = self.on_expanded_change;
         let on_sel = self.on_selected_change;
@@ -2406,22 +2461,21 @@ impl IntoElement for TreeView {
                     })
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
                     .on_press(move |(): &()| {
-                        let next_sel = selected.with_untracked(|cur| {
+                        let next_set = selected.with_untracked(|cur| {
                             if multiple {
-                                let mut v = cur.clone();
-                                if let Some(pos) = v.iter().position(|x| x == &id_select) {
-                                    v.remove(pos);
-                                } else {
-                                    v.push(id_select.clone());
+                                let mut set = (**cur).clone();
+                                if !set.remove(&id_select) {
+                                    set.insert(id_select.clone());
                                 }
-                                v
+                                set
                             } else {
-                                vec![id_select.clone()]
+                                HashSet::from([id_select.clone()])
                             }
                         });
-                        selected.set(next_sel.clone());
+                        let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
+                        selected.set(Rc::new(next_set));
                         if let Some(cb) = &on_sel {
-                            cb(next_sel);
+                            cb(next_vec);
                         }
                     });
 
@@ -2432,18 +2486,18 @@ impl IntoElement for TreeView {
                             .items_center()
                             .justify_center()
                             .on_press(move |(): &()| {
-                                let next_exp = expanded.with_untracked(|cur| {
-                                    let mut v = cur.clone();
-                                    if let Some(pos) = v.iter().position(|x| x == &id_toggle) {
-                                        v.remove(pos);
-                                    } else {
-                                        v.push(id_toggle.clone());
+                                let next_set = expanded.with_untracked(|cur| {
+                                    let mut set = (**cur).clone();
+                                    if !set.remove(&id_toggle) {
+                                        set.insert(id_toggle.clone());
                                     }
-                                    v
+                                    set
                                 });
-                                expanded.set(next_exp.clone());
+                                let next_vec: Vec<SharedString> =
+                                    next_set.iter().cloned().collect();
+                                expanded.set(Rc::new(next_set));
                                 if let Some(cb) = &on_exp {
-                                    cb(next_exp);
+                                    cb(next_vec);
                                 }
                             })
                             .child(icon(tokens::Icon::ChevronRight).icon_size(IconSize::Sm)),

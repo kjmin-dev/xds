@@ -1,6 +1,7 @@
 //! Surfaces, chips, list rows, and disclosure components:
 //! [`Card`], [`Chip`], [`ChipBar`], [`ListRow`], [`Accordion`], [`Collapsible`].
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -555,8 +556,9 @@ impl IntoElement for Accordion {
             let key_toggle = item.value.clone();
             let key_body = item.value.clone();
             let on_change_cb = on_change.clone();
+            let initially_open = open_set.with_untracked(|v| v.contains(&item.value));
+            let ever_open = signal(initially_open);
             let is_open = move || open_set.with(|v| v.contains(&key));
-            let is_open_body = move || open_set.with(|v| v.contains(&key_body));
 
             let mut section = view().flex_col().w_full();
             if idx > 0 {
@@ -576,17 +578,24 @@ impl IntoElement for Accordion {
                 .py(px(t.space.s2))
                 .hover(|st| st.bg(token_color(|c| c.accordion_header_background_hover)))
                 .on_press(move |(): &()| {
+                    let mut opening = false;
                     let next = open_set.with_untracked(|cur| {
                         let mut v = cur.clone();
                         if let Some(pos) = v.iter().position(|k| k == &key_toggle) {
                             v.remove(pos);
-                        } else if multiple {
-                            v.push(key_toggle.clone());
                         } else {
-                            v = vec![key_toggle.clone()];
+                            opening = true;
+                            if multiple {
+                                v.push(key_toggle.clone());
+                            } else {
+                                v = vec![key_toggle.clone()];
+                            }
                         }
                         v
                     });
+                    if opening && !ever_open.get_untracked() {
+                        ever_open.set(true);
+                    }
                     open_set.set(next.clone());
                     if let Some(cb) = &on_change_cb {
                         cb(next);
@@ -603,15 +612,22 @@ impl IntoElement for Accordion {
                         .text_color(token_color(|c| c.text_secondary)),
                 );
 
-            let body = item.body;
-            section = section.child(trigger).child(
-                view()
-                    .px(px(t.space.s3))
-                    .pb(px(t.space.s3))
-                    .pt(px(t.space.s1))
-                    .style_when(move || !is_open_body(), |st| st.hidden())
-                    .child(body),
-            );
+            let body = Rc::new(RefCell::new(Some(item.body)));
+            section = section.child(trigger).child(when(
+                move || ever_open.get(),
+                move || {
+                    let key_body = key_body.clone();
+                    view()
+                        .px(px(t.space.s3))
+                        .pb(px(t.space.s3))
+                        .pt(px(t.space.s1))
+                        .style_when(
+                            move || !open_set.with(|v| v.contains(&key_body)),
+                            |st| st.hidden(),
+                        )
+                        .children(body.borrow_mut().take())
+                },
+            ));
             list_box = list_box.child(section);
         }
 
@@ -675,7 +691,9 @@ impl IntoElement for Collapsible {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let s = sizes();
-        let is_open = signal(self.open.unwrap_or(self.default_open));
+        let initial_open = self.open.unwrap_or(self.default_open);
+        let is_open = signal(initial_open);
+        let ever_open = signal(initial_open);
         let on_change = self.on_open_change;
         let disabled = self.disabled;
 
@@ -694,6 +712,9 @@ impl IntoElement for Collapsible {
             .on_press(move |(): &()| {
                 if !disabled {
                     let next = !is_open.get_untracked();
+                    if next && !ever_open.get_untracked() {
+                        ever_open.set(true);
+                    }
                     is_open.set(next);
                     if let Some(cb) = &on_change {
                         cb(next);
@@ -715,16 +736,20 @@ impl IntoElement for Collapsible {
                     .text_color(token_color(|c| c.text_secondary)),
             );
 
-        let body_children = self.children;
+        let body_children = Rc::new(RefCell::new(self.children));
         apply_style(
-            view().flex_col().w_full().child(trigger).child(
-                view()
-                    .flex_col()
-                    .px(px(t.space.s3))
-                    .py(px(t.space.s2))
-                    .style_when(move || !is_open.get(), |st| st.hidden())
-                    .children(body_children),
-            ),
+            view().flex_col().w_full().child(trigger).child(when(
+                move || ever_open.get(),
+                move || {
+                    let children = std::mem::take(&mut *body_children.borrow_mut());
+                    view()
+                        .flex_col()
+                        .px(px(t.space.s3))
+                        .py(px(t.space.s2))
+                        .style_when(move || !is_open.get(), |st| st.hidden())
+                        .children(children)
+                },
+            )),
             self.style,
         )
         .into_element()

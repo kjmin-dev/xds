@@ -15,12 +15,10 @@
 import {
   createComponentImplementation,
   MarkdownComponentContext,
-  type ReactCatalogComponent,
   type ReactComponentImplementation,
 } from "@a2ui/react";
 import { sanitizeMediaUrl } from "@a2ui/web_core";
 import {
-  basicCatalog,
   ButtonApi,
   CardApi,
   CheckBoxApi,
@@ -563,7 +561,7 @@ const modal = createComponentImplementation(ModalApi, ({ props, buildChild }) =>
 });
 
 /** The basic catalog's components that xds draws, by name. */
-const REPLACED: Record<string, ReactComponentImplementation> = {
+export const BASIC_REPLACED: Record<string, ReactComponentImplementation> = {
   Text: text,
   Image: image,
   Icon: icon,
@@ -579,15 +577,5 @@ const REPLACED: Record<string, ReactComponentImplementation> = {
   DateTimeInput: dateTimeInput,
 };
 
-/** The names of the basic catalog's components that xds draws, and of those it leaves to A2UI. */
-export const BASIC_DRAWN = Object.keys(REPLACED);
-export const BASIC_KEPT = [...basicCatalog.components.keys()].filter((name) => !(name in REPLACED));
-
-/**
- * A2UI's basic catalog, with xds drawing every component it has a counterpart for. Register it
- * in place of `basicCatalog`, never beside it: both have the basic catalog's ID.
- */
-export const xdsBasicCatalog = basicCatalog.withEntries<ReactCatalogComponent>(
-  [...basicCatalog.components.values()].map((entry) => REPLACED[entry.name] ?? entry),
-  [...basicCatalog.functions.values()],
-);
+/** The names of the basic catalog's components that xds draws. */
+export const BASIC_DRAWN = Object.keys(BASIC_REPLACED);

@@ -35,6 +35,9 @@ struct Registered {
     /// its own fallback (Helvetica on macOS) at regular weight, whatever weight was asked for. So
     /// the list is walked once, as a browser does, when the theme is registered.
     family: SharedString,
+    /// The monospace family resolved once when the theme is registered, so components that draw
+    /// code or shortcuts do not query the text system on every render.
+    mono_family: &'static str,
     /// Whether the color mode follows OS window appearance changes. Starts `true` at [`init`] and
     /// turns `false` once the app overrides the mode with [`set_mode`].
     follow_system: bool,
@@ -187,6 +190,7 @@ pub fn set_more_contrast(more: &'static tokens::MoreContrast, cx: &mut App) {
 
 fn register(theme: &'static tokens::Theme, follow_system: bool, cx: &mut App) {
     let family = first_drawn(theme.font.family_sans, |family| draws(cx, family)).into();
+    let mono_family = first_drawn(theme.font.family_mono, |family| draws(cx, family));
     let (contrast, follow_system_contrast, density, motion, follow_system_motion) =
         cx.try_global::<Registered>().map_or(
             (
@@ -216,6 +220,7 @@ fn register(theme: &'static tokens::Theme, follow_system: bool, cx: &mut App) {
         motion,
         follow_system_motion,
         family,
+        mono_family,
         follow_system,
     });
 }
@@ -245,7 +250,10 @@ fn first_drawn(families: &[&'static str], draws: impl Fn(&str) -> bool) -> &'sta
 }
 
 pub(crate) fn mono_family(cx: &App) -> &'static str {
-    first_drawn(theme(cx).font.family_mono, |family| draws(cx, family))
+    cx.try_global::<Registered>().map_or_else(
+        || first_drawn(theme(cx).font.family_mono, |family| draws(cx, family)),
+        |registered| registered.mono_family,
+    )
 }
 
 /// Whether GPUI draws `family` itself rather than its fallback. A missing family resolves to the

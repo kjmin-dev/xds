@@ -97,8 +97,7 @@ export function Carousel({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         style={styles.scroll}
-        scrollEventThrottle={16}
-        onScroll={() => {
+        onScrollBeginDrag={() => {
           scrolled.current = true;
         }}
         // Every stop on a page counts, not only a drag's: a screen reader's scroll gesture

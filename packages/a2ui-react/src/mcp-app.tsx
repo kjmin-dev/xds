@@ -29,7 +29,7 @@ import {
   type McpAppInitializeResult,
   type McpAppTransport,
 } from "./mcp-bridge.ts";
-import { Surfaces } from "./preview.tsx";
+import { Surfaces } from "./surfaces.tsx";
 
 export {
   A2UI_MIME_TYPES,

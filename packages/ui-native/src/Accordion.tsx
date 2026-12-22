@@ -1,5 +1,5 @@
 import { chevronDown } from "@acme/tokens/icons";
-import { Fragment, memo, type ReactNode, useCallback, useEffect, useState } from "react";
+import { Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Easing,
@@ -51,6 +51,7 @@ export function Accordion<Value extends string>({
 }: AccordionProps<Value>) {
   const styles = useStyles();
   const colors = useColors();
+  const expandedSet = useMemo(() => new Set(expanded), [expanded]);
   const hairline = [styles.hairline, { backgroundColor: colors.accordionBorder }];
   // One function for every item and every render, so that opening an item hands the others the
   // props they had, and they are not drawn again.
@@ -73,7 +74,7 @@ export function Accordion<Value extends string>({
       <View style={hairline} />
       {items.map((item) => (
         <Fragment key={item.value}>
-          <Entry item={item} open={expanded.includes(item.value)} onToggle={toggle} />
+          <Entry item={item} open={expandedSet.has(item.value)} onToggle={toggle} />
           <View style={hairline} />
         </Fragment>
       ))}

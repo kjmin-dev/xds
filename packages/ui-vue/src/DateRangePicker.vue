@@ -17,6 +17,7 @@
 import { space } from "@acme/tokens";
 import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
+  createItemPropsCache,
   DATE_PICKER_NAV_CLASS,
   type DateRange,
   type DateRangePickerBaseProps,
@@ -87,9 +88,28 @@ const service = useMachine(
   ),
 );
 const api = computed(() => datePicker.connect(service, normalizeProps));
+const keep = createItemPropsCache();
 const invalid = computed(() => props.error !== undefined);
 const summary = computed(() => rangeSummary(shown.value, props, locale.value, labels.value));
-const views = computed(() => rangeMonthViews(api.value, months.value, id));
+const month = computed(() => api.value.visibleRange.start.toString());
+// Rebuild the static 84-cell month grid only when visible start month, count, or locale changes,
+// so hovering days does not recompute month offsets.
+const views = shallowRef<RangeMonth[]>([]);
+watch(
+  [month, months, locale],
+  () => {
+    views.value = rangeMonthViews(api.value, months.value, id);
+  },
+  { immediate: true, flush: "sync" },
+);
+const weekDays = shallowRef(api.value.weekDays);
+watch(
+  locale,
+  () => {
+    weekDays.value = api.value.weekDays;
+  },
+  { flush: "sync" },
+);
 // Spread over Zag's, so that `aria-label: undefined` takes Zag's English name away, which
 // mergeProps would keep.
 const trigger = computed(() => {
@@ -119,24 +139,32 @@ const table = (view: RangeMonth) => {
       ),
   };
 };
-const day = (view: RangeMonth, date: DateValue) => {
+const cellProps = (view: RangeMonth, date: DateValue) =>
+  keep(
+    `cell:${view.index}:${date.toString()}`,
+    api.value.getDayTableCellProps({ value: date, visibleRange: view.visibleRange }),
+  );
+const dayProps = (view: RangeMonth, date: DateValue) => {
+  const { onClick: _onClick, ...rest } = api.value.getDayTableCellTriggerProps({
+    value: date,
+    visibleRange: view.visibleRange,
+  });
+  return keep(`day:${view.index}:${date.toString()}`, rest);
+};
+const onDayClick = (event: MouseEvent, view: RangeMonth, date: DateValue) => {
   const zag = api.value.getDayTableCellTriggerProps({
     value: date,
     visibleRange: view.visibleRange,
   });
-  return {
-    ...zag,
-    onClick: (event: MouseEvent) =>
-      rangeDayClick(
-        event,
-        api.value,
-        shown.value,
-        props,
-        date,
-        view.visibleRange,
-        zag.onClick as Handler<MouseEvent> | undefined,
-      ),
-  };
+  rangeDayClick(
+    event,
+    api.value,
+    shown.value,
+    props,
+    date,
+    view.visibleRange,
+    zag.onClick as Handler<MouseEvent> | undefined,
+  );
 };
 const positioner = useTemplateRef<HTMLDivElement>("positioner");
 const surface = useTemplateRef<HTMLDivElement>("surface");
@@ -263,7 +291,7 @@ watch(
                 <thead v-bind="api.getTableHeadProps({ view: 'day' })">
                   <tr v-bind="api.getTableRowProps({ view: 'day' })">
                     <th
-                      v-for="weekDay in api.weekDays"
+                      v-for="weekDay in weekDays"
                       :key="weekDay.long"
                       scope="col"
                       :abbr="weekDay.long"
@@ -285,12 +313,15 @@ watch(
                     <td
                       v-for="date in week"
                       :key="date.toString()"
-                      v-bind="
-                        api.getDayTableCellProps({ value: date, visibleRange: view.visibleRange })
-                      "
+                      v-memo="[cellProps(view, date), dayProps(view, date)]"
+                      v-bind="cellProps(view, date)"
                       class="acme-date-picker__cell"
                     >
-                      <div v-bind="day(view, date)" class="acme-date-picker__day">
+                      <div
+                        v-bind="dayProps(view, date)"
+                        class="acme-date-picker__day"
+                        @click="onDayClick($event, view, date)"
+                      >
                         {{ date.day }}
                       </div>
                     </td>

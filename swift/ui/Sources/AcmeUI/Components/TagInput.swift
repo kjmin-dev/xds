@@ -91,6 +91,21 @@ public struct AcmeTagInput: View {
         onValuesChange?(next)
     }
 
+    private struct IndexedTag: Identifiable {
+        let index: Int
+        let value: String
+        let id: String
+    }
+
+    private var indexedTags: [IndexedTag] {
+        var counts: [String: Int] = [:]
+        return current.enumerated().map { index, tag in
+            let occurrence = counts[tag, default: 0]
+            counts[tag] = occurrence + 1
+            return IndexedTag(index: index, value: tag, id: "\(tag)#\(occurrence)")
+        }
+    }
+
     public var body: some View {
         let c = theme.colors
         let resolvedSize = size ?? defaults.tagInput.size ?? .md
@@ -106,16 +121,16 @@ public struct AcmeTagInput: View {
                 if !current.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: theme.space.s1) {
-                            ForEach(Array(current.enumerated()), id: \.offset) { index, tag in
+                            ForEach(indexedTags) { item in
                                 AcmeChip(
-                                    tag,
+                                    item.value,
                                     iconStart: .x,
                                     disabled: disabled
                                 ) {
-                                    removeAt(index)
+                                    removeAt(item.index)
                                 }
                                 .accessibilityHint(
-                                    removeTemplate.replacingOccurrences(of: "{name}", with: tag)
+                                    removeTemplate.replacingOccurrences(of: "{name}", with: item.value)
                                 )
                             }
                         }

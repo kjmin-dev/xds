@@ -1044,10 +1044,12 @@ class Combobox<T> extends StatefulWidget {
   State<Combobox<T>> createState() => _ComboboxState<T>();
 }
 
+final _whitespace = RegExp(r'\s+');
+
 /// Text as a combobox compares it: in lower case, without accents and with runs of space as one.
 @visibleForTesting
 String foldText(String text) =>
-    stripDiacritics(text).toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+    stripDiacritics(text).toLowerCase().replaceAll(_whitespace, ' ').trim();
 
 /// The options whose label holds [query], in their own order, those whose label starts with it
 /// first. With nothing typed, every option. The same as the web's (`matchOptions`).

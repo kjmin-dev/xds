@@ -1,5 +1,5 @@
 import { chevronsUpDown, x } from "@acme/tokens/icons";
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { BottomSheet } from "./BottomSheet.tsx";
 import {
@@ -79,7 +79,9 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
   } = props;
   const multiple = props.multiple === true;
   const value = props.multiple === true ? undefined : props.value;
-  const values: readonly Value[] = props.multiple === true ? props.values : [];
+  const rawValues = props.multiple === true ? props.values : undefined;
+  const values: readonly Value[] = rawValues ?? EMPTY_VALUES;
+  const selectedSet = useMemo(() => (rawValues ? new Set(rawValues) : undefined), [rawValues]);
   const styles = useStyles();
   const colors = useColors();
   const labels = useLabels();
@@ -229,7 +231,9 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
                 label={option.label}
                 description={option.description}
                 disabled={option.disabled === true}
-                selected={multiple ? values.includes(option.value) : option.value === value}
+                selected={
+                  multiple ? selectedSet?.has(option.value) === true : option.value === value
+                }
                 index={index}
                 onPress={choose}
               />
@@ -273,6 +277,8 @@ const ComboboxTag = memo(({ index, label, removeLabel, disabled, onRemove }: Com
     </Pressable>
   );
 });
+
+const EMPTY_VALUES: readonly never[] = [];
 
 const optionKey = (option: SelectOption<string>) => option.value;
 

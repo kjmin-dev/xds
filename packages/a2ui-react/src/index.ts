@@ -117,7 +117,8 @@ export function xdsRendererCapabilities(
   return capabilities;
 }
 
-export { BASIC_DRAWN, BASIC_ICONS, BASIC_KEPT, xdsBasicCatalog } from "./basic.tsx";
+export { BASIC_DRAWN, BASIC_ICONS } from "./basic.tsx";
+export { BASIC_KEPT, xdsBasicCatalog } from "./basic-catalog.ts";
 export type { CatalogDocument, ResolvedProps } from "./generated/catalogs.ts";
 
 const BUILT_IN_A2UI_PREFIX = "https://xds.studiocyf.app/a2ui/";

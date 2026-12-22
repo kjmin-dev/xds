@@ -37,29 +37,23 @@ export function toggleAccordionValue<Value extends string>(
 }
 
 /**
- * Opens or closes an item's panel (`.acme-accordion__panel`): its height moves between zero and the
- * height of what it holds, and it is hidden only once it has finished closing, with
- * `hidden="until-found"`, so the browser's find in page still opens it. Call it on every change
- * of `open`, with `animate` false the first time, when there is nothing to move from. Returns
- * the function that stops the change from settling: call it before the next change, which
- * takes over.
+ * Opens or closes an item's panel (`.acme-accordion__panel`): the stylesheet transitions its grid
+ * row (`0fr` ↔ `1fr`) and opacity on `[data-state="open"]`, avoiding synchronous `scrollHeight`
+ * measurements and `height` animation reflows. It is hidden only once it has finished closing,
+ * with `hidden="until-found"`, so the browser's find in page still opens it. Call it on every
+ * change of `open`, with `animate` false the first time, when there is nothing to move from.
+ * Returns the function that stops the change from settling: call it before the next change,
+ * which takes over.
  */
 export function setPanelOpen(panel: HTMLElement, open: boolean, animate: boolean): () => void {
-  const height = (value: string) => panel.style.setProperty("--accordion-panel-height", value);
   if (!animate) {
     if (open) panel.removeAttribute("hidden");
     else panel.setAttribute("hidden", "until-found");
-    height(open ? "auto" : "0px");
     return () => {};
   }
   if (open) {
     panel.removeAttribute("hidden");
-    height(`${panel.scrollHeight}px`);
-    return afterAnimations([panel], () => height("auto"));
+    return () => {};
   }
-  height(`${panel.scrollHeight}px`);
-  // Computes the style now, so the change to zero starts a transition.
-  void getComputedStyle(panel).height;
-  height("0px");
   return afterAnimations([panel], () => panel.setAttribute("hidden", "until-found"));
 }

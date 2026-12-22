@@ -146,84 +146,92 @@ class _ColorPickerState extends State<ColorPicker> {
               ),
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: t.space.s3,
-            children: [
-              _ColorArea(
-                model: model,
-                label: labels.colorArea,
-                onChange: update,
-              ),
-              _ColorArea(
-                model: model,
-                label: labels.hue,
-                hue: true,
-                onChange: update,
-              ),
-              Wrap(
-                children: [
-                  for (final swatch
-                      in widget.swatches
-                          .map(normalizedHex)
-                          .whereType<String>()
-                          .toSet())
-                    Semantics(
-                      button: true,
-                      label: swatch,
-                      selected: swatch == hex,
-                      child: Pressable(
-                        onPressed: () => update(PickerHsv.from(swatch), true),
-                        builder: (_, _) => SizedBox(
-                          width: t.sizes.targetMin,
-                          height: t.sizes.targetMin,
-                          child: Center(child: sample(swatch)),
+          child: open
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: t.space.s3,
+                  children: [
+                    _ColorArea(
+                      model: model,
+                      label: labels.colorArea,
+                      onChange: update,
+                    ),
+                    _ColorArea(
+                      model: model,
+                      label: labels.hue,
+                      hue: true,
+                      onChange: update,
+                    ),
+                    Wrap(
+                      children: [
+                        for (final swatch
+                            in widget.swatches
+                                .map(normalizedHex)
+                                .whereType<String>()
+                                .toSet())
+                          Semantics(
+                            button: true,
+                            label: swatch,
+                            selected: swatch == hex,
+                            child: Pressable(
+                              onPressed: () =>
+                                  update(PickerHsv.from(swatch), true),
+                              builder: (_, _) => SizedBox(
+                                width: t.sizes.targetMin,
+                                height: t.sizes.targetMin,
+                                child: Center(child: sample(swatch)),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      labels.hexColor,
+                      style: t.text(t.typography.label, c.colorPickerText),
+                    ),
+                    ValueListenableBuilder(
+                      valueListenable: draft,
+                      builder: (context, typed, _) => FieldInput(
+                        label: labels.hexColor,
+                        value: typed != null && typed.from == hex
+                            ? typed.text
+                            : hex,
+                        rows: 1,
+                        disabled: false,
+                        // A color's digits are not words to correct or to complete.
+                        autocorrect: false,
+                        style: t
+                            .text(t.typography.body, c.colorPickerText)
+                            .copyWith(
+                              fontFamily: t.font.familyMono.firstOrNull,
+                              fontFamilyFallback: t.font.familyMono
+                                  .skip(1)
+                                  .toList(),
+                            ),
+                        cursorColor: c.colorPickerFocus,
+                        box: (input) => Container(
+                          padding: EdgeInsets.all(t.space.s2),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: c.colorPickerBorder,
+                              width: t.border.widthThin,
+                            ),
+                            borderRadius: BorderRadius.circular(t.radius.sm),
+                          ),
+                          child: input,
                         ),
+                        onChanged: (text) =>
+                            draft.value = (text: text, from: hex),
+                        onSubmit: (_) => finish(),
+                        onFocusChanged: (focused) {
+                          if (!focused) finish();
+                        },
                       ),
                     ),
-                ],
-              ),
-              Text(
-                labels.hexColor,
-                style: t.text(t.typography.label, c.colorPickerText),
-              ),
-              ValueListenableBuilder(
-                valueListenable: draft,
-                builder: (context, typed, _) => FieldInput(
-                  label: labels.hexColor,
-                  value: typed != null && typed.from == hex ? typed.text : hex,
-                  rows: 1,
-                  disabled: false,
-                  // A color's digits are not words to correct or to complete.
-                  autocorrect: false,
-                  style: t
-                      .text(t.typography.body, c.colorPickerText)
-                      .copyWith(
-                        fontFamily: t.font.familyMono.firstOrNull,
-                        fontFamilyFallback: t.font.familyMono.skip(1).toList(),
-                      ),
-                  cursorColor: c.colorPickerFocus,
-                  box: (input) => Container(
-                    padding: EdgeInsets.all(t.space.s2),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: c.colorPickerBorder,
-                        width: t.border.widthThin,
-                      ),
-                      borderRadius: BorderRadius.circular(t.radius.sm),
-                    ),
-                    child: input,
-                  ),
-                  onChanged: (text) => draft.value = (text: text, from: hex),
-                  onSubmit: (_) => finish(),
-                  onFocusChanged: (focused) {
-                    if (!focused) finish();
-                  },
-                ),
-              ),
-            ],
-          ),
+                  ],
+                )
+              : null,
         ),
         if ((widget.error ?? widget.description) case final note?)
           Text(

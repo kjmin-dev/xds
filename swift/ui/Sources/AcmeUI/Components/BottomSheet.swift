@@ -75,7 +75,6 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeGlassSheetCoordinator) private var sheetCoordinator
-    @State private var dragOffset: CGFloat = 0
 
     public init(
         title: String? = nil,
@@ -93,7 +92,6 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
 
     public var body: some View {
         let c = theme.colors
-        let corner = theme.radius.xl
 
         ZStack(alignment: .bottom) {
             c.scrim
@@ -104,69 +102,94 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onDismiss() }
 
-            let sheetBody = VStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: theme.space.s2) {
-                    Capsule()
-                        .fill(c.sheetHandle)
-                        .frame(width: theme.space.s10, height: theme.space.s1)
-                        .padding(.top, theme.space.s2_5)
-                        .accessibilityHidden(true)
-
-                    if let title {
-                        HStack(spacing: theme.space.s2) {
-                            AcmeText(title, variant: .heading, tone: .primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityAddTraits(.isHeader)
-                            AcmeIconButton(
-                                icon: .x,
-                                label: closeLabel,
-                                variant: .ghost,
-                                size: .sm,
-                                action: onDismiss
-                            )
-                        }
-                        .padding(.horizontal, theme.space.s4)
-                        .padding(.bottom, theme.space.s2)
-                    } else {
-                        Spacer().frame(height: theme.space.s1)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-                .gesture(dragGesture)
-
-                content()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, theme.space.s4)
-
-            Group {
-                switch surface {
-                case .solid:
-                    let shape = UnevenRoundedRectangle(
-                        topLeadingRadius: corner,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: corner,
-                        style: .continuous
-                    )
-                    sheetBody
-                        .background(shape.fill(c.sheetBackground))
-                        .clipShape(shape)
-                        .acmeShadow(theme.shadow.overlay)
-                case .glass:
-                    GlassPanel(cornerRadius: corner, topCornersOnly: true, sheet: true) {
-                        sheetBody
-                    }
-                }
-            }
-            .offset(y: max(0, dragOffset))
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-            .accessibilityAction(.escape) { onDismiss() }
+            // Isolates drag offset state so `content()` does not re-evaluate on every drag frame.
+            DraggableSheetContainer(
+                title: title,
+                surface: surface,
+                closeLabel: closeLabel,
+                onDismiss: onDismiss,
+                sheetContent: content()
+            )
         }
         .onAppear { sheetCoordinator?.sheetAppeared() }
         .onDisappear { sheetCoordinator?.sheetDisappeared() }
+    }
+}
+
+private struct DraggableSheetContainer<SheetContent: View>: View {
+    let title: String?
+    let surface: Surface
+    let closeLabel: String
+    let onDismiss: () -> Void
+    let sheetContent: SheetContent
+
+    @Environment(\.acmeTheme) private var theme
+    @State private var dragOffset: CGFloat = 0
+
+    var body: some View {
+        let c = theme.colors
+        let corner = theme.radius.xl
+
+        let sheetBody = VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: theme.space.s2) {
+                Capsule()
+                    .fill(c.sheetHandle)
+                    .frame(width: theme.space.s10, height: theme.space.s1)
+                    .padding(.top, theme.space.s2_5)
+                    .accessibilityHidden(true)
+
+                if let title {
+                    HStack(spacing: theme.space.s2) {
+                        AcmeText(title, variant: .heading, tone: .primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                        AcmeIconButton(
+                            icon: .x,
+                            label: closeLabel,
+                            variant: .ghost,
+                            size: .sm,
+                            action: onDismiss
+                        )
+                    }
+                    .padding(.horizontal, theme.space.s4)
+                    .padding(.bottom, theme.space.s2)
+                } else {
+                    Spacer().frame(height: theme.space.s1)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .gesture(dragGesture)
+
+            sheetContent
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, theme.space.s4)
+
+        Group {
+            switch surface {
+            case .solid:
+                let shape = UnevenRoundedRectangle(
+                    topLeadingRadius: corner,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: corner,
+                    style: .continuous
+                )
+                sheetBody
+                    .background(shape.fill(c.sheetBackground))
+                    .clipShape(shape)
+                    .acmeShadow(theme.shadow.overlay)
+            case .glass:
+                GlassPanel(cornerRadius: corner, topCornersOnly: true, sheet: true) {
+                    sheetBody
+                }
+            }
+        }
+        .offset(y: max(0, dragOffset))
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { onDismiss() }
     }
 
     private var dragGesture: some Gesture {

@@ -84,6 +84,66 @@ export function prefersReducedMotion(origin?: Element | null): boolean {
   return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
+const ROOT_CSS_ATTRS = [
+  MODE_ATTR,
+  THEME_ATTR,
+  CONTRAST_ATTR,
+  DENSITY_ATTR,
+  MOTION_ATTR,
+  "style",
+  "class",
+];
+
+const rootCssCache = new Map<string, string>();
+let cachedRootFontSize: number | undefined;
+let observedRoot: Element | undefined;
+let rootCssObserver: MutationObserver | undefined;
+
+/**
+ * Clears the cached `:root` CSS custom property values read by `readCssPx` and `readCssMs`.
+ * Intended for tests or manual invalidation outside attribute mutations.
+ */
+export function clearCssPropertyCache(): void {
+  rootCssCache.clear();
+  cachedRootFontSize = undefined;
+  rootCssObserver?.disconnect();
+  rootCssObserver = undefined;
+  observedRoot = undefined;
+}
+
+function ensureRootCssObserver(root: Element): void {
+  if (observedRoot === root) return;
+  clearCssPropertyCache();
+  observedRoot = root;
+  if (typeof MutationObserver === "undefined") return;
+  try {
+    const observer = new MutationObserver(() => {
+      rootCssCache.clear();
+      cachedRootFontSize = undefined;
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ROOT_CSS_ATTRS });
+    rootCssObserver = observer;
+  } catch {
+    // Non-DOM mock roots in unit tests cannot be observed by a real MutationObserver.
+  }
+}
+
+function readRootCssProperty(root: Element, property: string): string {
+  ensureRootCssObserver(root);
+  const cached = rootCssCache.get(property);
+  if (cached !== undefined) return cached;
+  const raw = getComputedStyle(root).getPropertyValue(property).trim();
+  rootCssCache.set(property, raw);
+  return raw;
+}
+
+function readRootFontSize(root: Element): number {
+  ensureRootCssObserver(root);
+  if (cachedRootFontSize !== undefined) return cachedRootFontSize;
+  cachedRootFontSize = Number.parseFloat(getComputedStyle(root).fontSize) || 16;
+  return cachedRootFontSize;
+}
+
 /**
  * Reads a length custom property (in px) from `element` (or `:root`), falling back to `fallback`
  * outside a browser or when the property is unset. Allows Layer 3 themes to override JS-positioned
@@ -95,15 +155,16 @@ export function readCssPx(
   fallback: number,
 ): number {
   if (typeof getComputedStyle === "undefined" || typeof document === "undefined") return fallback;
-  const raw = getComputedStyle(element ?? document.documentElement)
-    .getPropertyValue(property)
-    .trim();
+  const root = document.documentElement;
+  const raw =
+    !element || element === root
+      ? readRootCssProperty(root, property)
+      : getComputedStyle(element).getPropertyValue(property).trim();
   if (!raw) return fallback;
   const value = Number.parseFloat(raw);
   if (!Number.isFinite(value)) return fallback;
   if (raw.endsWith("rem")) {
-    const rootFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return value * rootFont;
+    return value * readRootFontSize(root);
   }
   return value;
 }
@@ -118,9 +179,11 @@ export function readCssMs(
   fallback: number,
 ): number {
   if (typeof getComputedStyle === "undefined" || typeof document === "undefined") return fallback;
-  const raw = getComputedStyle(element ?? document.documentElement)
-    .getPropertyValue(property)
-    .trim();
+  const root = document.documentElement;
+  const raw =
+    !element || element === root
+      ? readRootCssProperty(root, property)
+      : getComputedStyle(element).getPropertyValue(property).trim();
   if (!raw) return fallback;
   const value = Number.parseFloat(raw);
   if (!Number.isFinite(value)) return fallback;

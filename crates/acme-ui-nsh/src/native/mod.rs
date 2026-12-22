@@ -15,6 +15,7 @@
 //! across ([`held`]).
 
 use std::collections::VecDeque;
+use std::sync::LazyLock;
 
 use acme_tokens as tokens;
 use chrono::NaiveDate;
@@ -146,6 +147,17 @@ pub use crate::variants::ChipVariant;
 pub use crate::variants::TooltipVariant;
 // keep-sorted end
 
+/// Icons sorted by their string name once so `IconName::from_js` resolves in O(log n) instead of
+/// scanning every icon linearly on each JS prop decode.
+static ICONS_BY_NAME: LazyLock<Box<[(&'static str, tokens::Icon)]>> = LazyLock::new(|| {
+    let mut entries: Vec<(&'static str, tokens::Icon)> = tokens::Icon::ALL
+        .iter()
+        .map(|&icon| (icon.name(), icon))
+        .collect();
+    entries.sort_unstable_by_key(|(name, _)| *name);
+    entries.into_boxed_slice()
+});
+
 /// An icon of the design system, by the name of its file in `design/icons` (`"arrow-down"`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IconName(pub tokens::Icon);
@@ -176,10 +188,13 @@ impl JsValue for IconName {
 
     fn from_js(value: JsIn<'_>) -> Result<Self, PropError> {
         let name = value.as_string();
-        tokens::Icon::ALL
-            .iter()
-            .find(|icon| name.as_deref() == Some(icon.name()))
-            .map(|icon| Self(*icon))
+        name.as_deref()
+            .and_then(|name| {
+                ICONS_BY_NAME
+                    .binary_search_by_key(&name, |(key, _)| *key)
+                    .ok()
+                    .map(|idx| Self(ICONS_BY_NAME[idx].1))
+            })
             .ok_or_else(|| value.expected("the name of an icon"))
     }
 

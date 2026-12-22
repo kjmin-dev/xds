@@ -197,8 +197,8 @@ impl Layout {
         }
         if !self.controlled {
             *state = sizes;
+            cx.notify();
         }
-        cx.notify();
     }
     fn resize(
         &self,

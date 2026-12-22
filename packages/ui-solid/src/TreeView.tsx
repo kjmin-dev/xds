@@ -113,13 +113,23 @@ export function TreeView(props: TreeViewProps) {
     >
       <For each={drawn.items()}>
         {(node) => {
-          const row = () => ({ node, indexPath: collection().getIndexPath(node.id) ?? [] });
-          const item = createItemProps(() => api().getNodeProps(row()));
+          const row = createMemo(() => ({
+            node,
+            indexPath: collection().getIndexPath(node.id) ?? [],
+          }));
+          // Strip Zag's freshly allocated `style` object (`{ "--depth": depth }`) so
+          // `sameItemProps` keeps cache hits when focus or selection moves elsewhere.
+          const item = createItemProps(() => {
+            const { style: _style, ...rest } = api().getNodeProps(row());
+            return rest;
+          });
           const toggle = createItemProps(() => api().getNodeExpandTriggerProps(row()));
+          const depth = createMemo(() => api().getNodeState(row()).depth);
           const expanded = createMemo(() => api().getNodeState(row()).expanded);
           return (
             <div
               {...item()}
+              style={{ "--depth": String(depth()) }}
               tabindex={item().tabindex}
               role="treeitem"
               onKeyDown={enterTreeBranch}

@@ -32,6 +32,7 @@
   import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
   import {
     classes,
+    createItemPropsCache,
     DATE_PICKER_NAV_CLASS,
     dateRangeMachineProps,
     datePickerContentAttrs,
@@ -87,10 +88,25 @@
     }),
   );
   const api = $derived(datePicker.connect(service, normalizeProps));
+  const keep = createItemPropsCache();
   const trigger = $derived(api.getTriggerProps());
   const invalid = $derived(props.error !== undefined);
   const summary = $derived(rangeSummary(shown, props, locale, labels()));
-  const views = $derived(rangeMonthViews(api, months, id));
+  // Strings, so that the effects and static month views run only when the focused day or the
+  // visible start month changes, not on every pointer hover over days.
+  const focused = $derived(api.focusedValue.toString());
+  const month = $derived(api.visibleRange.start.toString());
+  const open = $derived(api.open);
+  const views = $derived.by(() => {
+    void month;
+    void locale;
+    const count = months;
+    return untrack(() => rangeMonthViews(api, count, id));
+  });
+  const weekDays = $derived.by(() => {
+    void locale;
+    return untrack(() => api.weekDays);
+  });
   let positioner = $state<HTMLDivElement>();
   let surface = $state<HTMLDivElement>();
   modalPopover(
@@ -101,11 +117,6 @@
     () => api.open,
     () => [surface],
   );
-  // Strings, so that the effects below run only when the focused day or the month changes, not
-  // on every change of the machine.
-  const focused = $derived(api.focusedValue.toString());
-  const month = $derived(api.visibleRange.start.toString());
-  const open = $derived(api.open);
   $effect(() => {
     const isOpen = open;
     void focused;
@@ -239,7 +250,7 @@
                 >
                   <thead {...api.getTableHeadProps({ view: "day" })}>
                     <tr {...api.getTableRowProps({ view: "day" })}>
-                      {#each api.weekDays as weekDay (weekDay.long)}
+                      {#each weekDays as weekDay (weekDay.long)}
                         <th
                           scope="col"
                           abbr={weekDay.long}
@@ -256,8 +267,15 @@
                       <tr {...api.getTableRowProps({ view: "day" })}>
                         {#each week as value (value.toString())}
                           {@const cell = { value, visibleRange: view.visibleRange }}
-                          {@const day = api.getDayTableCellTriggerProps(cell)}
-                          <td {...api.getDayTableCellProps(cell)} class="acme-date-picker__cell">
+                          {@const cellProps = keep(
+                            `cell:${view.index}:${value.toString()}`,
+                            api.getDayTableCellProps(cell),
+                          )}
+                          {@const day = keep(
+                            `day:${view.index}:${value.toString()}`,
+                            api.getDayTableCellTriggerProps(cell),
+                          )}
+                          <td {...cellProps} class="acme-date-picker__cell">
                             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                             <div
                               {...day}
@@ -269,7 +287,7 @@
                                   props,
                                   value,
                                   view.visibleRange,
-                                  day.onclick,
+                                  api.getDayTableCellTriggerProps(cell).onclick,
                                 )}
                               class="acme-date-picker__day"
                             >

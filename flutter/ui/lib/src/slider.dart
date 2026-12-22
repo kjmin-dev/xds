@@ -27,11 +27,13 @@ class SliderRange {
   String toString() => 'SliderRange($start, $end)';
 }
 
+final _trailingZeros = RegExp(r'0+$');
+
 int _decimals(double value) {
   if (!value.isFinite) return 0;
   final parts = value.toString().split('e');
   final digits = (parts.first.split('.').elementAtOrNull(1) ?? '')
-      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(_trailingZeros, '')
       .length;
   return math
       .max(0, digits - (parts.length > 1 ? int.parse(parts[1]) : 0))

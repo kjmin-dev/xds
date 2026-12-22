@@ -4,6 +4,7 @@ import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "rea
 import { countSeconds } from "./elapsed.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
+import { reasoningStepLabel } from "./reasoningStep.ts";
 import { Spinner } from "./Spinner.tsx";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors } from "./theme.ts";
@@ -172,7 +173,12 @@ export function Reasoning({
           {steps.map((step) => {
             const status = step.status ?? "done";
             return (
-              <View key={step.id} style={styles.step}>
+              <View
+                key={step.id}
+                accessible
+                accessibilityLabel={reasoningStepLabel(step, labels)}
+                style={styles.step}
+              >
                 <View style={styles.marker}>
                   {status === "done" ? (
                     <Icon icon={check} size="xs" color={colors.statusSuccess} />

@@ -435,6 +435,11 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "Srgb.swift",
     ),
     (
+        "fittedHeight",
+        "swift/ui/Sources/AcmeUI/Internal/FittedHeight.swift",
+        "FittedHeight.swift",
+    ),
+    (
         "ModalOverlayPresenter",
         "swift/ui/Sources/AcmeUI/Internal/OverlayHost.swift",
         "OverlayHost.swift",

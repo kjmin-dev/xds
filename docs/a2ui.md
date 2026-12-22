@@ -200,7 +200,7 @@ Three months after the release that first published the package, 0.2.0, that is 
 - **A2UI may theme design systems itself.** Its roadmap plans declarative primitives styled to the design system. If that arrives, the stylesheet of this extension becomes smaller, which is the direction it should go.
 - **A large catalog.** The shared components and their instructions may be more than a prompt should carry. See the open questions.
 - **The MCP Apps specification changes.** The bridge is written from the specification of 2026-01-26, not built on its SDK. The consumer check runs the page in the SDK's host at a pinned version, so a new version of the specification is taken by raising the pin and seeing what fails.
-- **The page is large.** A host reads `mcp-app.html` whole each time it shows the app. `--only` narrows what the app registers, not what the page holds: a smaller page is one an app bundles itself, from `--template`.
+- **The page is large.** A host reads `mcp-app.html` whole each time it shows the app. `--only` narrows what the app registers, not what the page holds: a smaller page is one an app bundles itself, from `--template`. Splitting it into chunks was considered for #197 and does not help: a host draws the page in a sandbox that fetches nothing the server has not listed, so every chunk would have to be written into the same page, and the host reads that whole. What the page does save is in what it leaves out: the prose of the schemas, and the components of the basic catalog that xds draws itself.
 - **Rules that are wrong.** A rule turns a sentence of guidance into a finding. Each one is a warning, not an error, and the recorded cases must pass them all, which is where a rule that is too strict shows first.
 
 ## Open questions

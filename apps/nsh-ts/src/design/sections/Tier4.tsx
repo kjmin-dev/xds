@@ -19,16 +19,16 @@ import {
   WheelPicker,
 } from "@acme/ui-nsh";
 import { View, signal } from "nsh";
+import { colors, input, space } from "../../theme.ts";
 import { SectionCard } from "../SectionCard.tsx";
-import { colors, input, space } from "../theme.ts";
 
 export function Tier4() {
-  const [wizardStep, setWizardStep] = signal(0);
-  const [selectedTz, setSelectedTz] = signal("utc");
-  const [lightboxOpen, setLightboxOpen] = signal(false);
-  const [tourOpen, setTourOpen] = signal(false);
-  const [fabOpen, setFabOpen] = signal(false);
-  const [wheelValue, setWheelValue] = signal("md");
+  const wizardStep = signal(0);
+  const selectedTz = signal("utc");
+  const lightboxOpen = signal(false);
+  const tourOpen = signal(false);
+  const fabOpen = signal(false);
+  const wheelValue = signal("md");
 
   return (
     <SectionCard
@@ -81,7 +81,7 @@ export function Tier4() {
           { id: "s1", title: "Basics", description: "Choose workspace name." },
           { id: "s2", title: "Review", description: "Confirm settings." },
         ]}
-        onStepChange={(step) => setWizardStep(step)}
+        onStepChange={(event) => wizardStep.set(event.value)}
       />
       <NativeSelect
         label="Timezone"
@@ -91,13 +91,13 @@ export function Tier4() {
           { value: "pst", label: "Pacific (PST)" },
           { value: "kst", label: "Korea (KST)" },
         ]}
-        onChange={(val) => setSelectedTz(val)}
+        onChange={(event) => selectedTz.set(event.value)}
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        <Button variant="secondary" size="sm" onPress={() => setLightboxOpen(true)}>
+        <Button variant="secondary" size="sm" onPress={() => lightboxOpen.set(true)}>
           Open Lightbox
         </Button>
-        <Button variant="secondary" size="sm" onPress={() => setTourOpen(true)}>
+        <Button variant="secondary" size="sm" onPress={() => tourOpen.set(true)}>
           Start Tour
         </Button>
       </View>
@@ -111,7 +111,7 @@ export function Tier4() {
             caption: "Token-backed media viewer",
           },
         ]}
-        onOpenChange={(open) => setLightboxOpen(open)}
+        onOpenChange={(event) => lightboxOpen.set(event.value)}
       />
       <Tour
         open={tourOpen()}
@@ -123,8 +123,8 @@ export function Tier4() {
             description: "Toggle light/dark, contrast, and RTL anytime.",
           },
         ]}
-        onOpenChange={(open) => setTourOpen(open)}
-        onComplete={() => setTourOpen(false)}
+        onOpenChange={(event) => tourOpen.set(event.value)}
+        onComplete={() => tourOpen.set(false)}
       />
       {input() === "pointer" ? (
         <View style={{ gap: space[3] }}>
@@ -173,7 +173,7 @@ export function Tier4() {
               { id: "note", label: "New note", icon: "file-text" },
               { id: "task", label: "New task", icon: "check" },
             ]}
-            onOpenChange={(open) => setFabOpen(open)}
+            onOpenChange={(event) => fabOpen.set(event.value)}
           />
           <PullToRefresh refreshing={false} onRefresh={() => {}}>
             <Text variant="detail">Pull or tap refresh to sync feed.</Text>
@@ -193,7 +193,7 @@ export function Tier4() {
               { value: "md", label: "Comfortable" },
               { value: "lg", label: "Spacious" },
             ]}
-            onChange={(val) => setWheelValue(val)}
+            onChange={(event) => wheelValue.set(event.value)}
           />
         </View>
       ) : null}

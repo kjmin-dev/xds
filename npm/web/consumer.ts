@@ -787,7 +787,10 @@ try {
       }
       // Verify `?locale=ar` applies RTL direction and Arabic component labels.
       await page.goto(`${url}/?theme=light&locale=ar#banners`, { waitUntil: "networkidle" });
-      const rtlDir = await page.locator("main").evaluate((el) => getComputedStyle(el).direction);
+      const rtlDir = await page
+        .locator("main")
+        .first()
+        .evaluate((el) => getComputedStyle(el).direction);
       if (rtlDir !== "rtl") {
         differences++;
         console.log(`  ${framework}, ${label}, locale=ar direction: expected rtl, got ${rtlDir}`);

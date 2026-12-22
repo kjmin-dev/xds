@@ -35,7 +35,8 @@ const webFiles = {
     if (
       id.endsWith("/fabric/NativeSvgSoundModule") ||
       id === "@react-native/assets-registry/registry" ||
-      id === "expo-document-picker"
+      id === "expo-document-picker" ||
+      id === "expo-haptics"
     ) {
       return STUB;
     }

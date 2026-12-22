@@ -33,7 +33,9 @@
         "aria-label": "ariaLabel",
         "eventModelPrefix": "update:"
       }
-    }
+    },
+    "behaviors": "What a component does that its option names cannot show, by a key of its own under `behaviors`. Each client that has the component proves each one with a test that carries the comment `behavior: <Component>.<key>`; the four web libraries share theirs in packages/ui-core/test, and ts-nsh is held by rust-nsh, whose builders it calls. `clients` narrows a behavior to some clients (`web` for the four), and a `differences` entry that names the `behavior` says why a client is without it. tools/repo/src/behaviors.test.ts checks both.",
+    "types": "The fields of the item types a component takes, by type name under `api.types`: `required` where an item must have it. Every client has the same fields in its own case; a field named by a reserved word (`type`) may take the client's name for it. tools/repo/src/item-types.test.ts checks them."
   },
   "components": [
     {
@@ -16723,6 +16725,18 @@
         "AgentApproval"
       ]
     },
+    "approved": {
+      "default": "Approved",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "assistant": {
+      "default": "Assistant",
+      "components": [
+        "Message"
+      ]
+    },
     "attach": {
       "default": "Attach",
       "components": [
@@ -16732,7 +16746,9 @@
     "back": {
       "default": "Back",
       "components": [
-        "TopBar"
+        "FormWizard",
+        "TopBar",
+        "Tour"
       ]
     },
     "breadcrumb": {
@@ -16767,6 +16783,7 @@
         "DateRangePicker",
         "Dialog",
         "Drawer",
+        "Lightbox",
         "Menu",
         "Popover",
         "Select"
@@ -16819,7 +16836,8 @@
       "default": "Copy",
       "components": [
         "CodeBlock",
-        "CopyButton"
+        "CopyButton",
+        "Message"
       ]
     },
     "decrement": {
@@ -16919,6 +16937,12 @@
         "Conversation"
       ]
     },
+    "model": {
+      "default": "Model",
+      "components": [
+        "PromptInput"
+      ]
+    },
     "moreActions": {
       "default": "More actions",
       "components": [
@@ -16935,6 +16959,19 @@
       "default": "Move up",
       "components": [
         "SortableList"
+      ]
+    },
+    "navigation": {
+      "default": "Navigation",
+      "components": [
+        "AppShell"
+      ]
+    },
+    "next": {
+      "default": "Next",
+      "components": [
+        "FormWizard",
+        "Tour"
       ]
     },
     "nextBranch": {
@@ -16960,7 +16997,8 @@
     "nextSlide": {
       "default": "Next slide",
       "components": [
-        "Carousel"
+        "Carousel",
+        "Lightbox"
       ]
     },
     "noMatches": {
@@ -16988,6 +17026,12 @@
         "PinInput"
       ]
     },
+    "preview": {
+      "default": "Preview",
+      "components": [
+        "Sources"
+      ]
+    },
     "previousBranch": {
       "default": "Previous branch",
       "components": [
@@ -17011,7 +17055,8 @@
     "previousSlide": {
       "default": "Previous slide",
       "components": [
-        "Carousel"
+        "Carousel",
+        "Lightbox"
       ]
     },
     "reasoning": {
@@ -17038,11 +17083,18 @@
         "AgentApproval"
       ]
     },
+    "rejected": {
+      "default": "Rejected",
+      "components": [
+        "AgentApproval"
+      ]
+    },
     "removeItem": {
       "default": "Remove {name}",
       "components": [
         "Combobox",
         "FileUpload",
+        "PromptInput",
         "TagInput"
       ]
     },
@@ -17056,6 +17108,24 @@
       "default": "Resize pane",
       "components": [
         "Splitter"
+      ]
+    },
+    "riskHigh": {
+      "default": "High risk",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "riskLow": {
+      "default": "Low risk",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "riskMedium": {
+      "default": "Medium risk",
+      "components": [
+        "AgentApproval"
       ]
     },
     "selectAll": {
@@ -17119,16 +17189,72 @@
         "Slider"
       ]
     },
+    "statusError": {
+      "default": "Error",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "statusPending": {
+      "default": "Pending",
+      "components": [
+        "AgentApproval",
+        "ToolCall"
+      ]
+    },
+    "statusRunning": {
+      "default": "Running",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "statusSuccess": {
+      "default": "Success",
+      "components": [
+        "ToolCall"
+      ]
+    },
     "stepCompleted": {
       "default": "Completed",
       "components": [
         "Steps"
       ]
     },
+    "stepProgress": {
+      "default": "Step {index} of {length}",
+      "components": [
+        "FormWizard",
+        "Tour"
+      ]
+    },
     "stop": {
       "default": "Stop",
       "components": [
         "PromptInput"
+      ]
+    },
+    "system": {
+      "default": "System",
+      "components": [
+        "Message"
+      ]
+    },
+    "toolInput": {
+      "default": "Input",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "toolOutput": {
+      "default": "Output",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "user": {
+      "default": "User",
+      "components": [
+        "Message"
       ]
     },
     "zoom": {

@@ -4404,6 +4404,8 @@ public enum LocaleDirection: String, Sendable, Equatable, Hashable {
 /// Built-in component label strings for one locale, generated from design/locales.json.
 public struct LabelPreset: Sendable, Equatable {
     public let approve: String
+    public let approved: String
+    public let assistant: String
     public let attach: String
     public let back: String
     public let breadcrumb: String
@@ -4435,9 +4437,12 @@ public struct LabelPreset: Sendable, Equatable {
     public let hue: String
     public let increment: String
     public let jumpToLatest: String
+    public let model: String
     public let moreActions: String
     public let moveDown: String
     public let moveUp: String
+    public let navigation: String
+    public let next: String
     public let nextBranch: String
     public let nextMonth: String
     public let nextPage: String
@@ -4446,6 +4451,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let notHelpful: String
     public let pagination: String
     public let pinDigit: String
+    public let preview: String
     public let previousBranch: String
     public let previousMonth: String
     public let previousPage: String
@@ -4454,9 +4460,13 @@ public struct LabelPreset: Sendable, Equatable {
     public let refresh: String
     public let regenerate: String
     public let reject: String
+    public let rejected: String
     public let removeItem: String
     public let resizeColumn: String
     public let resizePane: String
+    public let riskHigh: String
+    public let riskLow: String
+    public let riskMedium: String
     public let selectAll: String
     public let selectRow: String
     public let send: String
@@ -4467,12 +4477,23 @@ public struct LabelPreset: Sendable, Equatable {
     public let sortedDescending: String
     public let sources: String
     public let start: String
+    public let statusError: String
+    public let statusPending: String
+    public let statusRunning: String
+    public let statusSuccess: String
     public let stepCompleted: String
+    public let stepProgress: String
     public let stop: String
+    public let system: String
+    public let toolInput: String
+    public let toolOutput: String
+    public let user: String
     public let zoom: String
 
     public init(
         approve: String,
+        approved: String,
+        assistant: String,
         attach: String,
         back: String,
         breadcrumb: String,
@@ -4504,9 +4525,12 @@ public struct LabelPreset: Sendable, Equatable {
         hue: String,
         increment: String,
         jumpToLatest: String,
+        model: String,
         moreActions: String,
         moveDown: String,
         moveUp: String,
+        navigation: String,
+        next: String,
         nextBranch: String,
         nextMonth: String,
         nextPage: String,
@@ -4515,6 +4539,7 @@ public struct LabelPreset: Sendable, Equatable {
         notHelpful: String,
         pagination: String,
         pinDigit: String,
+        preview: String,
         previousBranch: String,
         previousMonth: String,
         previousPage: String,
@@ -4523,9 +4548,13 @@ public struct LabelPreset: Sendable, Equatable {
         refresh: String,
         regenerate: String,
         reject: String,
+        rejected: String,
         removeItem: String,
         resizeColumn: String,
         resizePane: String,
+        riskHigh: String,
+        riskLow: String,
+        riskMedium: String,
         selectAll: String,
         selectRow: String,
         send: String,
@@ -4536,11 +4565,22 @@ public struct LabelPreset: Sendable, Equatable {
         sortedDescending: String,
         sources: String,
         start: String,
+        statusError: String,
+        statusPending: String,
+        statusRunning: String,
+        statusSuccess: String,
         stepCompleted: String,
+        stepProgress: String,
         stop: String,
+        system: String,
+        toolInput: String,
+        toolOutput: String,
+        user: String,
         zoom: String
     ) {
         self.approve = approve
+        self.approved = approved
+        self.assistant = assistant
         self.attach = attach
         self.back = back
         self.breadcrumb = breadcrumb
@@ -4572,9 +4612,12 @@ public struct LabelPreset: Sendable, Equatable {
         self.hue = hue
         self.increment = increment
         self.jumpToLatest = jumpToLatest
+        self.model = model
         self.moreActions = moreActions
         self.moveDown = moveDown
         self.moveUp = moveUp
+        self.navigation = navigation
+        self.next = next
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.nextPage = nextPage
@@ -4583,6 +4626,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.notHelpful = notHelpful
         self.pagination = pagination
         self.pinDigit = pinDigit
+        self.preview = preview
         self.previousBranch = previousBranch
         self.previousMonth = previousMonth
         self.previousPage = previousPage
@@ -4591,9 +4635,13 @@ public struct LabelPreset: Sendable, Equatable {
         self.refresh = refresh
         self.regenerate = regenerate
         self.reject = reject
+        self.rejected = rejected
         self.removeItem = removeItem
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.riskHigh = riskHigh
+        self.riskLow = riskLow
+        self.riskMedium = riskMedium
         self.selectAll = selectAll
         self.selectRow = selectRow
         self.send = send
@@ -4604,8 +4652,17 @@ public struct LabelPreset: Sendable, Equatable {
         self.sortedDescending = sortedDescending
         self.sources = sources
         self.start = start
+        self.statusError = statusError
+        self.statusPending = statusPending
+        self.statusRunning = statusRunning
+        self.statusSuccess = statusSuccess
         self.stepCompleted = stepCompleted
+        self.stepProgress = stepProgress
         self.stop = stop
+        self.system = system
+        self.toolInput = toolInput
+        self.toolOutput = toolOutput
+        self.user = user
         self.zoom = zoom
     }
 }
@@ -4641,6 +4698,8 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
         case .ar:
             LabelPreset(
                 approve: "موافقة",
+                approved: "تمت الموافقة",
+                assistant: "المساعد",
                 attach: "إرفاق",
                 back: "رجوع",
                 breadcrumb: "مسار التنقل",
@@ -4672,9 +4731,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "درجة اللون",
                 increment: "زيادة",
                 jumpToLatest: "الانتقال إلى الأحدث",
+                model: "النموذج",
                 moreActions: "مزيد من الإجراءات",
                 moveDown: "نقل لأسفل",
                 moveUp: "نقل لأعلى",
+                navigation: "التنقل",
+                next: "التالي",
                 nextBranch: "الفرع التالي",
                 nextMonth: "الشهر التالي",
                 nextPage: "الصفحة التالية",
@@ -4683,6 +4745,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "غير مفيد",
                 pagination: "ترقيم الصفحات",
                 pinDigit: "الرقم {index} من {length}",
+                preview: "معاينة",
                 previousBranch: "الفرع السابق",
                 previousMonth: "الشهر السابق",
                 previousPage: "الصفحة السابقة",
@@ -4691,9 +4754,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "تحديث",
                 regenerate: "إعادة التوليد",
                 reject: "رفض",
+                rejected: "مرفوض",
                 removeItem: "إزالة {name}",
                 resizeColumn: "تغيير عرض العمود",
                 resizePane: "تغيير حجم اللوحة",
+                riskHigh: "مخاطر عالية",
+                riskLow: "مخاطر منخفضة",
+                riskMedium: "مخاطر متوسطة",
                 selectAll: "تحديد الكل",
                 selectRow: "تحديد الصف",
                 send: "إرسال",
@@ -4704,13 +4771,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "مرتب تنازلياً",
                 sources: "المصادر",
                 start: "البداية",
+                statusError: "خطأ",
+                statusPending: "قيد الانتظار",
+                statusRunning: "قيد التشغيل",
+                statusSuccess: "نجاح",
                 stepCompleted: "مكتمل",
+                stepProgress: "الخطوة {index} من {length}",
                 stop: "إيقاف",
+                system: "النظام",
+                toolInput: "المدخلات",
+                toolOutput: "المخرجات",
+                user: "المستخدم",
                 zoom: "تكبير"
             )
         case .de:
             LabelPreset(
                 approve: "Genehmigen",
+                approved: "Genehmigt",
+                assistant: "Assistent",
                 attach: "Anhängen",
                 back: "Zurück",
                 breadcrumb: "Brotkrümelnavigation",
@@ -4742,9 +4820,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "Farbton",
                 increment: "Erhöhen",
                 jumpToLatest: "Zum Neuesten",
+                model: "Modell",
                 moreActions: "Weitere Aktionen",
                 moveDown: "Nach unten",
                 moveUp: "Nach oben",
+                navigation: "Navigation",
+                next: "Weiter",
                 nextBranch: "Nächster Zweig",
                 nextMonth: "Nächster Monat",
                 nextPage: "Nächste Seite",
@@ -4753,6 +4834,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "Nicht hilfreich",
                 pagination: "Seitennummerierung",
                 pinDigit: "Ziffer {index} von {length}",
+                preview: "Vorschau",
                 previousBranch: "Vorheriger Zweig",
                 previousMonth: "Vorheriger Monat",
                 previousPage: "Vorherige Seite",
@@ -4761,9 +4843,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "Aktualisieren",
                 regenerate: "Neu generieren",
                 reject: "Ablehnen",
+                rejected: "Abgelehnt",
                 removeItem: "{name} entfernen",
                 resizeColumn: "Spaltenbreite ändern",
                 resizePane: "Bereich skalieren",
+                riskHigh: "Hohes Risiko",
+                riskLow: "Geringes Risiko",
+                riskMedium: "Mittleres Risiko",
                 selectAll: "Alle auswählen",
                 selectRow: "Zeile auswählen",
                 send: "Senden",
@@ -4774,13 +4860,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Absteigend sortiert",
                 sources: "Quellen",
                 start: "Start",
+                statusError: "Fehler",
+                statusPending: "Ausstehend",
+                statusRunning: "Wird ausgeführt",
+                statusSuccess: "Erfolgreich",
                 stepCompleted: "Abgeschlossen",
+                stepProgress: "Schritt {index} von {length}",
                 stop: "Stoppen",
+                system: "System",
+                toolInput: "Eingabe",
+                toolOutput: "Ausgabe",
+                user: "Nutzer",
                 zoom: "Zoom"
             )
         case .en:
             LabelPreset(
                 approve: "Approve",
+                approved: "Approved",
+                assistant: "Assistant",
                 attach: "Attach",
                 back: "Back",
                 breadcrumb: "Breadcrumb",
@@ -4812,9 +4909,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "Hue",
                 increment: "Increase",
                 jumpToLatest: "Jump to latest",
+                model: "Model",
                 moreActions: "More actions",
                 moveDown: "Move down",
                 moveUp: "Move up",
+                navigation: "Navigation",
+                next: "Next",
                 nextBranch: "Next branch",
                 nextMonth: "Next month",
                 nextPage: "Next page",
@@ -4823,6 +4923,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "Not helpful",
                 pagination: "Pagination",
                 pinDigit: "Digit {index} of {length}",
+                preview: "Preview",
                 previousBranch: "Previous branch",
                 previousMonth: "Previous month",
                 previousPage: "Previous page",
@@ -4831,9 +4932,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "Refresh",
                 regenerate: "Regenerate",
                 reject: "Reject",
+                rejected: "Rejected",
                 removeItem: "Remove {name}",
                 resizeColumn: "Resize column",
                 resizePane: "Resize pane",
+                riskHigh: "High risk",
+                riskLow: "Low risk",
+                riskMedium: "Medium risk",
                 selectAll: "Select all",
                 selectRow: "Select row",
                 send: "Send",
@@ -4844,13 +4949,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Sorted descending",
                 sources: "Sources",
                 start: "Start",
+                statusError: "Error",
+                statusPending: "Pending",
+                statusRunning: "Running",
+                statusSuccess: "Success",
                 stepCompleted: "Completed",
+                stepProgress: "Step {index} of {length}",
                 stop: "Stop",
+                system: "System",
+                toolInput: "Input",
+                toolOutput: "Output",
+                user: "User",
                 zoom: "Zoom"
             )
         case .es:
             LabelPreset(
                 approve: "Aprobar",
+                approved: "Aprobado",
+                assistant: "Asistente",
                 attach: "Adjuntar",
                 back: "Atrás",
                 breadcrumb: "Ruta de navegación",
@@ -4882,9 +4998,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "Matiz",
                 increment: "Aumentar",
                 jumpToLatest: "Ir al final",
+                model: "Modelo",
                 moreActions: "Más acciones",
                 moveDown: "Bajar",
                 moveUp: "Subir",
+                navigation: "Navegación",
+                next: "Siguiente",
                 nextBranch: "Siguiente rama",
                 nextMonth: "Mes siguiente",
                 nextPage: "Página siguiente",
@@ -4893,6 +5012,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "No útil",
                 pagination: "Paginación",
                 pinDigit: "Dígito {index} de {length}",
+                preview: "Vista previa",
                 previousBranch: "Rama anterior",
                 previousMonth: "Mes anterior",
                 previousPage: "Página anterior",
@@ -4901,9 +5021,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "Actualizar",
                 regenerate: "Regenerar",
                 reject: "Rechazar",
+                rejected: "Rechazado",
                 removeItem: "Quitar {name}",
                 resizeColumn: "Cambiar tamaño de columna",
                 resizePane: "Redimensionar panel",
+                riskHigh: "Riesgo alto",
+                riskLow: "Riesgo bajo",
+                riskMedium: "Riesgo medio",
                 selectAll: "Seleccionar todo",
                 selectRow: "Seleccionar fila",
                 send: "Enviar",
@@ -4914,13 +5038,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Orden descendente",
                 sources: "Fuentes",
                 start: "Inicio",
+                statusError: "Error",
+                statusPending: "Pendiente",
+                statusRunning: "En ejecución",
+                statusSuccess: "Correcto",
                 stepCompleted: "Completado",
+                stepProgress: "Paso {index} de {length}",
                 stop: "Detener",
+                system: "Sistema",
+                toolInput: "Entrada",
+                toolOutput: "Salida",
+                user: "Usuario",
                 zoom: "Zoom"
             )
         case .fr:
             LabelPreset(
                 approve: "Approuver",
+                approved: "Approuvé",
+                assistant: "Assistant",
                 attach: "Joindre",
                 back: "Retour",
                 breadcrumb: "Fil d'Ariane",
@@ -4952,9 +5087,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "Teinte",
                 increment: "Augmenter",
                 jumpToLatest: "Aller au plus récent",
+                model: "Modèle",
                 moreActions: "Plus d'actions",
                 moveDown: "Descendre",
                 moveUp: "Monter",
+                navigation: "Navigation",
+                next: "Suivant",
                 nextBranch: "Branche suivante",
                 nextMonth: "Mois suivant",
                 nextPage: "Page suivante",
@@ -4963,6 +5101,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "Pas utile",
                 pagination: "Pagination",
                 pinDigit: "Chiffre {index} sur {length}",
+                preview: "Aperçu",
                 previousBranch: "Branche précédente",
                 previousMonth: "Mois précédent",
                 previousPage: "Page précédente",
@@ -4971,9 +5110,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "Actualiser",
                 regenerate: "Régénérer",
                 reject: "Rejeter",
+                rejected: "Refusé",
                 removeItem: "Retirer {name}",
                 resizeColumn: "Redimensionner la colonne",
                 resizePane: "Redimensionner le panneau",
+                riskHigh: "Risque élevé",
+                riskLow: "Risque faible",
+                riskMedium: "Risque moyen",
                 selectAll: "Tout sélectionner",
                 selectRow: "Sélectionner la ligne",
                 send: "Envoyer",
@@ -4984,13 +5127,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Tri décroissant",
                 sources: "Sources",
                 start: "Début",
+                statusError: "Erreur",
+                statusPending: "En attente",
+                statusRunning: "En cours",
+                statusSuccess: "Réussi",
                 stepCompleted: "Terminé",
+                stepProgress: "Étape {index} sur {length}",
                 stop: "Arrêter",
+                system: "Système",
+                toolInput: "Entrée",
+                toolOutput: "Sortie",
+                user: "Utilisateur",
                 zoom: "Zoom"
             )
         case .ja:
             LabelPreset(
                 approve: "承認",
+                approved: "承認済み",
+                assistant: "アシスタント",
                 attach: "添付",
                 back: "戻る",
                 breadcrumb: "パンくずリスト",
@@ -5022,9 +5176,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "色相",
                 increment: "増やす",
                 jumpToLatest: "最新へ移動",
+                model: "モデル",
                 moreActions: "その他の操作",
                 moveDown: "下へ移動",
                 moveUp: "上へ移動",
+                navigation: "ナビゲーション",
+                next: "次へ",
                 nextBranch: "次の分岐",
                 nextMonth: "次の月",
                 nextPage: "次のページ",
@@ -5033,6 +5190,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "役に立たなかった",
                 pagination: "ページネーション",
                 pinDigit: "{length}桁中{index}桁目",
+                preview: "プレビュー",
                 previousBranch: "前の分岐",
                 previousMonth: "前の月",
                 previousPage: "前のページ",
@@ -5041,9 +5199,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "更新",
                 regenerate: "再生成",
                 reject: "拒否",
+                rejected: "却下済み",
                 removeItem: "{name}を削除",
                 resizeColumn: "列幅を変更",
                 resizePane: "ペインのサイズを変更",
+                riskHigh: "リスク高",
+                riskLow: "リスク低",
+                riskMedium: "リスク中",
                 selectAll: "すべて選択",
                 selectRow: "行を選択",
                 send: "送信",
@@ -5054,13 +5216,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "降順で並べ替え済み",
                 sources: "出典",
                 start: "開始",
+                statusError: "エラー",
+                statusPending: "保留中",
+                statusRunning: "実行中",
+                statusSuccess: "成功",
                 stepCompleted: "完了",
+                stepProgress: "ステップ {index}/{length}",
                 stop: "停止",
+                system: "システム",
+                toolInput: "入力",
+                toolOutput: "出力",
+                user: "ユーザー",
                 zoom: "ズーム"
             )
         case .ko:
             LabelPreset(
                 approve: "승인",
+                approved: "승인됨",
+                assistant: "어시스턴트",
                 attach: "첨부",
                 back: "뒤로",
                 breadcrumb: "이동 경로",
@@ -5092,9 +5265,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "색조",
                 increment: "증가",
                 jumpToLatest: "최신으로 이동",
+                model: "모델",
                 moreActions: "추가 작업",
                 moveDown: "아래로 이동",
                 moveUp: "위로 이동",
+                navigation: "탐색",
+                next: "다음",
                 nextBranch: "다음 분기",
                 nextMonth: "다음 달",
                 nextPage: "다음 페이지",
@@ -5103,6 +5279,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "도움이 안 됨",
                 pagination: "페이지 탐색",
                 pinDigit: "{length}자리 중 {index}번째 자리",
+                preview: "미리보기",
                 previousBranch: "이전 분기",
                 previousMonth: "이전 달",
                 previousPage: "이전 페이지",
@@ -5111,9 +5288,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "새로고침",
                 regenerate: "재생성",
                 reject: "거부",
+                rejected: "거부됨",
                 removeItem: "{name} 제거",
                 resizeColumn: "열 너비 조절",
                 resizePane: "패널 크기 조절",
+                riskHigh: "높은 위험",
+                riskLow: "낮은 위험",
+                riskMedium: "중간 위험",
                 selectAll: "모두 선택",
                 selectRow: "행 선택",
                 send: "전송",
@@ -5124,13 +5305,24 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "내림차순 정렬됨",
                 sources: "출처",
                 start: "시작",
+                statusError: "오류",
+                statusPending: "대기 중",
+                statusRunning: "실행 중",
+                statusSuccess: "성공",
                 stepCompleted: "완료됨",
+                stepProgress: "{length}단계 중 {index}단계",
                 stop: "중단",
+                system: "시스템",
+                toolInput: "입력",
+                toolOutput: "출력",
+                user: "사용자",
                 zoom: "확대/축소"
             )
         case .zhHans:
             LabelPreset(
                 approve: "批准",
+                approved: "已批准",
+                assistant: "助手",
                 attach: "附件",
                 back: "返回",
                 breadcrumb: "面包屑导航",
@@ -5162,9 +5354,12 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hue: "色相",
                 increment: "增加",
                 jumpToLatest: "跳至最新",
+                model: "模型",
                 moreActions: "更多操作",
                 moveDown: "下移",
                 moveUp: "上移",
+                navigation: "导航",
+                next: "下一步",
                 nextBranch: "下一分支",
                 nextMonth: "下个月",
                 nextPage: "下一页",
@@ -5173,6 +5368,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 notHelpful: "无帮助",
                 pagination: "分页",
                 pinDigit: "第 {index} 位，共 {length} 位",
+                preview: "预览",
                 previousBranch: "上一分支",
                 previousMonth: "上个月",
                 previousPage: "上一页",
@@ -5181,9 +5377,13 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 refresh: "刷新",
                 regenerate: "重新生成",
                 reject: "拒绝",
+                rejected: "已拒绝",
                 removeItem: "移除 {name}",
                 resizeColumn: "调整列宽",
                 resizePane: "调整面板大小",
+                riskHigh: "高风险",
+                riskLow: "低风险",
+                riskMedium: "中等风险",
                 selectAll: "全选",
                 selectRow: "选择行",
                 send: "发送",
@@ -5194,8 +5394,17 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "已降序排列",
                 sources: "来源",
                 start: "开始",
+                statusError: "错误",
+                statusPending: "待处理",
+                statusRunning: "运行中",
+                statusSuccess: "成功",
                 stepCompleted: "已完成",
+                stepProgress: "第 {index} 步，共 {length} 步",
                 stop: "停止",
+                system: "系统",
+                toolInput: "输入",
+                toolOutput: "输出",
+                user: "用户",
                 zoom: "缩放"
             )
         }

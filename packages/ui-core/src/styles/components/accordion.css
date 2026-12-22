@@ -4,9 +4,8 @@
  * Parts: `.acme-accordion`, `.acme-accordion__item`, `.acme-accordion__heading` (the h3),
  * `.acme-accordion__trigger` (the button; also a Tailwind `group` for the chevron),
  * `.acme-accordion__panel` (the body's box, whose height moves) and `.acme-accordion__body`.
- * States: `:hover`, `:active`, `:focus-visible` and `[aria-expanded]` on the trigger. The
- * panel's height is `--accordion-panel-height`, which the component sets: a length while it
- * moves, `auto` while open and `0px` while closed.
+ * States: `:hover`, `:active`, `:focus-visible` and `[aria-expanded]` on the trigger, and
+ * `[data-state="open"]` on the panel, which sizes its one grid row to the body, or to nothing.
  */
 @layer components {
   /* A hairline above the first item and one under every item, the last included. */
@@ -63,19 +62,26 @@
     outline-offset: calc(-1 * var(--acme-focus-offset));
   }
 
-  /* Transitions via grid-template-rows and opacity rather than animating height directly. */
+  /* A grid row can go between nothing and the height of the body with no script to measure it.
+     The page is laid out at each step, as with any height that moves. The room under the body is
+     the panel's, so that it opens and closes with the row: as the body's own padding it would
+     hold the row open, and what a hidden panel holds has no style for a transition to start
+     from. */
   .acme-accordion__panel {
     display: grid;
     grid-template-rows: 0fr;
+    padding-bottom: 0;
     overflow: clip;
     opacity: 0;
     transition:
       grid-template-rows var(--acme-motion-duration-normal) var(--acme-motion-easing-standard),
+      padding-bottom var(--acme-motion-duration-normal) var(--acme-motion-easing-standard),
       opacity var(--acme-motion-duration-normal) var(--acme-motion-easing-standard);
   }
 
   .acme-accordion__panel[data-state="open"] {
     grid-template-rows: 1fr;
+    padding-bottom: var(--acme-space-4);
     opacity: 1;
   }
 
@@ -95,13 +101,9 @@
   .acme-accordion__body {
     min-height: 0;
     overflow: clip;
-    padding: 0 var(--acme-space-4) var(--acme-space-4);
+    padding: 0 var(--acme-space-4);
     font-size: var(--acme-typography-body-size);
     line-height: var(--acme-typography-body-line-height);
     color: var(--acme-color-text-secondary);
-  }
-
-  .acme-accordion__panel:not([data-state="open"]) .acme-accordion__body {
-    padding-bottom: 0;
   }
 }

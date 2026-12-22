@@ -48,46 +48,18 @@ export type DateRangePickerProps = DateRangePickerBaseProps &
 
 type DateValue = RangeMonth["visibleRange"]["start"];
 
-// Keeps the static month grid structure keyed by visible start month, count, locale, and id
-// so pointer hover over days does not recompute month offsets or rebuild all 84 cells.
-const cachedMonthViews = new WeakMap<object, { key: string; views: RangeMonth[] }>();
-
-function monthViewsFor(
-  service: object,
-  key: string,
-  api: Pick<datePicker.Api, "getOffset">,
-  months: number,
-  id: string,
-): RangeMonth[] {
-  const entry = cachedMonthViews.get(service);
-  if (entry?.key === key) return entry.views;
-  const views = rangeMonthViews(api, months, id);
-  cachedMonthViews.set(service, { key, views });
-  return views;
-}
-
 type RangeDayCellProps = {
-  date: DateValue;
-  visibleRange: RangeMonth["visibleRange"];
+  day: number;
   cellProps: ReturnType<datePicker.Api["getDayTableCellProps"]>;
+  /** With the press on the day among them: a handler of the row's own would be new each time. */
   dayProps: ReturnType<datePicker.Api["getDayTableCellTriggerProps"]>;
-  onDayClick: (
-    event: MouseEvent<HTMLDivElement>,
-    date: DateValue,
-    visibleRange: RangeMonth["visibleRange"],
-  ) => void;
 };
 
 const RangeDayCell = memo(
-  ({ date, visibleRange, cellProps, dayProps, onDayClick }: RangeDayCellProps) => (
+  ({ day, cellProps, dayProps }: RangeDayCellProps) => (
     <td {...cellProps} className="acme-date-picker__cell">
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a button: Zag's props give it the role, and its grid takes the keys */}
-      <div
-        {...dayProps}
-        onClick={(event) => onDayClick(event, date, visibleRange)}
-        className="acme-date-picker__day"
-      >
-        {date.day}
+      <div {...dayProps} className="acme-date-picker__day">
+        {day}
       </div>
     </td>
   ),
@@ -147,7 +119,21 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   // oxlint-disable-next-line react/exhaustive-deps -- only once the focused day has moved
   useEffect(() => keepRangePreview(service, shown, api.open), [focused]);
   const summary = rangeSummary(shown, props, locale, labels);
-  const views = monthViewsFor(service, `${month}|${months}|${locale}|${id}`, api, months, id);
+  // The weeks and names of the months are worked out once for the months shown, not at each hover.
+  // Kept in state that is set as it renders, since nothing the machine gives, its service
+  // included, stays the same from one render to the next.
+  const shownMonths = `${month}|${months}|${locale}`;
+  const [kept, setKept] = useState(() => ({
+    shownMonths,
+    views: rangeMonthViews(api, months, id),
+  }));
+  let { views } = kept;
+  if (kept.shownMonths !== shownMonths) {
+    views = rangeMonthViews(api, months, id);
+    setKept({ shownMonths, views });
+  }
+  // A day keeps the handler it was first drawn with, so the handler goes through what the last
+  // render gave.
   const latestClickRef = useRef<
     (
       event: MouseEvent<HTMLDivElement>,
@@ -161,13 +147,6 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
       rangeDayClick(event, api, shown, props, date, visibleRange, day.onClick);
     };
   });
-  const handleDayClick = (
-    event: MouseEvent<HTMLDivElement>,
-    date: DateValue,
-    visibleRange: RangeMonth["visibleRange"],
-  ) => {
-    latestClickRef.current(event, date, visibleRange);
-  };
   const invalid = error !== undefined;
   const positionerProps = api.getPositionerProps();
   return (
@@ -318,11 +297,13 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
                                 return (
                                   <RangeDayCell
                                     key={date.toString()}
-                                    date={date}
-                                    visibleRange={view.visibleRange}
+                                    day={date.day}
                                     cellProps={api.getDayTableCellProps(cell)}
-                                    dayProps={api.getDayTableCellTriggerProps(cell)}
-                                    onDayClick={handleDayClick}
+                                    dayProps={{
+                                      ...api.getDayTableCellTriggerProps(cell),
+                                      onClick: (event: MouseEvent<HTMLDivElement>) =>
+                                        latestClickRef.current(event, date, view.visibleRange),
+                                    }}
                                   />
                                 );
                               })}

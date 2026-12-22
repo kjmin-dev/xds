@@ -9,7 +9,7 @@ import {
   VIRTUAL_TREE_COUNT,
   ZURICH,
 } from "../scenarios/virtual-rows.ts";
-import { isFocused, selectField, tab } from "./helpers.ts";
+import { isFocused, selectField, tab, wait } from "./helpers.ts";
 
 export function describeVirtualRows(mount: Mount) {
   // A list of very many options draws only the rows in view. What a person can do in it is
@@ -115,6 +115,35 @@ export function describeVirtualRows(mount: Mount) {
       await expect.element(field).toHaveTextContent("Zurich");
       await expect.element(page.getByText("Stop: zurich")).toBeVisible();
       await expect.element(field).toHaveFocus();
+    });
+
+    test("the keys still reach an option in view after the page takes another density", async () => {
+      const { list } = await open();
+      await userEvent.keyboard("{Home}");
+      const second = stop(1, list);
+      await expect.poll(() => inView(second)).toBe(true);
+      const height = () => second.element().getBoundingClientRect().height;
+      const comfortable = height();
+      document.documentElement.dataset.density = "compact";
+      try {
+        await expect.poll(height).toBeLessThan(comfortable - 1);
+        // Each step from a list at rest, as a person takes them: a row asked for while the list
+        // still moves may come to its middle, where a place that is off does not show.
+        await wait(200);
+        await userEvent.keyboard("{End}");
+        const last = stop(STOP_COUNT - 1, list);
+        await expect.poll(() => isFocused(last)).toBe(true);
+        await expect.poll(() => inView(last)).toBe(true);
+        await wait(200);
+        await userEvent.keyboard("z");
+        const zurich = list.getByRole("option", { name: "Zurich", exact: true });
+        await expect.poll(() => isFocused(zurich)).toBe(true);
+        // Where it stays: rows laid out by the heights they had pass through the view and leave it.
+        await wait(200);
+        expect(inView(zurich)).toBe(true);
+      } finally {
+        delete document.documentElement.dataset.density;
+      }
     });
 
     test("opens on the chosen option, wherever it is", async () => {

@@ -42,17 +42,19 @@ function foldQuery(value: string): string {
     .trim();
 }
 
-const foldedHaystacks = new WeakMap<CommandPaletteItem, string>();
+/** What each command was last searched by: the text it had, and the same folded. */
+const foldedHaystacks = new WeakMap<CommandPaletteItem, { source: string; folded: string }>();
 
 function commandHaystack(item: CommandPaletteItem): string {
-  let cached = foldedHaystacks.get(item);
-  if (cached === undefined) {
-    cached = [item.label, item.description ?? "", item.group ?? "", ...(item.keywords ?? [])]
-      .map(foldQuery)
-      .join(" ");
-    foldedHaystacks.set(item, cached);
-  }
-  return cached;
+  const texts = [item.label, item.description ?? "", item.group ?? "", ...(item.keywords ?? [])];
+  // Read each time, and only the folding kept: an app may edit a command in place (a reactive
+  // object in Vue, `$state` in Svelte), and a list that did not read the text would not follow it.
+  const source = texts.join("\n");
+  const cached = foldedHaystacks.get(item);
+  if (cached?.source === source) return cached.folded;
+  const folded = texts.map(foldQuery).join(" ");
+  foldedHaystacks.set(item, { source, folded });
+  return folded;
 }
 
 export function filterCommands(

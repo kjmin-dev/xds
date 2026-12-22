@@ -25,7 +25,7 @@
     rootAttributes,
     rootPart,
   } from "@acme/ui-core";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import Icon from "./Icon.svelte";
   import Kbd from "./Kbd.svelte";
   import { useLabels } from "./labels.svelte.ts";
@@ -75,10 +75,13 @@
     return () => window.removeEventListener("keydown", onGlobalKey);
   });
 
+  // Only as it opens: commands that arrive while it is open leave what was typed. Derived,
+  // since `open` may be read from an object that changes with the commands.
+  const isOpen = $derived(open);
   $effect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     query = "";
-    activeIndex = firstEnabledCommandIndex(commands);
+    activeIndex = firstEnabledCommandIndex(untrack(() => commands));
     void tick().then(() => inputEl?.focus());
   });
 

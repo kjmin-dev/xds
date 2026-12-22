@@ -13,5 +13,41 @@ export function describeCommandPalette(mount: Mount) {
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Picked: deploy")).toBeVisible();
     });
+
+    test("commands that change while it is open leave what was typed, and a highlight", async () => {
+      await mount("command-palette");
+      const openPalette = page.getByRole("button", { name: "Open palette" });
+      // From the app and not the person: the palette covers the page.
+      const change = (name: string) =>
+        (page.getByRole("button", { name }).element() as HTMLElement).click();
+      const option = (name: string) => page.getByRole("option", { name });
+      await openPalette.click();
+      const input = page.getByRole("combobox", { name: "Command palette" });
+      await expect.element(input).toHaveFocus();
+      await userEvent.keyboard("e");
+      await userEvent.keyboard("{ArrowDown}");
+      await expect.element(option("Deploy app")).toHaveAttribute("aria-selected", "true");
+
+      change("Load more");
+      await expect.element(option("Release app")).toBeVisible();
+      await expect.element(input).toHaveValue("e");
+      await expect.element(option("Deploy app")).toHaveAttribute("aria-selected", "true");
+
+      // The command that was highlighted goes: the first that can be chosen is, in its place.
+      change("Keep one");
+      await expect.element(option("Deploy app")).not.toBeInTheDocument();
+      await expect.element(input).toHaveValue("e");
+      const left = option("Create file");
+      await expect.element(left).toHaveAttribute("aria-selected", "true");
+      await expect.element(input).toHaveAttribute("aria-activedescendant", left.element().id);
+      input.element().focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Picked: create")).toBeVisible();
+
+      // Opened again, it starts anew.
+      await openPalette.click();
+      await expect.element(input).toHaveFocus();
+      await expect.element(input).toHaveValue("");
+    });
   });
 }

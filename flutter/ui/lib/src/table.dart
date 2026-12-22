@@ -338,6 +338,25 @@ class _TableState extends State<Table> {
   bool _columnMenuOpen = false;
   (String, String)? _editingCell;
   String _editingValue = '';
+  final _rowScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _rowScroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls the rows of a long table as far as a screen reader's gesture does in the framework.
+  void _scrollRows(int direction) {
+    if (!_rowScroll.hasClients) return;
+    final position = _rowScroll.position;
+    position.jumpTo(
+      (position.pixels + direction * position.viewportDimension * 0.8).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+  }
 
   List<String> get _activeExpanded => widget.expandedRows ?? _internalExpanded;
   List<TableFilter> get _activeFilters => widget.filters ?? _internalFilters;
@@ -761,163 +780,181 @@ class _TableState extends State<Table> {
 
     // A card's corners: a table is a card of rows.
     final corner = BorderRadius.circular(theme.radius.lg);
-    final tableBox = Container(
-      decoration: BoxDecoration(
-        color: c.tableBackground,
-        border: Border.fromBorderSide(divider),
-        borderRadius: corner,
-      ),
-      child: ClipRRect(
-        borderRadius: corner,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final useLazy =
-                visibleRows.length >= 100 && constraints.hasBoundedHeight;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: useLazy ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                if (widget.columnToggle) ...[
-                  Container(
-                    color: c.tableHeaderBackground,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: theme.space.s3,
-                      vertical: theme.space.s1,
-                    ),
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Button(
-                      label: widget.columnsLabel ?? labels.columns,
-                      variant: ButtonVariant.ghost,
-                      size: ControlSize.sm,
-                      iconStart: IconName.slidersHorizontal,
-                      onPressed: () =>
-                          setState(() => _columnMenuOpen = !_columnMenuOpen),
-                    ),
-                  ),
-                  if (_columnMenuOpen)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: c.tableBackground,
-                        border: Border(top: divider),
-                      ),
-                      padding: padding,
-                      child: Wrap(
-                        spacing: theme.space.s3,
-                        runSpacing: theme.space.s1,
-                        children: [
-                          for (final col in toggleableColumns)
-                            Checkbox(
-                              checked: !hiddenSet.contains(col.key),
-                              label: col.label,
-                              onChanged: (_) => _toggleColumnHidden(col.key),
-                            ),
-                        ],
-                      ),
-                    ),
-                  Container(
-                    decoration: BoxDecoration(border: Border(top: divider)),
-                  ),
-                ],
-                row(
-                  headers,
-                  leading: buildRowLeading(isHeader: true),
-                  color: c.tableHeaderBackground,
-                  divided: false,
-                ),
-                if (widget.filterable)
-                  row(
-                    [
-                      for (final (_, column) in visibleColumns)
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: theme.space.s2,
-                            vertical: theme.space.s1,
-                          ),
-                          child: (column.filterable || !hasFilterableFlag)
-                              ? FieldInput(
-                                  label:
-                                      '${widget.filterColumnLabel ?? labels.filterColumn}: ${column.label}',
-                                  value: filterMap[column.key] ?? '',
-                                  placeholder:
-                                      widget.filterColumnLabel ??
-                                      labels.filterColumn,
-                                  onChanged: (q) =>
-                                      _updateFilter(column.key, q),
-                                  rows: 1,
-                                  disabled: false,
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                    ],
-                    leading: (widget.expandable || widget.selectable)
-                        ? SizedBox(
-                            width:
-                                (widget.expandable ? expandSlotWidth : 0) +
-                                (widget.selectable ? expandSlotWidth : 0),
-                          )
-                        : null,
-                    color: c.tableHeaderBackground,
-                  ),
-                if (visibleRows.isEmpty && widget.empty != null)
-                  Semantics(
-                    role: SemanticsRole.row,
-                    container: true,
-                    child: Container(
-                      decoration: BoxDecoration(border: Border(top: divider)),
-                      padding: padding,
-                      child: Semantics(
-                        role: SemanticsRole.cell,
-                        child: Text(
-                          widget.empty!,
-                          textAlign: TextAlign.center,
-                          style: theme.text(
-                            theme.typography.body,
-                            c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else if (useLazy)
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: displayItems.length,
-                      itemBuilder: (_, index) =>
-                          buildDisplayItem(displayItems[index]),
-                    ),
-                  )
-                else
-                  for (final item in displayItems) buildDisplayItem(item),
-              ],
-            );
-          },
+    // A long table in a height of its own scrolls its rows, and builds those near its view. The
+    // pagination under it is a part of that height.
+    Widget buildTable({required bool useLazy}) {
+      final tableBox = Container(
+        decoration: BoxDecoration(
+          color: c.tableBackground,
+          border: Border.fromBorderSide(divider),
+          borderRadius: corner,
         ),
+        child: ClipRRect(
+          borderRadius: corner,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: useLazy ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              if (widget.columnToggle) ...[
+                Container(
+                  color: c.tableHeaderBackground,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: theme.space.s3,
+                    vertical: theme.space.s1,
+                  ),
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Button(
+                    label: widget.columnsLabel ?? labels.columns,
+                    variant: ButtonVariant.ghost,
+                    size: ControlSize.sm,
+                    iconStart: IconName.slidersHorizontal,
+                    onPressed: () =>
+                        setState(() => _columnMenuOpen = !_columnMenuOpen),
+                  ),
+                ),
+                if (_columnMenuOpen)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: c.tableBackground,
+                      border: Border(top: divider),
+                    ),
+                    padding: padding,
+                    child: Wrap(
+                      spacing: theme.space.s3,
+                      runSpacing: theme.space.s1,
+                      children: [
+                        for (final col in toggleableColumns)
+                          Checkbox(
+                            checked: !hiddenSet.contains(col.key),
+                            label: col.label,
+                            onChanged: (_) => _toggleColumnHidden(col.key),
+                          ),
+                      ],
+                    ),
+                  ),
+                Container(
+                  decoration: BoxDecoration(border: Border(top: divider)),
+                ),
+              ],
+              row(
+                headers,
+                leading: buildRowLeading(isHeader: true),
+                color: c.tableHeaderBackground,
+                divided: false,
+              ),
+              if (widget.filterable)
+                row(
+                  [
+                    for (final (_, column) in visibleColumns)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: theme.space.s2,
+                          vertical: theme.space.s1,
+                        ),
+                        child: (column.filterable || !hasFilterableFlag)
+                            ? FieldInput(
+                                label:
+                                    '${widget.filterColumnLabel ?? labels.filterColumn}: ${column.label}',
+                                value: filterMap[column.key] ?? '',
+                                placeholder:
+                                    widget.filterColumnLabel ??
+                                    labels.filterColumn,
+                                onChanged: (q) => _updateFilter(column.key, q),
+                                rows: 1,
+                                disabled: false,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                  leading: (widget.expandable || widget.selectable)
+                      ? SizedBox(
+                          width:
+                              (widget.expandable ? expandSlotWidth : 0) +
+                              (widget.selectable ? expandSlotWidth : 0),
+                        )
+                      : null,
+                  color: c.tableHeaderBackground,
+                ),
+              if (visibleRows.isEmpty && widget.empty != null)
+                Semantics(
+                  role: SemanticsRole.row,
+                  container: true,
+                  child: Container(
+                    decoration: BoxDecoration(border: Border(top: divider)),
+                    padding: padding,
+                    child: Semantics(
+                      role: SemanticsRole.cell,
+                      child: Text(
+                        widget.empty!,
+                        textAlign: TextAlign.center,
+                        style: theme.text(
+                          theme.typography.body,
+                          c.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (useLazy)
+                Expanded(
+                  // A list view would put nodes of its own between the table and its rows,
+                  // which have to be the table's children. The table scrolls them.
+                  child: Scrollable(
+                    // Another page starts at its first row.
+                    key: ValueKey(currentPage),
+                    controller: _rowScroll,
+                    excludeFromSemantics: true,
+                    viewportBuilder: (_, offset) => Viewport(
+                      offset: offset,
+                      slivers: [
+                        SliverList.builder(
+                          addSemanticIndexes: false,
+                          itemCount: displayItems.length,
+                          itemBuilder: (_, index) =>
+                              buildDisplayItem(displayItems[index]),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                for (final item in displayItems) buildDisplayItem(item),
+            ],
+          ),
+        ),
+      );
+      final semanticTable = Semantics(
+        role: SemanticsRole.table,
+        container: true,
+        explicitChildNodes: true,
+        label: widget.label,
+        onScrollUp: useLazy ? () => _scrollRows(1) : null,
+        onScrollDown: useLazy ? () => _scrollRows(-1) : null,
+        child: tableBox,
+      );
+      if (pageCount <= 1 || widget.onPageChanged == null) return semanticTable;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: theme.space.s3,
+        children: [
+          if (useLazy) Expanded(child: semanticTable) else semanticTable,
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Pagination(
+              count: pageCount,
+              value: currentPage,
+              onChanged: widget.onPageChanged!,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (_, constraints) => buildTable(
+        useLazy: visibleRows.length >= 100 && constraints.hasBoundedHeight,
       ),
     );
-    final semanticTable = Semantics(
-      role: SemanticsRole.table,
-      container: true,
-      explicitChildNodes: true,
-      label: widget.label,
-      child: tableBox,
-    );
-    return pageCount > 1 && widget.onPageChanged != null
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: theme.space.s3,
-            children: [
-              semanticTable,
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Pagination(
-                  count: pageCount,
-                  value: currentPage,
-                  onChanged: widget.onPageChanged!,
-                ),
-              ),
-            ],
-          )
-        : semanticTable;
   }
 }
 

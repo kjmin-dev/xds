@@ -603,8 +603,8 @@ fn clients(component: &Value) -> Vec<&String> {
 /// What a `differences` entry says about the clients it names: an option or value only they
 /// have, a part their platform draws, or a different look or presentation for their input.
 const DIFFERENCE_KINDS: [&str; 3] = ["only", "system", "adapts"];
-const DIFFERENCE_KEYS: [&str; 7] = [
-    "clients", "input", "option", "value", "kind", "status", "note",
+const DIFFERENCE_KEYS: [&str; 8] = [
+    "clients", "input", "option", "value", "behavior", "kind", "status", "note",
 ];
 /// Option groups that hold names rather than values: each name in them is an option itself.
 const NAME_GROUPS: [&str; 2] = ["flags", "fields"];
@@ -839,6 +839,17 @@ pub fn difference_problems(component: &Value) -> Vec<String> {
                 }
             }
         }
+        // A difference that names a behavior excuses its clients from proving it, so a name the
+        // component does not list would excuse nothing and say so nowhere.
+        match entry.get("behavior") {
+            None => {}
+            Some(Value::String(behavior)) => {
+                if component["behaviors"].get(behavior).is_none() {
+                    problems.push(format!("{at}: {name} has no behavior \"{behavior}\""));
+                }
+            }
+            Some(_) => problems.push(format!("{at}: behavior is not a name")),
+        }
         if let Some(status) = entry.get("status")
             && status.as_str() != Some("planned")
         {
@@ -891,6 +902,9 @@ fn describe_difference(difference: &Value) -> String {
             Value::Null => option.to_owned(),
             value => format!("{option}={}", show(value)),
         });
+    }
+    if let Some(behavior) = difference["behavior"].as_str() {
+        parts.push(format!("behavior {behavior}"));
     }
     if let Some(status) = difference["status"].as_str() {
         parts.push(status.to_owned());

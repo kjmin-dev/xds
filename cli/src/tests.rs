@@ -15,6 +15,7 @@ use std::thread;
 use serde_json::Value;
 use tempfile::TempDir;
 
+use crate::check_theme::{CHECKER_FILES, SCRIPT_DIR};
 use crate::commands::{self, AddArgs, CreateArgs, MERGE_SUFFIX, RemoveArgs, ThemeArgs};
 use crate::error::Error;
 use crate::inspect::{self, COMPONENTS_PATH, Location};
@@ -2509,6 +2510,37 @@ fn create_with_a_palette_file_gives_the_project_a_theme_of_its_own() {
     assert!(!temp.path().join("clash").exists());
 }
 
+/// The scripts are copied by name into a directory of their own, so one that a new import reaches
+/// and the list leaves out is missing only where a user runs the binary.
+#[test]
+fn the_theme_checker_has_every_script_its_scripts_import() {
+    let template = template();
+    let mut missing = Vec::new();
+    for file in CHECKER_FILES {
+        let Some(name) = file.strip_prefix("src/") else {
+            continue;
+        };
+        let source = &template.files[&format!("{SCRIPT_DIR}/{file}")].contents;
+        let source = std::str::from_utf8(source).expect("a script is UTF-8");
+        // Node strips a type-only import whole, so the file it names is never read.
+        for line in source
+            .lines()
+            .filter(|line| !line.starts_with("import type "))
+        {
+            let imported = line
+                .rsplit_once(" from \"./")
+                .or_else(|| line.split_once("import \"./"))
+                .and_then(|(_, rest)| rest.split_once('"'));
+            if let Some((imported, _)) = imported
+                && !CHECKER_FILES.contains(&format!("src/{imported}").as_str())
+            {
+                missing.push(format!("{name} imports {imported}"));
+            }
+        }
+    }
+    assert_eq!(missing, Vec::<String>::new());
+}
+
 #[test]
 fn create_writes_nothing_for_a_theme_file_that_fails_its_checks() {
     if theme::check_node().is_err() {
@@ -2745,7 +2777,9 @@ fn the_component_contract_matches_the_code() {
                 // Types and hooks are not components, and neither are the providers: `Defaults`,
                 // which gives the components inside it their default options, `Labels`, which
                 // gives them the names of their own parts, and React Native's `AcmeTheme`, which
-                // gives them their theme.
+                // gives them their theme. React Native's `TourTarget` draws nothing either: it
+                // gives a part of the screen the name a Tour's step points at, which the
+                // contract has among Tour's differences.
                 if name.starts_with("type ")
                     || !name.starts_with(char::is_uppercase)
                     || matches!(
@@ -2753,6 +2787,7 @@ fn the_component_contract_matches_the_code() {
                         "Defaults"
                             | "Labels"
                             | "AcmeTheme"
+                            | "TourTarget"
                             | "LABEL_LOCALES"
                             | "LABELS_BY_LOCALE"
                             | "LOCALE_DIRECTION"
@@ -2776,6 +2811,7 @@ fn differences_that_name_no_known_client_or_kind_are_problems() {
             "name": "Menu",
             "options": { "variant": ["plain", "glass"], "fields": ["label"], "flags": ["open"] },
             "clients": { (WEB): {}, (MOBILE): {}, (KOTLIN): {} },
+            "behaviors": { "closesOnEscape": { "note": "Escape closes it." } },
             "differences": differences,
         })
     };
@@ -2786,6 +2822,8 @@ fn differences_that_name_no_known_client_or_kind_are_problems() {
         { "clients": [MOBILE, KOTLIN], "option": "variant", "value": "glass", "kind": "only",
           "status": "planned", "note": "Glass." },
         { "clients": [WEB], "option": "open", "kind": "only", "note": "A flag." },
+        { "clients": [MOBILE], "behavior": "closesOnEscape", "kind": "system",
+          "note": "The system closes it." },
     ]);
     assert_eq!(problems(fine), Vec::<String>::new());
 
@@ -2833,6 +2871,14 @@ fn differences_that_name_no_known_client_or_kind_are_problems() {
         (
             serde_json::json!({ "client": [MOBILE], "kind": "only", "note": "x" }),
             "unknown key",
+        ),
+        (
+            serde_json::json!({ "clients": [MOBILE], "behavior": "closesOnTab", "kind": "system", "note": "x" }),
+            "no behavior",
+        ),
+        (
+            serde_json::json!({ "clients": [MOBILE], "behavior": 1, "kind": "system", "note": "x" }),
+            "behavior is not a name",
         ),
     ] {
         let found = problems(serde_json::json!([difference]));

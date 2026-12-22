@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::Checked;
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
@@ -20,6 +21,7 @@ pub struct Checkbox {
     follows: Option<Rc<dyn Fn() -> bool>>,
     indeterminate: bool,
     label: Option<SharedString>,
+    name: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(bool)>>,
     style: StyleRefinement,
@@ -32,6 +34,7 @@ pub fn checkbox(checked: bool) -> Checkbox {
         follows: None,
         indeterminate: false,
         label: None,
+        name: None,
         disabled: false,
         on_change: None,
         style: StyleRefinement::default(),
@@ -70,9 +73,26 @@ impl Checkbox {
             ..checkbox(false)
         }
     }
+
+    /// What a screen reader calls a box that has no text beside it.
+    pub(crate) fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
 }
 
 styled_root!(Checkbox);
+
+/// What a screen reader hears of a box or a switch.
+const fn checked_state(checked: bool, indeterminate: bool) -> Checked {
+    if indeterminate {
+        Checked::Mixed
+    } else if checked {
+        Checked::True
+    } else {
+        Checked::False
+    }
+}
 
 impl IntoElement for Checkbox {
     fn into_element(self) -> AnyElement {
@@ -84,31 +104,26 @@ impl IntoElement for Checkbox {
         let disabled = self.disabled;
         let on_change = self.on_change;
 
-        let mut cb = nsh_base::checkbox()
-            .checked(move || checked.get())
-            .indeterminate(indeterminate)
-            .disabled(disabled)
-            .indicator_style(move |st| {
-                st.size(px(18.0))
-                    .rounded(px(t.radius.sm))
-                    .border_1()
-                    .border_color(if disabled {
-                        token_color(|c| c.border_default)
-                    } else {
-                        token_color(|c| c.border_strong)
-                    })
-                    .bg(token_color(|c| c.background_surface))
-                    .items_center()
-                    .justify_center()
+        let indicator = view()
+            .size(px(18.0))
+            .rounded(px(t.radius.sm))
+            .border_1()
+            .border_color(if disabled {
+                token_color(|c| c.border_default)
+            } else {
+                token_color(|c| c.border_strong)
             })
-            .checked_style(|st| {
-                st.bg(token_color(|c| c.accent_default))
-                    .border_color(token_color(|c| c.accent_default))
-            })
-            .flex_row()
+            .bg(token_color(|c| c.background_surface))
             .items_center()
-            .gap(px(t.space.s2))
-            .indicator(when(
+            .justify_center()
+            .style_when(
+                move || checked.get() && !indeterminate,
+                |st| {
+                    st.bg(token_color(|c| c.accent_default))
+                        .border_color(token_color(|c| c.accent_default))
+                },
+            )
+            .child(when(
                 move || checked.get() || indeterminate,
                 move || {
                     let glyph = if indeterminate {
@@ -121,15 +136,27 @@ impl IntoElement for Checkbox {
                         .text_color(token_color(|c| c.text_on_accent))
                         .into_element()
                 },
-            ))
-            .on_change(move |&next: &bool| {
-                if !disabled {
-                    state.set(next);
-                    if let Some(handler) = &on_change {
-                        handler(next);
-                    }
+            ));
+        // A button to NSH, so that a toolbar has it among its controls.
+        let mut cb = nsh_base::button()
+            .role(Some(AccessibilityRole::Checkbox))
+            .accessibility_state(move || AccessibilityState {
+                checked: Some(checked_state(checked.get(), indeterminate)),
+                ..AccessibilityState::default()
+            })
+            .accessibility_label(self.name)
+            .disabled(disabled)
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2))
+            .on_press(move |(): &()| {
+                let next = indeterminate || !checked.get_untracked();
+                state.set(next);
+                if let Some(handler) = &on_change {
+                    handler(next);
                 }
-            });
+            })
+            .child(indicator);
 
         if let Some(lbl) = self.label {
             cb = cb.child(
@@ -359,10 +386,8 @@ impl IntoElement for Switch {
         let disabled = self.disabled;
         let on_change = self.on_change;
 
-        let mut sw = nsh_base::switch()
-            .checked(move || state.get())
-            .disabled(disabled)
-            .track_style(move |st| {
+        let track = view()
+            .style_when(true, move |st| {
                 st.w(px(36.0))
                     .h(px(20.0))
                     .p(px(2.0))
@@ -379,23 +404,32 @@ impl IntoElement for Switch {
                     .flex_row()
                     .items_center()
             })
-            .thumb_style(move |st| {
-                st.size(px(14.0))
+            .child(
+                view()
+                    .size(px(14.0))
                     .rounded(px(t.radius.full))
                     .bg(token_color(|c| c.background_surface))
-                    .ms(move || if state.get() { px(16.0) } else { px(0.0) })
+                    .ms(move || if state.get() { px(16.0) } else { px(0.0) }),
+            );
+        // A button to NSH, so that a toolbar has it among its controls.
+        let mut sw = nsh_base::button()
+            .role(Some(AccessibilityRole::Switch))
+            .accessibility_state(move || AccessibilityState {
+                checked: Some(checked_state(state.get(), false)),
+                ..AccessibilityState::default()
             })
+            .disabled(disabled)
             .flex_row()
             .items_center()
             .gap(px(t.space.s2))
-            .on_change(move |&next: &bool| {
-                if !disabled {
-                    state.set(next);
-                    if let Some(cb) = &on_change {
-                        cb(next);
-                    }
+            .on_press(move |(): &()| {
+                let next = !state.get_untracked();
+                state.set(next);
+                if let Some(cb) = &on_change {
+                    cb(next);
                 }
-            });
+            })
+            .child(track);
 
         if let Some(lbl) = self.label {
             sw = sw.child(

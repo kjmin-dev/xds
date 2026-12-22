@@ -27,7 +27,10 @@ pub(super) fn render() -> AnyElement {
     let date = DatePicker::new()
         .label("Launch date")
         .value(NaiveDate::from_ymd_opt(2026, 6, 15));
-    let date_range = DateRangePicker::new().label("Sprint window");
+    let date_range = DateRangePicker::new()
+        .label("Sprint window")
+        .min_length(7)
+        .max_length(21);
     let time = TimePicker::new().label("Standup").value("09:30");
     let date_time = DateTimePicker::new()
         .label("Release slot")

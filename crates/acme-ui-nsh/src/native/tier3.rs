@@ -2,9 +2,11 @@
 //! [`Conversation`], [`DiffView`], [`Message`], [`PromptInput`], [`Reasoning`], [`Sources`],
 //! and [`ToolCall`].
 
+use std::rc::Rc;
+
 use nsh_core::prelude::*;
 
-use super::controlled;
+use super::{controlled, rendered};
 use crate::components::tier3 as c;
 
 pub use c::{
@@ -61,9 +63,7 @@ pub fn AgentApproval(props: AgentApprovalProps, cx: Scope<AgentApprovalEvent>) -
         if let Some(value) = props.tone.get() {
             it = it.tone(value);
         }
-        if let Some(value) = props.status.get() {
-            it = it.status(value);
-        }
+        it = it.status(move || props.status.get().unwrap_or_default());
         if let Some(value) = props.details.get() {
             it = it.details(value);
         }
@@ -96,42 +96,66 @@ pub struct ConversationProps {
     pub empty: Prop<Option<SharedString>>,
     /// Whether an assistant response is currently streaming.
     pub streaming: Prop<Option<bool>>,
-    /// Whether the feed is currently scrolled to the latest message.
+    /// Whether the feed is at its end, which it then follows. Without it the feed goes by its
+    /// own scroll position.
     pub at_bottom: Prop<Option<bool>>,
     /// Custom label for the jump-to-latest button.
     pub jump_to_latest_label: Prop<Option<SharedString>>,
-    /// Message items rendered inside the feed.
+    /// The messages of a short feed, all of which are made.
     pub children: Prop<Option<Slot>>,
+    /// How many messages `renderItem` draws. A long feed makes those near the ones in view.
+    pub count: Prop<Option<usize>>,
+    /// What tells each message from the others, from the oldest. With it the feed keeps its
+    /// place when earlier messages are put before those it has.
+    pub item_key: Prop<Option<Vec<SharedString>>>,
+    /// Draws the message at this place, counted from the oldest.
+    pub render_item: Prop<Option<Renderer<usize>>>,
 }
 
 /// The events of [`Conversation`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum ConversationEvent {
+    /// The scroll reached the feed's end, or left it.
+    AtBottomChange(bool),
     /// Fired when the user presses the jump-to-latest control.
     JumpToLatest,
 }
 
-/// Scrollable feed for agent and user messages with automatic stick-to-bottom streaming behavior
-/// and a jump-to-latest control.
+/// A feed of messages that stays at the newest one while the reader is there. A scroll up lets
+/// go of it, and a control then offers the way back.
 #[component]
 pub fn Conversation(props: ConversationProps, cx: Scope<ConversationEvent>) -> impl IntoElement {
+    // Whether it draws its rows, which a function made anew each time does not change.
+    let draws = computed(move || props.render_item.get().is_some());
+    let keyed = computed(move || props.item_key.get().is_some());
     dynamic(move || {
-        let mut it = c::Conversation::new(props.label.get());
+        let mut it = c::Conversation::new(props.label.get())
+            .streaming(move || props.streaming.get().unwrap_or_default());
+        it.at_bottom = Reactive::Bound(Rc::new(move || props.at_bottom.get()));
         if let Some(value) = props.empty.get() {
             it = it.empty(value);
-        }
-        if let Some(value) = props.streaming.get() {
-            it = it.streaming(value);
-        }
-        if let Some(value) = props.at_bottom.get() {
-            it = it.at_bottom(value);
         }
         if let Some(value) = props.jump_to_latest_label.get() {
             it = it.jump_to_latest_label(value);
         }
-        if let Some(value) = props.children.get() {
+        if draws.get() {
+            it = it
+                .count(move || props.count.get().unwrap_or_default())
+                .render_item(move |index| {
+                    rendered(props.render_item.get().as_ref(), index.to_string(), index)
+                });
+            if keyed.get() {
+                it = it.item_key(move |index| {
+                    let key = props
+                        .item_key
+                        .with(|keys| keys.as_ref().and_then(|keys| keys.get(index)).cloned());
+                    key.unwrap_or_else(|| index.to_string().into())
+                });
+            }
+        } else if let Some(value) = props.children.get() {
             it = it.child(value.element());
         }
+        it = it.on_at_bottom_change(move |at| cx.emit(ConversationEvent::AtBottomChange(at)));
         it = it.on_jump_to_latest(move || cx.emit(ConversationEvent::JumpToLatest));
         it.into_element()
     })
@@ -221,15 +245,13 @@ pub enum MessageEvent {
 #[component]
 pub fn Message(props: MessageProps, cx: Scope<MessageEvent>) -> impl IntoElement {
     dynamic(move || {
-        let mut it = c::Message::new(props.role.get(), props.content.get());
+        let mut it = c::Message::new(props.role.get(), move || props.content.get())
+            .streaming(move || props.streaming.get().unwrap_or_default());
         if let Some(value) = props.author.get() {
             it = it.author(value);
         }
         if let Some(value) = props.timestamp.get() {
             it = it.timestamp(value);
-        }
-        if let Some(value) = props.streaming.get() {
-            it = it.streaming(value);
         }
         if let Some(value) = props.branch_index.get() {
             it = it.branch_index(value);
@@ -307,24 +329,14 @@ pub enum PromptInputEvent {
 pub fn PromptInput(props: PromptInputProps, cx: Scope<PromptInputEvent>) -> impl IntoElement {
     let held_value = controlled(props.value);
     dynamic(move || {
-        let mut it = c::PromptInput::new(props.label.get(), held_value.get());
+        let mut it = c::PromptInput::new(props.label.get(), move || held_value.get())
+            .disabled(move || props.disabled.get().unwrap_or_default())
+            .streaming(move || props.streaming.get().unwrap_or_default())
+            .models(move || props.models.get().unwrap_or_default())
+            .attachments(move || props.attachments.get().unwrap_or_default());
+        it.model = Reactive::Bound(Rc::new(move || props.model.get()));
         if let Some(value) = props.placeholder.get() {
             it = it.placeholder(value);
-        }
-        if let Some(value) = props.disabled.get() {
-            it = it.disabled(value);
-        }
-        if let Some(value) = props.streaming.get() {
-            it = it.streaming(value);
-        }
-        if let Some(value) = props.models.get() {
-            it = it.models(value);
-        }
-        if let Some(value) = props.model.get() {
-            it = it.model(value);
-        }
-        if let Some(value) = props.attachments.get() {
-            it = it.attachments(value);
         }
         if let Some(value) = props.submit_label.get() {
             it = it.submit_label(value);
@@ -386,29 +398,15 @@ pub enum ReasoningEvent {
 /// elapsed duration.
 #[component]
 pub fn Reasoning(props: ReasoningProps, cx: Scope<ReasoningEvent>) -> impl IntoElement {
-    dynamic(move || {
-        let mut it = c::Reasoning::new(props.steps.get());
-        if let Some(value) = props.title.get() {
-            it = it.title(value);
-        }
-        if let Some(value) = props.summary.get() {
-            it = it.summary(value);
-        }
-        if let Some(value) = props.streaming.get() {
-            it = it.streaming(value);
-        }
-        if let Some(value) = props.duration_ms.get() {
-            it = it.duration_ms(value);
-        }
-        if let Some(value) = props.open.get() {
-            it = it.open(value);
-        }
-        if let Some(value) = props.default_open.get() {
-            it = it.default_open(value);
-        }
-        it = it.on_open_change(move |open| cx.emit(ReasoningEvent::OpenChange(open)));
-        it.into_element()
-    })
+    let mut it = c::Reasoning::new(move || props.steps.get())
+        .streaming(move || props.streaming.get().unwrap_or_default())
+        .default_open(props.default_open.get_untracked().unwrap_or_default())
+        .on_open_change(move |open| cx.emit(ReasoningEvent::OpenChange(open)));
+    it.title = Reactive::Bound(Rc::new(move || props.title.get()));
+    it.summary = Reactive::Bound(Rc::new(move || props.summary.get()));
+    it.duration_ms = Reactive::Bound(Rc::new(move || props.duration_ms.get()));
+    it.open = Reactive::Bound(Rc::new(move || props.open.get()));
+    it
 }
 
 // ---------------------------------------------------------------------------
@@ -483,23 +481,13 @@ pub enum ToolCallEvent {
 #[component]
 pub fn ToolCall(props: ToolCallProps, cx: Scope<ToolCallEvent>) -> impl IntoElement {
     dynamic(move || {
-        let mut it = c::ToolCall::new(props.name.get(), props.status.get());
-        if let Some(value) = props.input.get() {
-            it = it.input(value);
-        }
-        if let Some(value) = props.output.get() {
-            it = it.output(value);
-        }
-        if let Some(value) = props.duration_ms.get() {
-            it = it.duration_ms(value);
-        }
-        if let Some(value) = props.open.get() {
-            it = it.open(value);
-        }
-        if let Some(value) = props.default_open.get() {
-            it = it.default_open(value);
-        }
-        it = it.on_open_change(move |open| cx.emit(ToolCallEvent::OpenChange(open)));
-        it.into_element()
+        let mut it = c::ToolCall::new(props.name.get(), move || props.status.get())
+            .default_open(props.default_open.get_untracked().unwrap_or_default())
+            .on_open_change(move |open| cx.emit(ToolCallEvent::OpenChange(open)));
+        it.input = Reactive::Bound(Rc::new(move || props.input.get()));
+        it.output = Reactive::Bound(Rc::new(move || props.output.get()));
+        it.duration_ms = Reactive::Bound(Rc::new(move || props.duration_ms.get()));
+        it.open = Reactive::Bound(Rc::new(move || props.open.get()));
+        it
     })
 }

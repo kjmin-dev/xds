@@ -13,6 +13,7 @@ pub mod overlays;
 pub mod pickers;
 pub mod sheet;
 pub mod surfaces;
+mod table_columns;
 pub mod tier2;
 pub mod tier3;
 pub mod tier4;

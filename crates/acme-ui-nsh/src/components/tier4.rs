@@ -12,11 +12,28 @@ use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
-use crate::components::feedback::{SpinnerSize, spinner};
 use crate::components::media::{IconSize, icon};
+use crate::components::tier3::Items;
 use crate::defaults::defaults;
 use crate::labels::labels;
 use crate::theme::{Input, TypographyExt as _, input, sizes, theme, token_color};
+
+// keep-sorted start
+mod layer;
+mod lightbox;
+mod menubar;
+mod pull;
+mod scroll_area;
+mod shell;
+mod sortable;
+mod swipe;
+mod toolbar;
+mod tour;
+mod wheel;
+mod wizard;
+// keep-sorted end
+
+pub use tour::tour_target;
 
 // ---------------------------------------------------------------------------
 // HapticFeedback helper
@@ -33,13 +50,21 @@ pub enum HapticKind {
     NotificationSuccess,
 }
 
-/// Triggers semantic haptic feedback when the active input mode is touch.
-///
-/// NSH does not yet expose a platform vibration bridge in `nsh-core`, so this helper records
-/// the semantic intent on touch input without panicking on pointer or headless environments.
+impl HapticKind {
+    const fn feedback(self) -> Haptic {
+        match self {
+            Self::Selection => Haptic::Selection,
+            Self::ImpactLight => Haptic::Impact(HapticImpact::Light),
+            Self::NotificationSuccess => Haptic::Notification(HapticNotification::Success),
+        }
+    }
+}
+
+/// Plays the device's own feedback for `kind`, where a finger is there to feel it. A device
+/// that has none, or whose user turned it off, stays still.
 pub fn trigger_haptic(kind: HapticKind) {
     if input() == Input::Touch {
-        let _ = kind;
+        haptic(kind.feedback());
     }
 }
 
@@ -47,16 +72,67 @@ pub fn trigger_haptic(kind: HapticKind) {
 // AppShell
 // ---------------------------------------------------------------------------
 
+/// How much room an [`AppShell`] has across, by its own width and not its window's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PropEnum)]
+pub enum SizeClass {
+    /// Under 600 points: the tab bar.
+    Compact,
+    /// Under 840 points: the navigation rail.
+    Medium,
+    /// The sidebar.
+    Expanded,
+}
+
+impl SizeClass {
+    fn of(width: f32) -> Self {
+        if width < 600.0 {
+            Self::Compact
+        } else if width < 840.0 {
+            Self::Medium
+        } else {
+            Self::Expanded
+        }
+    }
+}
+
+/// The size class an [`AppShell`] shows: one the app fixes, or the one of its width.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum AppShellSizeClass {
+    #[default]
+    Auto,
+    Compact,
+    Medium,
+    Expanded,
+}
+
+nsh_core::static_reactive!(AppShellSizeClass: AppShellSizeClass);
+
+impl AppShellSizeClass {
+    const fn fixed(self) -> Option<SizeClass> {
+        match self {
+            Self::Auto => None,
+            Self::Compact => Some(SizeClass::Compact),
+            Self::Medium => Some(SizeClass::Medium),
+            Self::Expanded => Some(SizeClass::Expanded),
+        }
+    }
+}
+
+/// What draws a part that is not always there.
+type Part = Rc<dyn Fn() -> AnyElement>;
+
 /// Adaptive application shell composing top bar, sidebar or navigation rail, tab bar, drawer,
 /// and safe-area main content region.
 pub struct AppShell {
+    size_class: Reactive<AppShellSizeClass>,
+    on_size_class_change: Option<Rc<dyn Fn(SizeClass)>>,
     title: Option<SharedString>,
     top_bar: Option<AnyElement>,
-    sidebar: Option<AnyElement>,
+    sidebar: Option<Part>,
     navigation_rail: Option<AnyElement>,
     tab_bar: Option<AnyElement>,
-    drawer: Option<AnyElement>,
-    drawer_open: bool,
+    drawer: Option<Part>,
+    drawer_open: Reactive<bool>,
     children: Vec<AnyElement>,
     on_drawer_open_change: Option<Rc<dyn Fn(bool)>>,
     style: StyleRefinement,
@@ -66,17 +142,32 @@ impl AppShell {
     #[must_use]
     pub fn new() -> Self {
         Self {
+            size_class: Reactive::Static(AppShellSizeClass::Auto),
+            on_size_class_change: None,
             title: None,
             top_bar: None,
             sidebar: None,
             navigation_rail: None,
             tab_bar: None,
             drawer: None,
-            drawer_open: false,
+            drawer_open: Reactive::Static(false),
             children: Vec::new(),
             on_drawer_open_change: None,
             style: StyleRefinement::default(),
         }
+    }
+
+    /// The size class it shows, whatever its width is.
+    pub fn size_class(mut self, size_class: impl IntoReactive<AppShellSizeClass>) -> Self {
+        self.size_class = size_class.into_reactive();
+        self
+    }
+
+    /// Hears the size class of its width, once it is laid out and then as it changes, also
+    /// where the app fixes the one it shows.
+    pub fn on_size_class_change(mut self, handler: impl Fn(SizeClass) + 'static) -> Self {
+        self.on_size_class_change = Some(Rc::new(handler));
+        self
     }
 
     pub fn title(mut self, title: impl Into<SharedString>) -> Self {
@@ -89,8 +180,10 @@ impl AppShell {
         self
     }
 
-    pub fn sidebar(mut self, sidebar: impl IntoElement) -> Self {
-        self.sidebar = Some(sidebar.into_element());
+    /// What draws the sidebar: beside the page, or in the drawer of a compact shell that has
+    /// neither a tab bar nor a drawer of the app's own.
+    pub fn sidebar<E: IntoElement>(mut self, sidebar: impl Fn() -> E + 'static) -> Self {
+        self.sidebar = Some(Rc::new(move || sidebar().into_element()));
         self
     }
 
@@ -104,13 +197,15 @@ impl AppShell {
         self
     }
 
-    pub fn drawer(mut self, drawer: impl IntoElement) -> Self {
-        self.drawer = Some(drawer.into_element());
+    /// What draws the drawer, each time it opens.
+    pub fn drawer<E: IntoElement>(mut self, drawer: impl Fn() -> E + 'static) -> Self {
+        self.drawer = Some(Rc::new(move || drawer().into_element()));
         self
     }
 
-    pub const fn drawer_open(mut self, open: bool) -> Self {
-        self.drawer_open = open;
+    /// Whether the drawer is open: a value, or a signal of it, which leaves the page as it is.
+    pub fn drawer_open(mut self, open: impl IntoReactive<bool>) -> Self {
+        self.drawer_open = open.into_reactive();
         self
     }
 
@@ -132,103 +227,6 @@ impl Default for AppShell {
 }
 
 styled_root!(AppShell);
-
-impl IntoElement for AppShell {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let lbl = labels();
-        let mut root = view()
-            .flex_col()
-            .w_full()
-            .bg(token_color(|c| c.background_base))
-            .border_1()
-            .border_color(token_color(|c| c.border_default))
-            .rounded(px(t.radius.md))
-            .overflow_hidden();
-
-        if let Some(top_bar) = self.top_bar {
-            root = root.child(top_bar);
-        } else if let Some(title) = self.title {
-            let on_toggle = self.on_drawer_open_change.clone();
-            let has_drawer = self.drawer.is_some();
-            let is_open = self.drawer_open;
-            let mut bar = view()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(t.space.s2))
-                .px(px(t.space.s4))
-                .py(px(t.space.s3))
-                .bg(token_color(|c| c.background_surface))
-                .border_b_1()
-                .border_color(token_color(|c| c.border_default));
-
-            if has_drawer {
-                let mut menu_btn = button(lbl.close.clone())
-                    .variant(ButtonVariant::Ghost)
-                    .control_size(ControlSize::Sm);
-                if let Some(cb) = on_toggle {
-                    menu_btn = menu_btn.on_press(move || cb(!is_open));
-                }
-                bar = bar.child(menu_btn);
-            }
-
-            bar = bar.child(
-                text(title)
-                    .typography(t.typography.body_strong)
-                    .text_color(token_color(|c| c.text_primary)),
-            );
-            root = root.child(bar);
-        }
-
-        let mut middle = view().flex_row().flex_1().w_full().min_w(px(0.0));
-        if let Some(rail) = self.navigation_rail {
-            middle = middle.child(rail);
-        }
-        if let Some(sidebar) = self.sidebar {
-            middle = middle.child(sidebar);
-        }
-
-        let main = view()
-            .flex_col()
-            .flex_1()
-            .min_w(px(0.0))
-            .p(px(t.space.s4))
-            .gap(px(t.space.s3))
-            .children(self.children);
-        middle = middle.child(main);
-
-        if self.drawer_open
-            && let Some(drawer) = self.drawer
-        {
-            let on_close = self.on_drawer_open_change.clone();
-            let mut close_btn = button(lbl.close)
-                .variant(ButtonVariant::Ghost)
-                .control_size(ControlSize::Sm);
-            if let Some(cb) = on_close {
-                close_btn = close_btn.on_press(move || cb(false));
-            }
-            let drawer_panel = view()
-                .flex_col()
-                .gap(px(t.space.s2))
-                .p(px(t.space.s3))
-                .bg(token_color(|c| c.background_surface))
-                .border_l_1()
-                .border_color(token_color(|c| c.border_default))
-                .child(view().flex_row().justify_end().child(close_btn))
-                .child(drawer);
-            middle = middle.child(drawer_panel);
-        }
-
-        root = root.child(middle);
-
-        if let Some(tab_bar) = self.tab_bar {
-            root = root.child(tab_bar);
-        }
-
-        apply_style(root, self.style).into_element()
-    }
-}
 
 // ---------------------------------------------------------------------------
 // AspectRatio
@@ -554,6 +552,9 @@ pub struct FormWizardStep {
     pub title: SharedString,
     /// Optional supporting description for the step.
     pub description: Option<SharedString>,
+    /// Whether the step may be left as it is, which its title is said and shown with.
+    #[prop(default)]
+    pub optional: bool,
 }
 
 impl FormWizardStep {
@@ -562,11 +563,17 @@ impl FormWizardStep {
             id: id.into(),
             title: title.into(),
             description: None,
+            optional: false,
         }
     }
 
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    pub const fn optional(mut self, optional: bool) -> Self {
+        self.optional = optional;
         self
     }
 }
@@ -576,8 +583,8 @@ impl FormWizardStep {
 pub struct FormWizard {
     label: SharedString,
     steps: Vec<FormWizardStep>,
-    current_step: usize,
-    can_advance: bool,
+    current_step: Reactive<usize>,
+    can_advance: Reactive<bool>,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
     complete_label: Option<SharedString>,
@@ -592,13 +599,13 @@ impl FormWizard {
     pub fn new(
         label: impl Into<SharedString>,
         steps: impl IntoIterator<Item = FormWizardStep>,
-        current_step: usize,
+        current_step: impl IntoReactive<usize>,
     ) -> Self {
         Self {
             label: label.into(),
             steps: steps.into_iter().collect(),
-            current_step,
-            can_advance: true,
+            current_step: current_step.into_reactive(),
+            can_advance: Reactive::Static(true),
             previous_label: None,
             next_label: None,
             complete_label: None,
@@ -610,8 +617,8 @@ impl FormWizard {
         }
     }
 
-    pub const fn can_advance(mut self, can_advance: bool) -> Self {
-        self.can_advance = can_advance;
+    pub fn can_advance(mut self, can_advance: impl IntoReactive<bool>) -> Self {
+        self.can_advance = can_advance.into_reactive();
         self
     }
 
@@ -653,178 +660,6 @@ impl FormWizard {
 
 styled_root!(FormWizard);
 
-impl IntoElement for FormWizard {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let lbl = labels();
-        let total = self.steps.len();
-        let active = if total == 0 {
-            0
-        } else {
-            self.current_step.min(total - 1)
-        };
-        let is_first = active == 0;
-        let is_last = total == 0 || active + 1 >= total;
-
-        let mut step_bar = view().flex_row().flex_wrap().gap(px(t.space.s2));
-        for (idx, step) in self.steps.iter().enumerate() {
-            let is_current = idx == active;
-            let is_done = idx < active;
-            let badge_bg = if is_current || is_done {
-                token_color(|c| c.accent_default)
-            } else {
-                token_color(|c| c.background_raised)
-            };
-            let badge_fg = if is_current || is_done {
-                token_color(|c| c.text_on_accent)
-            } else {
-                token_color(|c| c.text_secondary)
-            };
-            let title_fg = if is_current {
-                token_color(|c| c.text_primary)
-            } else {
-                token_color(|c| c.text_secondary)
-            };
-            step_bar = step_bar.child(
-                view()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .child(
-                        view()
-                            .w(px(22.0))
-                            .h(px(22.0))
-                            .rounded(px(t.radius.full))
-                            .bg(badge_bg)
-                            .items_center()
-                            .justify_center()
-                            .child(
-                                text(format!("{}", idx + 1))
-                                    .typography(t.typography.detail)
-                                    .text_color(badge_fg),
-                            ),
-                    )
-                    .child(
-                        text(step.title.clone())
-                            .typography(if is_current {
-                                t.typography.body_strong
-                            } else {
-                                t.typography.body
-                            })
-                            .text_color(title_fg),
-                    ),
-            );
-        }
-
-        let mut root = view()
-            .flex_col()
-            .w_full()
-            .gap(px(t.space.s3))
-            .p(px(t.space.s4))
-            .rounded(px(t.radius.md))
-            .bg(token_color(|c| c.background_surface))
-            .border_1()
-            .border_color(token_color(|c| c.border_default))
-            .child(
-                text(self.label)
-                    .typography(t.typography.body_strong)
-                    .text_color(token_color(|c| c.text_primary)),
-            )
-            .child(step_bar);
-
-        if let Some(step) = self.steps.get(active)
-            && let Some(desc) = &step.description
-        {
-            root = root.child(
-                text(desc.clone())
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.text_secondary)),
-            );
-        }
-
-        if let Some(summary) = self.summary {
-            root = root.child(
-                view()
-                    .p(px(t.space.s3))
-                    .rounded(px(t.radius.sm))
-                    .bg(token_color(|c| c.background_raised))
-                    .child(
-                        text(summary)
-                            .typography(t.typography.body)
-                            .text_color(token_color(|c| c.text_primary)),
-                    ),
-            );
-        }
-
-        if !self.children.is_empty() {
-            root = root.child(
-                view()
-                    .flex_col()
-                    .gap(px(t.space.s2))
-                    .children(self.children),
-            );
-        }
-
-        let prev_text = self.previous_label.unwrap_or_else(|| lbl.back.clone());
-        let next_text = self
-            .next_label
-            .unwrap_or_else(|| SharedString::from("Next"));
-        let complete_text = self.complete_label.unwrap_or(lbl.complete);
-
-        let on_prev = self.on_step_change.clone();
-        let mut prev_btn = button(prev_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm)
-            .disabled(is_first);
-        if let Some(cb) = on_prev {
-            prev_btn = prev_btn.on_press(move || {
-                if active > 0 {
-                    cb(active - 1);
-                }
-            });
-        }
-
-        let primary_btn = if is_last {
-            let on_complete = self.on_complete;
-            let mut btn = button(complete_text)
-                .variant(ButtonVariant::Primary)
-                .control_size(ControlSize::Sm)
-                .disabled(!self.can_advance);
-            if let Some(cb) = on_complete {
-                btn = btn.on_press(move || {
-                    trigger_haptic(HapticKind::NotificationSuccess);
-                    cb();
-                });
-            }
-            btn
-        } else {
-            let on_next = self.on_step_change;
-            let mut btn = button(next_text)
-                .variant(ButtonVariant::Primary)
-                .control_size(ControlSize::Sm)
-                .disabled(!self.can_advance);
-            if let Some(cb) = on_next {
-                btn = btn.on_press(move || {
-                    cb(active + 1);
-                });
-            }
-            btn
-        };
-
-        root = root.child(
-            view()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(t.space.s2))
-                .child(prev_btn)
-                .child(primary_btn),
-        );
-
-        apply_style(root, self.style).into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Lightbox
 // ---------------------------------------------------------------------------
@@ -834,8 +669,8 @@ impl IntoElement for FormWizard {
 pub struct LightboxItem {
     /// Unique item identifier.
     pub id: SharedString,
-    /// Media source URI or path.
-    pub src: SharedString,
+    /// Media source URI or path. Without one, and while it cannot be loaded, `alt` stands in.
+    pub src: Option<SharedString>,
     /// Accessible alternative text for the media.
     pub alt: SharedString,
     /// Optional caption displayed beneath the media.
@@ -843,17 +678,18 @@ pub struct LightboxItem {
 }
 
 impl LightboxItem {
-    pub fn new(
-        id: impl Into<SharedString>,
-        src: impl Into<SharedString>,
-        alt: impl Into<SharedString>,
-    ) -> Self {
+    pub fn new(id: impl Into<SharedString>, alt: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            src: src.into(),
+            src: None,
             alt: alt.into(),
             caption: None,
         }
+    }
+
+    pub fn src(mut self, src: impl Into<SharedString>) -> Self {
+        self.src = Some(src.into());
+        self
     }
 
     pub fn caption(mut self, caption: impl Into<SharedString>) -> Self {
@@ -865,9 +701,9 @@ impl LightboxItem {
 /// Full-screen media viewer modal with keyboard/swipe navigation, zoom toggle, and caption
 /// display.
 pub struct Lightbox {
-    open: bool,
-    items: Vec<LightboxItem>,
-    index: usize,
+    open: Reactive<bool>,
+    items: Items<LightboxItem>,
+    pub(crate) index: Option<Reactive<usize>>,
     close_label: Option<SharedString>,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
@@ -877,11 +713,13 @@ pub struct Lightbox {
 }
 
 impl Lightbox {
-    pub fn new(open: bool, items: impl IntoIterator<Item = LightboxItem>) -> Self {
+    /// The viewer of `items`, open while `open` holds. Both take a value or a signal of it; a
+    /// signal leaves the viewer in place as it changes.
+    pub fn new(open: impl IntoReactive<bool>, items: impl Into<Items<LightboxItem>>) -> Self {
         Self {
-            open,
-            items: items.into_iter().collect(),
-            index: 0,
+            open: open.into_reactive(),
+            items: items.into(),
+            index: None,
             close_label: None,
             previous_label: None,
             next_label: None,
@@ -891,8 +729,9 @@ impl Lightbox {
         }
     }
 
-    pub const fn index(mut self, index: usize) -> Self {
-        self.index = index;
+    /// The item shown, for an app that keeps it: without one the viewer keeps its own.
+    pub fn index(mut self, index: impl IntoReactive<usize>) -> Self {
+        self.index = Some(index.into_reactive());
         self
     }
 
@@ -924,159 +763,6 @@ impl Lightbox {
 
 styled_root!(Lightbox);
 
-impl IntoElement for Lightbox {
-    fn into_element(self) -> AnyElement {
-        if !self.open {
-            return view().into_element();
-        }
-        let t = theme();
-        let lbl = labels();
-        let total = self.items.len();
-        let active = if total == 0 {
-            0
-        } else {
-            self.index.min(total - 1)
-        };
-        let zoomed = signal(false);
-
-        let close_text = self.close_label.unwrap_or(lbl.close);
-        let prev_text = self.previous_label.unwrap_or(lbl.previous_slide);
-        let next_text = self.next_label.unwrap_or(lbl.next_slide);
-        let zoom_text = lbl.zoom;
-
-        let on_close = self.on_open_change.clone();
-        let mut close_btn = button(close_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm);
-        if let Some(cb) = on_close {
-            close_btn = close_btn.on_press(move || cb(false));
-        }
-
-        let zoom_btn = button(zoom_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm)
-            .on_press(move || zoomed.set(!zoomed.get()));
-
-        let header = view()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .w_full()
-            .child(
-                text(format!("{} / {}", active + 1, total.max(1)))
-                    .typography(t.typography.detail)
-                    .text_color(token_color(|c| c.text_secondary)),
-            )
-            .child(
-                view()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .child(zoom_btn)
-                    .child(close_btn),
-            );
-
-        let current_item = self.items.get(active).cloned();
-        let body = dynamic(move || {
-            let is_zoomed = zoomed.get();
-            let frame_h = if is_zoomed { 360.0_f32 } else { 240.0_f32 };
-            let mut box_view = view()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .w_full()
-                .min_h(px(frame_h))
-                .p(px(t.space.s4))
-                .rounded(px(t.radius.md))
-                .bg(token_color(|c| c.background_raised))
-                .gap(px(t.space.s2));
-            if let Some(item) = &current_item {
-                box_view = box_view
-                    .child(
-                        icon(tokens::Icon::Image)
-                            .icon_size(IconSize::Xl)
-                            .color(token_color(|c| c.text_secondary)),
-                    )
-                    .child(
-                        text(item.alt.clone())
-                            .typography(t.typography.body_strong)
-                            .text_color(token_color(|c| c.text_primary)),
-                    );
-                if let Some(caption) = &item.caption {
-                    box_view = box_view.child(
-                        text(caption.clone())
-                            .typography(t.typography.detail)
-                            .text_color(token_color(|c| c.text_secondary)),
-                    );
-                }
-            }
-            box_view.into_element()
-        });
-
-        let on_prev = self.on_index_change.clone();
-        let mut prev_btn = button(prev_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm)
-            .disabled(active == 0);
-        if let Some(cb) = on_prev {
-            prev_btn = prev_btn.on_press(move || {
-                if active > 0 {
-                    cb(active - 1);
-                }
-            });
-        }
-
-        let on_next = self.on_index_change;
-        let mut next_btn = button(next_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm)
-            .disabled(total == 0 || active + 1 >= total);
-        if let Some(cb) = on_next {
-            next_btn = next_btn.on_press(move || {
-                if active + 1 < total {
-                    cb(active + 1);
-                }
-            });
-        }
-
-        let panel = apply_style(
-            view()
-                .flex_col()
-                .w(px(520.0))
-                .p(px(t.space.s4))
-                .gap(px(t.space.s3))
-                .rounded(px(t.radius.lg))
-                .bg(token_color(|c| c.background_surface))
-                .border_1()
-                .border_color(token_color(|c| c.border_default))
-                .child(header)
-                .child(body)
-                .child(
-                    view()
-                        .flex_row()
-                        .items_center()
-                        .justify_between()
-                        .child(prev_btn)
-                        .child(next_btn),
-                ),
-            self.style,
-        );
-
-        let mut dlg = nsh_core::element::modal().close_on_escape(true).child(
-            view()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .bg(token_color(|c| c.scrim))
-                .child(panel),
-        );
-        if let Some(cb) = self.on_open_change {
-            dlg = dlg.on_cancel(move || cb(false));
-        }
-        dlg.into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Menubar
 // ---------------------------------------------------------------------------
@@ -1093,6 +779,12 @@ pub struct MenubarItem {
     /// Whether the item is disabled.
     #[prop(default)]
     pub disabled: bool,
+    /// Whether choosing it destroys something.
+    #[prop(default)]
+    pub danger: bool,
+    /// A line between groups of items rather than an item: nothing else of it shows.
+    #[prop(default)]
+    pub separator: bool,
 }
 
 impl MenubarItem {
@@ -1102,6 +794,8 @@ impl MenubarItem {
             label: label.into(),
             shortcut: None,
             disabled: false,
+            danger: false,
+            separator: false,
         }
     }
 
@@ -1112,6 +806,17 @@ impl MenubarItem {
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub const fn danger(mut self, danger: bool) -> Self {
+        self.danger = danger;
+        self
+    }
+
+    /// Makes it the line between two groups of items.
+    pub const fn separator(mut self, separator: bool) -> Self {
+        self.separator = separator;
         self
     }
 }
@@ -1171,126 +876,6 @@ impl Menubar {
 }
 
 styled_root!(Menubar);
-
-impl IntoElement for Menubar {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let active_menu = signal::<Option<usize>>(None);
-        let menus = Rc::new(self.menus);
-        let on_select = self.on_select;
-        let _label = self.label;
-
-        let menus_bar = Rc::clone(&menus);
-        let triggers = dynamic(move || {
-            let current = active_menu.get();
-            let mut row = view()
-                .flex_row()
-                .items_center()
-                .gap(px(t.space.s1))
-                .px(px(t.space.s2))
-                .py(px(t.space.s1))
-                .rounded(px(t.radius.md))
-                .bg(token_color(|c| c.background_surface))
-                .border_1()
-                .border_color(token_color(|c| c.border_default));
-
-            for (idx, menu) in menus_bar.iter().enumerate() {
-                let is_open = current == Some(idx);
-                let trigger = nsh_base::button()
-                    .child(
-                        view()
-                            .px(px(t.space.s2))
-                            .py(px(t.space.s1))
-                            .rounded(px(t.radius.sm))
-                            .bg(if is_open {
-                                token_color(|c| c.menu_item_background_hover)
-                            } else {
-                                token_color(|c| c.background_surface)
-                            })
-                            .child(
-                                text(menu.label.clone())
-                                    .typography(t.typography.label)
-                                    .text_color(token_color(|c| c.text_primary)),
-                            ),
-                    )
-                    .on_press(move || {
-                        active_menu.set(if active_menu.get() == Some(idx) {
-                            None
-                        } else {
-                            Some(idx)
-                        });
-                    });
-                row = row.child(trigger);
-            }
-            row.into_element()
-        });
-
-        let dropdown = dynamic(move || {
-            let Some(idx) = active_menu.get() else {
-                return view().into_element();
-            };
-            let Some(menu) = menus.get(idx) else {
-                return view().into_element();
-            };
-            let mut panel = view()
-                .flex_col()
-                .min_w(px(180.0))
-                .p(px(t.space.s1))
-                .gap(px(2.0))
-                .rounded(px(t.radius.md))
-                .bg(token_color(|c| c.menu_background))
-                .border_1()
-                .border_color(token_color(|c| c.menu_border));
-
-            for item in &menu.items {
-                let item_id = item.id.clone();
-                let cb = on_select.clone();
-                let mut item_row = view()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(t.space.s4))
-                    .px(px(t.space.s2))
-                    .py(px(t.space.s1))
-                    .rounded(px(t.radius.sm))
-                    .child(
-                        text(item.label.clone())
-                            .typography(t.typography.body)
-                            .text_color(if item.disabled {
-                                token_color(|c| c.menu_text_disabled)
-                            } else {
-                                token_color(|c| c.menu_text)
-                            }),
-                    );
-                if let Some(shortcut) = &item.shortcut {
-                    item_row = item_row.child(
-                        text(shortcut.clone())
-                            .typography(t.typography.detail)
-                            .text_color(token_color(|c| c.text_tertiary)),
-                    );
-                }
-                let btn = nsh_base::button()
-                    .disabled(item.disabled)
-                    .child(item_row)
-                    .on_press(move || {
-                        active_menu.set(None);
-                        if let Some(handler) = &cb {
-                            handler(item_id.clone());
-                        }
-                    });
-                panel = panel.child(btn);
-            }
-            panel.into_element()
-        });
-
-        let root = view()
-            .flex_col()
-            .gap(px(t.space.s1))
-            .child(triggers)
-            .child(dropdown);
-        apply_style(root, self.style).into_element()
-    }
-}
 
 // ---------------------------------------------------------------------------
 // NativeSelect
@@ -1531,10 +1116,11 @@ impl IntoElement for NativeSelect {
 // PullToRefresh
 // ---------------------------------------------------------------------------
 
-/// Touch-oriented vertical pull-to-refresh container displaying a spinner while refreshing
-/// content.
+/// A scroll view that refreshes when its content is pulled down from its top past the height of
+/// the indicator the pull draws out. It takes the room its parent gives it, or as much as its
+/// content needs.
 pub struct PullToRefresh {
-    refreshing: bool,
+    refreshing: Reactive<bool>,
     label: Option<SharedString>,
     children: Vec<AnyElement>,
     on_refresh: Option<Rc<dyn Fn()>>,
@@ -1542,10 +1128,11 @@ pub struct PullToRefresh {
 }
 
 impl PullToRefresh {
-    #[must_use]
-    pub fn new(refreshing: bool) -> Self {
+    /// Refreshes while `refreshing` holds: a value, or a signal of it, which leaves the content
+    /// where it is scrolled to.
+    pub fn new(refreshing: impl IntoReactive<bool>) -> Self {
         Self {
-            refreshing,
+            refreshing: refreshing.into_reactive(),
             label: None,
             children: Vec::new(),
             on_refresh: None,
@@ -1570,57 +1157,6 @@ impl PullToRefresh {
 }
 
 styled_root!(PullToRefresh);
-
-impl IntoElement for PullToRefresh {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let lbl = labels();
-        let refresh_label = self.label.unwrap_or(lbl.refresh);
-
-        let header = if self.refreshing {
-            view()
-                .flex_row()
-                .items_center()
-                .justify_center()
-                .gap(px(t.space.s2))
-                .py(px(t.space.s2))
-                .child(spinner().spinner_size(SpinnerSize::Sm))
-                .child(
-                    text(refresh_label)
-                        .typography(t.typography.detail)
-                        .text_color(token_color(|c| c.text_secondary)),
-                )
-                .into_element()
-        } else {
-            let on_refresh = self.on_refresh;
-            let mut btn = button(refresh_label)
-                .variant(ButtonVariant::Ghost)
-                .control_size(ControlSize::Sm);
-            if let Some(cb) = on_refresh {
-                btn = btn.on_press(move || {
-                    trigger_haptic(HapticKind::ImpactLight);
-                    cb();
-                });
-            }
-            view()
-                .flex_row()
-                .items_center()
-                .justify_center()
-                .child(btn)
-                .into_element()
-        };
-
-        let root = view()
-            .flex_col()
-            .w_full()
-            .gap(px(t.space.s2))
-            .bg(token_color(|c| c.background_base))
-            .child(header)
-            .children(self.children);
-
-        apply_style(root, self.style).into_element()
-    }
-}
 
 // ---------------------------------------------------------------------------
 // ScrollArea
@@ -1683,39 +1219,6 @@ impl ScrollArea {
 
 styled_root!(ScrollArea);
 
-impl IntoElement for ScrollArea {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let _label = self.label;
-        let inner = match self.orientation {
-            ScrollOrientation::Horizontal => view()
-                .flex_row()
-                .gap(px(t.space.s2))
-                .children(self.children),
-            ScrollOrientation::Vertical | ScrollOrientation::Both => view()
-                .flex_col()
-                .gap(px(t.space.s2))
-                .children(self.children),
-        };
-        let mut scroller = scroll()
-            .w_full()
-            .rounded(px(t.radius.md))
-            .bg(token_color(|c| c.background_surface))
-            .border_1()
-            .border_color(if self.fade_edges {
-                token_color(|c| c.border_strong)
-            } else {
-                token_color(|c| c.border_default)
-            })
-            .p(px(t.space.s2))
-            .child(inner);
-        if let Some(max_h) = self.max_height {
-            scroller = scroller.max_h(px(max_h));
-        }
-        apply_style(scroller, self.style).into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // SortableList
 // ---------------------------------------------------------------------------
@@ -1729,6 +1232,9 @@ pub struct SortableListItem {
     pub label: SharedString,
     /// Optional secondary description.
     pub description: Option<SharedString>,
+    /// Whether it keeps its place: the others go around it.
+    #[prop(default)]
+    pub disabled: bool,
 }
 
 impl SortableListItem {
@@ -1737,11 +1243,17 @@ impl SortableListItem {
             id: id.into(),
             label: label.into(),
             description: None,
+            disabled: false,
         }
     }
 
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 }
@@ -1750,7 +1262,7 @@ impl SortableListItem {
 /// move-down controls.
 pub struct SortableList {
     label: SharedString,
-    items: Vec<SortableListItem>,
+    items: Items<SortableListItem>,
     disabled: bool,
     move_up_label: Option<SharedString>,
     move_down_label: Option<SharedString>,
@@ -1759,13 +1271,12 @@ pub struct SortableList {
 }
 
 impl SortableList {
-    pub fn new(
-        label: impl Into<SharedString>,
-        items: impl IntoIterator<Item = SortableListItem>,
-    ) -> Self {
+    /// The rows of `items`, in their order: values, or a signal of them, which leaves the
+    /// keyboard focus with the row that moved.
+    pub fn new(label: impl Into<SharedString>, items: impl Into<Items<SortableListItem>>) -> Self {
         Self {
             label: label.into(),
-            items: items.into_iter().collect(),
+            items: items.into(),
             disabled: false,
             move_up_label: None,
             move_down_label: None,
@@ -1796,92 +1307,6 @@ impl SortableList {
 }
 
 styled_root!(SortableList);
-
-impl IntoElement for SortableList {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let lbl = labels();
-        let up_label = self.move_up_label.unwrap_or(lbl.move_up);
-        let down_label = self.move_down_label.unwrap_or(lbl.move_down);
-        let ids: Vec<SharedString> = self.items.iter().map(|i| i.id.clone()).collect();
-        let len = self.items.len();
-
-        let mut list_view = view().flex_col().w_full().gap(px(t.space.s2)).child(
-            text(self.label)
-                .typography(t.typography.label)
-                .text_color(token_color(|c| c.text_secondary)),
-        );
-
-        for (idx, item) in self.items.into_iter().enumerate() {
-            let mut text_col = view().flex_col().flex_1().min_w(px(0.0)).child(
-                text(item.label)
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.text_primary)),
-            );
-            if let Some(desc) = item.description {
-                text_col = text_col.child(
-                    text(desc)
-                        .typography(t.typography.detail)
-                        .text_color(token_color(|c| c.text_secondary)),
-                );
-            }
-
-            let mut up_btn = button(up_label.clone())
-                .variant(ButtonVariant::Ghost)
-                .control_size(ControlSize::Sm)
-                .disabled(self.disabled || idx == 0);
-            if let Some(cb) = &self.on_reorder {
-                let cb = Rc::clone(cb);
-                let mut reordered = ids.clone();
-                if idx > 0 {
-                    reordered.swap(idx, idx - 1);
-                }
-                up_btn = up_btn.on_press(move || {
-                    trigger_haptic(HapticKind::Selection);
-                    cb(reordered.clone());
-                });
-            }
-
-            let mut down_btn = button(down_label.clone())
-                .variant(ButtonVariant::Ghost)
-                .control_size(ControlSize::Sm)
-                .disabled(self.disabled || idx + 1 >= len);
-            if let Some(cb) = &self.on_reorder {
-                let cb = Rc::clone(cb);
-                let mut reordered = ids.clone();
-                if idx + 1 < len {
-                    reordered.swap(idx, idx + 1);
-                }
-                down_btn = down_btn.on_press(move || {
-                    trigger_haptic(HapticKind::Selection);
-                    cb(reordered.clone());
-                });
-            }
-
-            let row = view()
-                .flex_row()
-                .items_center()
-                .gap(px(t.space.s2))
-                .px(px(t.space.s3))
-                .py(px(t.space.s2))
-                .rounded(px(t.radius.md))
-                .bg(token_color(|c| c.background_surface))
-                .border_1()
-                .border_color(token_color(|c| c.border_default))
-                .child(
-                    icon(tokens::Icon::GripVertical)
-                        .icon_size(IconSize::Sm)
-                        .color(token_color(|c| c.text_tertiary)),
-                )
-                .child(text_col)
-                .child(up_btn)
-                .child(down_btn);
-            list_view = list_view.child(row);
-        }
-
-        apply_style(list_view, self.style).into_element()
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Spoiler
@@ -1957,7 +1382,6 @@ impl IntoElement for Spoiler {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let lbl = labels();
-        let _label = self.label;
         let expand_text = self.expand_label.unwrap_or(lbl.show_more);
         let collapse_text = self.collapse_label.unwrap_or(lbl.show_less);
         let controlled_expanded = self.expanded;
@@ -2001,6 +1425,8 @@ impl IntoElement for Spoiler {
         });
 
         let root = view()
+            .role(AccessibilityRole::Group)
+            .label(self.label)
             .flex_col()
             .w_full()
             .gap(px(t.space.s2))
@@ -2190,14 +1616,15 @@ pub enum SwipeActionTone {
 }
 
 /// A contextual action revealed by a [`SwipeableRow`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, JsObject)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SwipeAction {
     /// Identifier reported by `onAction`.
     pub id: SharedString,
     /// Visible label for the swipe action.
     pub label: SharedString,
+    /// An icon over the label.
+    pub icon: Option<tokens::Icon>,
     /// Visual tone (`"accent"` or `"danger"`).
-    #[prop(default)]
     pub tone: SwipeActionTone,
 }
 
@@ -2206,8 +1633,14 @@ impl SwipeAction {
         Self {
             id: id.into(),
             label: label.into(),
+            icon: None,
             tone: SwipeActionTone::Accent,
         }
+    }
+
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
     }
 
     pub const fn tone(mut self, tone: SwipeActionTone) -> Self {
@@ -2261,83 +1694,6 @@ impl SwipeableRow {
 
 styled_root!(SwipeableRow);
 
-impl IntoElement for SwipeableRow {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let _label = self.label;
-        let on_action = self.on_action;
-
-        let build_actions = |actions: Vec<SwipeAction>| {
-            let mut group = view().flex_row().items_stretch();
-            for action in actions {
-                let (bg, fg) = match action.tone {
-                    SwipeActionTone::Accent => (
-                        token_color(|c| c.swipe_accent_bg),
-                        token_color(|c| c.swipe_accent_text),
-                    ),
-                    SwipeActionTone::Danger => (
-                        token_color(|c| c.swipe_danger_bg),
-                        token_color(|c| c.swipe_danger_text),
-                    ),
-                };
-                let id = action.id.clone();
-                let cb = on_action.clone();
-                let btn = nsh_base::button()
-                    .child(
-                        view()
-                            .px(px(t.space.s3))
-                            .py(px(t.space.s2))
-                            .bg(bg)
-                            .items_center()
-                            .justify_center()
-                            .child(
-                                text(action.label)
-                                    .typography(t.typography.label)
-                                    .text_color(fg),
-                            ),
-                    )
-                    .on_press(move || {
-                        trigger_haptic(HapticKind::ImpactLight);
-                        if let Some(handler) = &cb {
-                            handler(id.clone());
-                        }
-                    });
-                group = group.child(btn);
-            }
-            group
-        };
-
-        let mut row = view()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .rounded(px(t.radius.md))
-            .overflow_hidden()
-            .bg(token_color(|c| c.background_surface))
-            .border_1()
-            .border_color(token_color(|c| c.border_default));
-
-        if !self.leading_actions.is_empty() {
-            row = row.child(build_actions(self.leading_actions));
-        }
-
-        row = row.child(
-            view()
-                .flex_1()
-                .min_w(px(0.0))
-                .px(px(t.space.s3))
-                .py(px(t.space.s2))
-                .children(self.children),
-        );
-
-        if !self.trailing_actions.is_empty() {
-            row = row.child(build_actions(self.trailing_actions));
-        }
-
-        apply_style(row, self.style).into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Toolbar
 // ---------------------------------------------------------------------------
@@ -2383,25 +1739,6 @@ impl Toolbar {
 
 styled_root!(Toolbar);
 
-impl IntoElement for Toolbar {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let _label = self.label;
-        let root = match self.orientation {
-            ToolbarOrientation::Horizontal => view().flex_row().flex_wrap().items_center(),
-            ToolbarOrientation::Vertical => view().flex_col().items_stretch(),
-        }
-        .gap(px(t.space.s2))
-        .p(px(t.space.s2))
-        .rounded(px(t.radius.md))
-        .bg(token_color(|c| c.background_surface))
-        .border_1()
-        .border_color(token_color(|c| c.border_default))
-        .children(self.children);
-        apply_style(root, self.style).into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Tour
 // ---------------------------------------------------------------------------
@@ -2415,6 +1752,9 @@ pub struct TourStep {
     pub title: SharedString,
     /// Coachmark body description.
     pub description: SharedString,
+    /// The name an app gave the part it is about with [`tour_target`]. Without one, or with one
+    /// that is nowhere on the screen, the card is in the middle.
+    pub target: Option<SharedString>,
 }
 
 impl TourStep {
@@ -2427,16 +1767,22 @@ impl TourStep {
             id: id.into(),
             title: title.into(),
             description: description.into(),
+            target: None,
         }
+    }
+
+    pub fn target(mut self, target: impl Into<SharedString>) -> Self {
+        self.target = Some(target.into());
+        self
     }
 }
 
 /// Guided multi-step feature walkthrough displaying coachmark steps with progress, Skip, Back,
 /// Next, and Finish controls.
 pub struct Tour {
-    open: bool,
-    steps: Vec<TourStep>,
-    current_step: usize,
+    open: Reactive<bool>,
+    steps: Items<TourStep>,
+    pub(crate) current_step: Option<Reactive<usize>>,
     skip_label: Option<SharedString>,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
@@ -2448,11 +1794,13 @@ pub struct Tour {
 }
 
 impl Tour {
-    pub fn new(open: bool, steps: impl IntoIterator<Item = TourStep>) -> Self {
+    /// The tour through `steps`, up while `open` holds. Both take a value or a signal of it; a
+    /// signal leaves the tour in place as it changes.
+    pub fn new(open: impl IntoReactive<bool>, steps: impl Into<Items<TourStep>>) -> Self {
         Self {
-            open,
-            steps: steps.into_iter().collect(),
-            current_step: 0,
+            open: open.into_reactive(),
+            steps: steps.into(),
+            current_step: None,
             skip_label: None,
             previous_label: None,
             next_label: None,
@@ -2464,8 +1812,10 @@ impl Tour {
         }
     }
 
-    pub const fn current_step(mut self, step: usize) -> Self {
-        self.current_step = step;
+    /// The step shown, for an app that keeps it: without one the tour keeps its own, from the
+    /// first at each opening.
+    pub fn current_step(mut self, step: impl IntoReactive<usize>) -> Self {
+        self.current_step = Some(step.into_reactive());
         self
     }
 
@@ -2507,138 +1857,6 @@ impl Tour {
 
 styled_root!(Tour);
 
-impl IntoElement for Tour {
-    fn into_element(self) -> AnyElement {
-        if !self.open {
-            return view().into_element();
-        }
-        let t = theme();
-        let lbl = labels();
-        let total = self.steps.len();
-        let active = if total == 0 {
-            0
-        } else {
-            self.current_step.min(total - 1)
-        };
-        let is_first = active == 0;
-        let is_last = total == 0 || active + 1 >= total;
-
-        let skip_text = self.skip_label.unwrap_or(lbl.skip);
-        let prev_text = self.previous_label.unwrap_or(lbl.back);
-        let next_text = self
-            .next_label
-            .unwrap_or_else(|| SharedString::from("Next"));
-        let finish_text = self.finish_label.unwrap_or(lbl.finish);
-
-        let on_skip = self.on_open_change.clone();
-        let mut skip_btn = button(skip_text)
-            .variant(ButtonVariant::Ghost)
-            .control_size(ControlSize::Sm);
-        if let Some(cb) = on_skip {
-            skip_btn = skip_btn.on_press(move || cb(false));
-        }
-
-        let on_prev = self.on_step_change.clone();
-        let mut prev_btn = button(prev_text)
-            .variant(ButtonVariant::Secondary)
-            .control_size(ControlSize::Sm)
-            .disabled(is_first);
-        if let Some(cb) = on_prev {
-            prev_btn = prev_btn.on_press(move || {
-                if active > 0 {
-                    cb(active - 1);
-                }
-            });
-        }
-
-        let primary_btn = if is_last {
-            let on_complete = self.on_complete;
-            let on_open_change = self.on_open_change.clone();
-            button(finish_text)
-                .variant(ButtonVariant::Primary)
-                .control_size(ControlSize::Sm)
-                .on_press(move || {
-                    trigger_haptic(HapticKind::NotificationSuccess);
-                    if let Some(cb) = &on_complete {
-                        cb();
-                    }
-                    if let Some(cb) = &on_open_change {
-                        cb(false);
-                    }
-                })
-        } else {
-            let on_next = self.on_step_change;
-            let mut btn = button(next_text)
-                .variant(ButtonVariant::Primary)
-                .control_size(ControlSize::Sm);
-            if let Some(cb) = on_next {
-                btn = btn.on_press(move || cb(active + 1));
-            }
-            btn
-        };
-
-        let mut card_view = view()
-            .flex_col()
-            .w(px(360.0))
-            .p(px(t.space.s4))
-            .gap(px(t.space.s3))
-            .rounded(px(t.radius.lg))
-            .bg(token_color(|c| c.tour_background))
-            .border_1()
-            .border_color(token_color(|c| c.tour_border))
-            .child(
-                view()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        text(format!("Step {} of {}", active + 1, total.max(1)))
-                            .typography(t.typography.detail)
-                            .text_color(token_color(|c| c.tour_text)),
-                    )
-                    .child(skip_btn),
-            );
-
-        if let Some(step) = self.steps.get(active) {
-            card_view = card_view
-                .child(
-                    text(step.title.clone())
-                        .typography(t.typography.body_strong)
-                        .text_color(token_color(|c| c.tour_text)),
-                )
-                .child(
-                    text(step.description.clone())
-                        .typography(t.typography.body)
-                        .text_color(token_color(|c| c.tour_text)),
-                );
-        }
-
-        card_view = card_view.child(
-            view()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(t.space.s2))
-                .child(prev_btn)
-                .child(primary_btn),
-        );
-
-        let panel = apply_style(card_view, self.style);
-        let mut dlg = nsh_core::element::modal().close_on_escape(true).child(
-            view()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .bg(token_color(|c| c.scrim))
-                .child(panel),
-        );
-        if let Some(cb) = self.on_open_change {
-            dlg = dlg.on_cancel(move || cb(false));
-        }
-        dlg.into_element()
-    }
-}
-
 // ---------------------------------------------------------------------------
 // WheelPicker
 // ---------------------------------------------------------------------------
@@ -2650,6 +1868,9 @@ pub struct WheelOption {
     pub value: SharedString,
     /// Visible option label.
     pub label: SharedString,
+    /// Whether the wheel passes it over.
+    #[prop(default)]
+    pub disabled: bool,
 }
 
 impl WheelOption {
@@ -2657,15 +1878,22 @@ impl WheelOption {
         Self {
             value: value.into(),
             label: label.into(),
+            disabled: false,
         }
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
     }
 }
 
-/// Touch-oriented vertical drum selector for choosing one value from an ordered list of options.
+/// A wheel that turns under the finger and comes to rest on one of an ordered list of options.
+/// A signal of the value turns it to what the app sets.
 pub struct WheelPicker {
     label: SharedString,
     options: Vec<WheelOption>,
-    value: SharedString,
+    value: Reactive<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
@@ -2675,12 +1903,12 @@ impl WheelPicker {
     pub fn new(
         label: impl Into<SharedString>,
         options: impl IntoIterator<Item = WheelOption>,
-        value: impl Into<SharedString>,
+        value: impl IntoReactive<SharedString>,
     ) -> Self {
         Self {
             label: label.into(),
             options: options.into_iter().collect(),
-            value: value.into(),
+            value: value.into_reactive(),
             disabled: false,
             on_change: None,
             style: StyleRefinement::default(),
@@ -2699,76 +1927,3 @@ impl WheelPicker {
 }
 
 styled_root!(WheelPicker);
-
-impl IntoElement for WheelPicker {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let mut drum = view()
-            .flex_col()
-            .w_full()
-            .p(px(t.space.s1))
-            .gap(px(2.0))
-            .rounded(px(t.radius.md))
-            .bg(token_color(|c| c.background_surface))
-            .border_1()
-            .border_color(token_color(|c| c.border_default));
-
-        for opt in self.options {
-            let is_selected = opt.value == self.value;
-            let val = opt.value.clone();
-            let cb = self.on_change.clone();
-            let row = nsh_base::button()
-                .disabled(self.disabled)
-                .child(
-                    view()
-                        .flex_row()
-                        .items_center()
-                        .justify_center()
-                        .w_full()
-                        .py(px(t.space.s2))
-                        .px(px(t.space.s3))
-                        .rounded(px(t.radius.sm))
-                        .bg(if is_selected {
-                            token_color(|c| c.accent_subtle)
-                        } else {
-                            token_color(|c| c.background_surface)
-                        })
-                        .child(
-                            text(opt.label)
-                                .typography(if is_selected {
-                                    t.typography.body_strong
-                                } else {
-                                    t.typography.body
-                                })
-                                .text_color(if self.disabled {
-                                    token_color(|c| c.text_disabled)
-                                } else if is_selected {
-                                    token_color(|c| c.text_accent)
-                                } else {
-                                    token_color(|c| c.text_secondary)
-                                }),
-                        ),
-                )
-                .on_press(move || {
-                    trigger_haptic(HapticKind::Selection);
-                    if let Some(handler) = &cb {
-                        handler(val.clone());
-                    }
-                });
-            drum = drum.child(row);
-        }
-
-        let root = view()
-            .flex_col()
-            .w_full()
-            .gap(px(t.space.s1))
-            .child(
-                text(self.label)
-                    .typography(t.typography.label)
-                    .text_color(token_color(|c| c.text_primary)),
-            )
-            .child(drum);
-
-        apply_style(root, self.style).into_element()
-    }
-}

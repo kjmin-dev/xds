@@ -22,7 +22,7 @@ function controls(
 
 // The whole preview in view: an overlay opens beside its trigger, so the trigger is on screen,
 // as it is once a user has scrolled to it.
-const TALL = 9000;
+const TALL = 10000;
 
 async function preview(options: typeof DESKTOP | typeof PHONE) {
   const app = await open("./App.tsx", { ...options, height: TALL });
@@ -169,4 +169,37 @@ test("standalone icons and colored icons mount cleanly in the foundations previe
   // and switching to dark mode keeps the preview live.
   await app.setColorScheme("dark");
   expect(app.texts()).toContain("Foundations & Typography");
+});
+
+test("a prompt is sent with Return and answered at the end of the feed", async () => {
+  const app = await preview(DESKTOP);
+  const placeholder = "text:Ask a follow-up or type @ to mention a file...";
+  await app.type(placeholder, "Ship it");
+  // The composer keeps its text and its focus while the app hands each key back.
+  expect(app.value("text:Ship it")).toBe("Ship it");
+  await app.pressKey("enter");
+  expect(app.shows("text:Ship it")).toBe(true);
+  await app.waitFor("text:/in dark\\.$/");
+  // The reader leaves the end, and the control takes them back to it.
+  await app.scroll("label:Agent session", -200);
+  await app.press("Jump to latest");
+  expect(app.shows("Jump to latest")).toBe(false);
+});
+
+test("an approval shows the decision the app keeps", async () => {
+  const app = await preview(PHONE);
+  expect(app.shows("High risk")).toBe(true);
+  await app.press("Reject");
+  expect(app.shows("Rejected")).toBe(true);
+  expect(app.shows("Approve")).toBe(false);
+});
+
+test("a tour opens over the app and goes as the app says", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await preview(device);
+    await app.press("Start Tour");
+    expect(app.texts()).toContain("Welcome");
+    await app.press("Skip");
+    expect(app.texts()).not.toContain("Welcome");
+  }
 });

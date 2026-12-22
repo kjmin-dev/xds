@@ -1,15 +1,17 @@
 //! Tier 2 data visualization components: [`BarList`], [`Chart`], and [`Tracker`].
 
-use std::f32::consts::{FRAC_PI_2, TAU};
 use std::rc::Rc;
 
-use nsh_core::canvas::LineCap;
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
 use crate::defaults::defaults;
-use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+use crate::formats::{grouped, locale_tag};
+use crate::theme::{TypographyExt as _, sizes, theme, token_color};
+
+mod chart;
+mod plot;
 
 /// Semantic color tone of a [`BarList`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
@@ -130,14 +132,6 @@ impl BarList {
 
 styled_root!(BarList);
 
-fn format_number(value: f32) -> SharedString {
-    if (value - value.round()).abs() < 1e-4 {
-        SharedString::from(format!("{value:.0}"))
-    } else {
-        SharedString::from(format!("{value:.1}"))
-    }
-}
-
 impl IntoElement for BarList {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -186,7 +180,9 @@ impl IntoElement for BarList {
             BarListSize::Md => t.typography.body,
         };
 
+        let tag = locale_tag(None);
         let mut host = view()
+            .role(AccessibilityRole::List)
             .label(self.label)
             .flex_col()
             .w_full()
@@ -196,7 +192,7 @@ impl IntoElement for BarList {
             let ratio = (item.value.max(0.0) / max_val).clamp(0.0, 1.0);
             let display_value = item
                 .formatted_value
-                .unwrap_or_else(|| format_number(item.value));
+                .unwrap_or_else(|| grouped(item.value.into(), &tag).into());
 
             let track = view()
                 .relative()
@@ -292,22 +288,38 @@ pub enum ChartVariant {
     Donut,
 }
 
-/// A named numeric data series for [`Chart`].
+/// A numeric data series for [`Chart`].
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct ChartSeries {
-    /// Series display name shown in the legend.
-    pub name: SharedString,
-    /// Numeric values for each category.
+    /// Unique identifier of the series.
+    pub id: SharedString,
+    /// Its name in the legend, and to assistive technology.
+    pub label: SharedString,
+    /// Its value for each category, in their order. One that is no number leaves a gap.
     #[prop(default)]
     pub data: Vec<f32>,
+    /// The chart color it has, from 1 to 6: that of its place among the series unless set. The
+    /// slices of a pie or a donut take the colors from this one on.
+    pub color_index: Option<f32>,
 }
 
 impl ChartSeries {
-    pub fn new(name: impl Into<SharedString>, data: impl IntoIterator<Item = f32>) -> Self {
+    pub fn new(
+        id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        data: impl IntoIterator<Item = f32>,
+    ) -> Self {
         Self {
-            name: name.into(),
-            data: data.into_iter().filter(|v| v.is_finite()).collect(),
+            id: id.into(),
+            label: label.into(),
+            data: data.into_iter().collect(),
+            color_index: None,
         }
+    }
+
+    pub fn color_index(mut self, color_index: u8) -> Self {
+        self.color_index = Some(color_index.into());
+        self
     }
 }
 
@@ -378,274 +390,6 @@ impl Chart {
 
 styled_root!(Chart);
 
-fn chart_series_hsla(index: usize) -> Hsla {
-    match index % 6 {
-        0 => active_hsla(|c| c.chart_1),
-        1 => active_hsla(|c| c.chart_2),
-        2 => active_hsla(|c| c.chart_3),
-        3 => active_hsla(|c| c.chart_4),
-        4 => active_hsla(|c| c.chart_5),
-        _ => active_hsla(|c| c.chart_6),
-    }
-}
-
-fn chart_series_token(index: usize) -> AdaptiveColor {
-    match index % 6 {
-        0 => token_color(|c| c.chart_1),
-        1 => token_color(|c| c.chart_2),
-        2 => token_color(|c| c.chart_3),
-        3 => token_color(|c| c.chart_4),
-        4 => token_color(|c| c.chart_5),
-        _ => token_color(|c| c.chart_6),
-    }
-}
-
-impl IntoElement for Chart {
-    fn into_element(self) -> AnyElement {
-        let t = theme();
-        let spec = defaults().chart;
-        let variant = self.variant.or(spec.variant).unwrap_or_default();
-        let height = self.height.max(64.0);
-        let width = 320.0_f32;
-        let is_radial = matches!(variant, ChartVariant::Pie | ChartVariant::Donut);
-
-        let legend_items: Vec<(SharedString, AdaptiveColor)> =
-            if is_radial && self.series.len() == 1 {
-                self.series[0]
-                    .data
-                    .iter()
-                    .enumerate()
-                    .map(|(i, _)| {
-                        let name = self
-                            .categories
-                            .get(i)
-                            .cloned()
-                            .unwrap_or_else(|| SharedString::from(format!("Slice {}", i + 1)));
-                        (name, chart_series_token(i))
-                    })
-                    .collect()
-            } else {
-                self.series
-                    .iter()
-                    .enumerate()
-                    .map(|(i, s)| (s.name.clone(), chart_series_token(i)))
-                    .collect()
-            };
-
-        let series_for_paint = self.series;
-        let show_grid = self.show_grid;
-        let show_axis = self.show_axis;
-
-        let painter = move || {
-            let pad = 8.0_f32;
-            let inner_w = (width - pad * 2.0).max(1.0);
-            let inner_h = (height - pad * 2.0).max(1.0);
-            let mut p = Painter::new();
-
-            if is_radial {
-                let values: Vec<f32> = if series_for_paint.len() == 1 {
-                    series_for_paint[0]
-                        .data
-                        .iter()
-                        .map(|v| v.max(0.0))
-                        .collect()
-                } else {
-                    series_for_paint
-                        .iter()
-                        .map(|s| s.data.iter().map(|v| v.max(0.0)).sum())
-                        .collect()
-                };
-                let total: f32 = values.iter().sum();
-                if total <= f32::EPSILON {
-                    return p;
-                }
-                let cx = width * 0.5;
-                let cy = height * 0.5;
-                let outer_r = (inner_w.min(inner_h) * 0.45).max(8.0);
-                let (ring_r, stroke_w) = if variant == ChartVariant::Donut {
-                    let w = outer_r * 0.42;
-                    (outer_r - w * 0.5, w)
-                } else {
-                    (outer_r * 0.5, outer_r)
-                };
-                let mut angle = -FRAC_PI_2;
-                for (i, val) in values.into_iter().enumerate() {
-                    let sweep = (val / total) * TAU;
-                    if sweep > 1e-4 {
-                        p = p
-                            .stroke_color(chart_series_hsla(i))
-                            .line_width(stroke_w)
-                            .begin_path()
-                            .arc(cx, cy, ring_r, angle, angle + sweep)
-                            .stroke();
-                    }
-                    angle += sweep;
-                }
-                return p;
-            }
-
-            if show_grid {
-                let grid = active_hsla(|c| c.chart_grid);
-                for line_idx in 0..4 {
-                    #[expect(clippy::cast_precision_loss, reason = "small grid index")]
-                    let y = pad + (line_idx as f32 / 3.0) * inner_h;
-                    p = p
-                        .stroke_color(grid)
-                        .line_width(1.0)
-                        .begin_path()
-                        .move_to(pad, y)
-                        .line_to(pad + inner_w, y)
-                        .stroke();
-                }
-            }
-
-            if show_axis {
-                let axis = active_hsla(|c| c.chart_axis);
-                p = p
-                    .stroke_color(axis)
-                    .line_width(1.0)
-                    .begin_path()
-                    .move_to(pad, pad + inner_h)
-                    .line_to(pad + inner_w, pad + inner_h)
-                    .stroke();
-            }
-
-            let max_val = series_for_paint
-                .iter()
-                .flat_map(|s| s.data.iter().copied())
-                .fold(0.0_f32, f32::max)
-                .max(f32::EPSILON);
-            let point_count = series_for_paint
-                .iter()
-                .map(|s| s.data.len())
-                .max()
-                .unwrap_or(0);
-            if point_count == 0 {
-                return p;
-            }
-
-            match variant {
-                ChartVariant::Bar => {
-                    let series_count = series_for_paint.len().max(1);
-                    #[expect(clippy::cast_precision_loss, reason = "small bar count")]
-                    let group_w = inner_w / point_count as f32;
-                    let group_pad = (group_w * 0.16).min(8.0);
-                    #[expect(clippy::cast_precision_loss, reason = "small series count")]
-                    let bar_w = ((group_w - group_pad * 2.0) / series_count as f32).max(2.0);
-                    for (s_idx, s) in series_for_paint.iter().enumerate() {
-                        let col = chart_series_hsla(s_idx);
-                        for (p_idx, &val) in s.data.iter().enumerate() {
-                            let norm = (val.max(0.0) / max_val).clamp(0.0, 1.0);
-                            let bar_h = (norm * inner_h).max(2.0);
-                            #[expect(clippy::cast_precision_loss, reason = "small index")]
-                            let x = pad
-                                + p_idx as f32 * group_w
-                                + group_pad
-                                + s_idx as f32 * bar_w
-                                + bar_w * 0.5;
-                            let y0 = pad + inner_h;
-                            let y1 = y0 - bar_h;
-                            p = p
-                                .stroke_color(col)
-                                .line_width((bar_w - 2.0).max(2.0))
-                                .begin_path()
-                                .move_to(x, y0)
-                                .line_to(x, y1)
-                                .stroke();
-                        }
-                    }
-                }
-                ChartVariant::Line | ChartVariant::Area => {
-                    #[expect(clippy::cast_precision_loss, reason = "small point count")]
-                    let denom = point_count.saturating_sub(1).max(1) as f32;
-                    for (s_idx, s) in series_for_paint.iter().enumerate() {
-                        if s.data.is_empty() {
-                            continue;
-                        }
-                        let stroke = chart_series_hsla(s_idx);
-                        p = p
-                            .stroke_color(stroke)
-                            .line_width(2.0)
-                            .line_cap(LineCap::Round)
-                            .begin_path();
-                        for (p_idx, &val) in s.data.iter().enumerate() {
-                            #[expect(clippy::cast_precision_loss, reason = "small index")]
-                            let px_x = pad + (p_idx as f32 / denom) * inner_w;
-                            let norm = (val.max(0.0) / max_val).clamp(0.0, 1.0);
-                            let px_y = pad + (1.0 - norm) * inner_h;
-                            if p_idx == 0 {
-                                p = p.move_to(px_x, px_y);
-                                if s.data.len() == 1 {
-                                    p = p.line_to(pad + inner_w, px_y);
-                                }
-                            } else {
-                                p = p.line_to(px_x, px_y);
-                            }
-                        }
-                        p = p.stroke();
-                    }
-                }
-                ChartVariant::Pie | ChartVariant::Donut => {}
-            }
-            p
-        };
-
-        let mut host = view()
-            .label(self.label)
-            .flex_col()
-            .w_full()
-            .gap(px(t.space.s2))
-            .child(canvas(painter).w(px(width)).h(px(height)));
-
-        if self.show_axis && !is_radial && !self.categories.is_empty() {
-            let mut axis_row = view()
-                .flex_row()
-                .justify_between()
-                .w(px(width))
-                .px(px(t.space.s2));
-            for cat in self.categories {
-                axis_row = axis_row.child(
-                    text(cat)
-                        .typography(t.typography.detail)
-                        .text_color(token_color(|c| c.text_secondary)),
-                );
-            }
-            host = host.child(axis_row);
-        }
-
-        if self.show_legend && !legend_items.is_empty() {
-            let mut legend = view()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .gap(px(t.space.s3));
-            for (name, swatch) in legend_items {
-                legend = legend.child(
-                    view()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(t.space.s1))
-                        .child(
-                            view()
-                                .w(px(10.0))
-                                .h(px(10.0))
-                                .rounded(px(t.radius.sm))
-                                .bg(swatch),
-                        )
-                        .child(
-                            text(name)
-                                .typography(t.typography.detail)
-                                .text_color(token_color(|c| c.text_secondary)),
-                        ),
-                );
-            }
-            host = host.child(legend);
-        }
-
-        apply_style(host, self.style).into_element()
-    }
-}
-
 /// Semantic status tone of a [`TrackerSegment`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum TrackerTone {
@@ -660,18 +404,6 @@ pub enum TrackerTone {
     /// Empty / no data interval.
     #[default]
     Empty,
-}
-
-impl TrackerTone {
-    const fn default_label(self) -> &'static str {
-        match self {
-            Self::Success => "Operational",
-            Self::Warning => "Degraded",
-            Self::Danger => "Outage",
-            Self::Info => "Maintenance",
-            Self::Empty => "No data",
-        }
-    }
 }
 
 /// Height size of a [`Tracker`].
@@ -754,6 +486,7 @@ impl IntoElement for Tracker {
         };
 
         let mut host = view()
+            .role(AccessibilityRole::Group)
             .label(self.label)
             .flex_row()
             .items_center()
@@ -769,17 +502,14 @@ impl IntoElement for Tracker {
                 TrackerTone::Info => token_color(|c| c.tracker_info),
                 TrackerTone::Empty => token_color(|c| c.tracker_empty),
             };
-            let seg_label = segment
-                .label
-                .unwrap_or_else(|| SharedString::from(segment.tone.default_label()));
-            host = host.child(
-                view()
-                    .label(seg_label)
-                    .flex_1()
-                    .h_full()
-                    .rounded(px(t.radius.sm))
-                    .bg(bg),
-            );
+            let mut block = view().flex_1().h_full().rounded(px(t.radius.sm)).bg(bg);
+            if let Some(label) = segment.label {
+                block = block
+                    .accessible(true)
+                    .role(AccessibilityRole::Image)
+                    .label(label);
+            }
+            host = host.child(block);
         }
 
         apply_style(host, self.style).into_element()

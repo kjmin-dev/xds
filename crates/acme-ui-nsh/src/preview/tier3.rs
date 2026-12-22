@@ -1,8 +1,11 @@
 //! Tier 3 AI / Agentic UI primitives preview section.
 
+use std::time::Duration;
+
 use nsh_core::prelude::*;
 
 use super::section_card;
+use crate::components::buttons::{ButtonVariant, button};
 use crate::components::tier3::{
     AgentApproval, AgentApprovalStatus, AgentApprovalTone, Conversation, DiffLine, DiffView,
     DiffViewLayout, Message, MessageFeedback, MessageRole, PromptAttachment, PromptInput,
@@ -10,6 +13,116 @@ use crate::components::tier3::{
     SourcesVariant, ToolCall, ToolCallStatus,
 };
 use crate::theme::theme;
+
+/// What the session answers, a word at a time.
+const REPLY: &str = "Done. The token build passes, and every pair meets its contrast in light \
+                     and in dark.";
+
+/// The place in the list of the message that is arriving, and how many of its words have.
+type Arriving = Option<(usize, usize)>;
+
+/// A feed long enough to scroll, and the composer that adds to it: a prompt is answered a word at
+/// a time, which the feed follows until it is scrolled up.
+fn session() -> AnyElement {
+    let tok = theme();
+    let asked = signal(Vec::<SharedString>::new());
+    let arriving = signal(Arriving::None);
+    let model = signal(SharedString::from("pro"));
+    let draft = signal(SharedString::from(""));
+    let attachments = signal(vec![PromptAttachment::new("att-1", "components.json")]);
+    let words = REPLY.split(' ').count();
+
+    effect(move || {
+        if arriving.with(Option::is_some) {
+            set_timeout(Duration::from_millis(120), move || {
+                arriving.update(|arriving| {
+                    *arriving = arriving
+                        .map(|(at, shown)| (at, shown + 1))
+                        .filter(|(_, shown)| *shown < words);
+                });
+            });
+        }
+    });
+
+    // Two messages for each prompt, after those that were there.
+    let earlier = 40;
+    let total = move || earlier + 2 * asked.with(Vec::len);
+    let conversation = Conversation::new("Agent session")
+        .h(px(320.0))
+        .streaming(move || arriving.with(Option::is_some))
+        .count(total)
+        .render_item(move |index| {
+            let user = index % 2 == 0;
+            if index < earlier {
+                let turn = index / 2 + 1;
+                return if user {
+                    Message::new(MessageRole::User, format!("Check token group {turn}."))
+                } else {
+                    Message::new(
+                        MessageRole::Assistant,
+                        format!("Group {turn} is in the build. ").repeat(turn % 4 + 1),
+                    )
+                };
+            }
+            let turn = (index - earlier) / 2;
+            if user {
+                Message::new(
+                    MessageRole::User,
+                    asked.with(|asked| asked.get(turn).cloned().unwrap_or_default()),
+                )
+            } else {
+                let shown = move || {
+                    arriving
+                        .get()
+                        .filter(|(at, _)| *at == index)
+                        .map(|(_, shown)| shown)
+                };
+                Message::new(MessageRole::Assistant, move || {
+                    let shown = shown().unwrap_or(words);
+                    let shown: Vec<&str> = REPLY.split(' ').take(shown).collect();
+                    shown.join(" ")
+                })
+                .streaming(move || shown().is_some())
+            }
+        });
+
+    let prompt_input = PromptInput::new("Message agent", draft)
+        .placeholder("Ask a follow-up or type @ to mention a file...")
+        .models([
+            PromptOption::new("fast", "Fast"),
+            PromptOption::new("pro", "Pro"),
+        ])
+        .model(model)
+        .attachments(attachments)
+        .streaming(move || arriving.with(Option::is_some))
+        .on_change(move |text| draft.set(text))
+        .on_model_change(move |next| model.set(next))
+        .on_attach(move || {
+            attachments.update(|all| {
+                let next = all.len() + 1;
+                all.push(PromptAttachment::new(
+                    format!("att-{next}"),
+                    format!("notes-{next}.md"),
+                ));
+            });
+        })
+        .on_remove_attachment(move |id| {
+            attachments.update(|all| all.retain(|attachment| attachment.id != id));
+        })
+        .on_stop(move || arriving.set(None))
+        .on_submit(move |text| {
+            asked.update(|asked| asked.push(text));
+            draft.set("".into());
+            arriving.set(Some((total() - 1, 1)));
+        });
+
+    view()
+        .flex_col()
+        .gap(px(tok.space.s3))
+        .child(conversation)
+        .child(prompt_input)
+        .into_element()
+}
 
 pub(super) fn render() -> AnyElement {
     let tok = theme();
@@ -45,8 +158,7 @@ pub(super) fn render() -> AnyElement {
     )
     .variant(SourcesVariant::Inline);
 
-    let conversation = Conversation::new("Agent session")
-        .at_bottom(false)
+    let conversation = Conversation::new("Short session")
         .child(
             Message::new(MessageRole::User, "Summarize the proposed token update.")
                 .author("You")
@@ -81,26 +193,30 @@ pub(super) fn render() -> AnyElement {
     .layout(DiffViewLayout::Unified)
     .show_line_numbers(true);
 
+    let decision = signal(AgentApprovalStatus::Pending);
     let approval = AgentApproval::new("Run database migration")
         .description("Applies schema v14 to the staging database.")
         .tone(AgentApprovalTone::High)
-        .status(AgentApprovalStatus::Pending)
+        .status(decision)
         .details("psql -f migrations/0014_add_audit_log.sql")
-        .on_approve(|| {})
-        .on_reject(|| {})
-        .on_edit(|| {});
+        .on_approve(move || decision.set(AgentApprovalStatus::Approved))
+        .on_reject(move || decision.set(AgentApprovalStatus::Rejected))
+        .on_edit(move || decision.set(AgentApprovalStatus::Edited));
 
-    let prompt_input = PromptInput::new("Message agent", "")
-        .placeholder("Ask a follow-up or type @ to mention a file...")
-        .models([
-            PromptOption::new("fast", "Fast"),
-            PromptOption::new("pro", "Pro"),
-        ])
-        .model("pro")
-        .attachments([PromptAttachment::new("att-1", "components.json")])
-        .on_attach(|| {})
-        .on_remove_attachment(|_| {})
-        .on_submit(|_| {});
+    let thinking = signal(true);
+    let counting = view()
+        .flex_col()
+        .gap(px(tok.space.s2))
+        .child(
+            Reasoning::new([ReasoningStep::new("s1", "Compare the two themes")
+                .status(ReasoningStepStatus::Running)])
+            .streaming(thinking),
+        )
+        .child(
+            button("Start or end the reasoning")
+                .variant(ButtonVariant::Ghost)
+                .on_press(move || thinking.set(!thinking.get_untracked())),
+        );
 
     section_card(
         "Tier 3 AI / Agentic UI",
@@ -108,9 +224,10 @@ pub(super) fn render() -> AnyElement {
         view()
             .flex_col()
             .gap(px(tok.space.s3))
+            .child(session())
             .child(conversation)
+            .child(counting)
             .child(diff_view)
-            .child(approval)
-            .child(prompt_input),
+            .child(approval),
     )
 }

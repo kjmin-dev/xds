@@ -2,6 +2,7 @@
 //! [`Button`], [`IconButton`], [`CopyButton`], [`ToggleGroup`].
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
@@ -546,6 +547,7 @@ impl CopyButton {
         self
     }
 
+    /// How long it says that it copied, in milliseconds, before it takes its label back.
     pub const fn copied_duration(mut self, millis: u64) -> Self {
         self.copied_duration = millis;
         self
@@ -615,12 +617,23 @@ impl IntoElement for CopyButton {
         } else {
             colors.fg
         };
-        let _duration = self.copied_duration;
+        let shown = Duration::from_millis(self.copied_duration);
+        // The pending way back: a second copy starts its time again.
+        let back = stored(None::<Spawned<()>>);
+        let said = copied_label.clone();
         btn = btn
             .on_press(move |(): &()| {
                 if !self.disabled {
                     drop(set_clipboard_text(value.as_str()));
                     copied.set(true);
+                    // The label changes on a control the focus is already on, which a screen
+                    // reader does not read again by itself.
+                    announce_for_accessibility(said.as_str());
+                    if let Some(pending) =
+                        back.replace(Some(set_timeout(shown, move || copied.set(false))))
+                    {
+                        pending.cancel();
+                    }
                     if let Some(cb) = &on_copy {
                         cb();
                     }

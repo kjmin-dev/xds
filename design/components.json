@@ -16286,7 +16286,17 @@
         "movesWithArrows": {
           "note": "Arrows, Home and End move between enabled controls, mirrored right to left. A text field in the toolbar keeps the arrow keys it uses."
         }
-      }
+      },
+      "differences": [
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "A text field, a slider, a segmented control and a radio group in the toolbar stay tab stops of their own, since they need the arrow keys themselves."
+        }
+      ]
     },
     {
       "name": "ToolCall",

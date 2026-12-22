@@ -103,6 +103,24 @@ export function Navigation() {
           { id: "r2", cells: ["Table", "Data"] },
         ]}
       />
+      <Table
+        label="Clients"
+        selectable
+        stickyFirstColumn
+        resizableColumns
+        columns={["Client", "Language", "Input", "Registry"].map((label) => ({
+          id: label.toLowerCase(),
+          label,
+          width: 220,
+          sortable: true,
+        }))}
+        rows={[
+          ["React", "TypeScript", "Pointer", "npm"],
+          ["Compose", "Kotlin", "Touch", "Maven Central"],
+          ["Flutter", "Dart", "Touch", "pub.dev"],
+          ["Native Shell", "Rust", "Pointer and touch", "crates.io"],
+        ].map((cells) => ({ id: cells[0] ?? "", cells }))}
+      />
       {pointer() ? (
         <TreeView
           label="Crates"

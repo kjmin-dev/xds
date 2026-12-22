@@ -18,11 +18,13 @@ use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
 use crate::defaults::defaults;
+use crate::formats::{locale_tag, parse_time, time_of_day, twelve_hour};
 use crate::labels::labels;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
-/// Folds diacritics via Unicode NFD for accent-insensitive Combobox filtering.
-fn fold_search(input: &str) -> String {
+/// Folds diacritics via Unicode NFD for accent-insensitive filtering, of a Combobox's options and
+/// a [`TagInput`](crate::TagInput)'s suggestions.
+pub(crate) fn fold_search(input: &str) -> String {
     input
         .nfd()
         .filter(|ch| !unicode_normalization::char::is_combining_mark(*ch))
@@ -69,6 +71,7 @@ pub struct Select {
     multiple: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    control_height: Option<f32>,
     style: StyleRefinement,
 }
 
@@ -86,6 +89,7 @@ impl Select {
             multiple: false,
             on_change: None,
             on_values_change: None,
+            control_height: None,
             style: StyleRefinement::default(),
         }
     }
@@ -138,6 +142,14 @@ impl Select {
 
     pub fn on_values_change(mut self, handler: impl Fn(Vec<SharedString>) + 'static) -> Self {
         self.on_values_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Select {
+    /// The height of the field, for a component that is made of one: the control's own unless set.
+    pub(crate) const fn control_height(mut self, height: f32) -> Self {
+        self.control_height = Some(height);
         self
     }
 }
@@ -199,7 +211,7 @@ impl IntoElement for Select {
             .items_center()
             .justify_between()
             .w_full()
-            .h(px(s.control_md))
+            .h(px(self.control_height.unwrap_or(s.control_md)))
             .px(px(t.space.s3))
             .rounded(px(t.radius.md))
             .bg(if disabled {
@@ -913,6 +925,9 @@ pub struct DatePicker {
     next_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<NaiveDate>)>>,
+    control_height: Option<f32>,
+    chosen: Option<Signal<Option<NaiveDate>>>,
+    allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
     style: StyleRefinement,
 }
 
@@ -930,6 +945,9 @@ impl DatePicker {
             next_label: None,
             disabled: false,
             on_change: None,
+            control_height: None,
+            chosen: None,
+            allows: None,
             style: StyleRefinement::default(),
         }
     }
@@ -996,6 +1014,28 @@ impl Default for DatePicker {
     }
 }
 
+/// What a component made of date pickers gives them.
+impl DatePicker {
+    /// The height of the field: the control's own unless set.
+    const fn control_height(mut self, height: f32) -> Self {
+        self.control_height = Some(height);
+        self
+    }
+
+    /// Keeps the chosen day in `chosen` instead of a state of its own, so that the component
+    /// can change it as well.
+    const fn chosen(mut self, chosen: Signal<Option<NaiveDate>>) -> Self {
+        self.chosen = Some(chosen);
+        self
+    }
+
+    /// Whether a day between `min` and `max` can be chosen. What it reads is followed.
+    fn allows(mut self, allows: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.allows = Some(Rc::new(allows));
+        self
+    }
+}
+
 styled_root!(DatePicker);
 
 impl IntoElement for DatePicker {
@@ -1003,7 +1043,8 @@ impl IntoElement for DatePicker {
         let tok = theme();
         let sz = sizes();
         let lbls = labels();
-        let picked = signal(self.value);
+        let picked = self.chosen.unwrap_or_else(|| signal(self.value));
+        let allows = self.allows;
         let open = signal(false);
         let fallback_today = self
             .value
@@ -1026,7 +1067,7 @@ impl IntoElement for DatePicker {
             .items_center()
             .justify_between()
             .w_full()
-            .h(px(sz.control_md))
+            .h(px(self.control_height.unwrap_or(sz.control_md)))
             .px(px(tok.space.s3))
             .rounded(px(tok.radius.md))
             .bg(if disabled {
@@ -1079,8 +1120,9 @@ impl IntoElement for DatePicker {
                     let Some(date) = NaiveDate::from_ymd_opt(yr, mo, day) else {
                         continue;
                     };
-                    let out_of_range =
-                        min.is_some_and(|lo| date < lo) || max.is_some_and(|hi| date > hi);
+                    let out_of_range = min.is_some_and(|lo| date < lo)
+                        || max.is_some_and(|hi| date > hi)
+                        || allows.as_ref().is_some_and(|allows| !allows(date));
                     let on_c = on_change.clone();
                     grid = grid.child(
                         nsh_base::button()
@@ -1283,6 +1325,19 @@ fn days_in(start: NaiveDate, end: NaiveDate) -> i64 {
     (end - start).num_days() + 1
 }
 
+/// Whether the range from `start` to `end` has at least `min_length` and at most `max_length`
+/// days.
+fn is_long_enough(
+    start: NaiveDate,
+    end: NaiveDate,
+    min_length: Option<u32>,
+    max_length: Option<u32>,
+) -> bool {
+    let days = days_in(start, end);
+    min_length.is_none_or(|least| days >= i64::from(least))
+        && max_length.is_none_or(|most| days <= i64::from(most))
+}
+
 impl DateRangePicker {
     pub fn new() -> Self {
         Self {
@@ -1425,9 +1480,7 @@ impl DateRangePicker {
             }
             match (start.get(), end.get()) {
                 (Some(from), None) if date >= from => {
-                    let days = days_in(from, date);
-                    min_length.is_none_or(|least| days >= i64::from(least))
-                        && max_length.is_none_or(|most| days <= i64::from(most))
+                    is_long_enough(from, date, min_length, max_length)
                 }
                 _ => true,
             }
@@ -1675,36 +1728,50 @@ impl IntoElement for DateRangePicker {
         let l = labels();
         let start_val = signal(self.value.map(|r| r.start));
         let end_val = signal(self.value.map(|r| r.end));
+        let (min_length, max_length) = (self.min_length, self.max_length);
         let on_change = self.on_change;
         let on_start = on_change.clone();
-        let _constraints = (self.min_length, self.max_length, self.placeholder);
 
         let mut start_picker = DatePicker::new()
             .label(self.start_label.unwrap_or(l.start))
             .value(self.value.map(|r| r.start))
+            .chosen(start_val)
             .disabled(self.disabled)
             .on_change(move |d| {
-                start_val.set(d);
-                if let (Some(s), Some(e)) = (d, end_val.get_untracked()) {
-                    let (a, b) = if s <= e { (s, e) } else { (e, s) };
+                let (Some(start), Some(end)) = (d, end_val.get_untracked()) else {
+                    return;
+                };
+                if start <= end && is_long_enough(start, end, min_length, max_length) {
                     if let Some(cb) = &on_start {
-                        cb(Some(DateRange { start: a, end: b }));
+                        cb(Some(DateRange { start, end }));
                     }
+                } else {
+                    // A start its end does not go with begins another range, as a press in the
+                    // calendar of the sheet does.
+                    end_val.set(None);
                 }
             });
         let mut end_picker = DatePicker::new()
             .label(self.end_label.unwrap_or(l.end))
             .value(self.value.map(|r| r.end))
+            .chosen(end_val)
+            .allows(move |end| {
+                start_val.get().is_none_or(|start| {
+                    start <= end && is_long_enough(start, end, min_length, max_length)
+                })
+            })
             .disabled(self.disabled)
             .on_change(move |d| {
-                end_val.set(d);
-                if let (Some(s), Some(e)) = (start_val.get_untracked(), d) {
-                    let (a, b) = if s <= e { (s, e) } else { (e, s) };
-                    if let Some(cb) = &on_change {
-                        cb(Some(DateRange { start: a, end: b }));
-                    }
+                if let (Some(start), Some(end)) = (start_val.get_untracked(), d)
+                    && let Some(cb) = &on_change
+                {
+                    cb(Some(DateRange { start, end }));
                 }
             });
+        if let Some(placeholder) = self.placeholder {
+            start_picker = start_picker.placeholder(placeholder.clone());
+            end_picker = end_picker.placeholder(placeholder);
+        }
         if let Some(min) = self.min {
             start_picker = start_picker.min(min);
             end_picker = end_picker.min(min);
@@ -1767,7 +1834,40 @@ pub struct TimePicker {
     locale: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
+    hours24: bool,
+    control_height: Option<f32>,
     style: StyleRefinement,
+}
+
+/// Minutes from one time a picker offers to the next, unless it is given a step.
+const DEFAULT_STEP: u32 = 15;
+
+const MINUTES_IN_DAY: u32 = 24 * 60;
+
+/// Minutes after midnight written as `HH:MM`.
+fn iso_time(minutes: u32) -> SharedString {
+    SharedString::from(format!("{:02}:{:02}", minutes / 60, minutes % 60))
+}
+
+/// The times a picker offers, in minutes after midnight: from `min` to `max`, `step` apart. A
+/// chosen time between two steps, or outside them, is offered too, in its place, so the field
+/// and the list both show it.
+fn time_minutes(min: Option<&str>, max: Option<&str>, step: u32, value: Option<&str>) -> Vec<u32> {
+    let first = min.and_then(parse_time).unwrap_or(0);
+    let last = max.and_then(parse_time).unwrap_or(MINUTES_IN_DAY - 1);
+    let every = if (1..=MINUTES_IN_DAY).contains(&step) {
+        step
+    } else {
+        DEFAULT_STEP
+    };
+    let mut times: Vec<u32> = (first..=last).step_by(every as usize).collect();
+    if let Some(chosen) = value.and_then(parse_time)
+        && !times.contains(&chosen)
+    {
+        times.push(chosen);
+        times.sort_unstable();
+    }
+    times
 }
 
 impl TimePicker {
@@ -1777,13 +1877,15 @@ impl TimePicker {
             value: None,
             min: None,
             max: None,
-            step: 15,
+            step: DEFAULT_STEP,
             placeholder: None,
             description: None,
             error: None,
             locale: None,
             disabled: false,
             on_change: None,
+            hours24: false,
+            control_height: None,
             style: StyleRefinement::default(),
         }
     }
@@ -1828,6 +1930,7 @@ impl TimePicker {
         self
     }
 
+    /// The BCP 47 locale on whose clock the times are shown: the device's unless set.
     pub fn locale(mut self, locale: impl Into<SharedString>) -> Self {
         self.locale = Some(locale.into());
         self
@@ -1852,33 +1955,42 @@ impl Default for TimePicker {
 
 styled_root!(TimePicker);
 
+/// What a component made of a time picker gives it.
+impl TimePicker {
+    /// Shows the times on a 24-hour clock whatever the locale's is.
+    const fn hours24(mut self, hours24: bool) -> Self {
+        self.hours24 = hours24;
+        self
+    }
+
+    /// The height of the field: the control's own unless set.
+    const fn control_height(mut self, height: f32) -> Self {
+        self.control_height = Some(height);
+        self
+    }
+}
+
 impl IntoElement for TimePicker {
     fn into_element(self) -> AnyElement {
-        let step = self.step.clamp(1, 60);
-        let mut options = Vec::new();
-        let mut mins = 0u32;
-        while mins < 24 * 60 {
-            let formatted = SharedString::from(format!("{:02}:{:02}", mins / 60, mins % 60));
-            let in_min = self
-                .min
-                .as_ref()
-                .is_none_or(|lo| formatted.as_str() >= lo.as_str());
-            let in_max = self
-                .max
-                .as_ref()
-                .is_none_or(|hi| formatted.as_str() <= hi.as_str());
-            if in_min && in_max {
-                options.push(SelectOption::new(formatted.clone(), formatted));
-            }
-            mins += step;
-        }
-        let _locale = self.locale;
+        let tag = locale_tag(self.locale.as_ref());
+        let twelve = !self.hours24 && twelve_hour(self.locale.as_ref());
+        let options = time_minutes(
+            self.min.as_deref(),
+            self.max.as_deref(),
+            self.step,
+            self.value.as_deref(),
+        )
+        .into_iter()
+        .map(|minutes| SelectOption::new(iso_time(minutes), time_of_day(minutes, &tag, twelve)));
         let mut sel = Select::new(options)
             .placeholder(
                 self.placeholder
                     .unwrap_or_else(|| SharedString::from("HH:MM")),
             )
             .disabled(self.disabled);
+        if let Some(height) = self.control_height {
+            sel = sel.control_height(height);
+        }
         if let Some(lbl) = self.label {
             sel = sel.label(lbl);
         }
@@ -1932,8 +2044,8 @@ impl DateTimePicker {
             default_value: None,
             min: None,
             max: None,
-            step: 15,
-            use24_hour: true,
+            step: DEFAULT_STEP,
+            use24_hour: false,
             placeholder: None,
             description: None,
             error: None,
@@ -1974,6 +2086,7 @@ impl DateTimePicker {
         self
     }
 
+    /// Shows the hours from 0 to 23 whatever the clock of the device's locale is.
     pub const fn use24_hour(mut self, use24_hour: bool) -> Self {
         self.use24_hour = use24_hour;
         self
@@ -2022,14 +2135,32 @@ styled_root!(DateTimePicker);
 /// chevron at the touch sizes too.
 const TIME_FIELD_WIDTH: f32 = 128.0;
 
+/// The time a day is given that is chosen before any time is: nine in the morning.
+const DEFAULT_TIME: u32 = 9 * 60;
+
+/// The day and the minutes after its midnight of `YYYY-MM-DDTHH:MM`.
+fn parse_date_time(value: &str) -> Option<(NaiveDate, u32)> {
+    let (date, time) = value.split_once('T')?;
+    Some((
+        NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()?,
+        parse_time(time.get(..5)?)?,
+    ))
+}
+
 impl IntoElement for DateTimePicker {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        let _sz = self
+        let s = sizes();
+        let size = self
             .size
             .or_else(|| defaults().date_time_picker.size)
             .unwrap_or_default();
-        let _cfg = (self.min, self.max, self.use24_hour, self.placeholder);
+        let height = match size {
+            DateTimePickerSize::Sm => s.control_sm,
+            DateTimePickerSize::Md => s.control_md,
+        };
+        let min = self.min.as_deref().and_then(parse_date_time);
+        let max = self.max.as_deref().and_then(parse_date_time);
         let initial = self.value.or(self.default_value).unwrap_or_default();
         let (init_date, init_time) = initial.split_once('T').map_or((None, None), |(d, tm)| {
             (
@@ -2039,40 +2170,80 @@ impl IntoElement for DateTimePicker {
         });
 
         let date_sig = signal(init_date);
-        let time_sig = signal(
-            init_time
-                .clone()
-                .unwrap_or_else(|| SharedString::from("09:00")),
-        );
+        let time_sig = signal(init_time);
+        // The times of the chosen day: the first and the last day end where `min` and `max` do.
+        let bounds = computed(move || {
+            let on = |edge: Option<(NaiveDate, u32)>| {
+                edge.filter(|(day, _)| date_sig.get() == Some(*day))
+                    .map(|(_, minutes)| minutes)
+            };
+            (on(min), on(max))
+        });
         let on_change = self.on_value_change;
         let on_date = on_change.clone();
 
-        let dp = DatePicker::new()
+        let mut dp = DatePicker::new()
             .value(init_date)
+            .control_height(height)
             .disabled(self.disabled)
             .on_change(move |d| {
                 date_sig.set(d);
-                if let Some(d) = d
-                    && let Some(cb) = &on_date
-                {
-                    cb(SharedString::from(format!(
-                        "{d}T{}",
-                        time_sig.get_untracked()
-                    )));
+                let Some(d) = d else {
+                    return;
+                };
+                let (first, last) = bounds.get_untracked();
+                let chosen = time_sig
+                    .get_untracked()
+                    .and_then(|time| parse_time(&time))
+                    .unwrap_or(DEFAULT_TIME);
+                let time = iso_time(
+                    chosen
+                        .min(last.unwrap_or(MINUTES_IN_DAY - 1))
+                        .max(first.unwrap_or(0)),
+                );
+                time_sig.set(Some(time.clone()));
+                if let Some(cb) = &on_date {
+                    cb(SharedString::from(format!("{d}T{time}")));
                 }
             });
-
-        let mut tp = TimePicker::new().step(self.step).disabled(self.disabled);
-        if let Some(tm) = init_time {
-            tp = tp.value(tm);
+        if let Some((day, _)) = min {
+            dp = dp.min(day);
         }
-        tp = tp.on_change(move |tm| {
-            time_sig.set(tm.clone());
-            if let Some(d) = date_sig.get_untracked()
-                && let Some(cb) = &on_change
-            {
-                cb(SharedString::from(format!("{d}T{tm}")));
+        if let Some((day, _)) = max {
+            dp = dp.max(day);
+        }
+        if let Some(placeholder) = self.placeholder {
+            dp = dp.placeholder(placeholder);
+        }
+
+        let (step, disabled, hours24) = (self.step, self.disabled, self.use24_hour);
+        // Made again with the times of another day, and with a time that day moved.
+        let tp = dynamic(move || {
+            let (first, last) = bounds.get();
+            let mut tp = TimePicker::new()
+                .step(step)
+                .hours24(hours24)
+                .control_height(height)
+                .disabled(disabled);
+            if let Some(first) = first {
+                tp = tp.min(iso_time(first));
             }
+            if let Some(last) = last {
+                tp = tp.max(iso_time(last));
+            }
+            if let Some(time) = time_sig.get() {
+                tp = tp.value(time);
+            }
+            let on_change = on_change.clone();
+            tp.on_change(move |tm| {
+                if let Some(d) = date_sig.get_untracked()
+                    && let Some(cb) = &on_change
+                {
+                    cb(SharedString::from(format!("{d}T{tm}")));
+                }
+                time_sig.set(Some(tm));
+            })
+            .into_element()
         });
 
         let mut col = view().flex_col().w_full().gap(px(t.space.s1));

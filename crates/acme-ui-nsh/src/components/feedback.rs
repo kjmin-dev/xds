@@ -4,6 +4,7 @@
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 use std::rc::Rc;
+use std::time::Duration;
 
 use acme_tokens as tokens;
 use nsh_core::canvas::LineCap;
@@ -14,7 +15,9 @@ use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, active_hsla, reduced_motion, theme, token_color};
+use crate::theme::{
+    TypographyExt as _, active_hsla, motion_tokens, reduced_motion, theme, token_color,
+};
 use crate::variants::{BadgeToneStyle, BannerToneStyle};
 
 /// Semantic tone for [`Badge`].
@@ -657,12 +660,12 @@ impl IntoElement for ProgressRing {
     }
 }
 
-/// Transient notification bar (`Toast`).
+/// Transient notification bar (`Toast`), which leaves on its own after `duration`.
 pub struct Toast {
     open: bool,
     message: SharedString,
     action: Option<AnyElement>,
-    duration: u64,
+    duration: Option<u64>,
     on_close: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
 }
@@ -673,7 +676,7 @@ impl Toast {
             open: true,
             message: message.into(),
             action: None,
-            duration: 4000,
+            duration: None,
             on_close: None,
             style: StyleRefinement::default(),
         }
@@ -689,8 +692,10 @@ impl Toast {
         self
     }
 
+    /// How long it stays, in milliseconds: `motion.duration.toast` unless set, and zero keeps it
+    /// until it is closed.
     pub const fn duration(mut self, millis: u64) -> Self {
-        self.duration = millis;
+        self.duration = Some(millis);
         self
     }
 
@@ -709,7 +714,27 @@ impl IntoElement for Toast {
         }
         let t = theme();
         let l = labels();
-        let _dur = self.duration;
+        let shown = signal(true);
+        let closable = self.on_close.is_some();
+        let on_close = self.on_close;
+        let leave = move || {
+            shown.set(false);
+            if let Some(on_close) = &on_close {
+                on_close();
+            }
+        };
+        let stay = self
+            .duration
+            .map_or_else(|| motion_tokens().duration_toast, Duration::from_millis);
+        if !stay.is_zero() {
+            let leave = leave.clone();
+            set_timeout(stay, move || {
+                // Closed by hand before its time, it has said so already.
+                if shown.get_untracked() {
+                    leave();
+                }
+            });
+        }
         let mut row = view()
             .flex_row()
             .items_center()
@@ -719,6 +744,7 @@ impl IntoElement for Toast {
             .rounded(px(t.radius.md))
             .bg(token_color(|c| c.toast_background))
             .role(AccessibilityRole::Status)
+            .style_when(move || !shown.get(), |st| st.hidden())
             .child(
                 text(self.message)
                     .flex_1()
@@ -729,7 +755,7 @@ impl IntoElement for Toast {
         if let Some(action) = self.action {
             row = row.child(action);
         }
-        if let Some(cb) = self.on_close {
+        if closable {
             row = row.child(
                 nsh_base::button()
                     .accessibility_label(Some(l.close))
@@ -737,7 +763,7 @@ impl IntoElement for Toast {
                     .items_center()
                     .justify_center()
                     .rounded(px(t.radius.sm))
-                    .on_press(move |(): &()| cb())
+                    .on_press(move |(): &()| leave())
                     .child(
                         icon(tokens::Icon::X)
                             .icon_size(IconSize::Sm)
@@ -765,7 +791,8 @@ impl QueuedToast {
     }
 }
 
-/// Stack of queued [`Toast`] notifications.
+/// The app's [`Toast`]s one at a time, in the order they were raised: the next comes
+/// `motion.duration.normal` after the last has gone.
 pub struct ToastQueue {
     toasts: Vec<QueuedToast>,
     on_close: Option<Rc<dyn Fn(SharedString)>>,
@@ -791,19 +818,29 @@ styled_root!(ToastQueue);
 
 impl IntoElement for ToastQueue {
     fn into_element(self) -> AnyElement {
-        let t = theme();
+        let gap = motion_tokens().duration_normal;
         let on_close = self.on_close;
-        let mut stack = view().flex_col().gap(px(t.space.s2));
-        for item in self.toasts {
-            let mut toast = Toast::new(item.message);
-            if let Some(cb) = &on_close {
-                let cb = cb.clone();
-                let id = item.id;
-                toast = toast.on_close(move || cb(id.clone()));
-            }
-            stack = stack.child(toast);
-        }
-        apply_style(stack, self.style).into_element()
+        let toasts = self.toasts;
+        let at = signal(0_usize);
+        let shown = dynamic(move || {
+            let index = at.get();
+            let Some(item) = toasts.get(index) else {
+                return view().into_element();
+            };
+            let id = item.id.clone();
+            let on_close = on_close.clone();
+            Toast::new(item.message.clone())
+                .on_close(move || {
+                    set_timeout(gap, move || at.set(index + 1));
+                    // An app that takes the toast from its list makes the queue again, from the
+                    // next one.
+                    if let Some(on_close) = &on_close {
+                        on_close(id.clone());
+                    }
+                })
+                .into_element()
+        });
+        apply_style(view().child(shown), self.style).into_element()
     }
 }
 

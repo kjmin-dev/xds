@@ -26,17 +26,28 @@ pub(super) fn render() -> AnyElement {
     let area_chart = Chart::new(
         "Monthly revenue",
         [
-            ChartSeries::new("Revenue", [32.0, 44.0, 38.0, 56.0, 62.0, 74.0]),
-            ChartSeries::new("Costs", [21.0, 24.0, 26.0, 30.0, 31.0, 35.0]),
+            ChartSeries::new("revenue", "Revenue", [32.0, 44.0, 38.0, 56.0, 62.0, 74.0]),
+            ChartSeries::new("costs", "Costs", [21.0, 24.0, 26.0, 30.0, 31.0, 35.0]),
         ],
     )
     .variant(ChartVariant::Area)
     .categories(["Jan", "Feb", "Mar", "Apr", "May", "Jun"])
     .height(180.0);
 
+    let bar_chart = Chart::new(
+        "Quarterly result",
+        [
+            ChartSeries::new("north", "North", [18.0, -6.0, 0.0, 24.0]),
+            ChartSeries::new("south", "South", [9.0, 12.0, -11.0, 15.0]).color_index(4),
+        ],
+    )
+    .variant(ChartVariant::Bar)
+    .categories(["Q1", "Q2", "Q3", "Q4"])
+    .height(180.0);
+
     let donut_chart = Chart::new(
         "Regional share",
-        [ChartSeries::new("Share", [42.0, 28.0, 19.0, 11.0])],
+        [ChartSeries::new("share", "Share", [42.0, 28.0, 19.0, 11.0])],
     )
     .variant(ChartVariant::Donut)
     .categories(["NA", "EU", "APAC", "Other"])
@@ -64,6 +75,7 @@ pub(super) fn render() -> AnyElement {
             .gap(px(tok.space.s3))
             .child(bar_list)
             .child(area_chart)
+            .child(bar_chart)
             .child(donut_chart)
             .child(tracker),
     )

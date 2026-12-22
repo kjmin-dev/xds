@@ -13,7 +13,9 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, format_pin_digit_label, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
+use crate::components::pickers::fold_search;
 use crate::defaults::defaults;
+use crate::formats::{locale_tag, number, parse_number};
 use crate::labels::labels;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
@@ -485,6 +487,7 @@ impl NumberField {
         self
     }
 
+    /// The BCP 47 locale whose decimal mark the field writes and reads: the device's unless set.
     pub fn locale(mut self, locale: impl Into<SharedString>) -> Self {
         self.locale = Some(locale.into());
         self
@@ -540,7 +543,8 @@ impl IntoElement for NumberField {
         let disabled = self.disabled;
         let on_change = self.on_change;
         let on_commit = self.on_commit;
-        let _locale = self.locale;
+        let tag = locale_tag(self.locale.as_ref());
+        let (shown_tag, typed_tag, submitted_tag) = (tag.clone(), tag.clone(), tag);
 
         let clamp = move |v: f64| {
             let v = min.map_or(v, |lo| v.max(lo));
@@ -594,14 +598,14 @@ impl IntoElement for NumberField {
             .child(icon(tokens::Icon::Plus).icon_size(IconSize::Sm));
 
         let input_el = nsh_base::input()
-            .value(move || format!("{}", val.get()))
+            .value(move || number(val.get(), &shown_tag))
             .readonly(disabled)
             .flex_1()
             .px(px(t.space.s2))
             .typography(t.typography.body)
             .text_color(token_color(|c| c.text_primary))
             .on_change(move |raw: &str| {
-                if let Ok(parsed) = raw.trim().parse::<f64>() {
+                if let Some(parsed) = parse_number(raw, &typed_tag) {
                     let next = clamp(parsed);
                     val.set(next);
                     if let Some(cb) = &on_change {
@@ -610,7 +614,7 @@ impl IntoElement for NumberField {
                 }
             })
             .on_submit(move |raw: &str| {
-                if let Ok(parsed) = raw.trim().parse::<f64>() {
+                if let Some(parsed) = parse_number(raw, &submitted_tag) {
                     let next = clamp(parsed);
                     val.set(next);
                     if let Some(cb) = &on_commit {
@@ -864,7 +868,11 @@ pub enum TagInputSize {
     Md,
 }
 
-/// Multi-tag token input with removable chips and optional suggestions.
+/// How many of a [`TagInput`]'s suggestions show before their list scrolls.
+const SUGGESTIONS_SHOWN: f32 = 6.0;
+
+/// Multi-tag token input with removable chips. While it has the focus it lists the suggestions
+/// that match what is typed, and a press on one adds it.
 pub struct TagInput {
     label: Option<SharedString>,
     values: Vec<SharedString>,
@@ -1003,15 +1011,39 @@ impl IntoElement for TagInput {
         let disabled = self.disabled;
         let max_tags = self.max_tags;
         let allow_dups = self.allow_duplicates;
-        let _suggestions = self.suggestions;
+        let suggestions = self.suggestions;
+        let focused = signal(false);
 
         let min_h = match sz {
             TagInputSize::Sm => s.control_sm,
             TagInputSize::Md => s.control_md,
         };
 
-        let on_submit_cb = on_change.clone();
+        let on_add = on_change.clone();
+        let add: Rc<dyn Fn(SharedString)> = Rc::new(move |tag| {
+            let updated = tags.with_untracked(|cur| {
+                if max_tags.is_some_and(|m| cur.len() >= m) {
+                    return None;
+                }
+                if !allow_dups && cur.contains(&tag) {
+                    return None;
+                }
+                let mut v = cur.clone();
+                v.push(tag);
+                Some(v)
+            });
+            if let Some(updated) = updated {
+                tags.set(updated.clone());
+                draft.set(SharedString::from(""));
+                if let Some(cb) = &on_add {
+                    cb(updated);
+                }
+            }
+        });
+        let submit = add.clone();
+        let field = element_ref();
         let mut input_el = nsh_base::input()
+            .element_ref(&field)
             .value(move || draft.get().to_string())
             .readonly(disabled)
             .flex_1()
@@ -1025,25 +1057,7 @@ impl IntoElement for TagInput {
                 if trimmed.is_empty() || disabled {
                     return;
                 }
-                let next_val = SharedString::from(trimmed.to_owned());
-                let updated = tags.with_untracked(|cur| {
-                    if max_tags.is_some_and(|m| cur.len() >= m) {
-                        return None;
-                    }
-                    if !allow_dups && cur.contains(&next_val) {
-                        return None;
-                    }
-                    let mut v = cur.clone();
-                    v.push(next_val);
-                    Some(v)
-                });
-                if let Some(updated) = updated {
-                    tags.set(updated.clone());
-                    draft.set(SharedString::from(""));
-                    if let Some(cb) = &on_submit_cb {
-                        cb(updated);
-                    }
-                }
+                submit(SharedString::from(trimmed.to_owned()));
             });
         if let Some(ph) = self.placeholder {
             input_el = input_el.placeholder(ph.to_string());
@@ -1125,7 +1139,98 @@ impl IntoElement for TagInput {
             .child(pills)
             .child(input_el);
 
-        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
+        let around = element_ref();
+        let suggested = (!suggestions.is_empty() && !disabled).then(|| {
+            around.on_focus_in(move || focused.set(true));
+            around.on_focus_out(move || focused.set(false));
+            let touch = input() == Input::Touch;
+            // The pointer resting on the list keeps it, since a press on it may take the focus
+            // from the field before it lifts. A finger rests on nothing, so there the text does.
+            let over = signal(false);
+            let shown = move || {
+                (focused.get() || over.get() || (touch && !draft.with(|text| text.is_empty())))
+                    && max_tags.is_none_or(|most| tags.with(|tags| tags.len() < most))
+            };
+            let row_height = if touch { s.list_row } else { s.control_sm };
+            let folded: Vec<(SharedString, String)> = suggestions
+                .into_iter()
+                .map(|tag| (tag.clone(), fold_search(&tag)))
+                .collect();
+            let matching = computed(move || {
+                let needle = draft.with(|text| fold_search(text.trim()));
+                tags.with(|tags| {
+                    folded
+                        .iter()
+                        .filter(|(tag, folded)| {
+                            folded.contains(&needle) && (allow_dups || !tags.contains(tag))
+                        })
+                        .map(|(tag, _)| tag.clone())
+                        .collect::<Vec<_>>()
+                })
+            });
+            let name = self.label.clone();
+            when(
+                move || shown() && !matching.with(Vec::is_empty),
+                move || {
+                    let add = add.clone();
+                    // Gone from under the pointer, the list hears no leave.
+                    cleanup(move || {
+                        over.try_set(false);
+                    });
+                    view()
+                        .role(AccessibilityRole::Listbox)
+                        .optional_label(name.clone())
+                        .w_full()
+                        .rounded(px(t.radius.md))
+                        .bg(token_color(|c| c.background_raised))
+                        .border_1()
+                        .border_color(token_color(|c| c.border_default))
+                        .overflow_hidden()
+                        .on_mouse_enter(move |_: &MouseEvent| over.set(true))
+                        .on_mouse_leave(move |_: &MouseEvent| over.set(false))
+                        .child(
+                            scroll()
+                                .w_full()
+                                .max_h(px(row_height * SUGGESTIONS_SHOWN))
+                                .keyboard_taps(KeyboardTaps::Always)
+                                .child(each(
+                                    move || matching.get(),
+                                    |tag: &SharedString| tag.clone(),
+                                    move |tag, _| {
+                                        let add = add.clone();
+                                        let tag = tag.get();
+                                        let shown = tag.clone();
+                                        nsh_base::button()
+                                            .role(Some(AccessibilityRole::Option))
+                                            .flex_row()
+                                            .items_center()
+                                            .w_full()
+                                            .h(px(row_height))
+                                            .px(px(t.space.s3))
+                                            .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                            .on_press(move |(): &()| {
+                                                add(tag.clone());
+                                                // For the next one.
+                                                field.focus();
+                                            })
+                                            .child(
+                                                text(shown)
+                                                    .typography(t.typography.body)
+                                                    .text_color(token_color(|c| c.text_primary)),
+                                            )
+                                    },
+                                )),
+                        )
+                        .into_element()
+                },
+            )
+        });
+
+        let mut col = view()
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s1))
+            .element_ref(&around);
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1134,6 +1239,9 @@ impl IntoElement for TagInput {
             );
         }
         col = col.child(frame);
+        if let Some(suggested) = suggested {
+            col = col.child(suggested);
+        }
         if let Some(err) = self.error {
             col = col.child(
                 text(err)

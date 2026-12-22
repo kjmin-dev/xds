@@ -66,6 +66,27 @@ pub(super) fn render() -> AnyElement {
         ],
     );
 
+    // Wider than a phone, and as wide as a pointer drags its columns: it scrolls sideways under
+    // its first column.
+    let wide = Table::new(
+        ["Client", "Language", "Input", "Registry"].map(|label| {
+            TableColumn::new(label.to_lowercase(), label)
+                .width(220.0)
+                .sortable(true)
+        }),
+        [
+            ["React", "TypeScript", "Pointer", "npm"],
+            ["Compose", "Kotlin", "Touch", "Maven Central"],
+            ["Flutter", "Dart", "Touch", "pub.dev"],
+            ["Native Shell", "Rust", "Pointer and touch", "crates.io"],
+        ]
+        .map(|cells| TableRow::new(cells[0], cells.map(SharedString::from).to_vec())),
+    )
+    .label("Clients")
+    .selectable(true)
+    .sticky_first_column(true)
+    .resizable_columns(true);
+
     let tree = TreeView::new(vec![
         TreeNode::new("root", "crates")
             .icon(tokens::Icon::Folder)
@@ -88,7 +109,7 @@ pub(super) fn render() -> AnyElement {
     if pointer {
         body = body.child(sidebar).child(splitter);
     }
-    body = body.child(table);
+    body = body.child(table).child(wide);
     if pointer {
         body = body.child(tree);
     }

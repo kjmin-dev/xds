@@ -25,6 +25,19 @@ use nsh_core::{MountItem, NodeId};
 use nsh_engine::{App, EngineConfig};
 use nsh_testing::Headless;
 
+/// The AI components, under a pointer and under a finger.
+#[path = "headless/ai.rs"]
+mod ai;
+/// The charts: what they place where, and what they say.
+#[path = "headless/charts.rs"]
+mod charts;
+/// The shell, the bars, the overlays and what a finger moves.
+#[path = "headless/layout.rs"]
+mod layout;
+/// What the options of the contract do.
+#[path = "headless/options.rs"]
+mod options;
+
 type BuilderFn = Arc<dyn Fn() -> AnyElement + Send + Sync>;
 
 /// One test at a time: they share the builder the harness mounts. A test that failed leaves
@@ -72,6 +85,22 @@ enum Device {
 const PHONES: [Device; 2] = [Device::Phone(Os::Ios), Device::Phone(Os::Android)];
 
 fn mount_on(device: Device, build: impl Fn() -> AnyElement + Send + Sync + 'static) -> Headless {
+    start(device, None, build)
+}
+
+/// With a clock only the test moves (`run_for`), for what a component does by time.
+fn mount_timed(device: Device, build: impl Fn() -> AnyElement + Send + Sync + 'static) -> Headless {
+    let clock = nsh_core::time::Clock::manual(std::time::UNIX_EPOCH);
+    let mut app = start(device, Some(clock), build);
+    app.pause_clock().expect("the clock waits for the test");
+    app
+}
+
+fn start(
+    device: Device,
+    clock: Option<nsh_core::time::Clock>,
+    build: impl Fn() -> AnyElement + Send + Sync + 'static,
+) -> Headless {
     *CURRENT_BUILDER.lock().expect("builder lock") = Some(Arc::new(build));
     // Declared as an app declares its root: in a window on a desktop, where the root alone
     // is the app's invisible host, and as the screen on a phone.
@@ -90,6 +119,9 @@ fn mount_on(device: Device, build: impl Fn() -> AnyElement + Send + Sync + 'stat
         }
     }
     config.ui_sets = vec![nsh_base::registry()];
+    if let Some(clock) = clock {
+        config.clock = clock;
+    }
     let mut app = Headless::start(config).expect("headless engine starts");
     app.settle();
     app
@@ -529,8 +561,8 @@ fn time_picker_lists_its_times_in_a_sheet_on_touch() {
             .into_element()
     });
     app.press("text:HH:MM").expect("open the times");
-    app.wait_for("text:09:30").expect("the times show");
-    app.press("text:09:30").expect("choose a time");
+    app.wait_for("text:9:30 AM").expect("the times show");
+    app.press("text:9:30 AM").expect("choose a time");
     assert_eq!(recorded(&chosen).as_deref(), Some("09:30"));
 }
 
@@ -558,7 +590,7 @@ fn date_time_picker_keeps_room_for_its_date_beside_its_time() {
             .to_owned();
         // The date's field takes the row the time's leaves: on a phone's width it was once
         // squeezed to nothing, with the time's field over the whole row.
-        let room = left("14:00") - left(&date);
+        let room = left("2:00 PM") - left(&date);
         assert!(room > 150.0, "{device:?}: {room} points for the date");
     }
 }
@@ -1281,7 +1313,7 @@ fn a_table_reports_its_ids_in_the_order_they_were_added() {
     }
 
     // The box over the rows adds those that are not chosen yet, and lets go of these only.
-    let all = "text:Select all";
+    let all = "label:Select all";
     app.press(all).expect("choose every row");
     let every = [
         "other", "mu", "zeta", "alpha", "beta", "kappa", "eta", "iota",
@@ -1457,7 +1489,7 @@ fn select_all_ticks_the_rows_on_screen() {
             })
         };
         assert_eq!(ticks(&app), [false; 3], "expandable: {expandable}");
-        let all = "text:Select all";
+        let all = "label:Select all";
         app.press(all).expect("choose every row");
         assert_eq!(ticks(&app), [true; 3], "expandable: {expandable}");
         app.press("role:checkbox >> nth=1")

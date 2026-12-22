@@ -354,7 +354,11 @@ fn tsx_enums(root: &Path) -> BTreeMap<String, Vec<String>> {
     let mut files = vec![src.join("variants.rs")];
     for dir in ["components", "native"] {
         for entry in fs::read_dir(src.join(dir)).expect("a directory of sources") {
-            files.push(entry.expect("a source file").path());
+            let path = entry.expect("a source file").path();
+            // A component's enums are beside its builder; the parts it is drawn from have none.
+            if path.is_file() {
+                files.push(path);
+            }
         }
     }
     let mut enums = BTreeMap::new();
@@ -502,6 +506,40 @@ fn every_component_tsx_takes_matches_the_contract() {
 fn tsx_app(root: &Path) -> Option<std::path::PathBuf> {
     let app = root.join("apps/nsh-ts");
     app.join("nsh.json").is_file().then_some(app)
+}
+
+#[test]
+fn the_design_preview_shows_every_component() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let contract: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("../../design/components.json"))
+            .expect("contract is readable"),
+    )
+    .expect("contract is JSON");
+    let mut sections = String::new();
+    for entry in fs::read_dir(root.join("src/preview")).expect("the preview's sources") {
+        let path = entry.expect("a file of the preview").path();
+        sections.push_str(&fs::read_to_string(&path).expect("a readable source"));
+    }
+    let absent: Vec<&str> = contract["components"]
+        .as_array()
+        .expect("a list of components")
+        .iter()
+        .filter_map(|component| component["clients"][RUST]["symbol"].as_str())
+        .filter(|symbol| {
+            // `Name::new(` or, for the ones a function makes, `name(`: `switch(` is not in
+            // `my_switch(`.
+            !sections.match_indices(symbol).any(|(at, _)| {
+                let within = sections[..at]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|before| before.is_alphanumeric() || before == '_');
+                let after = &sections[at + symbol.len()..];
+                !within && (after.starts_with("::") || after.starts_with('('))
+            })
+        })
+        .collect();
+    assert!(absent.is_empty(), "src/preview shows none of: {absent:?}");
 }
 
 #[test]

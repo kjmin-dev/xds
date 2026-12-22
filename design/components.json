@@ -10169,11 +10169,12 @@
       "differences": [
         {
           "clients": [
+            "ios-swiftui",
             "mobile-react-native"
           ],
           "behavior": "refreshesPastThreshold",
           "kind": "system",
-          "note": "React Native's `RefreshControl` decides when a pull refreshes, by the platform's own threshold and indicator, so the library has no threshold of its own to test."
+          "note": "React Native's `RefreshControl` and SwiftUI's `refreshable` decide when a pull refreshes, by the platform's own threshold and indicator, so the library has no threshold of its own to test."
         }
       ]
     },

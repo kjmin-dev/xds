@@ -183,6 +183,166 @@
       }
     },
     {
+      "name": "AgentApproval",
+      "purpose": "Presents an inline human-in-the-loop confirmation card for approving, rejecting, or editing a proposed agent action with risk level and status.",
+      "options": {
+        "tone": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "fields": [
+          "title",
+          "description",
+          "status",
+          "details",
+          "approveLabel",
+          "rejectLabel",
+          "editLabel"
+        ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "status": {
+            "type": "AgentApprovalStatus"
+          },
+          "details": {
+            "type": "string"
+          },
+          "approveLabel": {
+            "type": "string"
+          },
+          "rejectLabel": {
+            "type": "string"
+          },
+          "editLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onApprove": {
+            "type": "() => void"
+          },
+          "onReject": {
+            "type": "() => void"
+          },
+          "onEdit": {
+            "type": "() => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Renders a region named by `title` with explicit action buttons (`approveLabel`, `rejectLabel`, `editLabel`) and an announced status badge once decided.",
+      "tokens": [
+        "color.approval",
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/AgentApproval.tsx",
+          "symbol": "AgentApproval"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/AgentApproval.tsx",
+          "symbol": "AgentApproval"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/AgentApproval.vue",
+          "symbol": "AgentApproval"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/AgentApproval.svelte",
+          "symbol": "AgentApproval"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/agent_approval.rs",
+          "symbol": "AgentApproval"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "AgentApproval"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "AgentApproval"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/AgentApproval.tsx",
+          "symbol": "AgentApproval"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/AgentApproval.kt",
+          "symbol": "AgentApproval"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/agent_approval.dart",
+          "symbol": "AgentApproval"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/AgentApproval.swift",
+          "symbol": "AcmeAgentApproval"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "enum",
+            "values": [
+              "pending",
+              "approved",
+              "rejected",
+              "edited"
+            ]
+          },
+          "details": {
+            "type": "string"
+          },
+          "approveLabel": {
+            "type": "string"
+          },
+          "rejectLabel": {
+            "type": "string"
+          },
+          "editLabel": {
+            "type": "string"
+          },
+          "onApprove": {
+            "type": "action"
+          },
+          "onReject": {
+            "type": "action"
+          },
+          "onEdit": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "AlertDialog",
       "purpose": "A modal confirmation dialog for important or destructive actions that blocks accidental scrim dismissal and defaults focus to the safe cancel action.",
       "options": {
@@ -3692,6 +3852,126 @@
       }
     },
     {
+      "name": "Conversation",
+      "purpose": "Scrollable feed for agent and user messages with automatic stick-to-bottom streaming behavior and a jump-to-latest control.",
+      "options": {
+        "fields": [
+          "label",
+          "empty",
+          "jumpToLatestLabel"
+        ],
+        "flags": [
+          "streaming",
+          "atBottom"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "empty": {
+            "type": "string"
+          },
+          "streaming": {
+            "type": "boolean"
+          },
+          "atBottom": {
+            "type": "boolean"
+          },
+          "jumpToLatestLabel": {
+            "type": "string"
+          },
+          "children": {
+            "type": "slot"
+          }
+        },
+        "events": {
+          "onJumpToLatest": {
+            "type": "() => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Exposes a log region (`role=\"log\"`, `aria-live=\"polite\"`) named by `label` and a focusable jump-to-latest button when scrolled away from the bottom.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Conversation.tsx",
+          "symbol": "Conversation"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Conversation.tsx",
+          "symbol": "Conversation"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Conversation.vue",
+          "symbol": "Conversation"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Conversation.svelte",
+          "symbol": "Conversation"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/conversation.rs",
+          "symbol": "Conversation"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "Conversation"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "Conversation"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Conversation.tsx",
+          "symbol": "Conversation"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Conversation.kt",
+          "symbol": "Conversation"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/conversation.dart",
+          "symbol": "Conversation"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Conversation.swift",
+          "symbol": "AcmeConversation"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "empty": {
+            "type": "string"
+          },
+          "jumpToLatestLabel": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children"
+          },
+          "onJumpToLatest": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "CopyButton",
       "purpose": "Copies a string value to the clipboard, temporarily switching its icon and label and announcing completion to assistive technology.",
       "options": {
@@ -4888,6 +5168,140 @@
         },
         "value": "open",
         "view": true
+      }
+    },
+    {
+      "name": "DiffView",
+      "purpose": "Displays code or text additions and removals in a unified or split diff layout with optional line numbers.",
+      "options": {
+        "layout": [
+          "unified",
+          "split"
+        ],
+        "fields": [
+          "label",
+          "filename",
+          "lines"
+        ],
+        "flags": [
+          "showLineNumbers"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "lines": {
+            "type": "DiffLine[]",
+            "required": true
+          },
+          "filename": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "enum"
+          },
+          "showLineNumbers": {
+            "type": "boolean"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Exposes a labeled region with +/- prefixes on added and removed lines so changes never rely on color alone.",
+      "tokens": [
+        "color.diff",
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/DiffView.tsx",
+          "symbol": "DiffView"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/DiffView.tsx",
+          "symbol": "DiffView"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/DiffView.vue",
+          "symbol": "DiffView"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/DiffView.svelte",
+          "symbol": "DiffView"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/diff_view.rs",
+          "symbol": "DiffView"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "DiffView"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "DiffView"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/DiffView.tsx",
+          "symbol": "DiffView"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/DiffView.kt",
+          "symbol": "DiffView"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/diff_view.dart",
+          "symbol": "DiffView"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/DiffView.swift",
+          "symbol": "AcmeDiffView"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "filename": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "type": {
+                "type": "enum",
+                "required": true,
+                "values": [
+                  "context",
+                  "added",
+                  "removed"
+                ]
+              },
+              "content": {
+                "type": "string",
+                "required": true
+              },
+              "oldLine": {
+                "type": "number"
+              },
+              "newLine": {
+                "type": "number"
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -6930,6 +7344,180 @@
       }
     },
     {
+      "name": "Message",
+      "purpose": "Renders a single conversation message with role-specific styling, streaming indicator, branch navigation, and copy/regenerate/feedback actions.",
+      "options": {
+        "fields": [
+          "role",
+          "content",
+          "author",
+          "timestamp",
+          "branchIndex",
+          "branchCount",
+          "feedback"
+        ],
+        "flags": [
+          "streaming"
+        ]
+      },
+      "api": {
+        "props": {
+          "role": {
+            "type": "MessageRole",
+            "required": true
+          },
+          "content": {
+            "type": "string",
+            "required": true
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "streaming": {
+            "type": "boolean"
+          },
+          "branchIndex": {
+            "type": "number"
+          },
+          "branchCount": {
+            "type": "number"
+          },
+          "feedback": {
+            "type": "MessageFeedback"
+          },
+          "children": {
+            "type": "slot"
+          }
+        },
+        "events": {
+          "onBranchChange": {
+            "type": "(index: number) => void"
+          },
+          "onCopy": {
+            "type": "() => void"
+          },
+          "onRegenerate": {
+            "type": "() => void"
+          },
+          "onFeedback": {
+            "type": "(value: \"up\" | \"down\") => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Exposes an article element with author/role heading, streaming busy state (`aria-busy`), and labeled action buttons using `Labels` defaults.",
+      "tokens": [
+        "color.message",
+        "color.border",
+        "color.text",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Message.tsx",
+          "symbol": "Message"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Message.tsx",
+          "symbol": "Message"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Message.vue",
+          "symbol": "Message"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Message.svelte",
+          "symbol": "Message"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/message.rs",
+          "symbol": "Message"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "Message"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "Message"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Message.tsx",
+          "symbol": "Message"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Message.kt",
+          "symbol": "Message"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/message.dart",
+          "symbol": "Message"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Message.swift",
+          "symbol": "AcmeMessage"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "role": {
+            "type": "enum",
+            "required": true,
+            "values": [
+              "user",
+              "assistant",
+              "system"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "required": true
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "branchIndex": {
+            "type": "number"
+          },
+          "branchCount": {
+            "type": "number"
+          },
+          "feedback": {
+            "type": "enum",
+            "values": [
+              "up",
+              "down"
+            ]
+          },
+          "children": {
+            "type": "children"
+          },
+          "onBranchChange": {
+            "type": "action"
+          },
+          "onCopy": {
+            "type": "action"
+          },
+          "onRegenerate": {
+            "type": "action"
+          },
+          "onFeedback": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "Meter",
       "purpose": "Displays a scalar measurement within a known range with optional low, high, and optimum thresholds.",
       "options": {
@@ -8130,6 +8718,231 @@
       }
     },
     {
+      "name": "PromptInput",
+      "purpose": "Transport-agnostic chat composer supporting multiline input, attachments, model selection, mention/slash trigger callbacks, and submit/stop toggle.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "placeholder",
+          "models",
+          "model",
+          "attachments",
+          "submitLabel",
+          "stopLabel",
+          "attachLabel"
+        ],
+        "flags": [
+          "disabled",
+          "streaming"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "streaming": {
+            "type": "boolean"
+          },
+          "models": {
+            "type": "PromptOption[]"
+          },
+          "model": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": "PromptAttachment[]"
+          },
+          "submitLabel": {
+            "type": "string"
+          },
+          "stopLabel": {
+            "type": "string"
+          },
+          "attachLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onSubmit": {
+            "type": "(value: string) => void"
+          },
+          "onStop": {
+            "type": "() => void"
+          },
+          "onModelChange": {
+            "type": "(model: string) => void"
+          },
+          "onAttach": {
+            "type": "() => void"
+          },
+          "onRemoveAttachment": {
+            "type": "(id: string) => void"
+          },
+          "onTrigger": {
+            "type": "(trigger: string, query: string) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Associates the textarea with `label`, supports Enter to submit (Shift+Enter for newline on pointer), and exposes accessible names on submit, stop, attach, and attachment remove buttons.",
+      "tokens": [
+        "color.field",
+        "color.button",
+        "color.text",
+        "color.border",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/PromptInput.tsx",
+          "symbol": "PromptInput"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/PromptInput.tsx",
+          "symbol": "PromptInput"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/PromptInput.vue",
+          "symbol": "PromptInput"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/PromptInput.svelte",
+          "symbol": "PromptInput"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/prompt_input.rs",
+          "symbol": "PromptInput"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "PromptInput"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "PromptInput"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/PromptInput.tsx",
+          "symbol": "PromptInput"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/PromptInput.kt",
+          "symbol": "PromptInput"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/prompt_input.dart",
+          "symbol": "PromptInput"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/PromptInput.swift",
+          "symbol": "AcmePromptInput"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "models": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "model": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": "list",
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "submitLabel": {
+            "type": "string"
+          },
+          "stopLabel": {
+            "type": "string"
+          },
+          "attachLabel": {
+            "type": "string"
+          },
+          "onChange": {
+            "type": "action"
+          },
+          "onSubmit": {
+            "type": "action"
+          },
+          "onStop": {
+            "type": "action"
+          },
+          "onModelChange": {
+            "type": "action"
+          },
+          "onAttach": {
+            "type": "action"
+          },
+          "onRemoveAttachment": {
+            "type": "action"
+          },
+          "onTrigger": {
+            "type": "action"
+          }
+        },
+        "value": [
+          "value",
+          "model"
+        ],
+        "shows": [
+          "value",
+          "model"
+        ]
+      }
+    },
+    {
       "name": "RadioGroup",
       "purpose": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
       "options": {
@@ -8450,6 +9263,155 @@
           "note": "A hidden input submits the numeric value. Without a name nothing is submitted."
         }
       ]
+    },
+    {
+      "name": "Reasoning",
+      "purpose": "Collapsible chain-of-thought disclosure displaying streaming or completed reasoning steps and elapsed duration.",
+      "options": {
+        "fields": [
+          "title",
+          "summary",
+          "steps",
+          "durationMs"
+        ],
+        "flags": [
+          "streaming",
+          "open",
+          "defaultOpen"
+        ]
+      },
+      "api": {
+        "props": {
+          "steps": {
+            "type": "ReasoningStep[]",
+            "required": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "streaming": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Uses a disclosure button with `aria-expanded` controlling the ordered list of reasoning steps and status indicators.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "color.status",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Reasoning.tsx",
+          "symbol": "Reasoning"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Reasoning.tsx",
+          "symbol": "Reasoning"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Reasoning.vue",
+          "symbol": "Reasoning"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Reasoning.svelte",
+          "symbol": "Reasoning"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/reasoning.rs",
+          "symbol": "Reasoning"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "Reasoning"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "Reasoning"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Reasoning.tsx",
+          "symbol": "Reasoning"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Reasoning.kt",
+          "symbol": "Reasoning"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/reasoning.dart",
+          "symbol": "Reasoning"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Reasoning.swift",
+          "symbol": "AcmeReasoning"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "steps": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "detail": {
+                "type": "string"
+              },
+              "status": {
+                "type": "enum",
+                "values": [
+                  "pending",
+                  "running",
+                  "done"
+                ]
+              }
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "onOpenChange": {
+            "type": "action"
+          }
+        }
+      }
     },
     {
       "name": "SearchField",
@@ -9702,6 +10664,135 @@
           "value",
           "values"
         ]
+      }
+    },
+    {
+      "name": "Sources",
+      "purpose": "Displays inline citation pills or an expandable list of cited references with title, domain/URL, and optional snippet.",
+      "options": {
+        "variant": [
+          "inline",
+          "list"
+        ],
+        "fields": [
+          "label",
+          "items"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "SourceItem[]",
+            "required": true
+          },
+          "variant": {
+            "type": "enum"
+          }
+        },
+        "events": {
+          "onSelect": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus"
+      ],
+      "accessibility": "Exposes a labeled list of source citations where each item announces its index, title, and domain when activated.",
+      "tokens": [
+        "color.chip",
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Sources.tsx",
+          "symbol": "Sources"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Sources.tsx",
+          "symbol": "Sources"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Sources.vue",
+          "symbol": "Sources"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Sources.svelte",
+          "symbol": "Sources"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/sources.rs",
+          "symbol": "Sources"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "Sources"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "Sources"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Sources.tsx",
+          "symbol": "Sources"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Sources.kt",
+          "symbol": "Sources"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sources.dart",
+          "symbol": "Sources"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Sources.swift",
+          "symbol": "AcmeSources"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "url": {
+                "type": "string"
+              },
+              "domain": {
+                "type": "string"
+              },
+              "snippet": {
+                "type": "string"
+              }
+            }
+          },
+          "onSelect": {
+            "type": "action"
+          }
+        }
       }
     },
     {
@@ -13189,6 +14280,144 @@
       }
     },
     {
+      "name": "ToolCall",
+      "purpose": "Collapsible execution trace card showing a tool invocation name, status, duration, input payload, and output result.",
+      "options": {
+        "fields": [
+          "name",
+          "status",
+          "input",
+          "output",
+          "durationMs"
+        ],
+        "flags": [
+          "open",
+          "defaultOpen"
+        ]
+      },
+      "api": {
+        "props": {
+          "name": {
+            "type": "string",
+            "required": true
+          },
+          "status": {
+            "type": "ToolCallStatus",
+            "required": true
+          },
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Uses a disclosure button announcing the tool name and status with `aria-expanded` toggling the input/output details region.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "color.status",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ToolCall.tsx",
+          "symbol": "ToolCall"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ToolCall.tsx",
+          "symbol": "ToolCall"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ToolCall.vue",
+          "symbol": "ToolCall"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ToolCall.svelte",
+          "symbol": "ToolCall"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/tool_call.rs",
+          "symbol": "ToolCall"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier3.rs",
+          "symbol": "ToolCall"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier3.rs",
+          "symbol": "ToolCall"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ToolCall.tsx",
+          "symbol": "ToolCall"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ToolCall.kt",
+          "symbol": "ToolCall"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/tool_call.dart",
+          "symbol": "ToolCall"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ToolCall.swift",
+          "symbol": "AcmeToolCall"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "name": {
+            "type": "string",
+            "required": true
+          },
+          "status": {
+            "type": "enum",
+            "required": true,
+            "values": [
+              "pending",
+              "running",
+              "success",
+              "error"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "onOpenChange": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "Tooltip",
       "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
       "options": {
@@ -13668,6 +14897,18 @@
   ],
   "labels": {
     "$description": "The names a component gives its own parts for assistive technology, or shows, when the app passes none: by key, the English default and the components that use it. Every client takes the same keys from its Labels provider, which an app sets once for its language; a label passed to a component wins.",
+    "approve": {
+      "default": "Approve",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "attach": {
+      "default": "Attach",
+      "components": [
+        "PromptInput"
+      ]
+    },
     "back": {
       "default": "Back",
       "components": [
@@ -13779,6 +15020,12 @@
         "FileUpload"
       ]
     },
+    "edit": {
+      "default": "Edit",
+      "components": [
+        "AgentApproval"
+      ]
+    },
     "editCell": {
       "default": "Edit cell",
       "components": [
@@ -13810,6 +15057,12 @@
         "Table"
       ]
     },
+    "helpful": {
+      "default": "Helpful",
+      "components": [
+        "Message"
+      ]
+    },
     "hexColor": {
       "default": "Hex color",
       "components": [
@@ -13828,10 +15081,22 @@
         "NumberField"
       ]
     },
+    "jumpToLatest": {
+      "default": "Jump to latest",
+      "components": [
+        "Conversation"
+      ]
+    },
     "moreActions": {
       "default": "More actions",
       "components": [
         "SplitButton"
+      ]
+    },
+    "nextBranch": {
+      "default": "Next branch",
+      "components": [
+        "Message"
       ]
     },
     "nextMonth": {
@@ -13861,6 +15126,12 @@
         "CommandPalette"
       ]
     },
+    "notHelpful": {
+      "default": "Not helpful",
+      "components": [
+        "Message"
+      ]
+    },
     "pagination": {
       "default": "Pagination",
       "components": [
@@ -13871,6 +15142,12 @@
       "default": "Digit {index} of {length}",
       "components": [
         "PinInput"
+      ]
+    },
+    "previousBranch": {
+      "default": "Previous branch",
+      "components": [
+        "Message"
       ]
     },
     "previousMonth": {
@@ -13891,6 +15168,24 @@
       "default": "Previous slide",
       "components": [
         "Carousel"
+      ]
+    },
+    "reasoning": {
+      "default": "Reasoning",
+      "components": [
+        "Reasoning"
+      ]
+    },
+    "regenerate": {
+      "default": "Regenerate",
+      "components": [
+        "Message"
+      ]
+    },
+    "reject": {
+      "default": "Reject",
+      "components": [
+        "AgentApproval"
       ]
     },
     "removeItem": {
@@ -13925,6 +15220,12 @@
         "Table"
       ]
     },
+    "send": {
+      "default": "Send",
+      "components": [
+        "PromptInput"
+      ]
+    },
     "sortedAscending": {
       "default": "Sorted ascending",
       "components": [
@@ -13935,6 +15236,12 @@
       "default": "Sorted descending",
       "components": [
         "Table"
+      ]
+    },
+    "sources": {
+      "default": "Sources",
+      "components": [
+        "Sources"
       ]
     },
     "start": {
@@ -13948,6 +15255,12 @@
       "default": "Completed",
       "components": [
         "Steps"
+      ]
+    },
+    "stop": {
+      "default": "Stop",
+      "components": [
+        "PromptInput"
       ]
     }
   }

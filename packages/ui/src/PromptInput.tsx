@@ -1,0 +1,170 @@
+import { paperclip, send, square, x } from "@acme/tokens/icons";
+import {
+  PROMPT_INPUT_PARTS,
+  type PromptInputBaseProps,
+  canSubmitPrompt,
+  classes,
+  detectPromptTrigger,
+  formatRemoveAttachmentLabel,
+  rootAttributes,
+  rootPart,
+} from "@acme/ui-core";
+import type { ChangeEvent, KeyboardEvent } from "react";
+import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
+import type { RootProps } from "./root.ts";
+
+export type { PromptAttachment, PromptOption, PromptTriggerMatch } from "@acme/ui-core";
+
+export type PromptInputProps = PromptInputBaseProps &
+  RootProps & {
+    onChange?: (value: string) => void;
+    onSubmit?: (value: string) => void;
+    onStop?: () => void;
+    onModelChange?: (model: string) => void;
+    onAttach?: () => void;
+    onRemoveAttachment?: (id: string) => void;
+    onTrigger?: (trigger: string, query: string) => void;
+  };
+
+/** Transport-agnostic chat composer with attachments, model selector, triggers, and submit/stop. */
+export function PromptInput(props: PromptInputProps) {
+  const labels = useLabels();
+  const {
+    label,
+    value,
+    placeholder,
+    disabled = false,
+    streaming = false,
+    models,
+    model,
+    attachments,
+    submitLabel,
+    stopLabel,
+    attachLabel,
+    onChange,
+    onSubmit,
+    onStop,
+    onModelChange,
+    onAttach,
+    onRemoveAttachment,
+    onTrigger,
+    className,
+    style,
+  } = props;
+  const submittable = canSubmitPrompt(value, disabled, streaming);
+  const resolvedSubmit = submitLabel ?? labels.send;
+  const resolvedStop = stopLabel ?? labels.stop;
+  const resolvedAttach = attachLabel ?? labels.attach;
+
+  const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const next = event.currentTarget.value;
+    onChange?.(next);
+    if (onTrigger) {
+      const match = detectPromptTrigger(next, event.currentTarget.selectionStart ?? next.length);
+      if (match) onTrigger(match.trigger, match.query);
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (submittable) onSubmit?.(value);
+    }
+  };
+
+  return (
+    <div
+      {...rootAttributes(props)}
+      className={classes(rootPart("PromptInput"), className)}
+      style={style}
+      data-disabled={disabled ? "true" : "false"}
+      data-streaming={streaming ? "true" : "false"}
+    >
+      {attachments && attachments.length > 0 && (
+        <div className={PROMPT_INPUT_PARTS.attachments}>
+          {attachments.map((item) => (
+            <span key={item.id} className={PROMPT_INPUT_PARTS.attachment}>
+              <span className={PROMPT_INPUT_PARTS.attachmentName}>{item.name}</span>
+              {onRemoveAttachment && (
+                <button
+                  type="button"
+                  className={PROMPT_INPUT_PARTS.attachmentRemove}
+                  aria-label={formatRemoveAttachmentLabel(labels.removeItem, item.name)}
+                  disabled={disabled}
+                  onClick={() => onRemoveAttachment(item.id)}
+                >
+                  <Icon icon={x} size="sm" />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+      <textarea
+        className={PROMPT_INPUT_PARTS.textarea}
+        aria-label={label}
+        placeholder={placeholder}
+        disabled={disabled}
+        rows={2}
+        value={value}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+      />
+      <div className={PROMPT_INPUT_PARTS.toolbar}>
+        <div className={PROMPT_INPUT_PARTS.leading}>
+          {onAttach && (
+            <button
+              type="button"
+              className={PROMPT_INPUT_PARTS.attach}
+              aria-label={resolvedAttach}
+              disabled={disabled}
+              onClick={onAttach}
+            >
+              <Icon icon={paperclip} size="sm" />
+            </button>
+          )}
+          {models && models.length > 0 && (
+            <select
+              className={PROMPT_INPUT_PARTS.model}
+              aria-label="Model"
+              disabled={disabled}
+              value={model ?? models[0]?.value ?? ""}
+              onChange={(event) => onModelChange?.(event.currentTarget.value)}
+            >
+              {models.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className={PROMPT_INPUT_PARTS.trailing}>
+          {streaming ? (
+            <button
+              type="button"
+              className={PROMPT_INPUT_PARTS.stop}
+              aria-label={resolvedStop}
+              onClick={onStop}
+            >
+              <Icon icon={square} size="sm" />
+              <span>{resolvedStop}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={PROMPT_INPUT_PARTS.submit}
+              aria-label={resolvedSubmit}
+              disabled={!submittable}
+              onClick={() => onSubmit?.(value)}
+            >
+              <Icon icon={send} size="sm" />
+              <span>{resolvedSubmit}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

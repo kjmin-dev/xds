@@ -4,6 +4,14 @@
 
 import SwiftUI
 
+/// The defaults of an `AcmeAgentApproval`.
+public struct AgentApprovalDefaults: Sendable, Equatable {
+    public var tone: AcmeAgentApprovalTone?
+    public init(tone: AcmeAgentApprovalTone? = nil) {
+        self.tone = tone
+    }
+}
+
 /// The defaults of an `AcmeAlertDialog`.
 public struct AlertDialogDefaults: Sendable, Equatable {
     public var tone: AlertDialogTone?
@@ -38,11 +46,27 @@ public struct DescriptionListDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeDiffView`.
+public struct DiffViewDefaults: Sendable, Equatable {
+    public var layout: AcmeDiffViewLayout?
+    public init(layout: AcmeDiffViewLayout? = nil) {
+        self.layout = layout
+    }
+}
+
 /// The defaults of an `AcmeMeter`.
 public struct MeterDefaults: Sendable, Equatable {
     public var tone: MeterTone?
     public init(tone: MeterTone? = nil) {
         self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeSources`.
+public struct SourcesDefaults: Sendable, Equatable {
+    public var variant: AcmeSourcesVariant?
+    public init(variant: AcmeSourcesVariant? = nil) {
+        self.variant = variant
     }
 }
 
@@ -507,6 +531,7 @@ public struct ToggleGroupDefaults: Sendable, Equatable {
 /// Any field left `nil` keeps the value of the enclosing `AcmeDefaults`, or the component's own default.
 public struct ComponentDefaults: Sendable, Equatable {
     // keep-sorted start
+    public var agentApproval: AgentApprovalDefaults
     public var alertDialog: AlertDialogDefaults
     public var avatar: AvatarDefaults
     public var avatarStack: AvatarStackDefaults
@@ -520,6 +545,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var copyButton: CopyButtonDefaults
     public var dateTimePicker: DateTimePickerDefaults
     public var descriptionList: DescriptionListDefaults
+    public var diffView: DiffViewDefaults
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
@@ -527,6 +553,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var progressRing: ProgressRingDefaults
     public var rating: RatingDefaults
     public var skeleton: SkeletonDefaults
+    public var sources: SourcesDefaults
     public var sparkline: SparklineDefaults
     public var spinner: SpinnerDefaults
     public var splitButton: SplitButtonDefaults
@@ -541,6 +568,7 @@ public struct ComponentDefaults: Sendable, Equatable {
 
     public init(
         // keep-sorted start
+        agentApproval: AgentApprovalDefaults = AgentApprovalDefaults(),
         alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
         avatar: AvatarDefaults = AvatarDefaults(),
         avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
@@ -554,6 +582,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         copyButton: CopyButtonDefaults = CopyButtonDefaults(),
         dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
         descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
+        diffView: DiffViewDefaults = DiffViewDefaults(),
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -561,6 +590,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         progressRing: ProgressRingDefaults = ProgressRingDefaults(),
         rating: RatingDefaults = RatingDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
+        sources: SourcesDefaults = SourcesDefaults(),
         sparkline: SparklineDefaults = SparklineDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
         splitButton: SplitButtonDefaults = SplitButtonDefaults(),
@@ -573,6 +603,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         tracker: TrackerDefaults = TrackerDefaults()
         // keep-sorted end
     ) {
+        self.agentApproval = agentApproval
         self.alertDialog = alertDialog
         self.avatar = avatar
         self.avatarStack = avatarStack
@@ -586,6 +617,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.copyButton = copyButton
         self.dateTimePicker = dateTimePicker
         self.descriptionList = descriptionList
+        self.diffView = diffView
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
@@ -593,6 +625,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.progressRing = progressRing
         self.rating = rating
         self.skeleton = skeleton
+        self.sources = sources
         self.sparkline = sparkline
         self.spinner = spinner
         self.splitButton = splitButton
@@ -608,6 +641,9 @@ public struct ComponentDefaults: Sendable, Equatable {
     /// Returns these defaults with every non-nil option from `inner` overriding this one's.
     public func merging(_ inner: ComponentDefaults) -> ComponentDefaults {
         ComponentDefaults(
+            agentApproval: AgentApprovalDefaults(
+                tone: inner.agentApproval.tone ?? agentApproval.tone
+            ),
             alertDialog: AlertDialogDefaults(tone: inner.alertDialog.tone ?? alertDialog.tone),
             avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
@@ -631,6 +667,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             descriptionList: DescriptionListDefaults(
                 layout: inner.descriptionList.layout ?? descriptionList.layout
             ),
+            diffView: DiffViewDefaults(layout: inner.diffView.layout ?? diffView.layout),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
@@ -638,6 +675,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             progressRing: ProgressRingDefaults(size: inner.progressRing.size ?? progressRing.size),
             rating: RatingDefaults(size: inner.rating.size ?? rating.size),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
+            sources: SourcesDefaults(variant: inner.sources.variant ?? sources.variant),
             sparkline: SparklineDefaults(
                 variant: inner.sparkline.variant ?? sparkline.variant,
                 tone: inner.sparkline.tone ?? sparkline.tone

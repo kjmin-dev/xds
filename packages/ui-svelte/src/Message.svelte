@@ -1,0 +1,159 @@
+<script module lang="ts">
+  import type { MessageBaseProps, MessageFeedback } from "@acme/ui-core";
+  import type { Snippet } from "svelte";
+  import type { RootProps } from "./root.ts";
+
+  export type { MessageFeedback, MessageRole } from "@acme/ui-core";
+
+  export type MessageProps = MessageBaseProps &
+    RootProps & {
+      children?: Snippet;
+      onBranchChange?: (index: number) => void;
+      onCopy?: () => void;
+      onRegenerate?: () => void;
+      onFeedback?: (value: MessageFeedback) => void;
+    };
+</script>
+
+<script lang="ts">
+  import {
+    chevronLeft,
+    chevronRight,
+    copy,
+    rotateCcw,
+    thumbsDown,
+    thumbsUp,
+  } from "@acme/tokens/icons";
+  import {
+    MESSAGE_PARTS,
+    clampBranchIndex,
+    classes,
+    messageAuthorLabel,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
+  import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
+
+  let {
+    role,
+    content,
+    author,
+    timestamp,
+    streaming = false,
+    branchIndex = 0,
+    branchCount,
+    feedback,
+    children,
+    onBranchChange,
+    onCopy,
+    onRegenerate,
+    onFeedback,
+    class: className,
+    style,
+    ...rest
+  }: MessageProps = $props();
+
+  const labels = useLabels();
+  const resolvedAuthor = $derived(messageAuthorLabel(role, author));
+  const hasBranches = $derived(branchCount !== undefined && branchCount > 1);
+  const clampedBranch = $derived(hasBranches ? clampBranchIndex(branchIndex, branchCount ?? 0) : 0);
+  const hasActions = $derived(Boolean(onCopy || onRegenerate || onFeedback));
+</script>
+
+<article
+  {...rootAttributes(rest)}
+  aria-busy={streaming || undefined}
+  class={classes(rootPart("Message"), className)}
+  {style}
+  data-role={role}
+  data-streaming={streaming ? "true" : "false"}
+>
+  <div class={MESSAGE_PARTS.header}>
+    <span class={MESSAGE_PARTS.author}>{resolvedAuthor}</span>
+    {#if timestamp}
+      <span class={MESSAGE_PARTS.timestamp}>{timestamp}</span>
+    {/if}
+  </div>
+  <div class={MESSAGE_PARTS.body}>
+    <p class={MESSAGE_PARTS.content}>
+      {content}{#if streaming}<span class={MESSAGE_PARTS.cursor} aria-hidden="true"></span>{/if}
+    </p>
+    {#if children}
+      <div class={MESSAGE_PARTS.extra}>
+        {@render children()}
+      </div>
+    {/if}
+  </div>
+  {#if hasBranches || hasActions}
+    <div class={MESSAGE_PARTS.footer}>
+      {#if hasBranches}
+        <div class={MESSAGE_PARTS.branches}>
+          <button
+            type="button"
+            class={MESSAGE_PARTS.action}
+            aria-label={labels().previousBranch}
+            disabled={clampedBranch <= 0}
+            onclick={() => onBranchChange?.(clampedBranch - 1)}
+          >
+            <Icon icon={chevronLeft} size="sm" />
+          </button>
+          <span class={MESSAGE_PARTS.branchLabel}>{clampedBranch + 1} / {branchCount}</span>
+          <button
+            type="button"
+            class={MESSAGE_PARTS.action}
+            aria-label={labels().nextBranch}
+            disabled={clampedBranch >= (branchCount ?? 1) - 1}
+            onclick={() => onBranchChange?.(clampedBranch + 1)}
+          >
+            <Icon icon={chevronRight} size="sm" />
+          </button>
+        </div>
+      {/if}
+      {#if hasActions}
+        <div class={MESSAGE_PARTS.actions}>
+          {#if onCopy}
+            <button
+              type="button"
+              class={MESSAGE_PARTS.action}
+              aria-label={labels().copy}
+              onclick={() => onCopy()}
+            >
+              <Icon icon={copy} size="sm" />
+            </button>
+          {/if}
+          {#if onRegenerate}
+            <button
+              type="button"
+              class={MESSAGE_PARTS.action}
+              aria-label={labels().regenerate}
+              onclick={() => onRegenerate()}
+            >
+              <Icon icon={rotateCcw} size="sm" />
+            </button>
+          {/if}
+          {#if onFeedback}
+            <button
+              type="button"
+              class={MESSAGE_PARTS.action}
+              aria-label={labels().helpful}
+              aria-pressed={feedback === "up"}
+              onclick={() => onFeedback("up")}
+            >
+              <Icon icon={thumbsUp} size="sm" />
+            </button>
+            <button
+              type="button"
+              class={MESSAGE_PARTS.action}
+              aria-label={labels().notHelpful}
+              aria-pressed={feedback === "down"}
+              onclick={() => onFeedback("down")}
+            >
+              <Icon icon={thumbsDown} size="sm" />
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</article>

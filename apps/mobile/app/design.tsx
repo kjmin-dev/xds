@@ -68,6 +68,7 @@ import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
 import { Tier1Section } from "../src/design/Tier1Section.tsx";
 import { Tier2Section } from "../src/design/Tier2Section.tsx";
+import { Tier3Section } from "../src/design/Tier3Section.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
 import { ToggleGroupSection } from "../src/design/ToggleGroupSection.tsx";
 import { GlassPreview } from "../src/GlassPreview.tsx";
@@ -169,6 +170,7 @@ function Design() {
     <NewComponentsSection key="extended-components" />,
     <Tier1Section key="tier1-components" />,
     <Tier2Section key="tier2-components" />,
+    <Tier3Section key="tier3-components" />,
     <ToastSection
       key="toast"
       onOpenToast={() => setToast(true)}

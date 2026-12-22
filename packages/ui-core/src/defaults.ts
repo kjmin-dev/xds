@@ -1,3 +1,4 @@
+import type { AgentApprovalTone } from "./agent-approval.ts";
 import type { AlertDialogTone } from "./alert-dialog.ts";
 import type { AvatarSize } from "./avatar.ts";
 import type { BadgeToneStyle } from "./badge.ts";
@@ -10,12 +11,14 @@ import type { ChipVariantStyle } from "./chip.ts";
 import type { CopyButtonSize, CopyButtonVariant } from "./copy-button.ts";
 import type { DateTimePickerSize } from "./date-time-picker.ts";
 import type { DescriptionListLayout } from "./description-list.ts";
+import type { DiffViewLayout } from "./diff-view.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { MeterTone } from "./meter.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
 import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
+import type { SourcesVariant } from "./sources.ts";
 import type { SparklineTone, SparklineVariant } from "./sparkline.ts";
 import type { SpinnerSize } from "./spinner.ts";
 import type { SplitButtonSize, SplitButtonVariant } from "./split-button.ts";
@@ -32,6 +35,7 @@ import type { TrackerSize } from "./tracker.ts";
  * `defaults.test.ts` holds this to design/components.json.
  */
 export const DEFAULT_OPTIONS = {
+  AgentApproval: ["tone"],
   AlertDialog: ["tone"],
   Avatar: ["size"],
   AvatarStack: ["size"],
@@ -45,6 +49,7 @@ export const DEFAULT_OPTIONS = {
   CopyButton: ["variant", "size"],
   DateTimePicker: ["size"],
   DescriptionList: ["layout"],
+  DiffView: ["layout"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -52,6 +57,7 @@ export const DEFAULT_OPTIONS = {
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
+  Sources: ["variant"],
   Sparkline: ["variant", "tone"],
   Spinner: ["size"],
   SplitButton: ["variant", "size"],
@@ -71,6 +77,7 @@ export const DEFAULT_OPTIONS = {
  * takes the outer one's defaults and replaces those it names, option by option.
  */
 export type ComponentDefaults = {
+  AgentApproval?: { tone?: AgentApprovalTone };
   AlertDialog?: { tone?: AlertDialogTone };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
@@ -84,6 +91,7 @@ export type ComponentDefaults = {
   CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
   DateTimePicker?: { size?: DateTimePickerSize };
   DescriptionList?: { layout?: DescriptionListLayout };
+  DiffView?: { layout?: DiffViewLayout };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
@@ -91,6 +99,7 @@ export type ComponentDefaults = {
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: SkeletonShape };
+  Sources?: { variant?: SourcesVariant };
   Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
   SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };

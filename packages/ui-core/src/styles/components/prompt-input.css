@@ -1,0 +1,179 @@
+/*
+ * PromptInput: transport-agnostic chat composer with attachments, model selector, and submit/stop.
+ */
+@layer components {
+  .acme-prompt-input {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-lg);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-prompt-input:focus-within {
+    border-color: var(--acme-color-border-focus);
+  }
+
+  .acme-prompt-input[data-disabled="true"] {
+    opacity: 0.6;
+  }
+
+  .acme-prompt-input__attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-prompt-input__attachment {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    padding: 2px var(--acme-space-2);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-background-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-prompt-input__attachment-name {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-prompt-input__attachment-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-full);
+    background: transparent;
+    color: var(--acme-color-text-secondary);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-prompt-input__attachment-remove:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-prompt-input__textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--acme-color-text-primary);
+    font-family: inherit;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    resize: vertical;
+    outline: none;
+  }
+
+  .acme-prompt-input__textarea::placeholder {
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-prompt-input__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-prompt-input__leading,
+  .acme-prompt-input__trailing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-prompt-input__attach {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-control-sm);
+    height: var(--acme-size-control-sm);
+    padding: 0;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-sm);
+    background-color: transparent;
+    color: var(--acme-color-text-secondary);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-prompt-input__attach:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .acme-prompt-input__model {
+    min-height: var(--acme-size-control-sm);
+    padding: 0 var(--acme-space-2);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-background-subtle);
+    color: var(--acme-color-text-primary);
+    font-size: var(--acme-typography-label-size);
+    line-height: var(--acme-typography-label-line-height);
+    outline: none;
+  }
+
+  .acme-prompt-input__submit,
+  .acme-prompt-input__stop {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--acme-space-1);
+    min-height: var(--acme-size-control-sm);
+    padding: 0 var(--acme-space-3);
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-prompt-input__submit {
+    background-color: var(--acme-color-accent-default);
+    color: var(--acme-color-text-on-accent);
+  }
+
+  .acme-prompt-input__submit:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .acme-prompt-input__stop {
+    background-color: var(--acme-color-status-danger);
+    color: var(--acme-color-text-on-accent);
+  }
+
+  .acme-prompt-input__attach:focus-visible,
+  .acme-prompt-input__model:focus-visible,
+  .acme-prompt-input__submit:focus-visible,
+  .acme-prompt-input__stop:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  @media (forced-colors: active) {
+    .acme-prompt-input__submit,
+    .acme-prompt-input__stop {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

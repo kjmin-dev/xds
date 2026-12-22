@@ -17,6 +17,7 @@ use crate::components::media::{
 use crate::components::overlays::AlertDialogTone;
 use crate::components::pickers::DateTimePickerSize;
 use crate::components::tier2::{BarListSize, BarListTone, ChartVariant, TrackerSize};
+use crate::components::tier3::{AgentApprovalTone, DiffViewLayout, SourcesVariant};
 use crate::components::typography::{TextTone, TextVariant};
 use crate::variants::{
     BadgeToneStyle, BannerToneStyle, ButtonVariantStyle, CardVariant, CardVariantStyle,
@@ -314,11 +315,27 @@ pub struct TrackerDefaults {
     pub size: Option<TrackerSize>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AgentApprovalDefaults {
+    pub tone: Option<AgentApprovalTone>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DiffViewDefaults {
+    pub layout: Option<DiffViewLayout>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SourcesDefaults {
+    pub variant: Option<SourcesVariant>,
+}
+
 /// Option defaults for every component that accepts an enumerated variant, size, tone, shape,
 /// ratio, or layout.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Defaults {
     // keep-sorted start
+    pub agent_approval: AgentApprovalDefaults,
     pub alert_dialog: AlertDialogDefaults,
     pub avatar: AvatarDefaults,
     pub avatar_stack: AvatarStackDefaults,
@@ -332,6 +349,7 @@ pub struct Defaults {
     pub copy_button: CopyButtonDefaults,
     pub date_time_picker: DateTimePickerDefaults,
     pub description_list: DescriptionListDefaults,
+    pub diff_view: DiffViewDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
@@ -339,6 +357,7 @@ pub struct Defaults {
     pub progress_ring: ProgressRingDefaults,
     pub rating: RatingDefaults,
     pub skeleton: SkeletonDefaults,
+    pub sources: SourcesDefaults,
     pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
     pub split_button: SplitButtonDefaults,
@@ -374,6 +393,7 @@ mod tests {
 
     fn declared_defaults() -> BTreeMap<&'static str, Vec<&'static str>> {
         let Defaults {
+            agent_approval: AgentApprovalDefaults { tone: _ },
             alert_dialog: AlertDialogDefaults { tone: _ },
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
@@ -412,6 +432,7 @@ mod tests {
                 },
             date_time_picker: DateTimePickerDefaults { size: _ },
             description_list: DescriptionListDefaults { layout: _ },
+            diff_view: DiffViewDefaults { layout: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -424,6 +445,7 @@ mod tests {
             progress_ring: ProgressRingDefaults { size: _ },
             rating: RatingDefaults { size: _ },
             skeleton: SkeletonDefaults { shape: _ },
+            sources: SourcesDefaults { variant: _ },
             sparkline:
                 SparklineDefaults {
                     variant: _,
@@ -455,6 +477,7 @@ mod tests {
         } = Defaults::default();
 
         BTreeMap::from([
+            ("AgentApproval", vec!["tone"]),
             ("AlertDialog", vec!["tone"]),
             ("Avatar", vec!["size"]),
             ("AvatarStack", vec!["size"]),
@@ -468,6 +491,7 @@ mod tests {
             ("CopyButton", vec!["size", "variant"]),
             ("DateTimePicker", vec!["size"]),
             ("DescriptionList", vec!["layout"]),
+            ("DiffView", vec!["layout"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
@@ -475,6 +499,7 @@ mod tests {
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
+            ("Sources", vec!["variant"]),
             ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
             ("SplitButton", vec!["size", "variant"]),

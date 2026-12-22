@@ -89,6 +89,9 @@ public struct ColorTokens: Sendable, Equatable {
     public let accordionHeaderBackgroundPressed: Color
     /// The chevron that turns when an item opens.
     public let accordionIcon: Color
+    public let approvalLow: Color
+    public let approvalMedium: Color
+    public let approvalHigh: Color
     public let avatarBackground: Color
     public let avatarText: Color
     /// The gap between the avatars of a stack. The color of the surface the stack sits on.
@@ -235,6 +238,11 @@ public struct ColorTokens: Sendable, Equatable {
     public let dialogBorder: Color
     public let dialogTitle: Color
     public let dialogText: Color
+    public let diffAddedBg: Color
+    public let diffAddedText: Color
+    public let diffRemovedBg: Color
+    public let diffRemovedText: Color
+    public let diffGutter: Color
     public let emptyStateIcon: Color
     public let fieldBackground: Color
     public let fieldBorder: Color
@@ -271,6 +279,10 @@ public struct ColorTokens: Sendable, Equatable {
     public let menuDangerText: Color
     /// Also while pressed. A neutral fill would not carry the danger text in dark mode.
     public let menuDangerBackgroundHover: Color
+    public let messageUserBg: Color
+    public let messageUserText: Color
+    public let messageAssistantBg: Color
+    public let messageAssistantText: Color
     /// A page number, and the chevron of a step.
     public let paginationText: Color
     /// A page or a step has no fill until it is hovered, as a ghost button.
@@ -442,6 +454,9 @@ public struct ColorTokens: Sendable, Equatable {
         accordionHeaderBackgroundHover: Color,
         accordionHeaderBackgroundPressed: Color,
         accordionIcon: Color,
+        approvalLow: Color,
+        approvalMedium: Color,
+        approvalHigh: Color,
         avatarBackground: Color,
         avatarText: Color,
         avatarRing: Color,
@@ -557,6 +572,11 @@ public struct ColorTokens: Sendable, Equatable {
         dialogBorder: Color,
         dialogTitle: Color,
         dialogText: Color,
+        diffAddedBg: Color,
+        diffAddedText: Color,
+        diffRemovedBg: Color,
+        diffRemovedText: Color,
+        diffGutter: Color,
         emptyStateIcon: Color,
         fieldBackground: Color,
         fieldBorder: Color,
@@ -584,6 +604,10 @@ public struct ColorTokens: Sendable, Equatable {
         menuItemBackgroundPressed: Color,
         menuDangerText: Color,
         menuDangerBackgroundHover: Color,
+        messageUserBg: Color,
+        messageUserText: Color,
+        messageAssistantBg: Color,
+        messageAssistantText: Color,
         paginationText: Color,
         paginationBackgroundHover: Color,
         paginationBackgroundPressed: Color,
@@ -724,6 +748,9 @@ public struct ColorTokens: Sendable, Equatable {
         self.accordionHeaderBackgroundHover = accordionHeaderBackgroundHover
         self.accordionHeaderBackgroundPressed = accordionHeaderBackgroundPressed
         self.accordionIcon = accordionIcon
+        self.approvalLow = approvalLow
+        self.approvalMedium = approvalMedium
+        self.approvalHigh = approvalHigh
         self.avatarBackground = avatarBackground
         self.avatarText = avatarText
         self.avatarRing = avatarRing
@@ -839,6 +866,11 @@ public struct ColorTokens: Sendable, Equatable {
         self.dialogBorder = dialogBorder
         self.dialogTitle = dialogTitle
         self.dialogText = dialogText
+        self.diffAddedBg = diffAddedBg
+        self.diffAddedText = diffAddedText
+        self.diffRemovedBg = diffRemovedBg
+        self.diffRemovedText = diffRemovedText
+        self.diffGutter = diffGutter
         self.emptyStateIcon = emptyStateIcon
         self.fieldBackground = fieldBackground
         self.fieldBorder = fieldBorder
@@ -866,6 +898,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.menuItemBackgroundPressed = menuItemBackgroundPressed
         self.menuDangerText = menuDangerText
         self.menuDangerBackgroundHover = menuDangerBackgroundHover
+        self.messageUserBg = messageUserBg
+        self.messageUserText = messageUserText
+        self.messageAssistantBg = messageAssistantBg
+        self.messageAssistantText = messageAssistantText
         self.paginationText = paginationText
         self.paginationBackgroundHover = paginationBackgroundHover
         self.paginationBackgroundPressed = paginationBackgroundPressed
@@ -1010,6 +1046,9 @@ public struct ColorTokens: Sendable, Equatable {
         case .accordionHeaderBackgroundHover: accordionHeaderBackgroundHover
         case .accordionHeaderBackgroundPressed: accordionHeaderBackgroundPressed
         case .accordionIcon: accordionIcon
+        case .approvalLow: approvalLow
+        case .approvalMedium: approvalMedium
+        case .approvalHigh: approvalHigh
         case .avatarBackground: avatarBackground
         case .avatarText: avatarText
         case .avatarRing: avatarRing
@@ -1125,6 +1164,11 @@ public struct ColorTokens: Sendable, Equatable {
         case .dialogBorder: dialogBorder
         case .dialogTitle: dialogTitle
         case .dialogText: dialogText
+        case .diffAddedBg: diffAddedBg
+        case .diffAddedText: diffAddedText
+        case .diffRemovedBg: diffRemovedBg
+        case .diffRemovedText: diffRemovedText
+        case .diffGutter: diffGutter
         case .emptyStateIcon: emptyStateIcon
         case .fieldBackground: fieldBackground
         case .fieldBorder: fieldBorder
@@ -1152,6 +1196,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .menuItemBackgroundPressed: menuItemBackgroundPressed
         case .menuDangerText: menuDangerText
         case .menuDangerBackgroundHover: menuDangerBackgroundHover
+        case .messageUserBg: messageUserBg
+        case .messageUserText: messageUserText
+        case .messageAssistantBg: messageAssistantBg
+        case .messageAssistantText: messageAssistantText
         case .paginationText: paginationText
         case .paginationBackgroundHover: paginationBackgroundHover
         case .paginationBackgroundPressed: paginationBackgroundPressed
@@ -1297,6 +1345,9 @@ public struct ColorTokens: Sendable, Equatable {
             ("accordion-header-background-hover", accordionHeaderBackgroundHover),
             ("accordion-header-background-pressed", accordionHeaderBackgroundPressed),
             ("accordion-icon", accordionIcon),
+            ("approval-low", approvalLow),
+            ("approval-medium", approvalMedium),
+            ("approval-high", approvalHigh),
             ("avatar-background", avatarBackground),
             ("avatar-text", avatarText),
             ("avatar-ring", avatarRing),
@@ -1412,6 +1463,11 @@ public struct ColorTokens: Sendable, Equatable {
             ("dialog-border", dialogBorder),
             ("dialog-title", dialogTitle),
             ("dialog-text", dialogText),
+            ("diff-added-bg", diffAddedBg),
+            ("diff-added-text", diffAddedText),
+            ("diff-removed-bg", diffRemovedBg),
+            ("diff-removed-text", diffRemovedText),
+            ("diff-gutter", diffGutter),
             ("empty-state-icon", emptyStateIcon),
             ("field-background", fieldBackground),
             ("field-border", fieldBorder),
@@ -1439,6 +1495,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("menu-item-background-pressed", menuItemBackgroundPressed),
             ("menu-danger-text", menuDangerText),
             ("menu-danger-background-hover", menuDangerBackgroundHover),
+            ("message-user-bg", messageUserBg),
+            ("message-user-text", messageUserText),
+            ("message-assistant-bg", messageAssistantBg),
+            ("message-assistant-text", messageAssistantText),
             ("pagination-text", paginationText),
             ("pagination-background-hover", paginationBackgroundHover),
             ("pagination-background-pressed", paginationBackgroundPressed),
@@ -1584,6 +1644,9 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case accordionHeaderBackgroundHover = "accordion.header-background-hover"
     case accordionHeaderBackgroundPressed = "accordion.header-background-pressed"
     case accordionIcon = "accordion.icon"
+    case approvalLow = "approval.low"
+    case approvalMedium = "approval.medium"
+    case approvalHigh = "approval.high"
     case avatarBackground = "avatar.background"
     case avatarText = "avatar.text"
     case avatarRing = "avatar.ring"
@@ -1699,6 +1762,11 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case dialogBorder = "dialog.border"
     case dialogTitle = "dialog.title"
     case dialogText = "dialog.text"
+    case diffAddedBg = "diff.added-bg"
+    case diffAddedText = "diff.added-text"
+    case diffRemovedBg = "diff.removed-bg"
+    case diffRemovedText = "diff.removed-text"
+    case diffGutter = "diff.gutter"
     case emptyStateIcon = "empty-state.icon"
     case fieldBackground = "field.background"
     case fieldBorder = "field.border"
@@ -1726,6 +1794,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case menuItemBackgroundPressed = "menu.item-background-pressed"
     case menuDangerText = "menu.danger-text"
     case menuDangerBackgroundHover = "menu.danger-background-hover"
+    case messageUserBg = "message.user-bg"
+    case messageUserText = "message.user-text"
+    case messageAssistantBg = "message.assistant-bg"
+    case messageAssistantText = "message.assistant-text"
     case paginationText = "pagination.text"
     case paginationBackgroundHover = "pagination.background-hover"
     case paginationBackgroundPressed = "pagination.background-pressed"
@@ -2517,6 +2589,9 @@ private let defaultThemeLightColors = ColorTokens(
     accordionHeaderBackgroundHover: srgb(0xececf0),
     accordionHeaderBackgroundPressed: srgb(0xe2e2e8),
     accordionIcon: srgb(0x5c5c66),
+    approvalLow: srgb(0x175cd3),
+    approvalMedium: srgb(0xb54708),
+    approvalHigh: srgb(0xb42318),
     avatarBackground: srgb(0xeef2ff),
     avatarText: srgb(0x4f46e5),
     avatarRing: srgb(0xffffff),
@@ -2632,6 +2707,11 @@ private let defaultThemeLightColors = ColorTokens(
     dialogBorder: srgb(0xe2e2e8),
     dialogTitle: srgb(0x18181c),
     dialogText: srgb(0x5c5c66),
+    diffAddedBg: srgb(0xecfdf3),
+    diffAddedText: srgb(0x067647),
+    diffRemovedBg: srgb(0xfef3f2),
+    diffRemovedText: srgb(0xb42318),
+    diffGutter: srgb(0x5c5c66),
     emptyStateIcon: srgb(0x6e6e79),
     fieldBackground: srgb(0xffffff),
     fieldBorder: srgb(0x84848f),
@@ -2659,6 +2739,10 @@ private let defaultThemeLightColors = ColorTokens(
     menuItemBackgroundPressed: srgb(0xe2e2e8),
     menuDangerText: srgb(0xb42318),
     menuDangerBackgroundHover: srgb(0xfef3f2),
+    messageUserBg: srgb(0xeef2ff),
+    messageUserText: srgb(0x18181c),
+    messageAssistantBg: srgb(0xffffff),
+    messageAssistantText: srgb(0x18181c),
     paginationText: srgb(0x18181c),
     paginationBackgroundHover: srgb(0xececf0),
     paginationBackgroundPressed: srgb(0xe2e2e8),
@@ -2801,6 +2885,9 @@ private let defaultThemeDarkColors = ColorTokens(
     accordionHeaderBackgroundHover: srgb(0x222228),
     accordionHeaderBackgroundPressed: srgb(0x2c2c33),
     accordionIcon: srgb(0xa9a9b4),
+    approvalLow: srgb(0x53b1fd),
+    approvalMedium: srgb(0xfdb022),
+    approvalHigh: srgb(0xf97066),
     avatarBackground: srgb(0x1e1b4b),
     avatarText: srgb(0xa5b4fc),
     avatarRing: srgb(0x18181c),
@@ -2916,6 +3003,11 @@ private let defaultThemeDarkColors = ColorTokens(
     dialogBorder: srgb(0x2c2c33),
     dialogTitle: srgb(0xf5f5f7),
     dialogText: srgb(0xa9a9b4),
+    diffAddedBg: srgb(0x053321),
+    diffAddedText: srgb(0x47cd89),
+    diffRemovedBg: srgb(0x55160c),
+    diffRemovedText: srgb(0xf97066),
+    diffGutter: srgb(0xa9a9b4),
     emptyStateIcon: srgb(0x84848f),
     fieldBackground: srgb(0x0e0e11),
     fieldBorder: srgb(0x84848f),
@@ -2943,6 +3035,10 @@ private let defaultThemeDarkColors = ColorTokens(
     menuItemBackgroundPressed: srgb(0x2c2c33),
     menuDangerText: srgb(0xf97066),
     menuDangerBackgroundHover: srgb(0x55160c),
+    messageUserBg: srgb(0x1e1b4b),
+    messageUserText: srgb(0xf5f5f7),
+    messageAssistantBg: srgb(0x18181c),
+    messageAssistantText: srgb(0xf5f5f7),
     paginationText: srgb(0xf5f5f7),
     paginationBackgroundHover: srgb(0x2c2c33),
     paginationBackgroundPressed: srgb(0x44444c),
@@ -3085,6 +3181,9 @@ private let defaultThemeLightMoreColors = ColorTokens(
     accordionHeaderBackgroundHover: srgb(0xececf0),
     accordionHeaderBackgroundPressed: srgb(0xe2e2e8),
     accordionIcon: srgb(0x44444c),
+    approvalLow: srgb(0x175cd3),
+    approvalMedium: srgb(0xb54708),
+    approvalHigh: srgb(0xb42318),
     avatarBackground: srgb(0xeef2ff),
     avatarText: srgb(0x4338ca),
     avatarRing: srgb(0xffffff),
@@ -3200,6 +3299,11 @@ private let defaultThemeLightMoreColors = ColorTokens(
     dialogBorder: srgb(0x84848f),
     dialogTitle: srgb(0x18181c),
     dialogText: srgb(0x44444c),
+    diffAddedBg: srgb(0xecfdf3),
+    diffAddedText: srgb(0x067647),
+    diffRemovedBg: srgb(0xfef3f2),
+    diffRemovedText: srgb(0xb42318),
+    diffGutter: srgb(0x44444c),
     emptyStateIcon: srgb(0x44444c),
     fieldBackground: srgb(0xffffff),
     fieldBorder: srgb(0x44444c),
@@ -3227,6 +3331,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     menuItemBackgroundPressed: srgb(0xe2e2e8),
     menuDangerText: srgb(0xb42318),
     menuDangerBackgroundHover: srgb(0xfef3f2),
+    messageUserBg: srgb(0xeef2ff),
+    messageUserText: srgb(0x18181c),
+    messageAssistantBg: srgb(0xffffff),
+    messageAssistantText: srgb(0x18181c),
     paginationText: srgb(0x18181c),
     paginationBackgroundHover: srgb(0xececf0),
     paginationBackgroundPressed: srgb(0xe2e2e8),
@@ -3369,6 +3477,9 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     accordionHeaderBackgroundHover: srgb(0x222228),
     accordionHeaderBackgroundPressed: srgb(0x2c2c33),
     accordionIcon: srgb(0xe2e2e8),
+    approvalLow: srgb(0x53b1fd),
+    approvalMedium: srgb(0xfdb022),
+    approvalHigh: srgb(0xf97066),
     avatarBackground: srgb(0x1e1b4b),
     avatarText: srgb(0xc7d2fe),
     avatarRing: srgb(0x18181c),
@@ -3484,6 +3595,11 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     dialogBorder: srgb(0x5c5c66),
     dialogTitle: srgb(0xf5f5f7),
     dialogText: srgb(0xe2e2e8),
+    diffAddedBg: srgb(0x053321),
+    diffAddedText: srgb(0x47cd89),
+    diffRemovedBg: srgb(0x55160c),
+    diffRemovedText: srgb(0xf97066),
+    diffGutter: srgb(0xe2e2e8),
     emptyStateIcon: srgb(0xc9c9d1),
     fieldBackground: srgb(0x0e0e11),
     fieldBorder: srgb(0xc9c9d1),
@@ -3511,6 +3627,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     menuItemBackgroundPressed: srgb(0x2c2c33),
     menuDangerText: srgb(0xf97066),
     menuDangerBackgroundHover: srgb(0x55160c),
+    messageUserBg: srgb(0x1e1b4b),
+    messageUserText: srgb(0xf5f5f7),
+    messageAssistantBg: srgb(0x18181c),
+    messageAssistantText: srgb(0xf5f5f7),
     paginationText: srgb(0xf5f5f7),
     paginationBackgroundHover: srgb(0x2c2c33),
     paginationBackgroundPressed: srgb(0x44444c),
@@ -4173,6 +4293,8 @@ public enum LocaleDirection: String, Sendable, Equatable, Hashable {
 
 /// Built-in component label strings for one locale, generated from design/locales.json.
 public struct LabelPreset: Sendable, Equatable {
+    public let approve: String
+    public let attach: String
     public let back: String
     public let breadcrumb: String
     public let browseFiles: String
@@ -4190,35 +4312,49 @@ public struct LabelPreset: Sendable, Equatable {
     public let dismiss: String
     public let done: String
     public let dropFiles: String
+    public let edit: String
     public let editCell: String
     public let end: String
     public let expand: String
     public let expandRow: String
     public let filterColumn: String
+    public let helpful: String
     public let hexColor: String
     public let hue: String
     public let increment: String
+    public let jumpToLatest: String
     public let moreActions: String
+    public let nextBranch: String
     public let nextMonth: String
     public let nextPage: String
     public let nextSlide: String
     public let noMatches: String
+    public let notHelpful: String
     public let pagination: String
     public let pinDigit: String
+    public let previousBranch: String
     public let previousMonth: String
     public let previousPage: String
     public let previousSlide: String
+    public let reasoning: String
+    public let regenerate: String
+    public let reject: String
     public let removeItem: String
     public let resizeColumn: String
     public let resizePane: String
     public let selectAll: String
     public let selectRow: String
+    public let send: String
     public let sortedAscending: String
     public let sortedDescending: String
+    public let sources: String
     public let start: String
     public let stepCompleted: String
+    public let stop: String
 
     public init(
+        approve: String,
+        attach: String,
         back: String,
         breadcrumb: String,
         browseFiles: String,
@@ -4236,34 +4372,48 @@ public struct LabelPreset: Sendable, Equatable {
         dismiss: String,
         done: String,
         dropFiles: String,
+        edit: String,
         editCell: String,
         end: String,
         expand: String,
         expandRow: String,
         filterColumn: String,
+        helpful: String,
         hexColor: String,
         hue: String,
         increment: String,
+        jumpToLatest: String,
         moreActions: String,
+        nextBranch: String,
         nextMonth: String,
         nextPage: String,
         nextSlide: String,
         noMatches: String,
+        notHelpful: String,
         pagination: String,
         pinDigit: String,
+        previousBranch: String,
         previousMonth: String,
         previousPage: String,
         previousSlide: String,
+        reasoning: String,
+        regenerate: String,
+        reject: String,
         removeItem: String,
         resizeColumn: String,
         resizePane: String,
         selectAll: String,
         selectRow: String,
+        send: String,
         sortedAscending: String,
         sortedDescending: String,
+        sources: String,
         start: String,
-        stepCompleted: String
+        stepCompleted: String,
+        stop: String
     ) {
+        self.approve = approve
+        self.attach = attach
         self.back = back
         self.breadcrumb = breadcrumb
         self.browseFiles = browseFiles
@@ -4281,33 +4431,45 @@ public struct LabelPreset: Sendable, Equatable {
         self.dismiss = dismiss
         self.done = done
         self.dropFiles = dropFiles
+        self.edit = edit
         self.editCell = editCell
         self.end = end
         self.expand = expand
         self.expandRow = expandRow
         self.filterColumn = filterColumn
+        self.helpful = helpful
         self.hexColor = hexColor
         self.hue = hue
         self.increment = increment
+        self.jumpToLatest = jumpToLatest
         self.moreActions = moreActions
+        self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.nextPage = nextPage
         self.nextSlide = nextSlide
         self.noMatches = noMatches
+        self.notHelpful = notHelpful
         self.pagination = pagination
         self.pinDigit = pinDigit
+        self.previousBranch = previousBranch
         self.previousMonth = previousMonth
         self.previousPage = previousPage
         self.previousSlide = previousSlide
+        self.reasoning = reasoning
+        self.regenerate = regenerate
+        self.reject = reject
         self.removeItem = removeItem
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
         self.selectAll = selectAll
         self.selectRow = selectRow
+        self.send = send
         self.sortedAscending = sortedAscending
         self.sortedDescending = sortedDescending
+        self.sources = sources
         self.start = start
         self.stepCompleted = stepCompleted
+        self.stop = stop
     }
 }
 
@@ -4341,6 +4503,8 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
         switch self {
         case .ar:
             LabelPreset(
+                approve: "موافقة",
+                attach: "إرفاق",
                 back: "رجوع",
                 breadcrumb: "مسار التنقل",
                 browseFiles: "اختيار ملفات",
@@ -4358,36 +4522,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "تجاهل",
                 done: "تم",
                 dropFiles: "أفلت الملفات هنا",
+                edit: "تعديل",
                 editCell: "تعديل الخلية",
                 end: "النهاية",
                 expand: "توسيع",
                 expandRow: "توسيع الصف",
                 filterColumn: "تصفية العمود",
+                helpful: "مفيد",
                 hexColor: "لون سداسي عشري",
                 hue: "درجة اللون",
                 increment: "زيادة",
+                jumpToLatest: "الانتقال إلى الأحدث",
                 moreActions: "مزيد من الإجراءات",
+                nextBranch: "الفرع التالي",
                 nextMonth: "الشهر التالي",
                 nextPage: "الصفحة التالية",
                 nextSlide: "الشريحة التالية",
                 noMatches: "لا توجد نتائج",
+                notHelpful: "غير مفيد",
                 pagination: "ترقيم الصفحات",
                 pinDigit: "الرقم {index} من {length}",
+                previousBranch: "الفرع السابق",
                 previousMonth: "الشهر السابق",
                 previousPage: "الصفحة السابقة",
                 previousSlide: "الشريحة السابقة",
+                reasoning: "الاستدلال",
+                regenerate: "إعادة التوليد",
+                reject: "رفض",
                 removeItem: "إزالة {name}",
                 resizeColumn: "تغيير عرض العمود",
                 resizePane: "تغيير حجم اللوحة",
                 selectAll: "تحديد الكل",
                 selectRow: "تحديد الصف",
+                send: "إرسال",
                 sortedAscending: "مرتب تصاعدياً",
                 sortedDescending: "مرتب تنازلياً",
+                sources: "المصادر",
                 start: "البداية",
-                stepCompleted: "مكتمل"
+                stepCompleted: "مكتمل",
+                stop: "إيقاف"
             )
         case .de:
             LabelPreset(
+                approve: "Genehmigen",
+                attach: "Anhängen",
                 back: "Zurück",
                 breadcrumb: "Brotkrümelnavigation",
                 browseFiles: "Dateien auswählen",
@@ -4405,36 +4583,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Verwerfen",
                 done: "Fertig",
                 dropFiles: "Dateien hier ablegen",
+                edit: "Bearbeiten",
                 editCell: "Zelle bearbeiten",
                 end: "Ende",
                 expand: "Ausklappen",
                 expandRow: "Zeile ausklappen",
                 filterColumn: "Spalte filtern",
+                helpful: "Hilfreich",
                 hexColor: "Hex-Farbe",
                 hue: "Farbton",
                 increment: "Erhöhen",
+                jumpToLatest: "Zum Neuesten",
                 moreActions: "Weitere Aktionen",
+                nextBranch: "Nächster Zweig",
                 nextMonth: "Nächster Monat",
                 nextPage: "Nächste Seite",
                 nextSlide: "Nächste Folie",
                 noMatches: "Keine Treffer",
+                notHelpful: "Nicht hilfreich",
                 pagination: "Seitennummerierung",
                 pinDigit: "Ziffer {index} von {length}",
+                previousBranch: "Vorheriger Zweig",
                 previousMonth: "Vorheriger Monat",
                 previousPage: "Vorherige Seite",
                 previousSlide: "Vorherige Folie",
+                reasoning: "Gedankengang",
+                regenerate: "Neu generieren",
+                reject: "Ablehnen",
                 removeItem: "{name} entfernen",
                 resizeColumn: "Spaltenbreite ändern",
                 resizePane: "Bereich skalieren",
                 selectAll: "Alle auswählen",
                 selectRow: "Zeile auswählen",
+                send: "Senden",
                 sortedAscending: "Aufsteigend sortiert",
                 sortedDescending: "Absteigend sortiert",
+                sources: "Quellen",
                 start: "Start",
-                stepCompleted: "Abgeschlossen"
+                stepCompleted: "Abgeschlossen",
+                stop: "Stoppen"
             )
         case .en:
             LabelPreset(
+                approve: "Approve",
+                attach: "Attach",
                 back: "Back",
                 breadcrumb: "Breadcrumb",
                 browseFiles: "Choose files",
@@ -4452,36 +4644,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Dismiss",
                 done: "Done",
                 dropFiles: "Drop files here",
+                edit: "Edit",
                 editCell: "Edit cell",
                 end: "End",
                 expand: "Expand",
                 expandRow: "Expand row",
                 filterColumn: "Filter column",
+                helpful: "Helpful",
                 hexColor: "Hex color",
                 hue: "Hue",
                 increment: "Increase",
+                jumpToLatest: "Jump to latest",
                 moreActions: "More actions",
+                nextBranch: "Next branch",
                 nextMonth: "Next month",
                 nextPage: "Next page",
                 nextSlide: "Next slide",
                 noMatches: "No matches",
+                notHelpful: "Not helpful",
                 pagination: "Pagination",
                 pinDigit: "Digit {index} of {length}",
+                previousBranch: "Previous branch",
                 previousMonth: "Previous month",
                 previousPage: "Previous page",
                 previousSlide: "Previous slide",
+                reasoning: "Reasoning",
+                regenerate: "Regenerate",
+                reject: "Reject",
                 removeItem: "Remove {name}",
                 resizeColumn: "Resize column",
                 resizePane: "Resize pane",
                 selectAll: "Select all",
                 selectRow: "Select row",
+                send: "Send",
                 sortedAscending: "Sorted ascending",
                 sortedDescending: "Sorted descending",
+                sources: "Sources",
                 start: "Start",
-                stepCompleted: "Completed"
+                stepCompleted: "Completed",
+                stop: "Stop"
             )
         case .es:
             LabelPreset(
+                approve: "Aprobar",
+                attach: "Adjuntar",
                 back: "Atrás",
                 breadcrumb: "Ruta de navegación",
                 browseFiles: "Elegir archivos",
@@ -4499,36 +4705,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Descartar",
                 done: "Listo",
                 dropFiles: "Suelta los archivos aquí",
+                edit: "Editar",
                 editCell: "Editar celda",
                 end: "Fin",
                 expand: "Expandir",
                 expandRow: "Expandir fila",
                 filterColumn: "Filtrar columna",
+                helpful: "Útil",
                 hexColor: "Color hexadecimal",
                 hue: "Matiz",
                 increment: "Aumentar",
+                jumpToLatest: "Ir al final",
                 moreActions: "Más acciones",
+                nextBranch: "Siguiente rama",
                 nextMonth: "Mes siguiente",
                 nextPage: "Página siguiente",
                 nextSlide: "Diapositiva siguiente",
                 noMatches: "Sin coincidencias",
+                notHelpful: "No útil",
                 pagination: "Paginación",
                 pinDigit: "Dígito {index} de {length}",
+                previousBranch: "Rama anterior",
                 previousMonth: "Mes anterior",
                 previousPage: "Página anterior",
                 previousSlide: "Diapositiva anterior",
+                reasoning: "Razonamiento",
+                regenerate: "Regenerar",
+                reject: "Rechazar",
                 removeItem: "Quitar {name}",
                 resizeColumn: "Cambiar tamaño de columna",
                 resizePane: "Redimensionar panel",
                 selectAll: "Seleccionar todo",
                 selectRow: "Seleccionar fila",
+                send: "Enviar",
                 sortedAscending: "Orden ascendente",
                 sortedDescending: "Orden descendente",
+                sources: "Fuentes",
                 start: "Inicio",
-                stepCompleted: "Completado"
+                stepCompleted: "Completado",
+                stop: "Detener"
             )
         case .fr:
             LabelPreset(
+                approve: "Approuver",
+                attach: "Joindre",
                 back: "Retour",
                 breadcrumb: "Fil d'Ariane",
                 browseFiles: "Choisir des fichiers",
@@ -4546,36 +4766,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Ignorer",
                 done: "Terminé",
                 dropFiles: "Déposez les fichiers ici",
+                edit: "Modifier",
                 editCell: "Modifier la cellule",
                 end: "Fin",
                 expand: "Développer",
                 expandRow: "Déplier la ligne",
                 filterColumn: "Filtrer la colonne",
+                helpful: "Utile",
                 hexColor: "Couleur hexadécimale",
                 hue: "Teinte",
                 increment: "Augmenter",
+                jumpToLatest: "Aller au plus récent",
                 moreActions: "Plus d'actions",
+                nextBranch: "Branche suivante",
                 nextMonth: "Mois suivant",
                 nextPage: "Page suivante",
                 nextSlide: "Diapositive suivante",
                 noMatches: "Aucun résultat",
+                notHelpful: "Pas utile",
                 pagination: "Pagination",
                 pinDigit: "Chiffre {index} sur {length}",
+                previousBranch: "Branche précédente",
                 previousMonth: "Mois précédent",
                 previousPage: "Page précédente",
                 previousSlide: "Diapositive précédente",
+                reasoning: "Raisonnement",
+                regenerate: "Régénérer",
+                reject: "Rejeter",
                 removeItem: "Retirer {name}",
                 resizeColumn: "Redimensionner la colonne",
                 resizePane: "Redimensionner le panneau",
                 selectAll: "Tout sélectionner",
                 selectRow: "Sélectionner la ligne",
+                send: "Envoyer",
                 sortedAscending: "Tri croissant",
                 sortedDescending: "Tri décroissant",
+                sources: "Sources",
                 start: "Début",
-                stepCompleted: "Terminé"
+                stepCompleted: "Terminé",
+                stop: "Arrêter"
             )
         case .ja:
             LabelPreset(
+                approve: "承認",
+                attach: "添付",
                 back: "戻る",
                 breadcrumb: "パンくずリスト",
                 browseFiles: "ファイルを選択",
@@ -4593,36 +4827,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "閉じる",
                 done: "完了",
                 dropFiles: "ここにファイルをドロップ",
+                edit: "編集",
                 editCell: "セルを編集",
                 end: "終了",
                 expand: "展開",
                 expandRow: "行を展開",
                 filterColumn: "列をフィルター",
+                helpful: "役に立った",
                 hexColor: "16進カラー",
                 hue: "色相",
                 increment: "増やす",
+                jumpToLatest: "最新へ移動",
                 moreActions: "その他の操作",
+                nextBranch: "次の分岐",
                 nextMonth: "次の月",
                 nextPage: "次のページ",
                 nextSlide: "次のスライド",
                 noMatches: "一致する項目がありません",
+                notHelpful: "役に立たなかった",
                 pagination: "ページネーション",
                 pinDigit: "{length}桁中{index}桁目",
+                previousBranch: "前の分岐",
                 previousMonth: "前の月",
                 previousPage: "前のページ",
                 previousSlide: "前のスライド",
+                reasoning: "推論",
+                regenerate: "再生成",
+                reject: "拒否",
                 removeItem: "{name}を削除",
                 resizeColumn: "列幅を変更",
                 resizePane: "ペインのサイズを変更",
                 selectAll: "すべて選択",
                 selectRow: "行を選択",
+                send: "送信",
                 sortedAscending: "昇順で並べ替え済み",
                 sortedDescending: "降順で並べ替え済み",
+                sources: "出典",
                 start: "開始",
-                stepCompleted: "完了"
+                stepCompleted: "完了",
+                stop: "停止"
             )
         case .ko:
             LabelPreset(
+                approve: "승인",
+                attach: "첨부",
                 back: "뒤로",
                 breadcrumb: "이동 경로",
                 browseFiles: "파일 선택",
@@ -4640,36 +4888,50 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "닫기",
                 done: "완료",
                 dropFiles: "여기에 파일 놓기",
+                edit: "수정",
                 editCell: "셀 편집",
                 end: "끝",
                 expand: "펼치기",
                 expandRow: "행 펼치기",
                 filterColumn: "열 필터",
+                helpful: "도움이 됨",
                 hexColor: "16진수 색상",
                 hue: "색조",
                 increment: "증가",
+                jumpToLatest: "최신으로 이동",
                 moreActions: "추가 작업",
+                nextBranch: "다음 분기",
                 nextMonth: "다음 달",
                 nextPage: "다음 페이지",
                 nextSlide: "다음 슬라이드",
                 noMatches: "일치하는 항목 없음",
+                notHelpful: "도움이 안 됨",
                 pagination: "페이지 탐색",
                 pinDigit: "{length}자리 중 {index}번째 자리",
+                previousBranch: "이전 분기",
                 previousMonth: "이전 달",
                 previousPage: "이전 페이지",
                 previousSlide: "이전 슬라이드",
+                reasoning: "사고 과정",
+                regenerate: "재생성",
+                reject: "거부",
                 removeItem: "{name} 제거",
                 resizeColumn: "열 너비 조절",
                 resizePane: "패널 크기 조절",
                 selectAll: "모두 선택",
                 selectRow: "행 선택",
+                send: "전송",
                 sortedAscending: "오름차순 정렬됨",
                 sortedDescending: "내림차순 정렬됨",
+                sources: "출처",
                 start: "시작",
-                stepCompleted: "완료됨"
+                stepCompleted: "완료됨",
+                stop: "중단"
             )
         case .zhHans:
             LabelPreset(
+                approve: "批准",
+                attach: "附件",
                 back: "返回",
                 breadcrumb: "面包屑导航",
                 browseFiles: "选择文件",
@@ -4687,33 +4949,45 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "关闭",
                 done: "完成",
                 dropFiles: "将文件拖放到此处",
+                edit: "编辑",
                 editCell: "编辑单元格",
                 end: "结束",
                 expand: "展开",
                 expandRow: "展开行",
                 filterColumn: "筛选列",
+                helpful: "有帮助",
                 hexColor: "十六进制颜色",
                 hue: "色相",
                 increment: "增加",
+                jumpToLatest: "跳至最新",
                 moreActions: "更多操作",
+                nextBranch: "下一分支",
                 nextMonth: "下个月",
                 nextPage: "下一页",
                 nextSlide: "下一张幻灯片",
                 noMatches: "无匹配项",
+                notHelpful: "无帮助",
                 pagination: "分页",
                 pinDigit: "第 {index} 位，共 {length} 位",
+                previousBranch: "上一分支",
                 previousMonth: "上个月",
                 previousPage: "上一页",
                 previousSlide: "上一张幻灯片",
+                reasoning: "推理过程",
+                regenerate: "重新生成",
+                reject: "拒绝",
                 removeItem: "移除 {name}",
                 resizeColumn: "调整列宽",
                 resizePane: "调整面板大小",
                 selectAll: "全选",
                 selectRow: "选择行",
+                send: "发送",
                 sortedAscending: "已升序排列",
                 sortedDescending: "已降序排列",
+                sources: "来源",
                 start: "开始",
-                stepCompleted: "已完成"
+                stepCompleted: "已完成",
+                stop: "停止"
             )
         }
     }

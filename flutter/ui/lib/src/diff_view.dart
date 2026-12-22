@@ -1,0 +1,326 @@
+import 'package:flutter/widgets.dart' hide Icon;
+
+import 'defaults.dart';
+import 'theme.dart';
+
+/// Layout mode of a [DiffView].
+enum DiffViewLayout { unified, split }
+
+/// Line change kind within a [DiffView].
+enum DiffLineType { context, added, removed }
+
+/// One line rendered by [DiffView].
+@immutable
+final class DiffLine {
+  const DiffLine({
+    required this.type,
+    required this.content,
+    this.oldLine,
+    this.newLine,
+  });
+
+  final DiffLineType type;
+  final String content;
+  final int? oldLine;
+  final int? newLine;
+}
+
+/// Displays code or text additions and removals in a unified or split diff layout with optional
+/// line numbers.
+class DiffView extends StatelessWidget {
+  const DiffView({
+    super.key,
+    required this.label,
+    required this.lines,
+    this.filename,
+    this.layout,
+    this.showLineNumbers = true,
+  });
+
+  final String label;
+  final List<DiffLine> lines;
+  final String? filename;
+  final DiffViewLayout? layout;
+  final bool showLineNumbers;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    final c = theme.colors;
+    final resolvedLayout =
+        layout ??
+        Defaults.of(context).diffView.layout ??
+        DiffViewLayout.unified;
+    final corner = BorderRadius.circular(theme.radius.md);
+    final monoStyle = theme
+        .text(theme.typography.detail, c.textPrimary)
+        .copyWith(
+          fontFamily: theme.font.familyMono.firstOrNull,
+          fontFamilyFallback: theme.font.familyMono.length > 1
+              ? theme.font.familyMono.sublist(1)
+              : null,
+        );
+
+    return Semantics(
+      container: true,
+      label: label,
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.backgroundSurface,
+          borderRadius: corner,
+          border: Border.all(
+            color: c.borderDefault,
+            width: theme.border.widthThin,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: corner,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (filename != null && filename!.isNotEmpty)
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: theme.space.s3,
+                    vertical: theme.space.s2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.backgroundBase,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: c.borderDefault,
+                        width: theme.border.widthThin,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    filename!,
+                    style: monoStyle.copyWith(
+                      fontWeight: theme.typography.label.fontWeight,
+                    ),
+                  ),
+                ),
+              if (resolvedLayout == DiffViewLayout.unified)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in lines)
+                        _UnifiedLineRow(
+                          line: line,
+                          showLineNumbers: showLineNumbers,
+                          monoStyle: monoStyle,
+                        ),
+                    ],
+                  ),
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final pair in _buildSplitRows(lines))
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _SplitCell(
+                              line: pair.$1,
+                              isLeft: true,
+                              showLineNumbers: showLineNumbers,
+                              monoStyle: monoStyle,
+                            ),
+                          ),
+                          Container(
+                            width: theme.border.widthThin,
+                            color: c.borderDefault,
+                          ),
+                          Expanded(
+                            child: _SplitCell(
+                              line: pair.$2,
+                              isLeft: false,
+                              showLineNumbers: showLineNumbers,
+                              monoStyle: monoStyle,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnifiedLineRow extends StatelessWidget {
+  const _UnifiedLineRow({
+    required this.line,
+    required this.showLineNumbers,
+    required this.monoStyle,
+  });
+
+  final DiffLine line;
+  final bool showLineNumbers;
+  final TextStyle monoStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    final c = theme.colors;
+    final bg = switch (line.type) {
+      DiffLineType.added => c.diffAddedBg,
+      DiffLineType.removed => c.diffRemovedBg,
+      DiffLineType.context => c.backgroundSurface,
+    };
+    final fg = switch (line.type) {
+      DiffLineType.added => c.diffAddedText,
+      DiffLineType.removed => c.diffRemovedText,
+      DiffLineType.context => c.textPrimary,
+    };
+    final prefix = switch (line.type) {
+      DiffLineType.added => '+',
+      DiffLineType.removed => '-',
+      DiffLineType.context => ' ',
+    };
+
+    return Container(
+      color: bg,
+      padding: EdgeInsets.symmetric(
+        horizontal: theme.space.s3,
+        vertical: theme.space.s1,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: theme.space.s2,
+        children: [
+          if (showLineNumbers) ...[
+            SizedBox(
+              width: theme.space.s6,
+              child: Text(
+                line.oldLine?.toString() ?? '',
+                textAlign: TextAlign.end,
+                style: monoStyle.copyWith(color: c.diffGutter),
+              ),
+            ),
+            SizedBox(
+              width: theme.space.s6,
+              child: Text(
+                line.newLine?.toString() ?? '',
+                textAlign: TextAlign.end,
+                style: monoStyle.copyWith(color: c.diffGutter),
+              ),
+            ),
+          ],
+          Text(prefix, style: monoStyle.copyWith(color: fg)),
+          Text(
+            line.content.isEmpty ? ' ' : line.content,
+            style: monoStyle.copyWith(color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SplitCell extends StatelessWidget {
+  const _SplitCell({
+    required this.line,
+    required this.isLeft,
+    required this.showLineNumbers,
+    required this.monoStyle,
+  });
+
+  final DiffLine? line;
+  final bool isLeft;
+  final bool showLineNumbers;
+  final TextStyle monoStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    final c = theme.colors;
+    final bg = switch (line?.type) {
+      DiffLineType.added => c.diffAddedBg,
+      DiffLineType.removed => c.diffRemovedBg,
+      _ => c.backgroundSurface,
+    };
+    final fg = switch (line?.type) {
+      DiffLineType.added => c.diffAddedText,
+      DiffLineType.removed => c.diffRemovedText,
+      _ => c.textPrimary,
+    };
+    final prefix = switch (line?.type) {
+      DiffLineType.added => '+',
+      DiffLineType.removed => '-',
+      _ => ' ',
+    };
+    final num = isLeft ? line?.oldLine : line?.newLine;
+
+    return Container(
+      color: bg,
+      padding: EdgeInsets.symmetric(
+        horizontal: theme.space.s2,
+        vertical: theme.space.s1,
+      ),
+      child: Row(
+        spacing: theme.space.s2,
+        children: [
+          if (showLineNumbers)
+            SizedBox(
+              width: theme.space.s5,
+              child: Text(
+                num?.toString() ?? '',
+                textAlign: TextAlign.end,
+                style: monoStyle.copyWith(color: c.diffGutter),
+              ),
+            ),
+          Text(prefix, style: monoStyle.copyWith(color: fg)),
+          Expanded(
+            child: Text(
+              line == null || line!.content.isEmpty ? ' ' : line!.content,
+              overflow: TextOverflow.ellipsis,
+              style: monoStyle.copyWith(color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<(DiffLine?, DiffLine?)> _buildSplitRows(List<DiffLine> lines) {
+  final result = <(DiffLine?, DiffLine?)>[];
+  var i = 0;
+  while (i < lines.length) {
+    final line = lines[i];
+    if (line.type == DiffLineType.context) {
+      result.add((line, line));
+      i++;
+    } else {
+      final removed = <DiffLine>[];
+      final added = <DiffLine>[];
+      while (i < lines.length && lines[i].type != DiffLineType.context) {
+        if (lines[i].type == DiffLineType.removed) {
+          removed.add(lines[i]);
+        } else {
+          added.add(lines[i]);
+        }
+        i++;
+      }
+      final count = removed.length > added.length
+          ? removed.length
+          : added.length;
+      for (var k = 0; k < count; k++) {
+        result.add((
+          k < removed.length ? removed[k] : null,
+          k < added.length ? added[k] : null,
+        ));
+      }
+    }
+  }
+  return result;
+}

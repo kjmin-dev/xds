@@ -16,6 +16,14 @@ export {
   toggleAccordionValue,
 } from "./accordion.ts";
 export {
+  AGENT_APPROVAL_PARTS,
+  type AgentApprovalBaseProps,
+  type AgentApprovalStatus,
+  type AgentApprovalTone,
+  agentApprovalStatusLabel,
+  agentApprovalToneLabel,
+} from "./agent-approval.ts";
+export {
   ALERT_DIALOG_PARTS,
   type AlertDialogBaseProps,
   type AlertDialogTone,
@@ -240,6 +248,11 @@ export {
   nextEnabledCommandIndex,
 } from "./command-palette.ts";
 export {
+  CONVERSATION_PARTS,
+  type ConversationBaseProps,
+  isScrolledToBottom,
+} from "./conversation.ts";
+export {
   COPY_BUTTON_PARTS,
   type CopyButtonBaseProps,
   type CopyButtonSize,
@@ -315,6 +328,17 @@ export {
   descriptionListClass,
 } from "./description-list.ts";
 export type { DialogBaseProps } from "./dialog.ts";
+export {
+  DIFF_VIEW_PARTS,
+  type DiffLine,
+  type DiffLineType,
+  type DiffSplitRow,
+  type DiffViewBaseProps,
+  type DiffViewLayout,
+  diffLinePrefix,
+  diffStats,
+  splitDiffRows,
+} from "./diff-view.ts";
 export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
@@ -406,6 +430,14 @@ export {
   opensOnPress,
 } from "./menu.ts";
 export {
+  MESSAGE_PARTS,
+  type MessageBaseProps,
+  type MessageFeedback,
+  type MessageRole,
+  clampBranchIndex,
+  messageAuthorLabel,
+} from "./message.ts";
+export {
   METER_PARTS,
   type MeterBaseProps,
   type MeterTone,
@@ -455,6 +487,16 @@ export {
   progressRingPercent,
   progressRingState,
 } from "./progress-ring.ts";
+export {
+  PROMPT_INPUT_PARTS,
+  type PromptAttachment,
+  type PromptInputBaseProps,
+  type PromptOption,
+  type PromptTriggerMatch,
+  canSubmitPrompt,
+  detectPromptTrigger,
+  formatRemoveAttachmentLabel,
+} from "./prompt-input.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export {
   type RatingBaseProps,
@@ -470,6 +512,13 @@ export {
   ratingStep,
   ratingValue,
 } from "./rating.ts";
+export {
+  REASONING_PARTS,
+  type ReasoningBaseProps,
+  type ReasoningStep,
+  type ReasoningStepStatus,
+  formatDurationMs,
+} from "./reasoning.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
@@ -522,6 +571,13 @@ export {
   sliderValueText,
   syncSliderInputs,
 } from "./slider.ts";
+export {
+  SOURCES_PARTS,
+  type SourceItem,
+  type SourcesBaseProps,
+  type SourcesVariant,
+  sourceDomain,
+} from "./sources.ts";
 export {
   SPARKLINE_PARTS,
   type SparklineBarRect,
@@ -687,6 +743,13 @@ export {
   toggleGroupTabStop,
   toggleGroupValues,
 } from "./toggle-group.ts";
+export {
+  TOOL_CALL_PARTS,
+  type ToolCallBaseProps,
+  type ToolCallStatus,
+  formatToolDurationMs,
+  toolCallStatusLabel,
+} from "./tool-call.ts";
 export {
   type CustomTooltipVariant,
   defineTooltipVariant,

@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import {
+  chevronLeft,
+  chevronRight,
+  copy,
+  rotateCcw,
+  thumbsDown,
+  thumbsUp,
+} from "@acme/tokens/icons";
+import {
+  MESSAGE_PARTS,
+  type MessageBaseProps,
+  type MessageFeedback,
+  clampBranchIndex,
+  messageAuthorLabel,
+  rootPart,
+} from "@acme/ui-core";
+import { computed, useSlots } from "vue";
+import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
+
+export type { MessageFeedback, MessageRole } from "@acme/ui-core";
+
+export type MessageProps = MessageBaseProps & {
+  onCopy?: () => void;
+  onRegenerate?: () => void;
+  onFeedback?: (value: MessageFeedback) => void;
+};
+
+const props = withDefaults(defineProps<MessageProps>(), {
+  author: undefined,
+  timestamp: undefined,
+  streaming: false,
+  branchIndex: 0,
+  branchCount: undefined,
+  feedback: undefined,
+  onCopy: undefined,
+  onRegenerate: undefined,
+  onFeedback: undefined,
+});
+const emit = defineEmits<{
+  branchChange: [index: number];
+}>();
+defineSlots<{ default?(): unknown }>();
+
+const slots = useSlots();
+const labels = useLabels();
+const resolvedAuthor = computed(() => messageAuthorLabel(props.role, props.author));
+const hasBranches = computed(() => props.branchCount !== undefined && props.branchCount > 1);
+const clampedBranch = computed(() =>
+  hasBranches.value ? clampBranchIndex(props.branchIndex, props.branchCount ?? 0) : 0,
+);
+const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || props.onFeedback));
+</script>
+
+<template>
+  <article
+    :aria-busy="streaming || undefined"
+    :class="rootPart('Message')"
+    :data-role="role"
+    :data-streaming="streaming ? 'true' : 'false'"
+  >
+    <div :class="MESSAGE_PARTS.header">
+      <span :class="MESSAGE_PARTS.author">{{ resolvedAuthor }}</span>
+      <span v-if="timestamp" :class="MESSAGE_PARTS.timestamp">{{ timestamp }}</span>
+    </div>
+    <div :class="MESSAGE_PARTS.body">
+      <p :class="MESSAGE_PARTS.content">
+        {{ content }}<span v-if="streaming" :class="MESSAGE_PARTS.cursor" aria-hidden="true" />
+      </p>
+      <div v-if="slots.default" :class="MESSAGE_PARTS.extra">
+        <slot />
+      </div>
+    </div>
+    <div v-if="hasBranches || hasActions" :class="MESSAGE_PARTS.footer">
+      <div v-if="hasBranches" :class="MESSAGE_PARTS.branches">
+        <button
+          type="button"
+          :class="MESSAGE_PARTS.action"
+          :aria-label="labels.previousBranch"
+          :disabled="clampedBranch <= 0"
+          @click="emit('branchChange', clampedBranch - 1)"
+        >
+          <Icon :icon="chevronLeft" size="sm" />
+        </button>
+        <span :class="MESSAGE_PARTS.branchLabel">{{ clampedBranch + 1 }} / {{ branchCount }}</span>
+        <button
+          type="button"
+          :class="MESSAGE_PARTS.action"
+          :aria-label="labels.nextBranch"
+          :disabled="clampedBranch >= (branchCount ?? 1) - 1"
+          @click="emit('branchChange', clampedBranch + 1)"
+        >
+          <Icon :icon="chevronRight" size="sm" />
+        </button>
+      </div>
+      <div v-if="hasActions" :class="MESSAGE_PARTS.actions">
+        <button
+          v-if="onCopy"
+          type="button"
+          :class="MESSAGE_PARTS.action"
+          :aria-label="labels.copy"
+          @click="onCopy()"
+        >
+          <Icon :icon="copy" size="sm" />
+        </button>
+        <button
+          v-if="onRegenerate"
+          type="button"
+          :class="MESSAGE_PARTS.action"
+          :aria-label="labels.regenerate"
+          @click="onRegenerate()"
+        >
+          <Icon :icon="rotateCcw" size="sm" />
+        </button>
+        <template v-if="onFeedback">
+          <button
+            type="button"
+            :class="MESSAGE_PARTS.action"
+            :aria-label="labels.helpful"
+            :aria-pressed="feedback === 'up'"
+            @click="onFeedback('up')"
+          >
+            <Icon :icon="thumbsUp" size="sm" />
+          </button>
+          <button
+            type="button"
+            :class="MESSAGE_PARTS.action"
+            :aria-label="labels.notHelpful"
+            :aria-pressed="feedback === 'down'"
+            @click="onFeedback('down')"
+          >
+            <Icon :icon="thumbsDown" size="sm" />
+          </button>
+        </template>
+      </div>
+    </div>
+  </article>
+</template>

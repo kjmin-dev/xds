@@ -119,6 +119,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
 - `tools/design-build` compiles the tokens into CSS custom properties, a Tailwind theme, TypeScript constants, Rust constants, Compose values, Dart constants, and Swift constants. It runs on plain Node with no external dependencies, and fails the build if any color pairing falls below its required WCAG contrast ratio.
 - Every client implements the same set of components with matching names and options: <!-- components: written by `mise run tokens` from design/components.json -->
   Accordion,
+  AgentApproval,
   AlertDialog,
   Avatar,
   AvatarStack,
@@ -140,6 +141,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Collapsible,
   ColorPicker,
   Combobox,
+  Conversation,
   CopyButton,
   CountBadge,
   DatePicker,
@@ -147,6 +149,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   DateTimePicker,
   DescriptionList,
   Dialog,
+  DiffView,
   Divider,
   EmptyState,
   Fieldset,
@@ -159,6 +162,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   ListRow,
   MediaCard,
   Menu,
+  Message,
   Meter,
   NumberField,
   Pagination,
@@ -166,14 +170,17 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Popover,
   ProgressBar,
   ProgressRing,
+  PromptInput,
   RadioGroup,
   Rating,
+  Reasoning,
   SearchField,
   SectionHeader,
   SegmentedControl,
   Select,
   Skeleton,
   Slider,
+  Sources,
   Sparkline,
   Spinner,
   SplitButton,
@@ -192,6 +199,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Toast,
   ToastQueue,
   ToggleGroup,
+  ToolCall,
   and Tracker. <!-- /components -->
   The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, NavigationRail, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, and TreeView. NSH runs on both kinds of device from one library, so it provides both sets, and its components take the form of the device they run on: compact and opening beside their trigger under a pointer, at touch sizes and opening as a bottom sheet under a finger.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.

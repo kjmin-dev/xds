@@ -1,0 +1,127 @@
+/*
+ * Sources: inline citation pills or expandable list of cited references.
+ */
+@layer components {
+  .acme-sources {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-sources__header {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-sources__label {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-sources__count {
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-sources__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-sources[data-variant="list"] .acme-sources__list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .acme-sources__item {
+    display: flex;
+  }
+
+  .acme-sources__button {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+    text-align: start;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-sources[data-variant="list"] .acme-sources__button {
+    width: 100%;
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-radius: var(--acme-radius-md);
+  }
+
+  @media (hover: hover) {
+    .acme-sources__button:hover {
+      background-color: var(--acme-color-background-subtle);
+      border-color: var(--acme-color-border-default);
+    }
+  }
+
+  .acme-sources__button:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-sources__index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-accent-subtle);
+    color: var(--acme-color-text-accent);
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .acme-sources__content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .acme-sources[data-variant="inline"] .acme-sources__content {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-sources__title {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-sources__domain {
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-sources__snippet {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+}

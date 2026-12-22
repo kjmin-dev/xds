@@ -1,0 +1,58 @@
+/*
+ * Conversation: scrollable agent/user message feed with stick-to-bottom and jump-to-latest control.
+ */
+@layer components {
+  .acme-conversation {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-base);
+    overflow: hidden;
+  }
+
+  .acme-conversation__feed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+    padding: var(--acme-space-4);
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .acme-conversation__empty {
+    padding: var(--acme-space-6) var(--acme-space-4);
+    text-align: center;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-conversation__jump {
+    position: absolute;
+    inset-block-end: var(--acme-space-3);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    min-height: var(--acme-size-control-sm);
+    padding: 0 var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    box-shadow: var(--acme-shadow-sm);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-conversation__jump:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+}

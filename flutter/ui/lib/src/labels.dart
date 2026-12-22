@@ -12,6 +12,8 @@ import 'tokens/tokens.g.dart';
 final class ComponentLabels {
   const ComponentLabels({
     // keep-sorted start
+    this.approve,
+    this.attach,
     this.back,
     this.breadcrumb,
     this.browseFiles,
@@ -29,39 +31,53 @@ final class ComponentLabels {
     this.dismiss,
     this.done,
     this.dropFiles,
+    this.edit,
     this.editCell,
     this.end,
     this.expand,
     this.expandRow,
     this.filterColumn,
+    this.helpful,
     this.hexColor,
     this.hue,
     this.increment,
+    this.jumpToLatest,
     this.moreActions,
+    this.nextBranch,
     this.nextMonth,
     this.nextPage,
     this.nextSlide,
     this.noMatches,
+    this.notHelpful,
     this.pagination,
     this.pinDigit,
+    this.previousBranch,
     this.previousMonth,
     this.previousPage,
     this.previousSlide,
+    this.reasoning,
+    this.regenerate,
+    this.reject,
     this.removeItem,
     this.resizeColumn,
     this.resizePane,
     this.selectAll,
     this.selectRow,
+    this.send,
     this.sortedAscending,
     this.sortedDescending,
+    this.sources,
     this.start,
     this.stepCompleted,
+    this.stop,
     // keep-sorted end
   });
 
   /// Builds [ComponentLabels] from a generated [LabelPreset].
   factory ComponentLabels.fromPreset(LabelPreset preset) => ComponentLabels(
     // keep-sorted start
+    approve: preset.approve,
+    attach: preset.attach,
     back: preset.back,
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
@@ -79,33 +95,45 @@ final class ComponentLabels {
     dismiss: preset.dismiss,
     done: preset.done,
     dropFiles: preset.dropFiles,
+    edit: preset.edit,
     editCell: preset.editCell,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
     filterColumn: preset.filterColumn,
+    helpful: preset.helpful,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
+    jumpToLatest: preset.jumpToLatest,
     moreActions: preset.moreActions,
+    nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
+    notHelpful: preset.notHelpful,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
+    previousBranch: preset.previousBranch,
     previousMonth: preset.previousMonth,
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
+    reasoning: preset.reasoning,
+    regenerate: preset.regenerate,
+    reject: preset.reject,
     removeItem: preset.removeItem,
     resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
+    send: preset.send,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
+    sources: preset.sources,
     start: preset.start,
     stepCompleted: preset.stepCompleted,
+    stop: preset.stop,
     // keep-sorted end
   );
 
@@ -122,6 +150,8 @@ final class ComponentLabels {
       ComponentLabels.forLocale(locale.toLanguageTag());
 
   // keep-sorted start
+  final String? approve;
+  final String? attach;
   final String? back;
   final String? breadcrumb;
   final String? browseFiles;
@@ -139,37 +169,51 @@ final class ComponentLabels {
   final String? dismiss;
   final String? done;
   final String? dropFiles;
+  final String? edit;
   final String? editCell;
   final String? end;
   final String? expand;
   final String? expandRow;
   final String? filterColumn;
+  final String? helpful;
   final String? hexColor;
   final String? hue;
   final String? increment;
+  final String? jumpToLatest;
   final String? moreActions;
+  final String? nextBranch;
   final String? nextMonth;
   final String? nextPage;
   final String? nextSlide;
   final String? noMatches;
+  final String? notHelpful;
   final String? pagination;
   final String? pinDigit;
+  final String? previousBranch;
   final String? previousMonth;
   final String? previousPage;
   final String? previousSlide;
+  final String? reasoning;
+  final String? regenerate;
+  final String? reject;
   final String? removeItem;
   final String? resizeColumn;
   final String? resizePane;
   final String? selectAll;
   final String? selectRow;
+  final String? send;
   final String? sortedAscending;
   final String? sortedDescending;
+  final String? sources;
   final String? start;
   final String? stepCompleted;
+  final String? stop;
   // keep-sorted end
 
   List<String?> get _values => [
     // keep-sorted start
+    approve,
+    attach,
     back,
     breadcrumb,
     browseFiles,
@@ -187,38 +231,52 @@ final class ComponentLabels {
     dismiss,
     done,
     dropFiles,
+    edit,
     editCell,
     end,
     expand,
     expandRow,
     filterColumn,
+    helpful,
     hexColor,
     hue,
     increment,
+    jumpToLatest,
     moreActions,
+    nextBranch,
     nextMonth,
     nextPage,
     nextSlide,
     noMatches,
+    notHelpful,
     pagination,
     pinDigit,
+    previousBranch,
     previousMonth,
     previousPage,
     previousSlide,
+    reasoning,
+    regenerate,
+    reject,
     removeItem,
     resizeColumn,
     resizePane,
     selectAll,
     selectRow,
+    send,
     sortedAscending,
     sortedDescending,
+    sources,
     start,
     stepCompleted,
+    stop,
     // keep-sorted end
   ];
 
   ComponentLabels copyWith({
     // keep-sorted start
+    String? approve,
+    String? attach,
     String? back,
     String? breadcrumb,
     String? browseFiles,
@@ -236,36 +294,50 @@ final class ComponentLabels {
     String? dismiss,
     String? done,
     String? dropFiles,
+    String? edit,
     String? editCell,
     String? end,
     String? expand,
     String? expandRow,
     String? filterColumn,
+    String? helpful,
     String? hexColor,
     String? hue,
     String? increment,
+    String? jumpToLatest,
     String? moreActions,
+    String? nextBranch,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
     String? noMatches,
+    String? notHelpful,
     String? pagination,
     String? pinDigit,
+    String? previousBranch,
     String? previousMonth,
     String? previousPage,
     String? previousSlide,
+    String? reasoning,
+    String? regenerate,
+    String? reject,
     String? removeItem,
     String? resizeColumn,
     String? resizePane,
     String? selectAll,
     String? selectRow,
+    String? send,
     String? sortedAscending,
     String? sortedDescending,
+    String? sources,
     String? start,
     String? stepCompleted,
+    String? stop,
     // keep-sorted end
   }) => ComponentLabels(
     // keep-sorted start
+    approve: approve ?? this.approve,
+    attach: attach ?? this.attach,
     back: back ?? this.back,
     breadcrumb: breadcrumb ?? this.breadcrumb,
     browseFiles: browseFiles ?? this.browseFiles,
@@ -283,33 +355,45 @@ final class ComponentLabels {
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
     dropFiles: dropFiles ?? this.dropFiles,
+    edit: edit ?? this.edit,
     editCell: editCell ?? this.editCell,
     end: end ?? this.end,
     expand: expand ?? this.expand,
     expandRow: expandRow ?? this.expandRow,
     filterColumn: filterColumn ?? this.filterColumn,
+    helpful: helpful ?? this.helpful,
     hexColor: hexColor ?? this.hexColor,
     hue: hue ?? this.hue,
     increment: increment ?? this.increment,
+    jumpToLatest: jumpToLatest ?? this.jumpToLatest,
     moreActions: moreActions ?? this.moreActions,
+    nextBranch: nextBranch ?? this.nextBranch,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
     nextSlide: nextSlide ?? this.nextSlide,
     noMatches: noMatches ?? this.noMatches,
+    notHelpful: notHelpful ?? this.notHelpful,
     pagination: pagination ?? this.pagination,
     pinDigit: pinDigit ?? this.pinDigit,
+    previousBranch: previousBranch ?? this.previousBranch,
     previousMonth: previousMonth ?? this.previousMonth,
     previousPage: previousPage ?? this.previousPage,
     previousSlide: previousSlide ?? this.previousSlide,
+    reasoning: reasoning ?? this.reasoning,
+    regenerate: regenerate ?? this.regenerate,
+    reject: reject ?? this.reject,
     removeItem: removeItem ?? this.removeItem,
     resizeColumn: resizeColumn ?? this.resizeColumn,
     resizePane: resizePane ?? this.resizePane,
     selectAll: selectAll ?? this.selectAll,
     selectRow: selectRow ?? this.selectRow,
+    send: send ?? this.send,
     sortedAscending: sortedAscending ?? this.sortedAscending,
     sortedDescending: sortedDescending ?? this.sortedDescending,
+    sources: sources ?? this.sources,
     start: start ?? this.start,
     stepCompleted: stepCompleted ?? this.stepCompleted,
+    stop: stop ?? this.stop,
     // keep-sorted end
   );
 
@@ -335,6 +419,8 @@ final class ComponentLabels {
 final class BuiltInLabels {
   const BuiltInLabels({
     // keep-sorted start
+    required this.approve,
+    required this.attach,
     required this.back,
     required this.breadcrumb,
     required this.browseFiles,
@@ -352,38 +438,52 @@ final class BuiltInLabels {
     required this.dismiss,
     required this.done,
     required this.dropFiles,
+    required this.edit,
     required this.editCell,
     required this.end,
     required this.expand,
     required this.expandRow,
     required this.filterColumn,
+    required this.helpful,
     required this.hexColor,
     required this.hue,
     required this.increment,
+    required this.jumpToLatest,
     required this.moreActions,
+    required this.nextBranch,
     required this.nextMonth,
     required this.nextPage,
     required this.nextSlide,
     required this.noMatches,
+    required this.notHelpful,
     required this.pagination,
     required this.pinDigit,
+    required this.previousBranch,
     required this.previousMonth,
     required this.previousPage,
     required this.previousSlide,
+    required this.reasoning,
+    required this.regenerate,
+    required this.reject,
     required this.removeItem,
     required this.resizeColumn,
     required this.resizePane,
     required this.selectAll,
     required this.selectRow,
+    required this.send,
     required this.sortedAscending,
     required this.sortedDescending,
+    required this.sources,
     required this.start,
     required this.stepCompleted,
+    required this.stop,
     // keep-sorted end
   });
 
   static const english = BuiltInLabels(
     // keep-sorted start
+    approve: 'Approve',
+    attach: 'Attach',
     back: 'Back',
     breadcrumb: 'Breadcrumb',
     browseFiles: 'Choose files',
@@ -401,37 +501,51 @@ final class BuiltInLabels {
     dismiss: 'Dismiss',
     done: 'Done',
     dropFiles: 'Drop files here',
+    edit: 'Edit',
     editCell: 'Edit cell',
     end: 'End',
     expand: 'Expand',
     expandRow: 'Expand row',
     filterColumn: 'Filter column',
+    helpful: 'Helpful',
     hexColor: 'Hex color',
     hue: 'Hue',
     increment: 'Increase',
+    jumpToLatest: 'Jump to latest',
     moreActions: 'More actions',
+    nextBranch: 'Next branch',
     nextMonth: 'Next month',
     nextPage: 'Next page',
     nextSlide: 'Next slide',
     noMatches: 'No matches',
+    notHelpful: 'Not helpful',
     pagination: 'Pagination',
     pinDigit: 'Digit {index} of {length}',
+    previousBranch: 'Previous branch',
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
     previousSlide: 'Previous slide',
+    reasoning: 'Reasoning',
+    regenerate: 'Regenerate',
+    reject: 'Reject',
     removeItem: 'Remove {name}',
     resizeColumn: 'Resize column',
     resizePane: 'Resize pane',
     selectAll: 'Select all',
     selectRow: 'Select row',
+    send: 'Send',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
+    sources: 'Sources',
     start: 'Start',
     stepCompleted: 'Completed',
+    stop: 'Stop',
     // keep-sorted end
   );
 
   // keep-sorted start
+  final String approve;
+  final String attach;
   final String back;
   final String breadcrumb;
   final String browseFiles;
@@ -449,33 +563,45 @@ final class BuiltInLabels {
   final String dismiss;
   final String done;
   final String dropFiles;
+  final String edit;
   final String editCell;
   final String end;
   final String expand;
   final String expandRow;
   final String filterColumn;
+  final String helpful;
   final String hexColor;
   final String hue;
   final String increment;
+  final String jumpToLatest;
   final String moreActions;
+  final String nextBranch;
   final String nextMonth;
   final String nextPage;
   final String nextSlide;
   final String noMatches;
+  final String notHelpful;
   final String pagination;
   final String pinDigit;
+  final String previousBranch;
   final String previousMonth;
   final String previousPage;
   final String previousSlide;
+  final String reasoning;
+  final String regenerate;
+  final String reject;
   final String removeItem;
   final String resizeColumn;
   final String resizePane;
   final String selectAll;
   final String selectRow;
+  final String send;
   final String sortedAscending;
   final String sortedDescending;
+  final String sources;
   final String start;
   final String stepCompleted;
+  final String stop;
   // keep-sorted end
 
   /// Formats [removeItem] for a specific item [name].
@@ -484,6 +610,8 @@ final class BuiltInLabels {
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
     // keep-sorted start
+    'approve': approve,
+    'attach': attach,
     'back': back,
     'breadcrumb': breadcrumb,
     'browseFiles': browseFiles,
@@ -501,38 +629,52 @@ final class BuiltInLabels {
     'dismiss': dismiss,
     'done': done,
     'dropFiles': dropFiles,
+    'edit': edit,
     'editCell': editCell,
     'end': end,
     'expand': expand,
     'expandRow': expandRow,
     'filterColumn': filterColumn,
+    'helpful': helpful,
     'hexColor': hexColor,
     'hue': hue,
     'increment': increment,
+    'jumpToLatest': jumpToLatest,
     'moreActions': moreActions,
+    'nextBranch': nextBranch,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
     'nextSlide': nextSlide,
     'noMatches': noMatches,
+    'notHelpful': notHelpful,
     'pagination': pagination,
     'pinDigit': pinDigit,
+    'previousBranch': previousBranch,
     'previousMonth': previousMonth,
     'previousPage': previousPage,
     'previousSlide': previousSlide,
+    'reasoning': reasoning,
+    'regenerate': regenerate,
+    'reject': reject,
     'removeItem': removeItem,
     'resizeColumn': resizeColumn,
     'resizePane': resizePane,
     'selectAll': selectAll,
     'selectRow': selectRow,
+    'send': send,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
+    'sources': sources,
     'start': start,
     'stepCompleted': stepCompleted,
+    'stop': stop,
     // keep-sorted end
   };
 
   BuiltInLabels copyWith({
     // keep-sorted start
+    String? approve,
+    String? attach,
     String? back,
     String? breadcrumb,
     String? browseFiles,
@@ -550,37 +692,51 @@ final class BuiltInLabels {
     String? dismiss,
     String? done,
     String? dropFiles,
+    String? edit,
     String? editCell,
     String? end,
     String? expand,
     String? expandRow,
     String? filterColumn,
+    String? helpful,
     String? hexColor,
     String? hue,
     String? increment,
+    String? jumpToLatest,
     String? moreActions,
+    String? nextBranch,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
     String? noMatches,
+    String? notHelpful,
     String? pagination,
     String? pinDigit,
+    String? previousBranch,
     String? previousMonth,
     String? previousPage,
     String? previousSlide,
+    String? reasoning,
+    String? regenerate,
+    String? reject,
     String? removeItem,
     String? resizeColumn,
     String? resizePane,
     String? selectAll,
     String? selectRow,
+    String? send,
     String? sortedAscending,
     String? sortedDescending,
+    String? sources,
     String? start,
     String? stepCompleted,
+    String? stop,
     // keep-sorted end
   }) => merge(
     ComponentLabels(
       // keep-sorted start
+      approve: approve,
+      attach: attach,
       back: back,
       breadcrumb: breadcrumb,
       browseFiles: browseFiles,
@@ -598,33 +754,45 @@ final class BuiltInLabels {
       dismiss: dismiss,
       done: done,
       dropFiles: dropFiles,
+      edit: edit,
       editCell: editCell,
       end: end,
       expand: expand,
       expandRow: expandRow,
       filterColumn: filterColumn,
+      helpful: helpful,
       hexColor: hexColor,
       hue: hue,
       increment: increment,
+      jumpToLatest: jumpToLatest,
       moreActions: moreActions,
+      nextBranch: nextBranch,
       nextMonth: nextMonth,
       nextPage: nextPage,
       nextSlide: nextSlide,
       noMatches: noMatches,
+      notHelpful: notHelpful,
       pagination: pagination,
       pinDigit: pinDigit,
+      previousBranch: previousBranch,
       previousMonth: previousMonth,
       previousPage: previousPage,
       previousSlide: previousSlide,
+      reasoning: reasoning,
+      regenerate: regenerate,
+      reject: reject,
       removeItem: removeItem,
       resizeColumn: resizeColumn,
       resizePane: resizePane,
       selectAll: selectAll,
       selectRow: selectRow,
+      send: send,
       sortedAscending: sortedAscending,
       sortedDescending: sortedDescending,
+      sources: sources,
       start: start,
       stepCompleted: stepCompleted,
+      stop: stop,
       // keep-sorted end
     ),
   );
@@ -632,6 +800,8 @@ final class BuiltInLabels {
   /// These labels with every one [inner] gives in place of this one's.
   BuiltInLabels merge(ComponentLabels inner) => BuiltInLabels(
     // keep-sorted start
+    approve: inner.approve ?? approve,
+    attach: inner.attach ?? attach,
     back: inner.back ?? back,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
     browseFiles: inner.browseFiles ?? browseFiles,
@@ -649,39 +819,53 @@ final class BuiltInLabels {
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
     dropFiles: inner.dropFiles ?? dropFiles,
+    edit: inner.edit ?? edit,
     editCell: inner.editCell ?? editCell,
     end: inner.end ?? end,
     expand: inner.expand ?? expand,
     expandRow: inner.expandRow ?? expandRow,
     filterColumn: inner.filterColumn ?? filterColumn,
+    helpful: inner.helpful ?? helpful,
     hexColor: inner.hexColor ?? hexColor,
     hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
+    jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
     moreActions: inner.moreActions ?? moreActions,
+    nextBranch: inner.nextBranch ?? nextBranch,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
     nextSlide: inner.nextSlide ?? nextSlide,
     noMatches: inner.noMatches ?? noMatches,
+    notHelpful: inner.notHelpful ?? notHelpful,
     pagination: inner.pagination ?? pagination,
     pinDigit: inner.pinDigit ?? pinDigit,
+    previousBranch: inner.previousBranch ?? previousBranch,
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
     previousSlide: inner.previousSlide ?? previousSlide,
+    reasoning: inner.reasoning ?? reasoning,
+    regenerate: inner.regenerate ?? regenerate,
+    reject: inner.reject ?? reject,
     removeItem: inner.removeItem ?? removeItem,
     resizeColumn: inner.resizeColumn ?? resizeColumn,
     resizePane: inner.resizePane ?? resizePane,
     selectAll: inner.selectAll ?? selectAll,
     selectRow: inner.selectRow ?? selectRow,
+    send: inner.send ?? send,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
+    sources: inner.sources ?? sources,
     start: inner.start ?? start,
     stepCompleted: inner.stepCompleted ?? stepCompleted,
+    stop: inner.stop ?? stop,
     // keep-sorted end
   );
 
   /// The labels in effect, every one of them given.
   factory BuiltInLabels.fromPreset(LabelPreset preset) => BuiltInLabels(
     // keep-sorted start
+    approve: preset.approve,
+    attach: preset.attach,
     back: preset.back,
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
@@ -699,33 +883,45 @@ final class BuiltInLabels {
     dismiss: preset.dismiss,
     done: preset.done,
     dropFiles: preset.dropFiles,
+    edit: preset.edit,
     editCell: preset.editCell,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
     filterColumn: preset.filterColumn,
+    helpful: preset.helpful,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
+    jumpToLatest: preset.jumpToLatest,
     moreActions: preset.moreActions,
+    nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
+    notHelpful: preset.notHelpful,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
+    previousBranch: preset.previousBranch,
     previousMonth: preset.previousMonth,
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
+    reasoning: preset.reasoning,
+    regenerate: preset.regenerate,
+    reject: preset.reject,
     removeItem: preset.removeItem,
     resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
+    send: preset.send,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
+    sources: preset.sources,
     start: preset.start,
     stepCompleted: preset.stepCompleted,
+    stop: preset.stop,
     // keep-sorted end
   );
 

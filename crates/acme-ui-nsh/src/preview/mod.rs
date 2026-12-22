@@ -14,6 +14,7 @@ mod overlays;
 mod pickers;
 mod tier1;
 mod tier2;
+mod tier3;
 mod touch;
 
 use acme_tokens as tokens;
@@ -50,6 +51,7 @@ pub enum PreviewSection {
     Navigation,
     Tier1,
     Tier2,
+    Tier3,
     /// The bars and the sheet of a touch screen, shown while the input is a finger.
     Touch,
 }
@@ -279,6 +281,9 @@ fn sections(section: PreviewSection) -> AnyElement {
     }
     if show(PreviewSection::Tier2) {
         content = content.child(tier2::render());
+    }
+    if show(PreviewSection::Tier3) {
+        content = content.child(tier3::render());
     }
     if show(PreviewSection::Touch) && input() == Input::Touch {
         content = content.child(touch::render());

@@ -269,6 +269,17 @@
         "$description": "The chevron that turns when an item opens."
       }
     },
+    "approval": {
+      "low": {
+        "$value": "{color.status.info}"
+      },
+      "medium": {
+        "$value": "{color.status.warning}"
+      },
+      "high": {
+        "$value": "{color.status.danger}"
+      }
+    },
     "avatar": {
       "background": {
         "$value": "{color.accent.subtle}"
@@ -706,6 +717,23 @@
         "$value": "{color.text.secondary}"
       }
     },
+    "diff": {
+      "added-bg": {
+        "$value": "{color.status.success-subtle}"
+      },
+      "added-text": {
+        "$value": "{color.status.success}"
+      },
+      "removed-bg": {
+        "$value": "{color.status.danger-subtle}"
+      },
+      "removed-text": {
+        "$value": "{color.status.danger}"
+      },
+      "gutter": {
+        "$value": "{color.text.secondary}"
+      }
+    },
     "empty-state": {
       "icon": {
         "$value": "{color.text.tertiary}"
@@ -806,6 +834,20 @@
       "danger-background-hover": {
         "$value": "{color.status.danger-subtle}",
         "$description": "Also while pressed. A neutral fill would not carry the danger text in dark mode."
+      }
+    },
+    "message": {
+      "user-bg": {
+        "$value": "{color.accent.subtle}"
+      },
+      "user-text": {
+        "$value": "{color.text.primary}"
+      },
+      "assistant-bg": {
+        "$value": "{color.background.surface}"
+      },
+      "assistant-text": {
+        "$value": "{color.text.primary}"
       }
     },
     "pagination": {

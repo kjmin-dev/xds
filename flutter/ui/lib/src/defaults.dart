@@ -4,6 +4,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'agent_approval.dart' show AgentApprovalTone;
 import 'alert_dialog.dart' show AlertDialogTone;
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
@@ -15,10 +16,12 @@ import 'choices.dart' show ChipVariantStyle;
 import 'copy_button.dart' show CopyButtonSize, CopyButtonVariant;
 import 'date_time_picker.dart' show DateTimePickerSize;
 import 'description_list.dart' show DescriptionListLayout;
+import 'diff_view.dart' show DiffViewLayout;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'meter.dart' show MeterTone;
 import 'progress_ring.dart' show ProgressRingSize;
+import 'sources.dart' show SourcesVariant;
 import 'sparkline.dart' show SparklineTone, SparklineVariant;
 import 'split_button.dart' show SplitButtonVariant;
 import 'status_dot.dart' show StatusDotSize, StatusDotTone;
@@ -26,6 +29,13 @@ import 'steps.dart' show StepsLayout;
 import 'tag_input.dart' show TagInputSize;
 import 'text.dart' show TextTone, TextVariantStyle;
 import 'tracker.dart' show TrackerSize;
+
+/// The defaults of an `AgentApproval`.
+@immutable
+final class AgentApprovalDefaults {
+  const AgentApprovalDefaults({this.tone});
+  final AgentApprovalTone? tone;
+}
 
 /// The defaults of an `AlertDialog`.
 @immutable
@@ -54,6 +64,13 @@ final class DateTimePickerDefaults {
 final class DescriptionListDefaults {
   const DescriptionListDefaults({this.layout});
   final DescriptionListLayout? layout;
+}
+
+/// The defaults of a `DiffView`.
+@immutable
+final class DiffViewDefaults {
+  const DiffViewDefaults({this.layout});
+  final DiffViewLayout? layout;
 }
 
 /// The defaults of a `Meter`.
@@ -208,6 +225,13 @@ final class SkeletonDefaults {
   final SkeletonShape? shape;
 }
 
+/// The defaults of `Sources`.
+@immutable
+final class SourcesDefaults {
+  const SourcesDefaults({this.variant});
+  final SourcesVariant? variant;
+}
+
 /// The defaults of a `Spinner`.
 @immutable
 final class SpinnerDefaults {
@@ -250,6 +274,7 @@ final class TrackerDefaults {
 @immutable
 final class ComponentDefaults {
   const ComponentDefaults({
+    this.agentApproval = const AgentApprovalDefaults(),
     this.alertDialog = const AlertDialogDefaults(),
     this.avatar = const AvatarDefaults(),
     this.avatarStack = const AvatarStackDefaults(),
@@ -263,6 +288,7 @@ final class ComponentDefaults {
     this.copyButton = const CopyButtonDefaults(),
     this.dateTimePicker = const DateTimePickerDefaults(),
     this.descriptionList = const DescriptionListDefaults(),
+    this.diffView = const DiffViewDefaults(),
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
@@ -271,6 +297,7 @@ final class ComponentDefaults {
     this.rating = const RatingDefaults(),
     this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
+    this.sources = const SourcesDefaults(),
     this.sparkline = const SparklineDefaults(),
     this.spinner = const SpinnerDefaults(),
     this.splitButton = const SplitButtonDefaults(),
@@ -282,6 +309,7 @@ final class ComponentDefaults {
     this.tracker = const TrackerDefaults(),
   });
 
+  final AgentApprovalDefaults agentApproval;
   final AlertDialogDefaults alertDialog;
   final AvatarDefaults avatar;
   final AvatarStackDefaults avatarStack;
@@ -295,6 +323,7 @@ final class ComponentDefaults {
   final CopyButtonDefaults copyButton;
   final DateTimePickerDefaults dateTimePicker;
   final DescriptionListDefaults descriptionList;
+  final DiffViewDefaults diffView;
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
@@ -303,6 +332,7 @@ final class ComponentDefaults {
   final RatingDefaults rating;
   final StepsDefaults steps;
   final SkeletonDefaults skeleton;
+  final SourcesDefaults sources;
   final SparklineDefaults sparkline;
   final SpinnerDefaults spinner;
   final SplitButtonDefaults splitButton;
@@ -315,6 +345,9 @@ final class ComponentDefaults {
 
   /// These defaults with every option [inner] gives in place of this one's.
   ComponentDefaults merge(ComponentDefaults inner) => ComponentDefaults(
+    agentApproval: AgentApprovalDefaults(
+      tone: inner.agentApproval.tone ?? agentApproval.tone,
+    ),
     alertDialog: AlertDialogDefaults(
       tone: inner.alertDialog.tone ?? alertDialog.tone,
     ),
@@ -345,6 +378,9 @@ final class ComponentDefaults {
     descriptionList: DescriptionListDefaults(
       layout: inner.descriptionList.layout ?? descriptionList.layout,
     ),
+    diffView: DiffViewDefaults(
+      layout: inner.diffView.layout ?? diffView.layout,
+    ),
     icon: IconDefaults(size: inner.icon.size ?? icon.size),
     iconButton: IconButtonDefaults(
       variant: inner.iconButton.variant ?? iconButton.variant,
@@ -360,6 +396,7 @@ final class ComponentDefaults {
     ),
     rating: RatingDefaults(size: inner.rating.size ?? rating.size),
     skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
+    sources: SourcesDefaults(variant: inner.sources.variant ?? sources.variant),
     sparkline: SparklineDefaults(
       variant: inner.sparkline.variant ?? sparkline.variant,
       tone: inner.sparkline.tone ?? sparkline.tone,
@@ -419,6 +456,7 @@ class _DefaultsScope extends InheritedWidget {
 }
 
 bool _same(ComponentDefaults a, ComponentDefaults b) =>
+    a.agentApproval.tone == b.agentApproval.tone &&
     a.alertDialog.tone == b.alertDialog.tone &&
     a.avatar.size == b.avatar.size &&
     a.avatarStack.size == b.avatarStack.size &&
@@ -435,6 +473,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.copyButton.size == b.copyButton.size &&
     a.dateTimePicker.size == b.dateTimePicker.size &&
     a.descriptionList.layout == b.descriptionList.layout &&
+    a.diffView.layout == b.diffView.layout &&
     a.icon.size == b.icon.size &&
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
@@ -444,6 +483,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.rating.size == b.rating.size &&
     a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
+    a.sources.variant == b.sources.variant &&
     a.sparkline.variant == b.sparkline.variant &&
     a.sparkline.tone == b.sparkline.tone &&
     a.spinner.size == b.spinner.size &&

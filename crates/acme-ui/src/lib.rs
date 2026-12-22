@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod a11y;
+mod agent_approval;
 mod alert_dialog;
 #[cfg(test)]
 mod api_contract;
@@ -25,12 +26,14 @@ mod combobox;
 mod command_palette;
 mod components;
 mod controls;
+mod conversation;
 mod copy_button;
 mod date_picker;
 mod date_range_picker;
 mod date_time_picker;
 mod defaults;
 mod description_list;
+mod diff_view;
 mod direction;
 mod drawer;
 mod fieldset;
@@ -41,6 +44,7 @@ mod input_group;
 mod kbd;
 mod labels;
 mod link;
+mod message;
 mod meter;
 mod navigation;
 mod number_field;
@@ -50,7 +54,10 @@ mod pin_input;
 mod popover;
 mod preview;
 mod progress_ring;
+mod prompt_input;
 mod rating;
+mod reasoning;
+mod sources;
 mod sparkline;
 mod split_button;
 mod splitter;
@@ -66,11 +73,15 @@ mod time_picker;
 mod timeline;
 mod toast_queue;
 mod toggle_group;
+mod tool_call;
 mod tracker;
 mod tree_view;
 mod virtual_rows;
 
 pub use acme_tokens::{LabelLocale, LocaleDirection};
+pub use agent_approval::AgentApproval;
+pub use agent_approval::AgentApprovalStatus;
+pub use agent_approval::AgentApprovalTone;
 pub use alert_dialog::{AlertDialog, AlertDialogTone};
 pub use bar_list::BarList;
 pub use bar_list::BarListItem;
@@ -112,13 +123,17 @@ pub use controls::{
     SkeletonShape, Slider, Spinner, SpinnerSize, TabItem, Tabs, checkbox, icon, icon_filled,
     initials, spinner, switch,
 };
+pub use conversation::Conversation;
 pub use copy_button::{CopyButton, CopyButtonSize, CopyButtonVariant};
 pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
 pub use date_time_picker::{DateTimePicker, DateTimePickerSize};
+pub use defaults::AgentApprovalDefaults;
 pub use defaults::BarListDefaults;
 pub use defaults::ChartDefaults;
+pub use defaults::DiffViewDefaults;
 pub use defaults::RatingDefaults;
+pub use defaults::SourcesDefaults;
 pub use defaults::TrackerDefaults;
 pub use defaults::{
     AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
@@ -129,6 +144,10 @@ pub use defaults::{
     ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
 };
 pub use description_list::{DescriptionItem, DescriptionList, DescriptionListLayout};
+pub use diff_view::DiffLine;
+pub use diff_view::DiffLineKind;
+pub use diff_view::DiffView;
+pub use diff_view::DiffViewLayout;
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use drawer::Drawer;
 pub use drawer::DrawerSide;
@@ -142,6 +161,9 @@ pub use input_group::InputGroup;
 pub use kbd::Kbd;
 pub use labels::{Labels, direction_for_locale, labels, set_labels, set_locale, set_locale_tag};
 pub use link::Link;
+pub use message::Message;
+pub use message::MessageFeedback;
+pub use message::MessageRole;
 pub use meter::{Meter, MeterTone};
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
@@ -156,7 +178,16 @@ pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use progress_ring::ProgressRing;
 pub use progress_ring::ProgressRingSize;
+pub use prompt_input::PromptAttachment;
+pub use prompt_input::PromptInput;
+pub use prompt_input::PromptOption;
 pub use rating::Rating;
+pub use reasoning::Reasoning;
+pub use reasoning::ReasoningStep;
+pub use reasoning::ReasoningStepStatus;
+pub use sources::SourceItem;
+pub use sources::Sources;
+pub use sources::SourcesVariant;
 pub use sparkline::{Sparkline, SparklineTone, SparklineVariant};
 pub use split_button::{SplitButton, SplitButtonItem, SplitButtonVariant};
 pub use splitter::Splitter;
@@ -181,6 +212,8 @@ pub use timeline::{Timeline, TimelineItem, TimelineTone};
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 pub use toggle_group::ToggleGroup;
 pub use toggle_group::ToggleGroupOption;
+pub use tool_call::ToolCall;
+pub use tool_call::ToolCallStatus;
 pub use tracker::Tracker;
 pub use tracker::TrackerSegment;
 pub use tracker::TrackerSize;

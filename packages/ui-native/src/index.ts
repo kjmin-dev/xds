@@ -4,6 +4,12 @@
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
+export {
+  AgentApproval,
+  type AgentApprovalProps,
+  type AgentApprovalStatus,
+  type AgentApprovalTone,
+} from "./AgentApproval.tsx";
 export { AlertDialog, type AlertDialogProps, type AlertDialogTone } from "./AlertDialog.tsx";
 export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
@@ -93,6 +99,7 @@ export { CodeBlock, type CodeBlockProps } from "./CodeBlock.tsx";
 export { Collapsible, type CollapsibleProps } from "./Collapsible.tsx";
 export { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
+export { Conversation, type ConversationProps } from "./Conversation.tsx";
 export {
   CopyButton,
   type CopyButtonProps,
@@ -114,6 +121,13 @@ export {
   type DescriptionListProps,
 } from "./DescriptionList.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
+export {
+  type DiffLine,
+  type DiffLineType,
+  DiffView,
+  type DiffViewLayout,
+  type DiffViewProps,
+} from "./DiffView.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Fieldset, type FieldsetProps } from "./Fieldset.tsx";
 export {
@@ -131,6 +145,7 @@ export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Message, type MessageFeedback, type MessageProps, type MessageRole } from "./Message.tsx";
 export { Meter, type MeterProps, type MeterTone } from "./Meter.tsx";
 export {
   NavigationRail,
@@ -143,14 +158,27 @@ export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar } from "./ProgressBar.tsx";
 export { ProgressRing, type ProgressRingProps, type ProgressRingSize } from "./ProgressRing.tsx";
+export {
+  type PromptAttachment,
+  PromptInput,
+  type PromptInputProps,
+  type PromptOption,
+} from "./PromptInput.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { Rating, type RatingProps, type RatingSize } from "./Rating.tsx";
+export {
+  Reasoning,
+  type ReasoningProps,
+  type ReasoningStep,
+  type ReasoningStepStatus,
+} from "./Reasoning.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.tsx";
 export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
+export { type SourceItem, Sources, type SourcesProps, type SourcesVariant } from "./Sources.tsx";
 export {
   Sparkline,
   type SparklineProps,
@@ -210,6 +238,7 @@ export { Timeline, type TimelineItem, type TimelineProps, type TimelineTone } fr
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
+export { ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export {
   Tracker,

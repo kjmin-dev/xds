@@ -1,5 +1,6 @@
 import { A2uiDemo } from "./A2uiDemo.tsx";
 import { AccordionDemo } from "./AccordionDemo.tsx";
+import { AgentApprovalDemo } from "./AgentApprovalDemo.tsx";
 import { AlertDialogDemo } from "./AlertDialogDemo.tsx";
 import { AvatarDemo } from "./AvatarDemo.tsx";
 import { AvatarStackDemo } from "./AvatarStackDemo.tsx";
@@ -26,6 +27,7 @@ import { CollapsibleDemo } from "./CollapsibleDemo.tsx";
 import { ColorPickerDemo } from "./ColorPickerDemo.tsx";
 import { ComboboxDemo } from "./ComboboxDemo.tsx";
 import { CommandPaletteDemo } from "./CommandPaletteDemo.tsx";
+import { ConversationDemo } from "./ConversationDemo.tsx";
 import { CopyButtonDemo } from "./CopyButtonDemo.tsx";
 import { CountBadgeDemo } from "./CountBadgeDemo.tsx";
 import { DatePickerDemo } from "./DatePickerDemo.tsx";
@@ -33,6 +35,7 @@ import { DateRangePickerDemo } from "./DateRangePickerDemo.tsx";
 import { DateTimePickerDemo } from "./DateTimePickerDemo.tsx";
 import { DescriptionListDemo } from "./DescriptionListDemo.tsx";
 import { DialogDemo } from "./DialogDemo.tsx";
+import { DiffViewDemo } from "./DiffViewDemo.tsx";
 import { DividerDemo } from "./DividerDemo.tsx";
 import { DrawerDemo } from "./DrawerDemo.tsx";
 import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
@@ -48,6 +51,7 @@ import { LinkDemo } from "./LinkDemo.tsx";
 import { ListRowDemo } from "./ListRowDemo.tsx";
 import { MediaCardDemo } from "./MediaCardDemo.tsx";
 import { MenuDemo } from "./MenuDemo.tsx";
+import { MessageDemo } from "./MessageDemo.tsx";
 import { MeterDemo } from "./MeterDemo.tsx";
 import { NumberFieldDemo } from "./NumberFieldDemo.tsx";
 import { PaginationDemo } from "./PaginationDemo.tsx";
@@ -55,8 +59,10 @@ import { PinInputDemo } from "./PinInputDemo.tsx";
 import { PopoverDemo } from "./PopoverDemo.tsx";
 import { ProgressBarDemo } from "./ProgressBarDemo.tsx";
 import { ProgressRingDemo } from "./ProgressRingDemo.tsx";
+import { PromptInputDemo } from "./PromptInputDemo.tsx";
 import { RadioGroupDemo } from "./RadioGroupDemo.tsx";
 import { RatingDemo } from "./RatingDemo.tsx";
+import { ReasoningDemo } from "./ReasoningDemo.tsx";
 import { SearchFieldDemo } from "./SearchFieldDemo.tsx";
 import { SectionHeaderDemo } from "./SectionHeaderDemo.tsx";
 import { SegmentedControlDemo } from "./SegmentedControlDemo.tsx";
@@ -64,6 +70,7 @@ import { SelectDemo } from "./SelectDemo.tsx";
 import { SidebarDemo } from "./SidebarDemo.tsx";
 import { SkeletonDemo } from "./SkeletonDemo.tsx";
 import { SliderDemo } from "./SliderDemo.tsx";
+import { SourcesDemo } from "./SourcesDemo.tsx";
 import { SparklineDemo } from "./SparklineDemo.tsx";
 import { SpinnerDemo } from "./SpinnerDemo.tsx";
 import { SplitButtonDemo } from "./SplitButtonDemo.tsx";
@@ -83,6 +90,7 @@ import { TimePickerDemo } from "./TimePickerDemo.tsx";
 import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
 import { ToggleGroupDemo } from "./ToggleGroupDemo.tsx";
+import { ToolCallDemo } from "./ToolCallDemo.tsx";
 import { TooltipDemo } from "./TooltipDemo.tsx";
 import { TrackerDemo } from "./TrackerDemo.tsx";
 import { TreeViewDemo } from "./TreeViewDemo.tsx";
@@ -92,6 +100,7 @@ const DEMOS = {
   // keep-sorted start by_regex=['^\s*"?([\w-]+)']
   a2ui: A2uiDemo,
   accordion: AccordionDemo,
+  "agent-approval": AgentApprovalDemo,
   "alert-dialog": AlertDialogDemo,
   avatar: AvatarDemo,
   "avatar-stack": AvatarStackDemo,
@@ -114,6 +123,7 @@ const DEMOS = {
   "color-picker": ColorPickerDemo,
   combobox: ComboboxDemo,
   "command-palette": CommandPaletteDemo,
+  conversation: ConversationDemo,
   "copy-button": CopyButtonDemo,
   "count-badge": CountBadgeDemo,
   "date-picker": DatePickerDemo,
@@ -121,6 +131,7 @@ const DEMOS = {
   "date-time-picker": DateTimePickerDemo,
   "description-list": DescriptionListDemo,
   dialog: DialogDemo,
+  "diff-view": DiffViewDemo,
   divider: DividerDemo,
   drawer: DrawerDemo,
   "empty-state": EmptyStateDemo,
@@ -136,6 +147,7 @@ const DEMOS = {
   "list-row": ListRowDemo,
   "media-card": MediaCardDemo,
   menu: MenuDemo,
+  message: MessageDemo,
   meter: MeterDemo,
   "number-field": NumberFieldDemo,
   pagination: PaginationDemo,
@@ -143,8 +155,10 @@ const DEMOS = {
   popover: PopoverDemo,
   "progress-bar": ProgressBarDemo,
   "progress-ring": ProgressRingDemo,
+  "prompt-input": PromptInputDemo,
   "radio-group": RadioGroupDemo,
   rating: RatingDemo,
+  reasoning: ReasoningDemo,
   "search-field": SearchFieldDemo,
   "section-header": SectionHeaderDemo,
   "segmented-control": SegmentedControlDemo,
@@ -152,6 +166,7 @@ const DEMOS = {
   sidebar: SidebarDemo,
   skeleton: SkeletonDemo,
   slider: SliderDemo,
+  sources: SourcesDemo,
   sparkline: SparklineDemo,
   spinner: SpinnerDemo,
   "split-button": SplitButtonDemo,
@@ -171,6 +186,7 @@ const DEMOS = {
   toast: ToastDemo,
   "toast-queue": ToastQueueDemo,
   "toggle-group": ToggleGroupDemo,
+  "tool-call": ToolCallDemo,
   tooltip: TooltipDemo,
   tracker: TrackerDemo,
   "tree-view": TreeViewDemo,

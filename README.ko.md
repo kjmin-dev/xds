@@ -119,6 +119,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
 - `tools/design-build`는 토큰을 CSS 커스텀 프로퍼티, Tailwind 테마, TypeScript 상수, Rust 상수, Compose 값, Dart 상수, Swift 상수로 컴파일합니다. 외부 의존성 없이 Node만으로 실행되며, 색상 조합의 명암비가 WCAG 기준에 미달하면 빌드가 실패합니다.
 - 모든 클라이언트는 동일한 이름과 옵션을 가진 컴포넌트를 구현합니다: <!-- components: written by `mise run tokens` from design/components.json -->
   Accordion,
+  AgentApproval,
   AlertDialog,
   Avatar,
   AvatarStack,
@@ -140,6 +141,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Collapsible,
   ColorPicker,
   Combobox,
+  Conversation,
   CopyButton,
   CountBadge,
   DatePicker,
@@ -147,6 +149,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   DateTimePicker,
   DescriptionList,
   Dialog,
+  DiffView,
   Divider,
   EmptyState,
   Fieldset,
@@ -159,6 +162,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   ListRow,
   MediaCard,
   Menu,
+  Message,
   Meter,
   NumberField,
   Pagination,
@@ -166,14 +170,17 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Popover,
   ProgressBar,
   ProgressRing,
+  PromptInput,
   RadioGroup,
   Rating,
+  Reasoning,
   SearchField,
   SectionHeader,
   SegmentedControl,
   Select,
   Skeleton,
   Slider,
+  Sources,
   Sparkline,
   Spinner,
   SplitButton,
@@ -192,6 +199,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Toast,
   ToastQueue,
   ToggleGroup,
+  ToolCall,
   Tracker. <!-- /components -->
   터치 기반의 네 클라이언트(React Native, Compose, Flutter, SwiftUI)에는 TopBar, TabBar, NavigationRail, BottomSheet가, 포인터 기반의 클라이언트(네 웹 클라이언트와 GPUI)에는 Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, TreeView가 추가로 포함됩니다. NSH는 하나의 라이브러리로 두 종류의 기기에서 모두 실행되므로 두 묶음을 모두 제공하며, 컴포넌트는 실행되는 기기에 맞는 형태를 취합니다. 포인터에서는 조밀한 크기로 트리거 옆에 열리고, 터치에서는 터치 크기로 바텀 시트로 열립니다.
 - 각 앱에는 모든 토큰과 컴포넌트를 한 화면에서 확인할 수 있는 디자인 프리뷰 화면이 포함되어 있습니다. 웹 앱들은 하나의 프리뷰를 공유합니다. 프리뷰는 `packages/ui-core`에 타입이 있는 데이터로 한 번만 정의되어 있고, 각 웹 라이브러리의 작은 렌더러가 이를 그립니다.

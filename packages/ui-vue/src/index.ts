@@ -17,6 +17,12 @@
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.vue";
 export {
+  default as AgentApproval,
+  type AgentApprovalProps,
+  type AgentApprovalStatus,
+  type AgentApprovalTone,
+} from "./AgentApproval.vue";
+export {
   default as AlertDialog,
   type AlertDialogProps,
   type AlertDialogTone,
@@ -79,6 +85,7 @@ export {
   type CommandPaletteItem,
   type CommandPaletteProps,
 } from "./CommandPalette.vue";
+export { default as Conversation, type ConversationProps } from "./Conversation.vue";
 export {
   default as CopyButton,
   type CopyButtonProps,
@@ -105,6 +112,14 @@ export {
   type DescriptionListProps,
 } from "./DescriptionList.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
+export {
+  type DiffLine,
+  type DiffLineType,
+  type DiffSplitRow,
+  default as DiffView,
+  type DiffViewLayout,
+  type DiffViewProps,
+} from "./DiffView.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as Drawer, type DrawerProps } from "./Drawer.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
@@ -121,6 +136,12 @@ export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";
+export {
+  default as Message,
+  type MessageFeedback,
+  type MessageProps,
+  type MessageRole,
+} from "./Message.vue";
 export { default as Meter, type MeterProps, type MeterTone } from "./Meter.vue";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.vue";
 export { default as Pagination, type PaginationProps } from "./Pagination.vue";
@@ -132,8 +153,21 @@ export {
   type ProgressRingProps,
   type ProgressRingSize,
 } from "./ProgressRing.vue";
+export {
+  type PromptAttachment,
+  default as PromptInput,
+  type PromptInputProps,
+  type PromptOption,
+  type PromptTriggerMatch,
+} from "./PromptInput.vue";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.vue";
 export { default as Rating, type RatingProps } from "./Rating.vue";
+export {
+  default as Reasoning,
+  type ReasoningProps,
+  type ReasoningStep,
+  type ReasoningStepStatus,
+} from "./Reasoning.vue";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.vue";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.vue";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.vue";
@@ -146,6 +180,12 @@ export {
 } from "./Sidebar.vue";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
+export {
+  type SourceItem,
+  default as Sources,
+  type SourcesProps,
+  type SourcesVariant,
+} from "./Sources.vue";
 export {
   default as Sparkline,
   type SparklineProps,
@@ -199,6 +239,7 @@ export {
   type ToggleGroupOption,
   type ToggleGroupProps,
 } from "./ToggleGroup.vue";
+export { default as ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
 export {
   default as Tracker,

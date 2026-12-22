@@ -54,6 +54,9 @@
   --color-acme-accordion-header-background-hover: var(--acme-color-accordion-header-background-hover);
   --color-acme-accordion-header-background-pressed: var(--acme-color-accordion-header-background-pressed);
   --color-acme-accordion-icon: var(--acme-color-accordion-icon);
+  --color-acme-approval-low: var(--acme-color-approval-low);
+  --color-acme-approval-medium: var(--acme-color-approval-medium);
+  --color-acme-approval-high: var(--acme-color-approval-high);
   --color-acme-avatar-background: var(--acme-color-avatar-background);
   --color-acme-avatar-text: var(--acme-color-avatar-text);
   --color-acme-avatar-ring: var(--acme-color-avatar-ring);
@@ -169,6 +172,11 @@
   --color-acme-dialog-border: var(--acme-color-dialog-border);
   --color-acme-dialog-title: var(--acme-color-dialog-title);
   --color-acme-dialog-text: var(--acme-color-dialog-text);
+  --color-acme-diff-added-bg: var(--acme-color-diff-added-bg);
+  --color-acme-diff-added-text: var(--acme-color-diff-added-text);
+  --color-acme-diff-removed-bg: var(--acme-color-diff-removed-bg);
+  --color-acme-diff-removed-text: var(--acme-color-diff-removed-text);
+  --color-acme-diff-gutter: var(--acme-color-diff-gutter);
   --color-acme-empty-state-icon: var(--acme-color-empty-state-icon);
   --color-acme-field-background: var(--acme-color-field-background);
   --color-acme-field-border: var(--acme-color-field-border);
@@ -196,6 +204,10 @@
   --color-acme-menu-item-background-pressed: var(--acme-color-menu-item-background-pressed);
   --color-acme-menu-danger-text: var(--acme-color-menu-danger-text);
   --color-acme-menu-danger-background-hover: var(--acme-color-menu-danger-background-hover);
+  --color-acme-message-user-bg: var(--acme-color-message-user-bg);
+  --color-acme-message-user-text: var(--acme-color-message-user-text);
+  --color-acme-message-assistant-bg: var(--acme-color-message-assistant-bg);
+  --color-acme-message-assistant-text: var(--acme-color-message-assistant-text);
   --color-acme-pagination-text: var(--acme-color-pagination-text);
   --color-acme-pagination-background-hover: var(--acme-color-pagination-background-hover);
   --color-acme-pagination-background-pressed: var(--acme-color-pagination-background-pressed);

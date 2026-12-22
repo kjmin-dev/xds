@@ -7,6 +7,7 @@
 
 use gpui_kit::{App, Global};
 
+use crate::AgentApprovalTone;
 use crate::AlertDialogTone;
 use crate::AvatarSize;
 use crate::BadgeTone;
@@ -33,11 +34,13 @@ use crate::CustomChipVariant;
 use crate::CustomTooltipVariant;
 use crate::DateTimePickerSize;
 use crate::DescriptionListLayout;
+use crate::DiffViewLayout;
 use crate::IconSize;
 use crate::MediaCardLayout;
 use crate::MeterTone;
 use crate::ProgressRingSize;
 use crate::SkeletonShape;
+use crate::SourcesVariant;
 use crate::SparklineTone;
 use crate::SparklineVariant;
 use crate::SpinnerSize;
@@ -52,6 +55,12 @@ use crate::ThumbnailRatio;
 use crate::TooltipVariant;
 use crate::TooltipVariantStyle;
 use crate::TrackerSize;
+
+/// The defaults of an [`AgentApproval`](crate::AgentApproval).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AgentApprovalDefaults {
+    pub tone: Option<AgentApprovalTone>,
+}
 
 /// The defaults of an [`AlertDialog`](crate::AlertDialog).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -442,6 +451,18 @@ pub struct ChartDefaults {
     pub variant: Option<ChartVariant>,
 }
 
+/// The defaults of a [`DiffView`](crate::DiffView).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DiffViewDefaults {
+    pub layout: Option<DiffViewLayout>,
+}
+
+/// The defaults of a [`Sources`](crate::Sources).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SourcesDefaults {
+    pub variant: Option<SourcesVariant>,
+}
+
 /// The defaults of a [`Tracker`](crate::Tracker).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TrackerDefaults {
@@ -465,6 +486,7 @@ pub struct TrackerDefaults {
 /// banner's action, keep their own options.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Defaults {
+    pub agent_approval: AgentApprovalDefaults,
     pub alert_dialog: AlertDialogDefaults,
     pub avatar: AvatarDefaults,
     pub avatar_stack: AvatarStackDefaults,
@@ -478,6 +500,7 @@ pub struct Defaults {
     pub copy_button: CopyButtonDefaults,
     pub date_time_picker: DateTimePickerDefaults,
     pub description_list: DescriptionListDefaults,
+    pub diff_view: DiffViewDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
@@ -486,6 +509,7 @@ pub struct Defaults {
     pub rating: RatingDefaults,
     pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
+    pub sources: SourcesDefaults,
     pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
     pub split_button: SplitButtonDefaults,
@@ -517,11 +541,12 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::{
-        AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
-        BarListDefaults, ButtonDefaults, CardDefaults, ChartDefaults, ChipDefaults,
-        CopyButtonDefaults, DateTimePickerDefaults, Defaults, DescriptionListDefaults,
-        IconButtonDefaults, IconDefaults, MediaCardDefaults, MeterDefaults, ProgressRingDefaults,
-        RatingDefaults, SkeletonDefaults, SparklineDefaults, SpinnerDefaults, SplitButtonDefaults,
+        AgentApprovalDefaults, AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults,
+        BadgeDefaults, BannerDefaults, BarListDefaults, ButtonDefaults, CardDefaults,
+        ChartDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults, Defaults,
+        DescriptionListDefaults, DiffViewDefaults, IconButtonDefaults, IconDefaults,
+        MediaCardDefaults, MeterDefaults, ProgressRingDefaults, RatingDefaults, SkeletonDefaults,
+        SourcesDefaults, SparklineDefaults, SpinnerDefaults, SplitButtonDefaults,
         StatusDotDefaults, StepsDefaults, TagInputDefaults, TextDefaults, ThumbnailDefaults,
         ToggleGroupDefaults, TooltipDefaults, TrackerDefaults,
     };
@@ -534,6 +559,7 @@ mod tests {
     /// every field, so a field added to `Defaults` does not compile until it is listed here.
     fn listed() -> BTreeMap<&'static str, Vec<&'static str>> {
         let Defaults {
+            agent_approval: AgentApprovalDefaults { tone: _ },
             alert_dialog: AlertDialogDefaults { tone: _ },
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
@@ -572,6 +598,7 @@ mod tests {
                 },
             date_time_picker: DateTimePickerDefaults { size: _ },
             description_list: DescriptionListDefaults { layout: _ },
+            diff_view: DiffViewDefaults { layout: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -585,6 +612,7 @@ mod tests {
             rating: RatingDefaults { size: _ },
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
+            sources: SourcesDefaults { variant: _ },
             sparkline:
                 SparklineDefaults {
                     variant: _,
@@ -614,6 +642,7 @@ mod tests {
             tracker: TrackerDefaults { size: _ },
         } = Defaults::default();
         BTreeMap::from([
+            ("AgentApproval", vec!["tone"]),
             ("AlertDialog", vec!["tone"]),
             ("Avatar", vec!["size"]),
             ("AvatarStack", vec!["size"]),
@@ -627,6 +656,7 @@ mod tests {
             ("CopyButton", vec!["size", "variant"]),
             ("DateTimePicker", vec!["size"]),
             ("DescriptionList", vec!["layout"]),
+            ("DiffView", vec!["layout"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
@@ -634,6 +664,7 @@ mod tests {
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
+            ("Sources", vec!["variant"]),
             ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
             ("SplitButton", vec!["size", "variant"]),

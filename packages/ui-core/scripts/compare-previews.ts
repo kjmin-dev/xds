@@ -16,6 +16,7 @@ import {
   type Captured,
   capture,
   compareCaptures,
+  differingCaptures,
   THEMES,
   type Tolerance,
   WIDTHS,
@@ -97,29 +98,35 @@ try {
       const dir = join(out, `${width}-${theme}`);
       const label = `${width} ${theme}`;
       for (const other of rest) {
-        let found = await compareCaptures(compare, first, other, dir, label, true, tolerance);
-        // Retake up to twice on a difference so a late frame or image decode does not flake CI.
-        for (let retake = 1; found > 0 && retake <= 2; retake++) {
+        let retaken = { first, other };
+        // A difference is taken again up to twice, so that a late frame or image decode does not
+        // flake CI, and only what differs: all of it again takes longer than CI gives the job.
+        for (let retake = 1; retake <= 2; retake++) {
+          const again = await differingCaptures(compare, retaken.first, retaken.other, tolerance);
+          if (again.sections.length + again.overlays.length === 0) break;
           const tab = await browser.newPage({ deviceScaleFactor: 1 });
-          const retakenFirst: Captured = {
-            name: first.name,
-            shots: await capture(tab, first.url, width, theme),
-          };
-          const retakenOther: Captured = {
-            name: other.name,
-            shots: await capture(tab, other.url, width, theme),
-          };
+          const pair = [];
+          for (const { url } of [first, other]) {
+            pair.push(await capture(tab, url, width, theme, "", again));
+          }
           await tab.close();
-          found = await compareCaptures(
-            compare,
-            retakenFirst,
-            retakenOther,
-            dir,
-            label,
-            retake < 2,
-            tolerance,
-          );
+          const [mine, theirs] = pair;
+          if (!mine || !theirs) break;
+          // Taken together, so the pair replaces both sides, for this comparison only.
+          retaken = {
+            first: { ...retaken.first, shots: new Map([...retaken.first.shots, ...mine]) },
+            other: { ...retaken.other, shots: new Map([...retaken.other.shots, ...theirs]) },
+          };
         }
+        const found = await compareCaptures(
+          compare,
+          retaken.first,
+          retaken.other,
+          dir,
+          label,
+          false,
+          tolerance,
+        );
         differences += found;
       }
     }

@@ -166,6 +166,25 @@ export function differingPixels(page: Page, a: Buffer, b: Buffer, tolerance?: To
 
 export type Captured = { name: string; shots: Map<string, Buffer> };
 
+/** The captures of two apps that differ, as the filter that takes only those again. */
+export async function differingCaptures(
+  page: Page,
+  first: Captured,
+  other: Captured,
+  tolerance?: Tolerance,
+): Promise<Required<CaptureFilter>> {
+  const found = { sections: [] as string[], overlays: [] as string[] };
+  for (const [name, shot] of first.shots) {
+    const twin = other.shots.get(name);
+    // One that only one app has cannot be taken again in the other.
+    if (!twin || shot.equals(twin)) continue;
+    if ((await differingPixels(page, shot, twin, tolerance)) === 0) continue;
+    if (name.startsWith("open=")) found.overlays.push(name.slice("open=".length));
+    else found.sections.push(name);
+  }
+  return found;
+}
+
 /**
  * Compares every capture of two apps, writes both sides of each that differs to `dir`, and says
  * which differ, unless `quiet`. Returns how many do.

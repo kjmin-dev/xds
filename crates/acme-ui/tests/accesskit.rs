@@ -573,6 +573,8 @@ impl Harness {
         cx.update(|cx| {
             acme_ui::init(cx);
             acme_ui::set_direction(Direction::Ltr, cx);
+            // The machine's own setting must not decide what a test sees: CI's Macs reduce motion.
+            acme_ui::set_motion(acme_tokens::MotionPreference::Standard, cx);
             cx.set_reduce_motion(true);
         });
         Self {

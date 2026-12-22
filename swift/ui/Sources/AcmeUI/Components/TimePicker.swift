@@ -57,7 +57,7 @@ public struct AcmeTimePicker: View {
             AcmeBottomSheet(open: $isOpen, title: label ?? placeholder) {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
-                        LazyVStack(spacing: 0) {
+                        FittedRows(count: times.count) {
                             ForEach(times) { time in
                                 let selected = time == value
                                 AcmeListRow(
@@ -80,7 +80,8 @@ public struct AcmeTimePicker: View {
                             }
                         }
                     }
-                    .frame(maxHeight: 340)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .fittedHeight(max: 340)
                     .onAppear {
                         if let current = value {
                             proxy.scrollTo(current.id, anchor: .center)

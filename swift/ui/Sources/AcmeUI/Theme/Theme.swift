@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -146,8 +147,31 @@ private final class FontLookupCache: @unchecked Sendable {
 
     private let lock = NSLock()
     private var installedFamilies: [[String]: String?] = [:]
+    /// Counts the changes to the registered fonts, so that a lookup one of them overtook does not
+    /// store what it found before it.
+    private var fontChanges = 0
     private var scaledSizes: [MetricKey: CGFloat] = [:]
     private var lineSpacings: [MetricKey: CGFloat] = [:]
+
+    private init() {
+        // An app may register a font after its first render (a downloaded one, or one a package
+        // registers late). The family it was missing until then, or a fallback found in its
+        // place, may not be kept past that.
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name(kCTFontManagerRegisteredFontsChangedNotification as String),
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.forgetInstalledFamilies()
+        }
+    }
+
+    private func forgetInstalledFamilies() {
+        lock.lock()
+        installedFamilies.removeAll()
+        fontChanges += 1
+        lock.unlock()
+    }
 
     func firstInstalledFamily(for families: [String]) -> String? {
         guard !families.isEmpty else { return nil }
@@ -156,6 +180,7 @@ private final class FontLookupCache: @unchecked Sendable {
             lock.unlock()
             return cached
         }
+        let changesBefore = fontChanges
         lock.unlock()
 
         var resolved: String?
@@ -171,7 +196,9 @@ private final class FontLookupCache: @unchecked Sendable {
         }
 
         lock.lock()
-        installedFamilies[families] = resolved
+        if fontChanges == changesBefore {
+            installedFamilies[families] = resolved
+        }
         lock.unlock()
         return resolved
     }

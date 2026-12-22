@@ -24,6 +24,7 @@ public struct AcmeDateRangePicker: View {
     @State private var draftStart: CalendarDate?
     @State private var draftEnd: CalendarDate?
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
     @Environment(\.acmeLabels) private var labels
 
     public init(
@@ -104,7 +105,7 @@ public struct AcmeDateRangePicker: View {
     public var body: some View {
         PickerTriggerField(
             label: label,
-            displayText: value?.formatted,
+            displayText: value?.formatted(locale: locale),
             placeholder: placeholder,
             description: description,
             error: error,
@@ -159,6 +160,7 @@ public struct AcmeDateRangeCalendarContent: View {
     private let onDone: () -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
 
     public init(
         months: [CalendarDate],
@@ -192,13 +194,13 @@ public struct AcmeDateRangeCalendarContent: View {
 
         VStack(spacing: theme.space.s3) {
             HStack(spacing: theme.space.s2) {
-                endpointSummary(title: startLabel, value: start?.formattedMedium ?? "—", active: start == nil)
-                endpointSummary(title: endLabel, value: end?.formattedMedium ?? "—", active: start != nil && end == nil)
+                endpointSummary(title: startLabel, value: start?.formattedMedium(locale: locale) ?? "—", active: start == nil)
+                endpointSummary(title: endLabel, value: end?.formattedMedium(locale: locale) ?? "—", active: start != nil && end == nil)
             }
             .padding(.horizontal, theme.space.s4)
 
             LazyVGrid(columns: columns, spacing: 0) {
-                ForEach(Array(CalendarDate.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(CalendarDate.weekdaySymbols(locale: locale).enumerated()), id: \.offset) { _, symbol in
                     AcmeText(
                         symbol,
                         variant: .footnote,

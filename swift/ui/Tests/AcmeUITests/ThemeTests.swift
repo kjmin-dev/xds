@@ -1,4 +1,5 @@
 import AcmeUI
+import CoreText
 import SwiftUI
 import UIKit
 import XCTest
@@ -64,6 +65,38 @@ final class ThemeTests: XCTestCase {
         )
         XCTAssertEqual(nativeFamilies(["system-ui", "Inter"]), [])
     }
+
+    func testFontRegisteredAfterFirstUseIsDrawnFrom() throws {
+        let theme = AcmeThemeData(fontFamily: "Late Probe")
+        let role = theme.typography.body
+        XCTAssertNotEqual(theme.resolvedUIFont(role).familyName, "Late Probe")
+
+        let data = try XCTUnwrap(Data(base64Encoded: Self.lateProbeFont))
+        let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+        let font = try XCTUnwrap(CGFont(provider))
+        XCTAssertTrue(CTFontManagerRegisterGraphicsFont(font, nil))
+        // Core Text tells of the change on the next turn of the run loop.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(theme.resolvedUIFont(role).familyName, "Late Probe")
+
+        XCTAssertTrue(CTFontManagerUnregisterGraphicsFont(font, nil))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNotEqual(theme.resolvedUIFont(role).familyName, "Late Probe")
+    }
+
+    /// A font of one triangle, of a family no system has.
+    private static let lateProbeFont = [
+        "AAEAAAAKAIAAAwAgT1MvMkUhRDUAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlm9tj21wAAAcwAAAAsaGVhZC+pmXIAAACs",
+        "AAAANmhoZWEFFgH2AAAA5AAAACRobXR4AlgAAAAAAYgAAAAGbG9jYQAWAAsAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1l",
+        "CY0g0gAAAfgAAACmcG9zdAAoAAAAAAKgAAAAJgABAAAAAQAAq76sRV8PPPUAAwPoAAAAAOdPqusAAAAA50+q6wAAAAAB9AK8",
+        "AAAAAwACAAAAAAAAAAEAAAMg/zgAAAJYAAAAZAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAA",
+        "AAAAAAAAAAAAAwJYAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAA",
+        "AEEAQQMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACWAAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAAB",
+        "AAAAQf//AAAAQf///8AAAQAAAAAAAAALABYAAAABAAAAAAH0ArwAAgAAMSERAfQCvAAAAQAAAAAB9AK8AAIAADEhEQH0ArwA",
+        "AAAABgBOAAMAAQQJAAEAFAAAAAMAAQQJAAIADgAUAAMAAQQJAAMAEgAiAAMAAQQJAAQAFAAAAAMAAQQJAAUAAgA0AAMAAQQJ",
+        "AAYAIgA2AEwAYQB0AGUAIABQAHIAbwBiAGUAUgBlAGcAdQBsAGEAcgBMAGEAdABlAFAAcgBvAGIAZQAxAEwAYQB0AGUAUABy",
+        "AG8AYgBlAC0AUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAACQAAA==",
+    ].joined()
 
     func testDefaultsMergePreservesOuterOptions() {
         let outer = ComponentDefaults(

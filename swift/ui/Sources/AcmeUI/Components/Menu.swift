@@ -109,7 +109,8 @@ public struct AcmeMenu<Trigger: View>: View {
     }
 }
 
-/// Reusable menu row list inside a bottom sheet.
+/// Reusable menu row list inside a bottom sheet. A list longer than the sheet has room for
+/// scrolls under the sheet's title, whose handle still drags the sheet.
 public struct AcmeMenuList: View {
     private let items: [MenuItem]
     private let onSelect: () -> Void
@@ -123,15 +124,13 @@ public struct AcmeMenuList: View {
 
     public var body: some View {
         let c = theme.colors
-        if items.count >= 50 {
-            LazyVStack(spacing: 0) {
-                menuRows(colors: c)
-            }
-        } else {
-            VStack(spacing: 0) {
+        ScrollView(.vertical) {
+            FittedRows(count: items.count) {
                 menuRows(colors: c)
             }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .fittedHeight(max: 360)
     }
 
     @ViewBuilder

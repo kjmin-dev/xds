@@ -177,7 +177,7 @@ test("a prompt is sent with Return and answered at the end of the feed", async (
   await app.type(placeholder, "Ship it");
   // The composer keeps its text and its focus while the app hands each key back.
   expect(app.value("text:Ship it")).toBe("Ship it");
-  await app.pressKey("enter");
+  await app.keyboard.press("enter");
   expect(app.shows("text:Ship it")).toBe(true);
   await app.waitFor("text:/in dark\\.$/");
   // The reader leaves the end, and the control takes them back to it.

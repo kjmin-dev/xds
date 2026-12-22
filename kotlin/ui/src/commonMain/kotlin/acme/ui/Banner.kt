@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 enum class BannerTone : BannerToneStyle { Info, Success, Warning, Danger }
 
 /** What a [Banner] offers to do about its message: the button's label and what it does. */
+@Immutable
 class BannerAction(val label: String, val onClick: () -> Unit)
 
 /**

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 
 /** What a [Toast] offers to do about its message, such as undoing it: the label and what it does. */
+@Immutable
 class ToastAction(val label: String, val onClick: () -> Unit)
 
 /**

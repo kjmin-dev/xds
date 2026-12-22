@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import kotlinx.datetime.todayIn
 import kotlinx.datetime.yearMonth
 
 /** A range of days, from [start] to [end], both included. With the same day at both ends it is one day long. */
+@Immutable
 data class DateRange(val start: LocalDate, val end: LocalDate) {
     init {
         require(start <= end) { "A range ends on or after its start." }

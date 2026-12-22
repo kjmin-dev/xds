@@ -267,68 +267,38 @@ private fun <T> SelectField(
             val initialFocus = remember(options, selected) {
                 initialFocusedIndex(enabled = enabledItems, selected = selected)
             }
+            // A list of options, each selected or not, rather than a menu of buttons. One of
+            // several check boxes is not one of a group of which a single one is selected.
             val listModifier = Modifier
                 .then(if (multiple) Modifier else Modifier.selectableGroup())
                 .semantics { collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1) }
-            if (options.size >= 50) {
-                LazyMenuList(
-                    label = label,
-                    open = open,
-                    onClose = close,
-                    count = options.size,
-                    width = width,
-                    listModifier = listModifier,
-                ) { index, compact ->
-                    val option = options[index]
-                    MenuRow(
-                        label = option.label,
-                        onClick = {
-                            onChoose(option.value)
-                            if (!multiple) close()
-                        },
-                        compact = compact,
-                        modifier = Modifier.semantics {
-                            collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
-                        },
-                        description = option.description,
-                        enabled = option.enabled,
-                        selected = selected[index],
-                        option = true,
-                        checkbox = multiple,
-                    )
-                }
-            } else {
-                MenuList(
-                    label = label,
-                    open = open,
-                    onClose = close,
-                    width = width,
-                    // A list of options, each selected or not, rather than a menu of buttons. One of
-                    // several check boxes is not one of a group of which a single one is selected.
-                    listModifier = listModifier,
-                    enabledItems = enabledItems,
-                    initialFocus = initialFocus,
-                ) { compact, rowModifier ->
-                    options.forEachIndexed { index, option ->
-                        MenuRow(
-                            label = option.label,
-                            onClick = {
-                                onChoose(option.value)
-                                // Several are chosen one after another, so the list stays open.
-                                if (!multiple) close()
-                            },
-                            compact = compact,
-                            modifier = rowModifier(index).semantics {
-                                collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
-                            },
-                            description = option.description,
-                            enabled = option.enabled,
-                            selected = selected[index],
-                            option = true,
-                            checkbox = multiple,
-                        )
-                    }
-                }
+            MenuList(
+                label = label,
+                open = open,
+                onClose = close,
+                enabledItems = enabledItems,
+                initialFocus = initialFocus,
+                width = width,
+                listModifier = listModifier,
+            ) { index, compact, rowModifier ->
+                val option = options[index]
+                MenuRow(
+                    label = option.label,
+                    onClick = {
+                        onChoose(option.value)
+                        // Several are chosen one after another, so the list stays open.
+                        if (!multiple) close()
+                    },
+                    compact = compact,
+                    modifier = rowModifier.semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                    },
+                    description = option.description,
+                    enabled = option.enabled,
+                    selected = selected[index],
+                    option = true,
+                    checkbox = multiple,
+                )
             }
         }
         FieldHelp(error, description)

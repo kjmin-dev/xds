@@ -46,6 +46,7 @@ const chart = computed(() => layOutChart({ ...props, variant: variant.value }));
         :class="CHART_PARTS.tick"
         :x="tick.x"
         :y="tick.y"
+        :style="{ transformOrigin: `${tick.x}px 0` }"
       >
         {{ tick.label }}
       </text>
@@ -55,6 +56,7 @@ const chart = computed(() => layOutChart({ ...props, variant: variant.value }));
         :class="CHART_PARTS.category"
         :x="category.x"
         :y="category.y"
+        :style="{ transformOrigin: `${category.x}px 0` }"
       >
         {{ category.label }}
       </text>

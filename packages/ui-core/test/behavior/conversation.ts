@@ -225,7 +225,9 @@ export function describeConversation(mount: Mount) {
       await mount("conversation-long");
       await painted();
       const feed = log("Long chat").element();
-      page.getByRole("button", { name: "Open 999" }).element().focus();
+      // WebKit scrolls to what is focused in its next frame, which would undo the scroll below.
+      const open = page.getByRole("button", { name: "Open 999" }).element();
+      open.focus({ preventScroll: true });
       feed.scrollTop = 0;
       await painted();
       await wait(50);

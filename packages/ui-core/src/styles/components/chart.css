@@ -29,10 +29,10 @@
     transform: scaleX(-1);
   }
 
+  /* About its own place, which each label gives as its `transform-origin`: WebKit does not find the
+     box of a text for `transform-box`, and draws the label outside the chart. */
   .acme-chart__svg:not([data-round]):dir(rtl) text {
     transform: scaleX(-1);
-    transform-box: fill-box;
-    transform-origin: center;
   }
 
   .acme-chart__grid {
@@ -54,6 +54,11 @@
 
   .acme-chart__tick {
     text-anchor: end;
+  }
+
+  /* Turned back about its end, a tick's label would lie over the drawing. */
+  .acme-chart__svg:dir(rtl) .acme-chart__tick {
+    text-anchor: start;
   }
 
   .acme-chart__category {

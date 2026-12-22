@@ -44,12 +44,24 @@ export function Chart(props: ChartProps) {
           <line key={y} className={CHART_PARTS.grid} x1={left} x2={right} y1={y} y2={y} />
         ))}
         {chart.ticks.map(({ x, y, label }) => (
-          <text key={y} className={CHART_PARTS.tick} x={x} y={y}>
+          <text
+            key={y}
+            className={CHART_PARTS.tick}
+            x={x}
+            y={y}
+            style={{ transformOrigin: `${x}px 0` }}
+          >
             {label}
           </text>
         ))}
         {chart.categories.map(({ key, x, y, label }) => (
-          <text key={key} className={CHART_PARTS.category} x={x} y={y}>
+          <text
+            key={key}
+            className={CHART_PARTS.category}
+            x={x}
+            y={y}
+            style={{ transformOrigin: `${x}px 0` }}
+          >
             {label}
           </text>
         ))}

@@ -53,10 +53,10 @@
       <line class={CHART_PARTS.grid} x1={chart.left} x2={chart.right} y1={y} y2={y} />
     {/each}
     {#each chart.ticks as { x, y, label } (y)}
-      <text class={CHART_PARTS.tick} {x} {y}>{label}</text>
+      <text class={CHART_PARTS.tick} {x} {y} style:transform-origin="{x}px 0">{label}</text>
     {/each}
     {#each chart.categories as { key, x, y, label } (key)}
-      <text class={CHART_PARTS.category} {x} {y}>{label}</text>
+      <text class={CHART_PARTS.category} {x} {y} style:transform-origin="{x}px 0">{label}</text>
     {/each}
     {#each chart.areas as { key, color, d } (key)}
       <path class={CHART_PARTS.area} data-color={color} {d} />

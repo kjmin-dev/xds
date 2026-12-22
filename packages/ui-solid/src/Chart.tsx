@@ -56,14 +56,19 @@ export function Chart(props: ChartProps) {
         </For>
         <For each={chart().ticks}>
           {({ x, y, label }) => (
-            <text class={CHART_PARTS.tick} x={x} y={y}>
+            <text class={CHART_PARTS.tick} x={x} y={y} style={{ "transform-origin": `${x}px 0` }}>
               {label}
             </text>
           )}
         </For>
         <For each={chart().categories}>
           {({ x, y, label }) => (
-            <text class={CHART_PARTS.category} x={x} y={y}>
+            <text
+              class={CHART_PARTS.category}
+              x={x}
+              y={y}
+              style={{ "transform-origin": `${x}px 0` }}
+            >
               {label}
             </text>
           )}

@@ -415,12 +415,13 @@ export function createConversationFeed(): ConversationFeed {
     },
     jump() {
       if (!scroller) return;
-      // The control goes as the feed reaches its end, and would take the focus with it.
+      // The control goes as the feed reaches its end, and would take the focus with it. Safari gives
+      // a button no focus when it is clicked, and leaves it on the page.
       const active = document.activeElement;
       if (
-        active !== scroller &&
-        !scroller.contains(active) &&
-        scroller.parentElement?.contains(active)
+        !active ||
+        active === document.body ||
+        (!scroller.contains(active) && scroller.parentElement?.contains(active))
       ) {
         scroller.focus({ preventScroll: true });
       }

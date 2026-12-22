@@ -1,14 +1,39 @@
-import { Modal, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  I18nManager,
+  Modal,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { Button } from "./Button.tsx";
 import { useLabels } from "./labels.ts";
+import { scrollerOf, useReducedMotion } from "./motion.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
+import {
+  type Box,
+  focusesCard,
+  litBox,
+  placeCard,
+  sameBox,
+  scrimPath,
+  scrollToShow,
+} from "./tourPlace.ts";
+import { tourTargets } from "./TourTarget.tsx";
 
 export type TourStep = {
   id: string;
   title: string;
   description: string;
+  /** The name of the TourTarget the step points at. Without one its card is in the middle. */
+  target?: string;
 };
 
 export type TourProps = {
@@ -22,7 +47,7 @@ export type TourProps = {
   skipLabel?: string;
   /** Label for the previous-step button. Falls back to `Labels.back`. */
   previousLabel?: string;
-  /** Label for the next-step button. Defaults to `"Next"`. */
+  /** Label for the next-step button. Falls back to `Labels.next`. */
   nextLabel?: string;
   /** Label for the final completion button. Falls back to `Labels.finish`. */
   finishLabel?: string;
@@ -41,13 +66,50 @@ function clampStep(step: number | undefined, total: number): number {
   return Math.max(0, Math.min(Math.trunc(step ?? 0), total - 1));
 }
 
+/** Scrolls every scroll view around a target so that it comes into sight, the closest first. */
+function reveal(target: HostInstance, animated: boolean) {
+  const { x, y, width, height } = target.getBoundingClientRect();
+  // How far the scrolls so far move the target, which the next one out has to count with.
+  let movedX = 0;
+  let movedY = 0;
+  for (let view = scrollerOf(target); view; view = scrollerOf(view)) {
+    const room = view.getBoundingClientRect();
+    const reach = (to: number, content: number, size: number) =>
+      Math.max(0, Math.min(to, content - size));
+    const toX = reach(
+      view.scrollLeft + scrollToShow(x - movedX - room.x, width, room.width),
+      view.scrollWidth,
+      room.width,
+    );
+    const toY = reach(
+      view.scrollTop + scrollToShow(y - movedY - room.y, height, room.height),
+      view.scrollHeight,
+      room.height,
+    );
+    if (toX === view.scrollLeft && toY === view.scrollTop) continue;
+    movedX += toX - view.scrollLeft;
+    movedY += toY - view.scrollTop;
+    view.scrollTo({ x: toX, y: toY, animated });
+  }
+}
+
 /**
- * Step-by-step coachmark walkthrough dialog guiding users through key features.
+ * Walks a person through the parts of a screen. The part a step points at, named by a
+ * `TourTarget`, is scrolled into sight and stays lit while the rest is dimmed, with a card beside
+ * it. A press beside the card and the back button skip the tour.
  */
-export function Tour({
-  open,
+export function Tour(props: TourProps) {
+  const { open, steps, currentStep } = props;
+  const index = clampStep(currentStep, steps.length);
+  const step = steps[index];
+  if (!open || !step) return null;
+  return <OpenTour {...props} index={index} step={step} />;
+}
+
+function OpenTour({
   steps,
-  currentStep,
+  index,
+  step,
   skipLabel,
   previousLabel,
   nextLabel,
@@ -56,107 +118,185 @@ export function Tour({
   onOpenChange,
   onComplete,
   style,
-}: TourProps) {
+}: TourProps & { index: number; step: TourStep }) {
   const styles = useStyles();
   const colors = useColors();
-  const { space } = useTheme();
+  const { border, radius, space } = useTheme();
   const labels = useLabels();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const rtl = I18nManager.isRTL;
+  const screenRef = useRef<HostInstance>(null);
+  const titleRef = useRef<HostInstance>(null);
+  const [screen, setScreen] = useState<{ width: number; height: number }>();
+  const [card, setCard] = useState<{ width: number; height: number }>();
+  // Where the target is, and for which step that was found.
+  const [found, setFound] = useState<{ step: string; box: Box | undefined }>();
 
-  if (!open || steps.length === 0) return null;
+  const { target } = step;
+  useEffect(() => {
+    const node = tourTargets.find(target);
+    if (node) reveal(node, !reduced);
+  }, [target, reduced]);
 
-  const safeStep = clampStep(currentStep, steps.length);
-  const step = steps[safeStep];
-  if (!step) return null;
+  useEffect(() => {
+    // The page may scroll, turn or lay itself out again under the tour, and nothing tells. Each
+    // frame asks, which reads no more than a layout that is already known, and draws only when
+    // the target moved.
+    let frame = 0;
+    const look = () => {
+      const node = tourTargets.find(target);
+      const at = node?.getBoundingClientRect();
+      const origin = screenRef.current?.getBoundingClientRect();
+      const box =
+        at && origin && at.width > 0 && at.height > 0
+          ? { x: at.x - origin.x, y: at.y - origin.y, width: at.width, height: at.height }
+          : undefined;
+      setFound((last) =>
+        last?.step === step.id && sameBox(last.box, box) ? last : { step: step.id, box },
+      );
+      frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  }, [target, step.id]);
 
-  const isFirst = safeStep <= 0;
-  const isLast = safeStep >= steps.length - 1;
-  const resolvedSkip = skipLabel ?? labels.skip;
-  const resolvedPrevious = previousLabel ?? labels.back;
-  const resolvedNext = nextLabel ?? "Next";
-  const resolvedFinish = finishLabel ?? labels.finish;
+  const lit = found?.step === step.id && found.box ? litBox(found.box, space[1]) : undefined;
+  const placed = screen !== undefined && card !== undefined && found?.step === step.id;
+  const margin = space[4];
+  const place = placed
+    ? placeCard(
+        card,
+        {
+          x: insets.left + margin,
+          y: insets.top + margin,
+          width: screen.width - insets.left - insets.right - 2 * margin,
+          height: screen.height - insets.top - insets.bottom - 2 * margin,
+        },
+        lit,
+        space[2],
+      )
+    : undefined;
 
-  const dismiss = () => onOpenChange?.(false);
+  // The screen reader reads each step's card as the step comes. Closing the tour's window gives
+  // it back to the screen under it.
+  const told = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!focusesCard(told.current, step.id, placed) || !titleRef.current) return;
+    told.current = step.id;
+    AccessibilityInfo.sendAccessibilityEvent(titleRef.current, "focus");
+  }, [step.id, placed]);
+
+  const last = index >= steps.length - 1;
+  const skip = () => onOpenChange?.(false);
+  const progress = labels.stepProgress
+    .replace("{index}", String(index + 1))
+    .replace("{length}", String(steps.length));
 
   return (
-    <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={dismiss}>
+    <Modal
+      transparent
+      statusBarTranslucent
+      animationType={reduced ? "none" : "fade"}
+      onRequestClose={skip}
+    >
       <View
-        style={[
-          styles.screen,
-          {
-            paddingTop: insets.top + space[4],
-            paddingBottom: insets.bottom + space[4],
-            paddingLeft: insets.left + space[4],
-            paddingRight: insets.right + space[4],
-          },
-        ]}
+        ref={screenRef}
+        collapsable={false}
+        onLayout={({ nativeEvent: { layout } }) =>
+          setScreen({ width: layout.width, height: layout.height })
+        }
+        style={styles.screen}
       >
         <Pressable
           accessible={false}
           importantForAccessibility="no"
-          onPress={dismiss}
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
-        />
+          onPress={skip}
+          style={StyleSheet.absoluteFill}
+        >
+          {screen && (
+            <Svg width={screen.width} height={screen.height}>
+              <Path d={scrimPath(screen, lit, radius.md)} fill={colors.scrim} fillRule="evenodd" />
+              {lit && (
+                <Path
+                  // The lit part's own outline: the path without the screen around it.
+                  d={scrimPath({ width: 0, height: 0 }, lit, radius.md)}
+                  fill="none"
+                  stroke={colors.tourBorder}
+                  strokeWidth={border.width.thick}
+                />
+              )}
+            </Svg>
+          )}
+        </Pressable>
         <View
           role="dialog"
           aria-modal
           accessibilityViewIsModal
-          aria-label={step.title}
-          onAccessibilityEscape={dismiss}
+          accessibilityLabel={step.title}
+          onAccessibilityEscape={skip}
+          onLayout={({ nativeEvent: { layout } }) =>
+            setCard({ width: layout.width, height: layout.height })
+          }
           style={[
             styles.card,
             {
+              direction: rtl ? "rtl" : "ltr",
               backgroundColor: colors.tourBackground,
               borderColor: colors.tourBorder,
+              maxWidth: Math.min(CARD_WIDTH, (screen?.width ?? CARD_WIDTH) - 2 * margin),
             },
             style,
+            // Not drawn in one place and then another before it is known where it goes.
+            place ? { left: place.x, top: place.y } : styles.unplaced,
           ]}
         >
           <View style={styles.header}>
-            <Text
-              variant="title"
-              tone="inherit"
-              heading
-              style={[styles.title, { color: colors.tourText }]}
+            <View
+              ref={titleRef}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`${step.title}. ${progress}`}
+              style={styles.title}
             >
-              {step.title}
-            </Text>
-            <Text variant="detail" tone="secondary">
-              {safeStep + 1} / {steps.length}
-            </Text>
+              <Text variant="title" tone="inherit" style={{ color: colors.tourText }}>
+                {step.title}
+              </Text>
+            </View>
+            {/* Read with the title. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text variant="detail" tone="secondary">
+                {index + 1} / {steps.length}
+              </Text>
+            </View>
           </View>
           <Text variant="body" tone="inherit" style={{ color: colors.tourText }}>
             {step.description}
           </Text>
           <View style={styles.footer}>
-            <Button variant="ghost" size="sm" label={resolvedSkip} onPress={dismiss} />
+            <Button variant="ghost" size="sm" label={skipLabel ?? labels.skip} onPress={skip} />
             <View style={styles.nav}>
-              {!isFirst && (
+              {index > 0 && (
                 <Button
                   variant="secondary"
                   size="sm"
-                  label={resolvedPrevious}
-                  onPress={() => onStepChange?.(Math.max(0, safeStep - 1))}
+                  label={previousLabel ?? labels.back}
+                  onPress={() => onStepChange?.(index - 1)}
                 />
               )}
-              {isLast ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  label={resolvedFinish}
-                  onPress={() => {
-                    onComplete?.();
-                    onOpenChange?.(false);
-                  }}
-                />
-              ) : (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  label={resolvedNext}
-                  onPress={() => onStepChange?.(Math.min(steps.length - 1, safeStep + 1))}
-                />
-              )}
+              <Button
+                variant="primary"
+                size="sm"
+                label={last ? (finishLabel ?? labels.finish) : (nextLabel ?? labels.next)}
+                onPress={() => {
+                  if (!last) {
+                    onStepChange?.(index + 1);
+                    return;
+                  }
+                  onComplete?.();
+                  onOpenChange?.(false);
+                }}
+              />
             </View>
           </View>
         </View>
@@ -165,16 +305,19 @@ export function Tour({
   );
 }
 
+/** The most a card is wide, which keeps its lines short enough to read on a tablet. */
+const CARD_WIDTH = 360;
+
 const useStyles = themed(({ border, radius, shadow, space }) =>
   StyleSheet.create({
+    // A target is measured from the left in either direction; the card takes the reading
+    // direction back for what it holds.
     screen: {
       flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
+      direction: "ltr",
     },
     card: {
-      width: "100%",
-      maxWidth: 360,
+      position: "absolute",
       borderWidth: border.width.thin,
       borderRadius: radius.lg,
       padding: space[5],
@@ -184,6 +327,11 @@ const useStyles = themed(({ border, radius, shadow, space }) =>
       shadowRadius: shadow.overlay.blur,
       shadowOpacity: 1,
       elevation: 12,
+    },
+    unplaced: {
+      left: 0,
+      top: 0,
+      opacity: 0,
     },
     header: {
       flexDirection: "row",
@@ -196,6 +344,7 @@ const useStyles = themed(({ border, radius, shadow, space }) =>
     },
     footer: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       justifyContent: "space-between",
       gap: space[2],

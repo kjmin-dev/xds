@@ -43,3 +43,19 @@ export function settledSpring(durationMs: number, velocity = 0): SettledSpringCo
     useNativeDriver: true,
   };
 }
+
+/**
+ * The steps of a pulse, a length of `duration` in ms there and back. None while it is not
+ * `active` or less motion is asked for: what pulses then keeps still.
+ */
+export function pulseSteps(
+  active: boolean,
+  reduced: boolean,
+  duration: number,
+): { toValue: 0 | 1; duration: number }[] {
+  if (!active || reduced) return [];
+  return [
+    { toValue: 1, duration: duration / 2 },
+    { toValue: 0, duration: duration / 2 },
+  ];
+}

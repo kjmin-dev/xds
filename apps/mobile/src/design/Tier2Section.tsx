@@ -1,4 +1,4 @@
-import { BarList, Chart, Tracker } from "@acme/ui-native";
+import { BarList, Tracker } from "@acme/ui-native";
 import { StyleSheet, View } from "react-native";
 import { Section } from "./Section.tsx";
 
@@ -14,16 +14,6 @@ export function Tier2Section() {
             { id: "search", label: "Search", value: 320, formattedValue: "320" },
             { id: "referral", label: "Referral", value: 184, formattedValue: "184" },
           ]}
-        />
-        <Chart
-          label="Revenue trend"
-          variant="line"
-          categories={["Jan", "Feb", "Mar", "Apr"]}
-          series={[
-            { id: "rev", label: "Revenue", data: [24, 38, 32, 48] },
-            { id: "cost", label: "Cost", data: [18, 22, 20, 28] },
-          ]}
-          height={180}
         />
         <Tracker
           label="API uptime"

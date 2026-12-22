@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultTheme } from "@acme/tokens";
-import { settledSpring } from "./motion-core.ts";
+import { pulseSteps, settledSpring } from "./motion-core.ts";
 
 function simulateCriticallyDamped(durationMs: number) {
   const config = settledSpring(durationMs);
@@ -77,4 +77,20 @@ test("defaultTheme provides compact sizes and reduced motion tokens", () => {
     defaultTheme.motionReduced.duration.tooltipDelay,
     defaultTheme.motion.duration.tooltipDelay,
   );
+});
+
+// behavior: Message.animatesStreaming
+test("a pulse goes there and back in the theme's time, and keeps still under reduced motion", () => {
+  const { pulse } = defaultTheme.motion.duration;
+  const steps = pulseSteps(true, false, pulse);
+  assert.deepEqual(
+    steps.map(({ toValue }) => toValue),
+    [1, 0],
+  );
+  assert.equal(
+    steps.reduce((total, { duration }) => total + duration, 0),
+    pulse,
+  );
+  assert.deepEqual(pulseSteps(true, true, pulse), []);
+  assert.deepEqual(pulseSteps(false, false, pulse), []);
 });

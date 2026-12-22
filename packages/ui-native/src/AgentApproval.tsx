@@ -1,7 +1,7 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./defaults.ts";
-import { useLabels } from "./labels.ts";
+import { type ComponentLabels, useLabels } from "./labels.ts";
 import { PartText as Text } from "./Text.tsx";
 import { type Colors, themed, useColors } from "./theme.ts";
 
@@ -50,11 +50,28 @@ function statusPalette(
   }
 }
 
+function badgeLabel(
+  labels: ComponentLabels,
+  status: AgentApprovalStatus,
+  tone: AgentApprovalTone,
+): string {
+  switch (status) {
+    case "approved":
+      return labels.approved;
+    case "rejected":
+      return labels.rejected;
+    case "edited":
+      return labels.edited;
+    case "pending":
+      return { low: labels.riskLow, medium: labels.riskMedium, high: labels.riskHigh }[tone];
+  }
+}
+
 const useStyles = themed(({ border, radius, space }) =>
   StyleSheet.create({
     root: {
       borderWidth: border.width.thin,
-      borderLeftWidth: border.width.thick,
+      borderStartWidth: border.width.thick,
       borderRadius: radius.md,
       padding: space[3],
       gap: space[2],
@@ -113,7 +130,7 @@ export function AgentApproval({
 
   const accent = toneColor(colors, tone);
   const badge = statusPalette(colors, status);
-  const badgeText = status === "pending" ? tone : status;
+  const badgeText = badgeLabel(labels, status, tone);
   const hasActions = status === "pending" && Boolean(onApprove || onEdit || onReject);
 
   return (
@@ -124,7 +141,7 @@ export function AgentApproval({
         {
           backgroundColor: colors.backgroundSurface,
           borderColor: colors.borderDefault,
-          borderLeftColor: accent,
+          borderStartColor: accent,
         },
         style,
       ]}

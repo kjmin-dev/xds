@@ -37,6 +37,7 @@ export {
   copy,
   externalLink,
   fileText,
+  gripVertical,
   type IconGlyph,
   image,
   minus,
@@ -126,12 +127,15 @@ export { triggerHaptic } from "./haptics.ts";
 export { type ComponentLabels, useLabels } from "./labels.ts";
 export { MenuList, MenuRow } from "./Menu.tsx";
 export {
+  type Scroller,
+  scrollerOf,
   settledSpring,
   spring,
   useAnimated,
   useKeyboardHeight,
   useLatest,
   usePanHandlers,
+  usePulse,
   useReducedMotion,
   useSpring,
 } from "./motion.ts";
@@ -147,6 +151,7 @@ export {
   InText,
   MenuLongPress,
   MenuOpen,
+  NewestMessage,
   type Theme,
   themed,
   useColors,

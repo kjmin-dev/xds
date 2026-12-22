@@ -1,19 +1,21 @@
 import { paperclip, send, square, x } from "@acme/tokens/icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
   type StyleProp,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
 import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
+import { promptEdited, promptHeights } from "./promptText.ts";
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { themed, useColors, useTheme } from "./theme.ts";
 
 export type PromptOption = {
   value: string;
@@ -47,8 +49,6 @@ export type PromptInputProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const TRIGGER_PATTERN = /(?:^|\s)([/@])([^\s]*)$/;
-
 const useStyles = themed(({ border, radius, space, typography }) =>
   StyleSheet.create({
     root: {
@@ -78,8 +78,6 @@ const useStyles = themed(({ border, radius, space, typography }) =>
       padding: space["0_5"],
     },
     input: {
-      minHeight: 40,
-      maxHeight: 160,
       paddingHorizontal: space[1],
       paddingVertical: space[1],
       fontSize: typography.body.fontSize,
@@ -136,21 +134,16 @@ export function PromptInput({
 }: PromptInputProps) {
   const styles = useStyles();
   const colors = useColors();
+  const { space, typography } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const labels = useLabels();
   const submitLabel = givenSubmitLabel ?? labels.send;
   const stopLabel = givenStopLabel ?? labels.stop;
   const attachLabel = givenAttachLabel ?? labels.attach;
   const [focused, setFocused] = useState(false);
 
-  const handleChangeText = (next: string) => {
-    onChange?.(next);
-    if (onTrigger) {
-      const match = TRIGGER_PATTERN.exec(next);
-      if (match?.[1] !== undefined && match[2] !== undefined) {
-        onTrigger(match[1], match[2]);
-      }
-    }
-  };
+  // Only read, and never given to the field, which keeps its caret when a value comes back.
+  const selectionEnd = useRef(value.length);
 
   const canSubmit = !disabled && value.trim().length > 0;
 
@@ -198,10 +191,23 @@ export function PromptInput({
         placeholderTextColor={colors.fieldPlaceholder}
         editable={!disabled}
         multiline
-        onChangeText={handleChangeText}
+        onChangeText={(next) =>
+          promptEdited(
+            { previous: value, next, selectionEnd: selectionEnd.current },
+            { onChange, onTrigger },
+          )
+        }
+        onSelectionChange={({ nativeEvent }) => {
+          selectionEnd.current = nativeEvent.selection.end;
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[styles.input, { color: colors.fieldText }]}
+        // As tall as its text between the two, and then it scrolls.
+        style={[
+          styles.input,
+          promptHeights(typography.body.lineHeight, fontScale, space[1]),
+          { color: colors.fieldText },
+        ]}
       />
       <View style={styles.toolbar}>
         <View style={styles.toolbarLeft}>
@@ -218,6 +224,8 @@ export function PromptInput({
           {models && models.length > 0 ? (
             <ScrollView
               horizontal
+              accessibilityRole="radiogroup"
+              accessibilityLabel={labels.model}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.modelsRow}
             >
@@ -226,8 +234,8 @@ export function PromptInput({
                 return (
                   <Pressable
                     key={option.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected, disabled }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected, disabled }}
                     disabled={disabled}
                     onPress={() => onModelChange?.(option.value)}
                     style={[

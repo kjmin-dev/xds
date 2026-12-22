@@ -290,6 +290,15 @@ export function useMenuLongPress(): {
  */
 export const MenuOpen = createContext<boolean | undefined>(undefined);
 
+/**
+ * How the newest message of a Conversation is said to a screen reader when it is complete: its
+ * text, and whether more of it is still to come. A Conversation sets it around that message
+ * alone, since only the message knows its text; elsewhere there is nothing to say.
+ */
+export const NewestMessage = createContext<
+  ((text: string, incomplete: boolean) => void) | undefined
+>(undefined);
+
 export type Control = Theme["size"]["touch"];
 
 /** The control sizes of the theme in effect. Phones and tablets are used with fingers. */

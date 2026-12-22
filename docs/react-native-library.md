@@ -29,13 +29,14 @@ Android links native peers automatically via Gradle.
 | --- | --- | --- |
 | React Native | 0.86 to 0.88 | The oldest minor release the React Native team supports, to the one the template's Expo SDK runs. The release is checked at both ends |
 | React | 19.2.3 or later 19 | What React Native 0.86 asks for |
-| `react-native-gesture-handler` | 3.0.0 or later 3 (`^3.0.0`) | `BottomSheet`, `ColorPicker`, `Menu`, and `DateRangePicker` (and the sheet-backed components built on them) use Gesture Handler v3 APIs so a sheet's drag is recognized natively beside scrolling lists |
+| `react-native-gesture-handler` | 3.0.0 or later 3 (`^3.0.0`) | `BottomSheet`, `ColorPicker`, `Menu`, and `DateRangePicker` (and the sheet-backed components built on them) use Gesture Handler v3 APIs so a sheet's drag is recognized natively beside scrolling lists. `SortableList`, `SwipeableRow` and `WheelPicker` follow the finger with them |
 | `react-native-safe-area-context` | 5.11.1 or later 5 | |
 | `react-native-svg` | 15.16.0 or later 15 | Icons are SVG paths |
 | `expo`, `expo-blur`, `expo-glass-effect`, `expo-linear-gradient` | Expo SDK 58 | Optional. The glass surfaces draw with them. Without them, `surface="glass"` takes the opaque material, and every other component is the same |
+| `expo-haptics` | Expo SDK 58 | Optional. `SwipeableRow`, `SortableList`, `WheelPicker`, `Fab` and `PullToRefresh` give haptic feedback with it. Without it they are silent, and the same otherwise |
 | `expo-document-picker` | Expo SDK 58 | Optional. `FileUpload` calls it when no `onPick` handler is passed; without it, `FileUpload` still renders chosen files and degrades cleanly |
 
-Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. `@xds/react-native` embeds `GestureHandlerRootView` inside each `BottomSheet` `Modal` (required on Android because a `Modal` opens a separate native window), so no app-level `GestureHandlerRootView` is required for xds components alone; if your app uses `react-native-gesture-handler` directly outside xds sheets, wrap your root component in `<GestureHandlerRootView style={{ flex: 1 }}>`.
+Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. `@xds/react-native` embeds `GestureHandlerRootView` inside each `BottomSheet` `Modal` (required on Android because a `Modal` opens a separate native window) and inside `SwipeableRow`, `SortableList` and `WheelPicker`, so no app-level `GestureHandlerRootView` is required for xds components alone; if your app uses `react-native-gesture-handler` directly outside xds sheets, wrap your root component in `<GestureHandlerRootView style={{ flex: 1 }}>`. Do so as well for a `SortableList` in a page that scrolls on Android: a root inside the page cannot keep a drag on a row's handle from the page.
 
 ## Use the components
 
@@ -164,6 +165,26 @@ import { ghostDangerButton, promotionButton } from "./variants";
 
 An option passed to the component wins over the closest `Defaults`. A `Defaults` inside another replaces only the options it names. The defaults apply to the app's own components. The parts a component draws itself, such as a card's title or a banner's action button, keep their look. The components and options are those of the web libraries: Button and IconButton (`variant`, `size`), Text (`variant`, `tone`), Badge and Banner (`tone`), Avatar, AvatarStack, Icon, ProgressRing, Spinner and ToggleGroup (`size`), Skeleton (`shape`), Thumbnail (`ratio`), and MediaCard and Steps (`layout`).
 
+### Tours
+
+A `Tour` points at parts of the screen by name. Wrap a part in a `TourTarget`, wherever it is drawn, and give its name to a step as `target`:
+
+```tsx
+<TourTarget name="save">
+  <Button label="Save" onPress={save} />
+</TourTarget>
+
+<Tour
+  open={open}
+  onOpenChange={setOpen}
+  currentStep={step}
+  onStepChange={setStep}
+  steps={[{ id: "save", title: "Save", description: "Keeps your changes.", target: "save" }]}
+/>
+```
+
+The tour scrolls the part into sight and puts its card beside it. A step without a target, or whose target is not on the screen, has its card in the middle.
+
 ### Labels
 
 ```tsx
@@ -174,7 +195,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 
 Built-in presets are included for `ar` (`rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` (generated from `design/locales.json`), along with `resolveLabelLocale()`, `labelsForLocale()`, `directionForLocale()`, `LABEL_LOCALES`, `LABELS_BY_LOCALE`, and `LOCALE_DIRECTION`. Passing `applyDirection` alongside `locale` wraps the subtree with Yoga `direction: "ltr" | "rtl"`. Project-defined visual variants exported by `xds export-variants --format react-native` also cover `CustomTextVariant`, `CustomCardVariant`, and `CustomChipVariant` alongside `CustomButtonVariant`, `CustomBadgeTone`, and `CustomBannerTone`.
 
-`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button (shared with Select, Menu, Combobox, and the date pickers), a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, DatePicker month buttons, Slider range and DateRangePicker ends and Done button, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `collapse`, `colorArea`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `expand`, `hexColor`, `hue`, `increment`, `nextMonth`, `nextPage`, `nextSlide`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `previousSlide`, `removeItem`, `resizePane`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
+`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button (shared with Select, Menu, Combobox, and the date pickers), a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, DatePicker month buttons, Slider range and DateRangePicker ends and Done button, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys, their English defaults and the components that use each are listed under `labels` in `design/components.json`, the same on every client.
 
 ## Eject a component
 

@@ -1,34 +1,64 @@
-import type { ReactNode } from "react";
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type HostInstance,
+  Modal,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLabels } from "./labels.ts";
+import { useLatest, useReducedMotion } from "./motion.ts";
+import {
+  drawerClosers,
+  type SizeClass,
+  shellInsets,
+  shellParts,
+  sizeClassOf,
+} from "./shellLayout.ts";
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { themed, useColors, useTheme } from "./theme.ts";
 
 export type AppShellProps = {
   /** Optional screen title shown when no custom `topBar` is supplied. */
   title?: string;
   /** Top navigation bar slot. */
   topBar?: ReactNode;
-  /** Persistent sidebar slot shown beside the main content. */
+  /** Sidebar slot, beside the content of an expanded shell. */
   sidebar?: ReactNode;
-  /** Compact vertical navigation rail slot. */
+  /** Navigation rail slot, beside the content of a medium shell. */
   navigationRail?: ReactNode;
-  /** Bottom tab bar slot. */
+  /** Tab bar slot, under the content of a compact shell. */
   tabBar?: ReactNode;
-  /** Slide-over drawer slot shown while `drawerOpen` is true. */
+  /**
+   * What the drawer over the shell holds. A compact shell without this and without a `tabBar`
+   * has its `sidebar` there.
+   */
   drawer?: ReactNode;
-  /** Whether the slide-over drawer is open. */
+  /** Whether the drawer is open. */
   drawerOpen?: boolean;
-  /** Called when the drawer is opened or dismissed. */
+  /** Called when the drawer is dismissed. */
   onDrawerOpenChange?: (open: boolean) => void;
-  /** Main content area. */
+  /** How much room there is. `auto`, the default, goes by the shell's own width. */
+  sizeClass?: "auto" | SizeClass;
+  /** Called with the size class the shell first has, and each it changes to. */
+  onSizeClassChange?: (sizeClass: SizeClass) => void;
+  /** Main content area. It keeps its state as the shell changes its size class. */
   children: ReactNode;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
 };
 
+type Frame = { x: number; y: number; width: number; height: number };
+
 /**
- * Top-level responsive application chrome combining an optional top bar, navigation rail,
- * sidebar, main content region, bottom tab bar, and slide-over drawer.
+ * The frame of an app: a bar over its content, and the navigation that suits the shell's own
+ * width, under the content of a narrow one and beside it in a wide one. It keeps clear of the
+ * status bar, the home indicator and the camera where it reaches under them. The drawer opens
+ * over everything, and takes the back button and the screen reader until it closes.
  */
 export function AppShell({
   title,
@@ -39,93 +69,180 @@ export function AppShell({
   drawer,
   drawerOpen = false,
   onDrawerOpenChange,
+  sizeClass: given = "auto",
+  onSizeClassChange,
   children,
   style,
 }: AppShellProps) {
   const styles = useStyles();
   const colors = useColors();
+  const { space } = useTheme();
+  const labels = useLabels();
+  const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const rootRef = useRef<HostInstance>(null);
+  const [frame, setFrame] = useState<Frame>();
+
+  const measure = () => {
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const next = { x: box.x, y: box.y, width: box.width, height: box.height };
+    setFrame((last) =>
+      last &&
+      last.x === next.x &&
+      last.y === next.y &&
+      last.width === next.width &&
+      last.height === next.height
+        ? last
+        : next,
+    );
+  };
+  // Before the first frame is drawn, so that no other size class is seen first.
+  useLayoutEffect(measure, []);
+
+  const sizeClass = given === "auto" ? sizeClassOf(frame?.width ?? window.width) : given;
+  const known = given !== "auto" || frame !== undefined;
+  const latestRef = useLatest(onSizeClassChange);
+  useEffect(() => {
+    if (known) latestRef.current?.(sizeClass);
+  }, [known, sizeClass, latestRef]);
+
+  const parts = shellParts(sizeClass, {
+    sidebar: sidebar != null,
+    navigationRail: navigationRail != null,
+    tabBar: tabBar != null,
+    drawer: drawer != null,
+  });
+  const covered = frame
+    ? shellInsets(insets, frame, window)
+    : { top: 0, right: 0, bottom: 0, left: 0 };
+  const inHeader = topBar != null || title !== undefined;
+  const across = { paddingLeft: covered.left, paddingRight: covered.right };
+  const drawerContent = parts.drawer === "drawer" ? drawer : parts.drawer && sidebar;
+  const closers = drawerClosers(onDrawerOpenChange);
 
   return (
     <View
+      ref={rootRef}
+      collapsable={false}
+      onLayout={measure}
       style={[
         styles.root,
-        {
-          backgroundColor: colors.backgroundBase,
-          borderColor: colors.borderDefault,
-        },
+        { backgroundColor: colors.backgroundBase, borderColor: colors.borderDefault },
         style,
       ]}
     >
-      {topBar !== undefined ? (
-        <View style={[styles.header, { borderBottomColor: colors.borderDefault }]}>{topBar}</View>
-      ) : title !== undefined ? (
+      {inHeader && (
         <View
+          role="banner"
           style={[
-            styles.defaultHeader,
-            { backgroundColor: colors.backgroundSurface, borderBottomColor: colors.borderDefault },
+            styles.header,
+            across,
+            {
+              paddingTop: covered.top,
+              backgroundColor: colors.backgroundSurface,
+              borderBottomColor: colors.borderDefault,
+            },
           ]}
         >
-          <Text variant="title" heading numberOfLines={1}>
-            {title}
-          </Text>
+          {topBar ?? (
+            <Text variant="title" heading numberOfLines={1} style={styles.title}>
+              {title}
+            </Text>
+          )}
         </View>
-      ) : null}
-
-      <View style={styles.body}>
-        {navigationRail !== undefined && (
-          <View style={[styles.rail, { borderEndColor: colors.borderDefault }]}>
-            {navigationRail}
-          </View>
-        )}
-        {sidebar !== undefined && (
-          <View
-            style={[
-              styles.sidebar,
-              {
-                backgroundColor: colors.backgroundSurface,
-                borderEndColor: colors.borderDefault,
-              },
-            ]}
-          >
-            {sidebar}
-          </View>
-        )}
-        <View style={styles.main}>{children}</View>
-      </View>
-
-      {tabBar !== undefined && (
-        <View style={[styles.footer, { borderTopColor: colors.borderDefault }]}>{tabBar}</View>
       )}
 
-      {drawer !== undefined && drawerOpen && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {/* The content is the second child whether or not there is one before it, so that it
+          stays the same view, with its state, as the navigation changes. */}
+      <View
+        style={[
+          styles.body,
+          across,
+          {
+            paddingTop: inHeader ? 0 : covered.top,
+            paddingBottom: parts.tabBar ? 0 : covered.bottom,
+          },
+        ]}
+      >
+        {parts.beside !== undefined && (
+          <View
+            role="navigation"
+            accessibilityLabel={labels.navigation}
+            style={[
+              styles.beside,
+              parts.beside === "sidebar" && [
+                styles.sidebar,
+                { backgroundColor: colors.backgroundSurface },
+              ],
+              { borderEndColor: colors.borderDefault },
+            ]}
+          >
+            {parts.beside === "sidebar" ? sidebar : navigationRail}
+          </View>
+        )}
+        <View role="main" style={styles.main}>
+          {children}
+        </View>
+      </View>
+
+      {parts.tabBar && (
+        <View
+          role="navigation"
+          accessibilityLabel={labels.navigation}
+          style={[
+            styles.footer,
+            across,
+            { paddingBottom: covered.bottom, borderTopColor: colors.borderDefault },
+          ]}
+        >
+          {tabBar}
+        </View>
+      )}
+
+      {drawerContent != null && (
+        // A window of its own: the screen reader and the back button are the drawer's while it
+        // is open, and go back to where they were as it closes.
+        <Modal
+          visible={drawerOpen}
+          transparent
+          statusBarTranslucent
+          animationType={reduced ? "none" : "fade"}
+          {...closers.window}
+        >
           <Pressable
             accessible={false}
             importantForAccessibility="no"
-            onPress={() => onDrawerOpenChange?.(false)}
             style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+            {...closers.scrim}
           />
           <View
             role="dialog"
             aria-modal
             accessibilityViewIsModal
+            accessibilityLabel={labels.navigation}
             style={[
               styles.drawer,
               {
+                paddingTop: insets.top + space[4],
+                paddingBottom: insets.bottom + space[4],
+                paddingStart: insets.left + space[4],
                 backgroundColor: colors.backgroundRaised,
                 borderEndColor: colors.borderDefault,
               },
             ]}
+            {...closers.panel}
           >
-            {drawer}
+            {drawerContent}
           </View>
-        </View>
+        </Modal>
       )}
     </View>
   );
 }
 
-const useStyles = themed(({ border, radius, space }) =>
+const useStyles = themed(({ border, radius, size, space }) =>
   StyleSheet.create({
     root: {
       width: "100%",
@@ -136,25 +253,28 @@ const useStyles = themed(({ border, radius, space }) =>
     header: {
       borderBottomWidth: border.width.thin,
     },
-    defaultHeader: {
-      paddingHorizontal: space[4],
-      paddingVertical: space[3],
-      borderBottomWidth: border.width.thin,
+    title: {
+      marginHorizontal: space[4],
+      marginVertical: space[3],
     },
     body: {
       flexDirection: "row",
-      flex: 1,
-      minHeight: 140,
+      flexGrow: 1,
+      flexShrink: 1,
     },
-    rail: {
+    beside: {
       borderEndWidth: border.width.thin,
     },
     sidebar: {
-      borderEndWidth: border.width.thin,
+      width: size.touch.sidebar,
+      // In a shell that is made expanded without the room, the content keeps some.
+      flexShrink: 1,
       padding: space[3],
     },
     main: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: size.touch.sidebar,
       padding: space[4],
     },
     footer: {
@@ -166,8 +286,8 @@ const useStyles = themed(({ border, radius, space }) =>
       bottom: 0,
       start: 0,
       width: "75%",
-      maxWidth: 280,
-      padding: space[4],
+      maxWidth: size.touch.sidebar + 2 * space[8],
+      paddingEnd: space[4],
       borderEndWidth: border.width.thin,
     },
   }),

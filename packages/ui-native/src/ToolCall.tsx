@@ -2,6 +2,7 @@ import { check, chevronDown, chevronUp, circleX, clock } from "@acme/tokens/icon
 import { useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon } from "./Icon.tsx";
+import { type ComponentLabels, useLabels } from "./labels.ts";
 import { Spinner } from "./Spinner.tsx";
 import { PartText as Text } from "./Text.tsx";
 import { type Colors, themed, useColors } from "./theme.ts";
@@ -37,6 +38,19 @@ function statusPalette(colors: Colors, status: ToolCallStatus): { bg: string; fg
   }
 }
 
+function statusLabel(labels: ComponentLabels, status: ToolCallStatus): string {
+  switch (status) {
+    case "pending":
+      return labels.statusPending;
+    case "running":
+      return labels.statusRunning;
+    case "success":
+      return labels.statusSuccess;
+    case "error":
+      return labels.statusError;
+  }
+}
+
 const useStyles = themed(({ border, radius, space }) =>
   StyleSheet.create({
     root: {
@@ -57,6 +71,10 @@ const useStyles = themed(({ border, radius, space }) =>
       alignItems: "center",
       gap: space[2],
       flex: 1,
+    },
+    // A long name takes another line rather than running into the duration.
+    name: {
+      flexShrink: 1,
     },
     triggerRight: {
       flexDirection: "row",
@@ -97,6 +115,8 @@ export function ToolCall({
 }: ToolCallProps) {
   const styles = useStyles();
   const colors = useColors();
+  const labels = useLabels();
+  const statusText = statusLabel(labels, status);
   const controlled = controlledOpen !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isOpen = controlled ? Boolean(controlledOpen) : uncontrolledOpen;
@@ -122,7 +142,7 @@ export function ToolCall({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${status}`}
+        accessibilityLabel={`${name}, ${statusText}`}
         accessibilityState={{ expanded: isOpen, busy: status === "running" }}
         onPress={toggle}
         style={styles.trigger}
@@ -137,7 +157,9 @@ export function ToolCall({
           ) : (
             <Icon icon={clock} size="sm" color={colors.textSecondary} />
           )}
-          <Text variant="label">{name}</Text>
+          <Text variant="label" style={styles.name}>
+            {name}
+          </Text>
         </View>
         <View style={styles.triggerRight}>
           {durationMs !== undefined ? (
@@ -147,7 +169,7 @@ export function ToolCall({
           ) : null}
           <View style={[styles.badge, { backgroundColor: palette.bg }]}>
             <Text variant="footnote" tone="inherit" style={{ color: palette.fg }}>
-              {status}
+              {statusText}
             </Text>
           </View>
           <Icon icon={isOpen ? chevronUp : chevronDown} size="sm" color={colors.textSecondary} />
@@ -158,7 +180,7 @@ export function ToolCall({
           {input !== undefined ? (
             <View style={styles.section}>
               <Text variant="footnote" tone="secondary">
-                Input
+                {labels.toolInput}
               </Text>
               <View
                 style={[
@@ -176,7 +198,7 @@ export function ToolCall({
           {output !== undefined ? (
             <View style={styles.section}>
               <Text variant="footnote" tone="secondary">
-                Output
+                {labels.toolOutput}
               </Text>
               <View
                 style={[

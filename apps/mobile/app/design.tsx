@@ -34,22 +34,27 @@ import { ScrollView, StyleSheet, View } from "react-native";
 // decides, the overlays any section can open, and the order of the sections.
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AccordionSection } from "../src/design/AccordionSection.tsx";
+import { AppShellSection } from "../src/design/AppShellSection.tsx";
 import { BadgesSection } from "../src/design/BadgesSection.tsx";
 import { BannersSection } from "../src/design/BannersSection.tsx";
 import { ButtonsSection } from "../src/design/ButtonsSection.tsx";
 import { CardSection } from "../src/design/CardSection.tsx";
 import { CarouselSection } from "../src/design/CarouselSection.tsx";
+import { ChartSection } from "../src/design/ChartSection.tsx";
 import { CheckboxGroupSection } from "../src/design/CheckboxGroupSection.tsx";
 import { ChipsSection } from "../src/design/ChipsSection.tsx";
 import { ColorPickerSection } from "../src/design/ColorPickerSection.tsx";
 import { ColorsSection } from "../src/design/ColorsSection.tsx";
 import { ControlsSection } from "../src/design/ControlsSection.tsx";
+import { ConversationSection } from "../src/design/ConversationSection.tsx";
 import { DialogSection } from "../src/design/DialogSection.tsx";
 import { EmptySection } from "../src/design/EmptySection.tsx";
 import { FieldsSection } from "../src/design/FieldsSection.tsx";
 import { FileUploadSection } from "../src/design/FileUploadSection.tsx";
+import { FormWizardSection } from "../src/design/FormWizardSection.tsx";
 import { GlassSection } from "../src/design/GlassSection.tsx";
 import { IconsSection } from "../src/design/IconsSection.tsx";
+import { LightboxSection } from "../src/design/LightboxSection.tsx";
 import { ListSection } from "../src/design/ListSection.tsx";
 import { MediaSection } from "../src/design/MediaSection.tsx";
 import { MenuSection } from "../src/design/MenuSection.tsx";
@@ -59,11 +64,14 @@ import { NewComponentsSection } from "../src/design/NewComponentsSection.tsx";
 import { NumberFieldSection } from "../src/design/NumberFieldSection.tsx";
 import { PinInputSection } from "../src/design/PinInputSection.tsx";
 import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
+import { PullToRefreshSection } from "../src/design/PullToRefreshSection.tsx";
 import { RatingSection } from "../src/design/RatingSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
+import { SortableListSection } from "../src/design/SortableListSection.tsx";
 import { StepsSection } from "../src/design/StepsSection.tsx";
+import { SwipeableRowSection } from "../src/design/SwipeableRowSection.tsx";
 import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
 import { Tier1Section } from "../src/design/Tier1Section.tsx";
@@ -72,6 +80,8 @@ import { Tier3Section } from "../src/design/Tier3Section.tsx";
 import { Tier4Section } from "../src/design/Tier4Section.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
 import { ToggleGroupSection } from "../src/design/ToggleGroupSection.tsx";
+import { TourSection } from "../src/design/TourSection.tsx";
+import { WheelPickerSection } from "../src/design/WheelPickerSection.tsx";
 import { GlassPreview } from "../src/GlassPreview.tsx";
 
 /** `?contrast=more` or `?contrast=standard` draws the screen at that contrast, whatever the system's. */
@@ -171,8 +181,18 @@ function Design() {
     <NewComponentsSection key="extended-components" />,
     <Tier1Section key="tier1-components" />,
     <Tier2Section key="tier2-components" />,
+    <ChartSection key="chart" />,
+    <ConversationSection key="conversation" />,
     <Tier3Section key="tier3-components" />,
     <Tier4Section key="tier4-components" />,
+    <AppShellSection key="app-shell" />,
+    <SwipeableRowSection key="swipeable-row" />,
+    <WheelPickerSection key="wheel-picker" />,
+    <PullToRefreshSection key="pull-to-refresh" />,
+    <SortableListSection key="sortable-list" />,
+    <FormWizardSection key="form-wizard" />,
+    <LightboxSection key="lightbox" />,
+    <TourSection key="tour" />,
     <ToastSection
       key="toast"
       onOpenToast={() => setToast(true)}

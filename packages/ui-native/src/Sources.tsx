@@ -1,5 +1,8 @@
 import { externalLink } from "@acme/tokens/icons";
+import { useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { BottomSheet } from "./BottomSheet.tsx";
+import { citationHandlers } from "./citation.ts";
 import { useDefaults } from "./defaults.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
@@ -54,12 +57,15 @@ const useStyles = themed(({ border, radius, space }) =>
       borderWidth: border.width.thin,
     },
     indexBadge: {
-      minWidth: 20,
-      height: 20,
+      minWidth: space[5],
+      minHeight: space[5],
       borderRadius: radius.full,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: space[1],
+    },
+    preview: {
+      gap: space[2],
     },
     cardBody: {
       flex: 1,
@@ -75,6 +81,8 @@ export function Sources({ label, items, variant: givenVariant, onSelect, style }
   const heading = label || labels.sources;
   const styles = useStyles();
   const colors = useColors();
+  // The source stays while its sheet slides away.
+  const [preview, setPreview] = useState<{ source: SourceItem; open: boolean }>();
 
   return (
     <View accessibilityLabel={heading} style={[styles.root, style]}>
@@ -93,7 +101,10 @@ export function Sources({ label, items, variant: givenVariant, onSelect, style }
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityLabel={accessible}
-                onPress={() => onSelect?.(item.id)}
+                {...citationHandlers(item, labels.preview, {
+                  onSelect: (id) => onSelect?.(id),
+                  onPreview: (source) => setPreview({ source, open: true }),
+                })}
                 style={({ pressed }) => [
                   styles.pill,
                   {
@@ -160,6 +171,22 @@ export function Sources({ label, items, variant: givenVariant, onSelect, style }
           })}
         </View>
       )}
+      {preview ? (
+        <BottomSheet
+          open={preview.open}
+          onClose={() => setPreview({ ...preview, open: false })}
+          title={preview.source.title}
+        >
+          <View style={styles.preview}>
+            {preview.source.domain ? (
+              <Text variant="footnote" tone="secondary">
+                {preview.source.domain}
+              </Text>
+            ) : null}
+            {preview.source.snippet ? <Text>{preview.source.snippet}</Text> : null}
+          </View>
+        </BottomSheet>
+      ) : null}
     </View>
   );
 }

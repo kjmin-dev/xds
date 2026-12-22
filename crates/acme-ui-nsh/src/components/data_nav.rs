@@ -14,7 +14,7 @@ use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
-use crate::components::controls::checkbox;
+use crate::components::controls::Checkbox;
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::labels::labels;
@@ -1506,12 +1506,10 @@ impl IntoElement for Table {
         let columns: Rc<[TableColumn]> = Rc::from(self.columns);
         let rows: Rc<[TableRow]> = Rc::from(self.rows);
         let sort_sig = signal(self.sort);
-        let selected: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.selected_rows.into_iter().collect()));
-        let expanded: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.expanded_rows.into_iter().collect()));
+        let selected: Signal<Rc<Ids>> = signal(Rc::new(self.selected_rows.into_iter().collect()));
+        let expanded: Signal<Rc<Ids>> = signal(Rc::new(self.expanded_rows.into_iter().collect()));
         let filters_sig = signal(self.filters);
-        let hidden_sig: Signal<Rc<HashSet<SharedString>>> =
+        let hidden_sig: Signal<Rc<Ids>> =
             signal(Rc::new(self.hidden_columns.into_iter().collect()));
         let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
         let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
@@ -1624,18 +1622,7 @@ impl IntoElement for Table {
                             token_color(|c| c.accent_subtle)
                         })
                         .on_press(move |(): &()| {
-                            let next_set = hidden_sig.with_untracked(|cur| {
-                                let mut set = (**cur).clone();
-                                if !set.remove(&col_id) {
-                                    set.insert(col_id.clone());
-                                }
-                                set
-                            });
-                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                            hidden_sig.set(Rc::new(next_set));
-                            if let Some(cb) = &on_h {
-                                cb(next_vec);
-                            }
+                            change_ids(hidden_sig, on_h.as_ref(), |ids| ids.toggle(&col_id));
                         });
                     if !is_hidden {
                         chip = chip.child(
@@ -1665,7 +1652,7 @@ impl IntoElement for Table {
             let rows = rows.clone();
             let on_sort = on_sort.clone();
             let on_select = on_select.clone();
-            move |hidden_now: &HashSet<SharedString>| {
+            move |hidden_now: &Ids| {
                 let mut header = view()
                     .flex_row()
                     .items_center()
@@ -1683,24 +1670,28 @@ impl IntoElement for Table {
                 if selectable {
                     let all_rows = rows.clone();
                     let on_sel_all = on_select.clone();
-                    let all_selected = selected
-                        .with_untracked(|v| !all_rows.is_empty() && v.len() == all_rows.len());
+                    let shown_rows = rows.clone();
+                    let all_selected = move || {
+                        selected.with(|ids| {
+                            !shown_rows.is_empty()
+                                && shown_rows.iter().all(|row| ids.contains(&row.id))
+                        })
+                    };
                     header = header.child(
                         view().w(px(32.0)).child(
-                            checkbox(all_selected)
+                            Checkbox::following(all_selected)
                                 .label(select_all_label.clone())
                                 .on_change(move |checked| {
-                                    let next_vec: Vec<SharedString> = if checked {
-                                        all_rows.iter().map(|r| r.id.clone()).collect()
-                                    } else {
-                                        Vec::new()
-                                    };
-                                    let next_set: HashSet<SharedString> =
-                                        next_vec.iter().cloned().collect();
-                                    selected.set(Rc::new(next_set));
-                                    if let Some(cb) = &on_sel_all {
-                                        cb(next_vec);
-                                    }
+                                    // Only these rows: an app that gives a page at a time
+                                    // keeps what is chosen on the others.
+                                    change_ids(selected, on_sel_all.as_ref(), |ids| {
+                                        let these = all_rows.iter().map(|row| &row.id);
+                                        if checked {
+                                            ids.add(these.cloned());
+                                        } else {
+                                            ids.remove(these);
+                                        }
+                                    });
                                 }),
                         ),
                     );
@@ -1922,19 +1913,9 @@ impl IntoElement for Table {
                                         .rounded(px(t.radius.sm))
                                         .hover(|st| st.bg(token_color(|c| c.control_hover)))
                                         .on_press(move |(): &()| {
-                                            let next_set = expanded.with_untracked(|cur| {
-                                                let mut set = (**cur).clone();
-                                                if !set.remove(&toggle_id) {
-                                                    set.insert(toggle_id.clone());
-                                                }
-                                                set
+                                            change_ids(expanded, on_exp.as_ref(), |ids| {
+                                                ids.toggle(&toggle_id);
                                             });
-                                            let next_vec: Vec<SharedString> =
-                                                next_set.iter().cloned().collect();
-                                            expanded.set(Rc::new(next_set));
-                                            if let Some(cb) = &on_exp {
-                                                cb(next_vec);
-                                            }
                                         })
                                         .child(
                                             icon(chevron)
@@ -1950,27 +1931,20 @@ impl IntoElement for Table {
 
                     if selectable {
                         let sel_id = row_id.clone();
-                        let is_sel = selected.with_untracked(|v| v.contains(&sel_id));
+                        let shown_id = row_id.clone();
+                        let is_sel = move || selected.with(|ids| ids.contains(&shown_id));
                         let on_sel = on_select.clone();
-                        line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
-                            move |checked| {
-                                let next_set = selected.with_untracked(|cur| {
-                                    let mut set = (**cur).clone();
+                        line = line.child(view().w(px(32.0)).child(
+                            Checkbox::following(is_sel).on_change(move |checked| {
+                                change_ids(selected, on_sel.as_ref(), |ids| {
                                     if checked {
-                                        set.insert(sel_id.clone());
+                                        ids.add([sel_id.clone()]);
                                     } else {
-                                        set.remove(&sel_id);
+                                        ids.remove([&sel_id]);
                                     }
-                                    set
                                 });
-                                let next_vec: Vec<SharedString> =
-                                    next_set.iter().cloned().collect();
-                                selected.set(Rc::new(next_set));
-                                if let Some(cb) = &on_sel {
-                                    cb(next_vec);
-                                }
-                            },
-                        )));
+                            }),
+                        ));
                     }
 
                     for (col_idx, col) in cols.iter().enumerate() {
@@ -2211,26 +2185,20 @@ impl IntoElement for Table {
                     .hover(|st| st.bg(token_color(|c| c.list_row_background_hover)));
 
                 if selectable {
-                    let is_sel = selected.with_untracked(|v| v.contains(&row_id));
+                    let shown_id = row_id.clone();
+                    let is_sel = move || selected.with(|ids| ids.contains(&shown_id));
                     let on_sel = on_select.clone();
-                    line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
-                        move |checked| {
-                            let next_set = selected.with_untracked(|cur| {
-                                let mut set = (**cur).clone();
+                    line = line.child(view().w(px(32.0)).child(
+                        Checkbox::following(is_sel).on_change(move |checked| {
+                            change_ids(selected, on_sel.as_ref(), |ids| {
                                 if checked {
-                                    set.insert(row_id.clone());
+                                    ids.add([row_id.clone()]);
                                 } else {
-                                    set.remove(&row_id);
+                                    ids.remove([&row_id]);
                                 }
-                                set
                             });
-                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                            selected.set(Rc::new(next_set));
-                            if let Some(cb) = &on_sel {
-                                cb(next_vec);
-                            }
-                        },
-                    )));
+                        }),
+                    ));
                 }
 
                 for (col_idx, col) in cols.iter().enumerate() {
@@ -2284,6 +2252,69 @@ impl IntoElement for Table {
     }
 }
 
+/// The ids a [`Table`] or a [`TreeView`] keeps (the chosen rows, the open ones), as the app
+/// gives and hears them: in the order they were added, as on every other client. The set finds
+/// one at once, whatever their number, for the rows that ask whether they are among them.
+#[derive(Clone, Default, PartialEq)]
+struct Ids {
+    order: Vec<SharedString>,
+    set: HashSet<SharedString>,
+}
+
+impl FromIterator<SharedString> for Ids {
+    fn from_iter<I: IntoIterator<Item = SharedString>>(ids: I) -> Self {
+        let mut kept = Self::default();
+        kept.add(ids);
+        kept
+    }
+}
+
+impl Ids {
+    fn contains(&self, id: &SharedString) -> bool {
+        self.set.contains(id)
+    }
+
+    /// Adds those that are not there yet at the end, in the order given.
+    fn add(&mut self, ids: impl IntoIterator<Item = SharedString>) {
+        for id in ids {
+            if self.set.insert(id.clone()) {
+                self.order.push(id);
+            }
+        }
+    }
+
+    fn remove<'a>(&mut self, ids: impl IntoIterator<Item = &'a SharedString>) {
+        for id in ids {
+            self.set.remove(id);
+        }
+        self.order.retain(|id| self.set.contains(id));
+    }
+
+    /// Takes one away, or adds it at the end.
+    fn toggle(&mut self, id: &SharedString) {
+        if self.contains(id) {
+            self.remove([id]);
+        } else {
+            self.add([id.clone()]);
+        }
+    }
+}
+
+/// Changes the ids of `kept` and reports them all.
+fn change_ids(
+    kept: Signal<Rc<Ids>>,
+    report: Option<&Rc<dyn Fn(Vec<SharedString>)>>,
+    change: impl FnOnce(&mut Ids),
+) {
+    let mut next = kept.with_untracked(|ids| (**ids).clone());
+    change(&mut next);
+    let ids = next.order.clone();
+    kept.set(Rc::new(next));
+    if let Some(report) = report {
+        report(ids);
+    }
+}
+
 /// Hierarchical node for [`TreeView`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TreeNode {
@@ -2323,12 +2354,7 @@ struct FlatTreeRow {
     has_children: bool,
 }
 
-fn flatten_tree(
-    nodes: &[TreeNode],
-    expanded: &HashSet<SharedString>,
-    depth: usize,
-    out: &mut Vec<FlatTreeRow>,
-) {
+fn flatten_tree(nodes: &[TreeNode], expanded: &Ids, depth: usize, out: &mut Vec<FlatTreeRow>) {
     for node in nodes {
         let has_children = !node.children.is_empty();
         out.push(FlatTreeRow {
@@ -2408,10 +2434,8 @@ impl IntoElement for TreeView {
         let t = theme();
         let s = sizes();
         let nodes: Rc<[TreeNode]> = Rc::from(self.nodes);
-        let expanded: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.expanded.into_iter().collect()));
-        let selected: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.selected.into_iter().collect()));
+        let expanded: Signal<Rc<Ids>> = signal(Rc::new(self.expanded.into_iter().collect()));
+        let selected: Signal<Rc<Ids>> = signal(Rc::new(self.selected.into_iter().collect()));
         let multiple = self.multiple;
         let on_exp = self.on_expanded_change;
         let on_sel = self.on_selected_change;
@@ -2461,22 +2485,13 @@ impl IntoElement for TreeView {
                     })
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
                     .on_press(move |(): &()| {
-                        let next_set = selected.with_untracked(|cur| {
+                        change_ids(selected, on_sel.as_ref(), |ids| {
                             if multiple {
-                                let mut set = (**cur).clone();
-                                if !set.remove(&id_select) {
-                                    set.insert(id_select.clone());
-                                }
-                                set
+                                ids.toggle(&id_select);
                             } else {
-                                HashSet::from([id_select.clone()])
+                                *ids = Ids::from_iter([id_select.clone()]);
                             }
                         });
-                        let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                        selected.set(Rc::new(next_set));
-                        if let Some(cb) = &on_sel {
-                            cb(next_vec);
-                        }
                     });
 
                 if has_children {
@@ -2486,19 +2501,7 @@ impl IntoElement for TreeView {
                             .items_center()
                             .justify_center()
                             .on_press(move |(): &()| {
-                                let next_set = expanded.with_untracked(|cur| {
-                                    let mut set = (**cur).clone();
-                                    if !set.remove(&id_toggle) {
-                                        set.insert(id_toggle.clone());
-                                    }
-                                    set
-                                });
-                                let next_vec: Vec<SharedString> =
-                                    next_set.iter().cloned().collect();
-                                expanded.set(Rc::new(next_set));
-                                if let Some(cb) = &on_exp {
-                                    cb(next_vec);
-                                }
+                                change_ids(expanded, on_exp.as_ref(), |ids| ids.toggle(&id_toggle));
                             })
                             .child(icon(tokens::Icon::ChevronRight).icon_size(IconSize::Sm)),
                     );

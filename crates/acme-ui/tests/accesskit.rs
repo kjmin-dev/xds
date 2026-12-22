@@ -2501,6 +2501,32 @@ impl Render for LongSelectView {
     }
 }
 
+/// Every fifth entry is a separator, and the item after each is disabled.
+struct LongMenuView {
+    chosen: Option<usize>,
+}
+
+impl Render for LongMenuView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut menu = Menu::new("codes", "Codes").trigger(button("open", "Open codes"));
+        for index in 0..2000 {
+            menu = if index % 5 == 0 {
+                menu.separator()
+            } else {
+                menu.item(
+                    MenuItem::new(code(index))
+                        .disabled(index % 5 == 1)
+                        .on_select(cx.listener(move |this, _, _, cx| {
+                            this.chosen = Some(index);
+                            cx.notify();
+                        })),
+                )
+            };
+        }
+        div().size_full().child(menu)
+    }
+}
+
 struct LongComboboxView {
     value: Option<SharedString>,
 }
@@ -2604,6 +2630,153 @@ impl Render for LongFilesView {
     }
 }
 
+/// A menu of `count` entries, the 400th with a long label.
+struct WideMenuView {
+    count: usize,
+    label: SharedString,
+}
+
+impl Render for WideMenuView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let menu = (0..self.count).fold(
+            Menu::new("codes", "Codes").trigger(button("open", "Open codes")),
+            |menu, index| {
+                let label = if index == 400 {
+                    self.label.clone()
+                } else {
+                    code(index).into()
+                };
+                menu.item(MenuItem::new(label).shortcut("⌘K"))
+            },
+        );
+        div().size_full().child(menu)
+    }
+}
+
+/// Opens a [`WideMenuView`] and says from where to where its surface goes, across the window, in
+/// points.
+fn menu_edges(harness: &mut Harness, count: usize, label: &str) -> (f64, f64) {
+    let label = SharedString::from(label.to_owned());
+    let (window, _) = harness.open(|_, cx| cx.new(|_| WideMenuView { count, label }));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "enter");
+    harness.settle(window, 3);
+    let scale = harness
+        .cx
+        .update_window(window, |_, window, _| f64::from(window.scale_factor()))
+        .expect("window is open");
+    let edges = {
+        let tree = harness.tree(window);
+        all_nodes(&tree)
+            .into_iter()
+            .find(|node| node.role() == accesskit::Role::Menu)
+            .and_then(|node| node.bounding_box())
+            .map(|bounds| (bounds.x0 / scale, bounds.x1 / scale))
+            .expect("the menu has bounds")
+    };
+    harness.close(window);
+    edges
+}
+
+/// A long menu is as wide as its longest row, drawn or not, and stays inside the window.
+fn check_long_menu_width(harness: &mut Harness) {
+    let label = "Move the selected invoices to another workspace";
+    // Under the limit every row is drawn, and gives the menu its width.
+    let (left, right) = menu_edges(harness, 450, label);
+    let drawn = right - left;
+    let (left, right) = menu_edges(harness, 600, label);
+    assert!(
+        (right - left - drawn).abs() <= 2.0,
+        "a long menu is {} wide, and one that draws every row {drawn}",
+        right - left
+    );
+    let (left, right) = menu_edges(harness, 600, &label.repeat(8));
+    assert!(
+        left >= 0.0 && right <= f64::from(WIDTH),
+        "a menu from {left} to {right} leaves the window"
+    );
+}
+
+fn check_long_menu(harness: &mut Harness) {
+    let (window, view) = harness.open(|_, cx| cx.new(|_| LongMenuView { chosen: None }));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "enter");
+    harness.settle(window, 3);
+    let items = count_of(harness, window, accesskit::Role::MenuItem);
+    // A window's height would hold more: the surface is as high as a select's list.
+    assert!(
+        (1..25).contains(&items),
+        "a menu of 2000 entries draws the rows in view, not {items}"
+    );
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("c0002"),
+        "a long menu opens with the focus on the first item that can be chosen"
+    );
+    // The keys go over the disabled items and the separators, and reach a row not drawn.
+    for (key, reached) in [
+        ("down", "c0003"),
+        ("down", "c0004"),
+        ("down", "c0007"),
+        ("up", "c0004"),
+        ("end", "c1999"),
+        ("home", "c0002"),
+    ] {
+        harness.dispatch_key(window, key);
+        assert_eq!(
+            focused_label(harness, window).as_deref(),
+            Some(reached),
+            "after {key}"
+        );
+    }
+    // Typing finds the first item that can be chosen: c0730 is a separator, c0731 disabled.
+    for key in ["c", "0", "7", "3"] {
+        harness.dispatch_key(window, key);
+    }
+    assert_eq!(focused_label(harness, window).as_deref(), Some("c0732"));
+    {
+        let tree = harness.tree(window);
+        let item = tree.state().focus().expect("an item has the focus");
+        // Four of every five entries are items.
+        assert_eq!(item.data().position_in_set(), Some(730 / 5 * 4 + 2));
+        assert_eq!(item.data().size_of_set(), Some(1600));
+        // Scrolled into view, inside the surface.
+        let row = item.bounding_box().expect("the item has bounds");
+        let menu = all_nodes(&tree)
+            .into_iter()
+            .find(|node| node.role() == accesskit::Role::Menu)
+            .and_then(|node| node.bounding_box())
+            .expect("the menu has bounds");
+        assert!(
+            menu.y0 <= row.y0 && row.y1 <= menu.y1,
+            "{row:?} is outside {menu:?}"
+        );
+    }
+    harness.dispatch_key_press(window, "enter");
+    harness.settle(window, 2);
+    assert_eq!(
+        harness.cx.read(|cx| view.read(cx).chosen),
+        Some(732),
+        "Enter chooses the item the keys reached"
+    );
+    assert_eq!(
+        count_of(harness, window, accesskit::Role::MenuItem),
+        0,
+        "choosing an item closes the menu"
+    );
+    harness.close(window);
+}
+
 /// A list of hundreds of rows draws those in view, and the keys, a search by typing and
 /// assistive technology still reach every row.
 fn check_long_lists(harness: &mut Harness) {
@@ -2658,6 +2831,10 @@ fn check_long_lists(harness: &mut Harness) {
         "Enter chooses the option the keys reached"
     );
     harness.close(window);
+
+    // The same of a menu, where the separators and the disabled items are no stops.
+    check_long_menu(harness);
+    check_long_menu_width(harness);
 
     // 2. Combobox: the highlight walks past the rows first drawn, and a search that finds
     // hundreds of options still draws the rows in view.

@@ -241,21 +241,33 @@ struct State {
     cached_flat_rows: Rc<[Row]>,
 }
 
+/// Tells whether the nodes are those the kept rows were made from. It takes every field a
+/// [`Row`] has from its node: one left out would stay as it was first drawn.
 fn nodes_fingerprint(nodes: &[TreeNode]) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     fn hash_slice(nodes: &[TreeNode], hasher: &mut std::collections::hash_map::DefaultHasher) {
         nodes.len().hash(hasher);
         for node in nodes {
-            node.id.as_str().hash(hasher);
-            node.label.as_str().hash(hasher);
-            node.disabled.hash(hasher);
-            hash_slice(&node.children, hasher);
+            // Taken apart, so that a field added to a node has to be named here too.
+            let TreeNode {
+                id,
+                label,
+                icon,
+                disabled,
+                children,
+            } = node;
+            id.as_str().hash(hasher);
+            label.as_str().hash(hasher);
+            icon.map(Icon::name).hash(hasher);
+            disabled.hash(hasher);
+            hash_slice(children, hasher);
         }
     }
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     hash_slice(nodes, &mut hasher);
     hasher.finish()
 }
+
 #[derive(Clone)]
 struct Row {
     id: SharedString,
@@ -794,12 +806,38 @@ impl RenderOnce for TreeView {
 mod tests {
     use std::time::{Duration, Instant};
 
+    use acme_tokens::Icon;
     use gpui_kit::SharedString;
 
     use super::{
-        Row, TYPEAHEAD_TIMEOUT, Typeahead, activated, all_selectable, range_selection,
-        resolve_anchor, same_selection, typeahead_match,
+        Row, TYPEAHEAD_TIMEOUT, TreeNode, Typeahead, activated, all_selectable, nodes_fingerprint,
+        range_selection, resolve_anchor, same_selection, typeahead_match,
     };
+
+    #[test]
+    fn a_change_of_anything_a_row_draws_makes_the_rows_again() {
+        let tree = |change: fn(&mut TreeNode)| {
+            let mut child = TreeNode::new("notes", "Notes");
+            child.icon = Some(Icon::House);
+            change(&mut child);
+            let mut root = TreeNode::new("files", "Files");
+            root.children = vec![child];
+            nodes_fingerprint(&[root])
+        };
+        let kept = tree(|_| {});
+        assert_eq!(tree(|_| {}), kept);
+        let changes: [fn(&mut TreeNode); 6] = [
+            |node| node.id = "note".into(),
+            |node| node.label = "Note".into(),
+            |node| node.icon = Some(Icon::Folder),
+            |node| node.icon = None,
+            |node| node.disabled = true,
+            |node| node.children = vec![TreeNode::new("today", "Today")],
+        ];
+        for (index, change) in changes.into_iter().enumerate() {
+            assert_ne!(tree(change), kept, "change {index}");
+        }
+    }
 
     const FILES: [(&str, bool); 4] = [
         ("Readme", false),

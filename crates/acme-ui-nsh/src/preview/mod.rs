@@ -304,10 +304,11 @@ impl IntoElement for DesignPreview {
                 .flex_1()
                 .w_full()
                 .direction(move || direction().layout_direction())
-                .bg(token_color(|c| c.background_base))
+                // Read in a binding: this view is not made again with the sections.
+                .bg(|| token_color(|c| c.background_base))
                 // A component reads the theme once, as it is made, so the sections are made again
-                // when one of the toolbar's switches changes it: the mode, the contrast, the
-                // density, the direction or the input. The scroll view stays, and its place.
+                // when one of the toolbar's switches changes it: the contrast, the density, the
+                // direction or the input. The scroll view stays, and its place.
                 .child(
                     scroll()
                         .flex_1()

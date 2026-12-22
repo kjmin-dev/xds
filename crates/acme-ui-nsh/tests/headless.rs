@@ -3,6 +3,7 @@
 //! Every test says which device it runs on: the engine's own default is a phone, so a test
 //! that left it would check the touch form of a component while reading as a desktop's.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -11,15 +12,16 @@ use acme_ui_nsh::{
     Accordion, AccordionItem, Banner, BannerTone, BottomSheet, Collapsible, ColorPicker, Combobox,
     CountBadge, DatePicker, DateRange, DateRangePicker, DateTimePicker, DesignPreview, Direction,
     FileUpload, IconSize, Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate,
-    NavigationRail, Popover, Select, SelectOption, Surface, TabBar, TabBarItem, TabItem, Table,
-    TableColumn, TableRow, Tabs, TimePicker, Toast, TopBar, UploadFile, button, checkbox,
-    direction, follow_system_mode, icon, icon_filled, init, input, labels, set_contrast,
-    set_density, set_direction, set_input, set_labels, set_locale, set_mode, sizes, switch, text,
-    token_color,
+    NavigationRail, Popover, PreviewSection, Select, SelectOption, StepItem, Surface, TabBar,
+    TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs, TimePicker, Toast, TopBar, TreeNode,
+    TreeView, UploadFile, button, checkbox, color, direction, follow_system_mode, icon,
+    icon_filled, init, input, labels, set_contrast, set_density, set_direction, set_input,
+    set_labels, set_locale, set_mode, sizes, switch, text, token_color,
 };
 use nsh_core::element::Props;
 use nsh_core::platform::{ColorScheme, Idiom, Os};
 use nsh_core::prelude::*;
+use nsh_core::{MountItem, NodeId};
 use nsh_engine::{App, EngineConfig};
 use nsh_testing::Headless;
 
@@ -976,7 +978,7 @@ fn icon_uses_adaptive_primary_color_and_supports_override_and_all_sizes() {
     let captured = Arc::clone(&strokes);
     app.observe(move |_, batch| {
         for item in &batch.items {
-            if let nsh_core::MountItem::Canvas { drawing, .. } = item {
+            if let MountItem::Canvas { drawing, .. } = item {
                 for op in &drawing.ops {
                     if let nsh_core::canvas::CanvasOp::StrokeStyle(
                         nsh_core::canvas::Paint::Color(c),
@@ -1056,7 +1058,7 @@ fn glass_surface_uses_native_glass_effect_and_falls_back_at_more_contrast() {
     let captured = Arc::clone(&glass_effects);
     app.observe(move |_, batch| {
         for item in &batch.items {
-            if let nsh_core::MountItem::ViewStyle { style, .. } = item {
+            if let MountItem::ViewStyle { style, .. } = item {
                 captured
                     .lock()
                     .expect("glass lock")
@@ -1156,4 +1158,319 @@ fn rtl_direction_flips_layout_and_logical_insets() {
         rtl_badge_x < rtl_anchor_x,
         "in RTL the logical end CountBadge ({rtl_badge_x}) should sit before the anchor origin ({rtl_anchor_x})"
     );
+}
+
+/// The background each view was last drawn with, from here on.
+fn backgrounds(app: &mut Headless) -> Arc<Mutex<HashMap<NodeId, nsh_core::Color>>> {
+    let drawn = Arc::new(Mutex::new(HashMap::new()));
+    let into = Arc::clone(&drawn);
+    app.observe(move |_, batch| {
+        let mut drawn = into.lock().expect("backgrounds lock");
+        for item in &batch.items {
+            if let MountItem::ViewStyle { id, style } = item {
+                drawn.insert(*id, style.background_color);
+            }
+        }
+    });
+    drawn
+}
+
+/// A mode the app pins shows on what is mounted, whether or not the view that read the color
+/// is made again: the preview's own background, and a branch of `when`, which is made once.
+#[test]
+fn a_pinned_mode_repaints_views_that_are_not_made_again() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        view()
+            .flex_1()
+            .child(when(
+                || true,
+                || {
+                    view()
+                        .bg(token_color(|c| c.background_base))
+                        .child(text("In a branch"))
+                },
+            ))
+            .child(DesignPreview::new().section(PreviewSection::Touch))
+            .into_element()
+    });
+    let drawn = backgrounds(&mut app);
+    let packed = |token| nsh_core::Color::from(color(token));
+    let (light, dark) = (&tokens::DEFAULT_THEME.light, &tokens::DEFAULT_THEME.dark);
+    let branch = app.screen().id("text:In a branch").expect("the branch");
+    let toolbar = app.screen().id("text:Reset Theme").expect("the toolbar");
+    for (press, colors) in [
+        ("text:Light / Dark", dark),
+        ("text:Light / Dark", light),
+        ("text:Light / Dark", dark),
+        ("text:System", light),
+    ] {
+        app.press(press).expect("press a switch");
+        let base = packed(colors.background_base);
+        let count = drawn
+            .lock()
+            .expect("backgrounds lock")
+            .values()
+            .filter(|&&background| background == base)
+            .count();
+        assert_eq!(count, 2, "the branch and the preview after {press}");
+        let shown = app.screen().span_style("text:In a branch");
+        assert_eq!(
+            shown.expect("the branch's text").color,
+            packed(colors.text_primary),
+            "after {press}"
+        );
+        assert_eq!(app.screen().id("text:In a branch"), Ok(branch));
+        // The sections read the contrast, the density and the direction, and not the mode.
+        assert_eq!(app.screen().id("text:Reset Theme"), Ok(toolbar));
+    }
+}
+
+fn ids(values: &[&'static str]) -> Vec<SharedString> {
+    values.iter().copied().map(SharedString::from).collect()
+}
+
+/// Seven ids, so that a set's own order would hardly ever be theirs.
+const SEVEN: [&str; 7] = ["zeta", "alpha", "mu", "beta", "kappa", "eta", "iota"];
+
+#[test]
+fn a_table_reports_its_ids_in_the_order_they_were_added() {
+    let _guard = serial();
+    let (selected, on_selected) = recorder::<Vec<SharedString>>();
+    let (expanded, on_expanded) = recorder::<Vec<SharedString>>();
+    let (hidden, on_hidden) = recorder::<Vec<SharedString>>();
+    let mut app = mount(move || {
+        let (on_selected, on_expanded, on_hidden) =
+            (on_selected.clone(), on_expanded.clone(), on_hidden.clone());
+        let columns = SEVEN.map(|id| TableColumn::new(id, format!("Column {id}")).hideable(true));
+        let rows = SEVEN.map(|id| {
+            TableRow::new(id, SEVEN.map(SharedString::from).to_vec()).details(format!("About {id}"))
+        });
+        Table::new(columns.to_vec(), rows.to_vec())
+            .selectable(true)
+            // One the app keeps from another page.
+            .selected_rows(["other", "mu"])
+            .expandable(true)
+            .expanded_rows(["iota", "zeta"])
+            .column_toggle(true)
+            .hidden_columns(["kappa", "eta"])
+            .on_selected_rows_change(on_selected)
+            .on_expanded_rows_change(on_expanded)
+            .on_hidden_columns_change(on_hidden)
+            .into_element()
+    });
+
+    for (press, reported) in [
+        ("text:Column beta", &["kappa", "eta", "beta"][..]),
+        ("text:Column alpha", &["kappa", "eta", "beta", "alpha"]),
+        ("text:Column eta", &["kappa", "beta", "alpha"]),
+        ("text:Column zeta", &["kappa", "beta", "alpha", "zeta"]),
+    ] {
+        app.press(press).expect("press a column's switch");
+        assert_eq!(recorded(&hidden), Some(ids(reported)), "after {press}");
+    }
+
+    // The rows whose details are closed, from the top: alpha, mu, beta, kappa, eta.
+    for reported in [
+        &["iota", "zeta", "alpha"][..],
+        &["iota", "zeta", "alpha", "mu"],
+        &["iota", "zeta", "alpha", "mu", "beta"],
+    ] {
+        app.press("label:Expand row >> nth=0").expect("open a row");
+        assert_eq!(recorded(&expanded), Some(ids(reported)));
+    }
+
+    // The box over the rows adds those that are not chosen yet, and lets go of these only.
+    let all = "text:Select all";
+    app.press(all).expect("choose every row");
+    let every = [
+        "other", "mu", "zeta", "alpha", "beta", "kappa", "eta", "iota",
+    ];
+    assert_eq!(recorded(&selected), Some(ids(&every)));
+    app.press(all).expect("let go of every row");
+    assert_eq!(recorded(&selected), Some(ids(&["other"])));
+}
+
+#[test]
+fn a_tree_reports_its_ids_in_the_order_they_were_added() {
+    let _guard = serial();
+    let (selected, on_selected) = recorder::<Vec<SharedString>>();
+    let mut app = mount(move || {
+        let nodes = SEVEN.map(|id| TreeNode::new(id, format!("Node {id}")));
+        TreeView::new(nodes)
+            .multiple(true)
+            .selected(["iota", "beta"])
+            .on_selected_change(on_selected.clone())
+            .into_element()
+    });
+    for (press, reported) in [
+        ("text:Node zeta", &["iota", "beta", "zeta"][..]),
+        ("text:Node alpha", &["iota", "beta", "zeta", "alpha"]),
+        ("text:Node beta", &["iota", "zeta", "alpha"]),
+        ("text:Node mu", &["iota", "zeta", "alpha", "mu"]),
+    ] {
+        app.press(press).expect("press a row");
+        assert_eq!(recorded(&selected), Some(ids(reported)), "after {press}");
+    }
+}
+
+/// What a TSX app does with an event, hand its value back as the prop, leaves the component
+/// and what it holds mounted; a value of the app's own is shown.
+#[test]
+fn a_value_given_back_keeps_what_a_tsx_component_has_mounted() {
+    use acme_ui_nsh::native::data_nav as nav;
+    use acme_ui_nsh::native::surfaces;
+    use acme_ui_nsh::native::{SidebarItem, SidebarSection};
+
+    fn panel(name: &SharedString) -> AnyElement {
+        text(format!("Panel {name}")).into_element()
+    }
+
+    let _guard = serial();
+    let mut app = mount(|| {
+        let tab = signal(Some(SharedString::from("one")));
+        let open = signal(Some(ids(&["one"])));
+        let shown = signal(Some(false));
+        let step = signal(Some(0_usize));
+        let place = signal(Some(SharedString::from("inbox")));
+        let items = || ["one", "two"].map(SharedString::from).into_iter();
+        view()
+            .flex_row()
+            .child(
+                view()
+                    .w(px(400.0))
+                    .child(
+                        nav::tabs()
+                            .items(
+                                items()
+                                    .map(|value| nav::TabItem {
+                                        label: format!("Tab {value}").into(),
+                                        value,
+                                        disabled: false,
+                                    })
+                                    .collect::<Vec<_>>(),
+                            )
+                            .render_item(panel)
+                            .value(tab)
+                            .on_change(move |value: &SharedString| tab.set(Some(value.clone()))),
+                    )
+                    .child(
+                        surfaces::accordion()
+                            .items(
+                                items()
+                                    .map(|value| surfaces::AccordionItem {
+                                        title: format!("Item {value}").into(),
+                                        value,
+                                    })
+                                    .collect::<Vec<_>>(),
+                            )
+                            .multiple(true)
+                            .expanded(open)
+                            .on_change(move |value: &Vec<SharedString>| {
+                                open.set(Some(value.clone()));
+                            }),
+                    )
+                    .child(
+                        surfaces::collapsible()
+                            .title("Details")
+                            .open(shown)
+                            .on_open_change(move |value: &bool| shown.set(Some(*value))),
+                    )
+                    .child(
+                        nav::steps()
+                            .steps(vec![StepItem::new("Step one"), StepItem::new("Step two")])
+                            .value(step)
+                            .on_change(move |value: &usize| step.set(Some(*value))),
+                    )
+                    .child(button("Start again").on_press(move || {
+                        tab.set(Some("one".into()));
+                        place.set(Some("inbox".into()));
+                    })),
+            )
+            .child(
+                nav::sidebar()
+                    .sections(vec![SidebarSection {
+                        title: None,
+                        items: ["inbox", "sent"]
+                            .map(|value| SidebarItem {
+                                value: value.into(),
+                                label: format!("Place {value}").into(),
+                                ..SidebarItem::default()
+                            })
+                            .to_vec(),
+                    }])
+                    .value(place)
+                    .on_change(move |value: &SharedString| place.set(Some(value.clone()))),
+            )
+            .into_element()
+    });
+
+    for (press, beside) in [
+        ("text:Tab two", "text:Tab one"),
+        ("text:Item two", "text:Item one"),
+        ("text:Details", "text:Details"),
+        ("text:Step two", "text:Step one"),
+        ("text:Place sent", "text:Place inbox"),
+    ] {
+        let kept = app.screen().id(beside).expect("a part of the component");
+        app.press(press).expect("change the component");
+        assert_eq!(
+            app.screen().id(beside),
+            Ok(kept),
+            "{press} made the component again"
+        );
+    }
+    // The chosen tab and the chosen place are written in the accent.
+    let chosen = |app: &Headless, selector: &str| {
+        let style = app.screen().span_style(selector).expect("a label");
+        style.color == nsh_core::Color::from(color(tokens::DEFAULT_THEME.light.text_accent))
+    };
+    assert!(chosen(&app, "text:Tab two"));
+    assert!(chosen(&app, "text:Place sent"));
+    assert!(app.screen().shows("Panel two"));
+
+    app.press("text:Start again").expect("the app's own change");
+    assert!(chosen(&app, "text:Tab one"));
+    assert!(chosen(&app, "text:Place inbox"));
+}
+
+/// A row's box follows the box over the rows, and that one follows the rows', in the table that
+/// draws only the rows in view and in the one with details.
+#[test]
+fn select_all_ticks_the_rows_on_screen() {
+    let _guard = serial();
+    for expandable in [false, true] {
+        let mut app = mount(move || {
+            let rows = ["one", "two"].map(|id| TableRow::new(id, vec![SharedString::from(id)]));
+            Table::new(vec![TableColumn::new("name", "Name")], rows.to_vec())
+                .selectable(true)
+                .expandable(expandable)
+                .into_element()
+        });
+        // The box over the rows first, then a box for each row.
+        let ticks = |app: &Headless| {
+            [0, 1, 2].map(|nth| {
+                let state = app
+                    .screen()
+                    .accessibility_state(&format!("role:checkbox >> nth={nth}"));
+                state.expect("a checkbox").checked == Some(nsh_core::Checked::True)
+            })
+        };
+        assert_eq!(ticks(&app), [false; 3], "expandable: {expandable}");
+        let all = "text:Select all";
+        app.press(all).expect("choose every row");
+        assert_eq!(ticks(&app), [true; 3], "expandable: {expandable}");
+        app.press("role:checkbox >> nth=1")
+            .expect("let go of a row");
+        assert_eq!(
+            ticks(&app),
+            [false, false, true],
+            "expandable: {expandable}"
+        );
+        app.press("role:checkbox >> nth=1")
+            .expect("choose it again");
+        assert_eq!(ticks(&app), [true; 3], "expandable: {expandable}");
+        app.press(all).expect("let go of every row");
+        assert_eq!(ticks(&app), [false; 3], "expandable: {expandable}");
+    }
 }

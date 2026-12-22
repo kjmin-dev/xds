@@ -17,6 +17,7 @@ use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 /// Tri-state checkbox built on `nsh_base::checkbox`.
 pub struct Checkbox {
     checked: bool,
+    follows: Option<Rc<dyn Fn() -> bool>>,
     indeterminate: bool,
     label: Option<SharedString>,
     disabled: bool,
@@ -28,6 +29,7 @@ pub struct Checkbox {
 pub fn checkbox(checked: bool) -> Checkbox {
     Checkbox {
         checked,
+        follows: None,
         indeterminate: false,
         label: None,
         disabled: false,
@@ -58,18 +60,32 @@ impl Checkbox {
     }
 }
 
+impl Checkbox {
+    /// A box that shows what `checked` reads, whoever changes it, instead of keeping its own
+    /// state: a press only reports, and the handler changes what is read. For a component that
+    /// holds the state of many boxes, as a table does of its rows.
+    pub(crate) fn following(checked: impl Fn() -> bool + 'static) -> Self {
+        Self {
+            follows: Some(Rc::new(checked)),
+            ..checkbox(false)
+        }
+    }
+}
+
 styled_root!(Checkbox);
 
 impl IntoElement for Checkbox {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let state = signal(self.checked);
+        let follows = self.follows;
+        let checked = computed(move || follows.as_ref().map_or_else(|| state.get(), |read| read()));
         let indeterminate = self.indeterminate;
         let disabled = self.disabled;
         let on_change = self.on_change;
 
         let mut cb = nsh_base::checkbox()
-            .checked(move || state.get())
+            .checked(move || checked.get())
             .indeterminate(indeterminate)
             .disabled(disabled)
             .indicator_style(move |st| {
@@ -93,7 +109,7 @@ impl IntoElement for Checkbox {
             .items_center()
             .gap(px(t.space.s2))
             .indicator(when(
-                move || state.get() || indeterminate,
+                move || checked.get() || indeterminate,
                 move || {
                     let glyph = if indeterminate {
                         tokens::Icon::Minus

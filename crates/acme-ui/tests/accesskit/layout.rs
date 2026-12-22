@@ -81,6 +81,17 @@ fn drawn(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str
     rect(harness, window, role, label).unwrap_or_else(|| panic!("{label} is drawn"))
 }
 
+/// How large the window is: a small display gives it less than it asks for.
+fn window_size(harness: &mut Harness, window: AnyWindowHandle) -> (f64, f64) {
+    harness
+        .cx
+        .update_window(window, |_, window, _| {
+            let size = window.viewport_size();
+            (f64::from(size.width), f64::from(size.height))
+        })
+        .expect("window is open")
+}
+
 /// Goes to the first control of the window.
 fn enter(harness: &mut Harness, window: AnyWindowHandle) {
     harness
@@ -585,14 +596,7 @@ fn check_lightbox(harness: &mut Harness) {
     wheel(harness, window, point(px(400.0), px(400.0)), -300.0);
     assert_eq!(page.offset().y, px(0.0), "the page behind does not scroll");
     let viewer = drawn(harness, window, Role::Dialog, "First");
-    // A small display gives the window less than it asks for.
-    let (width, height) = harness
-        .cx
-        .update_window(window, |_, window, _| {
-            let size = window.viewport_size();
-            (f64::from(size.width), f64::from(size.height))
-        })
-        .expect("window is open");
+    let (width, height) = window_size(harness, window);
     assert!(
         viewer.right >= width && viewer.bottom >= height,
         "the viewer covers the window: {} x {} of {width} x {height}",
@@ -783,9 +787,9 @@ fn check_tour(harness: &mut Harness) {
         f64::midpoint(at.left, at.right),
         f64::midpoint(at.top, at.bottom),
     );
+    let (width, height) = window_size(harness, window);
     assert!(
-        (middle.0 - f64::from(WIDTH) / 2.0).abs() < 8.0
-            && (middle.1 - f64::from(HEIGHT) / 2.0).abs() < 8.0,
+        (middle.0 - width / 2.0).abs() < 8.0 && (middle.1 - height / 2.0).abs() < 8.0,
         "{middle:?}"
     );
     // A press beside the card does not end the tour.
@@ -925,7 +929,7 @@ fn check_app_shell(harness: &mut Harness) {
     harness.dispatch_key_press(window, "enter");
     harness.settle(window, 4);
     assert!(model.drawer.get());
-    harness.click(window, point(px(900.0), px(700.0)), 1);
+    harness.click(window, point(px(900.0), px(400.0)), 1);
     harness.settle(window, 2);
     assert!(!model.drawer.get(), "a press outside closes it");
     assert_eq!(focused(harness, window), "Open");

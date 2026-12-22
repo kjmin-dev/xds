@@ -95,6 +95,40 @@ const previewSections = <(String, String, List<String>)>[
       'TagInput',
     ],
   ),
+  (
+    'ai',
+    'AI and agents',
+    [
+      'Conversation',
+      'Message',
+      'PromptInput',
+      'Reasoning',
+      'ToolCall',
+      'AgentApproval',
+      'Sources',
+      'DiffView',
+    ],
+  ),
+  ('charts', 'Charts', ['Chart', 'BarList', 'Tracker']),
+  (
+    'layout',
+    'Layout and touch',
+    [
+      'AppShell',
+      'FormWizard',
+      'Stack',
+      'AspectRatio',
+      'Spoiler',
+      'NativeSelect',
+      'Fab',
+      'Lightbox',
+      'Tour',
+      'SwipeableRow',
+      'WheelPicker',
+      'PullToRefresh',
+      'SortableList',
+    ],
+  ),
   ('glass', 'Glass', []),
 ];
 
@@ -106,6 +140,9 @@ const previewOverlays = <String, String>{
   'datepicker': 'DatePicker',
   'daterange': 'DateRangePicker',
   'dialog': 'Dialog',
+  'drawer': 'AppShell',
+  'lightbox': 'Lightbox',
+  'tour': 'Tour',
   'toast': 'Toast',
 };
 

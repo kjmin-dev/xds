@@ -17736,18 +17736,21 @@
       "default": "Pending",
       "components": [
         "AgentApproval",
+        "Reasoning",
         "ToolCall"
       ]
     },
     "statusRunning": {
       "default": "Running",
       "components": [
+        "Reasoning",
         "ToolCall"
       ]
     },
     "statusSuccess": {
       "default": "Success",
       "components": [
+        "Reasoning",
         "ToolCall"
       ]
     },

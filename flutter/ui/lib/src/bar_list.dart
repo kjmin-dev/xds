@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'chart_layout.dart' show numberFormatOf;
 import 'defaults.dart';
 import 'pressable.dart';
 import 'theme.dart';
@@ -53,16 +54,10 @@ class BarList extends StatelessWidget {
   final bool sort;
   final ValueChanged<String>? onSelect;
 
-  static String _formatValue(double value) {
-    if (!value.isFinite) return '0';
-    return value == value.roundToDouble()
-        ? value.round().toString()
-        : value.toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
+    final format = numberFormatOf(context);
     final c = theme.colors;
     final defaults = Defaults.of(context).barList;
     final resolvedTone = tone ?? defaults.tone ?? BarListTone.accent;
@@ -115,7 +110,9 @@ class BarList extends StatelessWidget {
               fraction: peak > 0 && item.value.isFinite
                   ? (math.max(0.0, item.value) / peak).clamp(0.0, 1.0)
                   : 0.0,
-              displayValue: item.formattedValue ?? _formatValue(item.value),
+              displayValue:
+                  item.formattedValue ??
+                  format.format(item.value.isFinite ? item.value : 0),
               showValues: showValues,
               fillColor: fillColor,
               minHeight: minHeight,

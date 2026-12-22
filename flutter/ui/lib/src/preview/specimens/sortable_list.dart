@@ -25,9 +25,16 @@ class _SortableListSpecimenState extends State<SortableListSpecimen> {
       label: 'Visual regression',
       description: 'Light and dark previews',
     ),
+    '4': SortableListItem(
+      id: '4',
+      label: 'Release',
+      description: 'Always the last of these four',
+      disabled: true,
+    ),
+    '5': SortableListItem(id: '5', label: 'Announcement'),
   };
 
-  List<String> _ids = const ['1', '2', '3'];
+  List<String> _ids = const ['1', '2', '3', '4', '5'];
 
   @override
   Widget build(BuildContext context) => specimenColumn(context, [

@@ -10,6 +10,11 @@ import 'labels.dart';
 import 'overlay_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
+import 'tokens/types.dart';
+
+/// How a [ModalPanel] comes in: from the bottom, scaled, from the side reading starts, or only
+/// fading. Not exported.
+enum PanelEntry { sheet, dialog, side, fade }
 
 class _PanelRoute extends PopupRoute<void> {
   _PanelRoute({
@@ -20,7 +25,7 @@ class _PanelRoute extends PopupRoute<void> {
     required this.duration,
     required this.curve,
     required this.pressScale,
-    required this.sheet,
+    required this.entry,
   }) : _content = ValueNotifier<Widget>(content);
   final ValueNotifier<Widget> _content;
   bool _disposed = false;
@@ -32,7 +37,7 @@ class _PanelRoute extends PopupRoute<void> {
 
   /// How small a dialog starts as it scales in.
   final double pressScale;
-  final bool sheet;
+  final PanelEntry entry;
   @override
   Color get barrierColor => scrim;
   @override
@@ -61,13 +66,22 @@ class _PanelRoute extends PopupRoute<void> {
     Widget child,
   ) {
     final curve = animation.drive(CurveTween(curve: this.curve));
-    if (sheet) {
+    if (entry == PanelEntry.sheet || entry == PanelEntry.side) {
       return SlideTransition(
+        textDirection: Directionality.of(context),
         position: curve.drive(
-          Tween(begin: const Offset(0, 1), end: Offset.zero),
+          Tween(
+            begin: entry == PanelEntry.side
+                ? const Offset(-1, 0)
+                : const Offset(0, 1),
+            end: Offset.zero,
+          ),
         ),
         child: child,
       );
+    }
+    if (entry == PanelEntry.fade) {
+      return FadeTransition(opacity: curve, child: child);
     }
     return FadeTransition(
       opacity: curve,
@@ -99,26 +113,33 @@ class _PanelRoute extends PopupRoute<void> {
   }
 }
 
-/// Synchronizes the declarative open flag to the route that owns focus, the barrier and Back.
-class _Modal extends StatefulWidget {
-  const _Modal({
+/// Synchronizes the declarative open flag to the route that owns focus, the barrier and Back: what
+/// a sheet and a dialog are, an AppShell's drawer, a Lightbox and a Tour. Not exported.
+class ModalPanel extends StatefulWidget {
+  const ModalPanel({
+    super.key,
     required this.open,
     required this.onClose,
     required this.child,
-    required this.sheet,
+    required this.entry,
     this.dismissible = true,
     this.glass = false,
+    this.dims = true,
     required this.closeLabel,
   });
-  final bool open, dismissible, sheet, glass;
+  final PanelEntry entry;
+
+  /// Whether the scrim is over the page. A panel that draws one of its own has none.
+  final bool dims;
+  final bool open, dismissible, glass;
   final VoidCallback onClose;
   final String closeLabel;
   final Widget child;
   @override
-  State<_Modal> createState() => _ModalState();
+  State<ModalPanel> createState() => _ModalPanelState();
 }
 
-class _ModalState extends State<_Modal> {
+class _ModalPanelState extends State<ModalPanel> {
   _PanelRoute? _route;
   bool _dismissed = false;
   bool _syncScheduled = false;
@@ -145,9 +166,9 @@ class _ModalState extends State<_Modal> {
   ModalRoute<Object?>? _pendingOwner;
 
   @override
-  void didUpdateWidget(_Modal old) {
-    super.didUpdateWidget(old);
-    if (!old.open && widget.open) _dismissed = false;
+  void didUpdateWidget(ModalPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.open && widget.open) _dismissed = false;
   }
 
   static void _remove(_PanelRoute route) {
@@ -170,6 +191,10 @@ class _ModalState extends State<_Modal> {
     super.dispose();
   }
 
+  Color _scrim(AcmeThemeData theme) => widget.dims
+      ? theme.colors.scrim
+      : theme.colors.scrim.withValues(alpha: 0);
+
   void _recordSynced() {
     _lastChild = widget.child;
     _lastTheme = _pendingTheme;
@@ -179,7 +204,7 @@ class _ModalState extends State<_Modal> {
     _lastTestSettings = _pendingTestSettings;
     _lastCovers = _pendingCovers;
     _lastDismissible = widget.dismissible;
-    _lastScrim = _pendingTheme.colors.scrim;
+    _lastScrim = _scrim(_pendingTheme);
     _lastCloseLabel = widget.closeLabel;
     _lastOwner = _pendingOwner;
   }
@@ -205,7 +230,7 @@ class _ModalState extends State<_Modal> {
       route.update(
         _pendingContent,
         widget.dismissible,
-        _pendingTheme.colors.scrim,
+        _scrim(_pendingTheme),
         widget.closeLabel,
       );
       _recordSynced();
@@ -213,16 +238,17 @@ class _ModalState extends State<_Modal> {
       route = _PanelRoute(
         content: _pendingContent,
         dismissible: widget.dismissible,
-        scrim: _pendingTheme.colors.scrim,
+        scrim: _scrim(_pendingTheme),
         label: widget.closeLabel,
         duration: _pendingTheme.reducedMotion
             ? Duration.zero
-            : widget.sheet
+            : widget.entry == PanelEntry.sheet ||
+                  widget.entry == PanelEntry.side
             ? _pendingTheme.motion.durationSlow
             : _pendingTheme.motion.durationNormal,
         curve: _pendingTheme.motion.easingEnter,
         pressScale: _pendingTheme.motion.pressScale,
-        sheet: widget.sheet,
+        entry: widget.entry,
       );
       _route = route;
       _recordSynced();
@@ -267,7 +293,7 @@ class _ModalState extends State<_Modal> {
         _lastTestSettings == testSettings &&
         _lastCovers == covers &&
         _lastDismissible == widget.dismissible &&
-        _lastScrim == theme.colors.scrim &&
+        _lastScrim == _scrim(theme) &&
         _lastCloseLabel == widget.closeLabel &&
         identical(_lastOwner, owner);
     final idle = !widget.open && _route == null;
@@ -289,6 +315,9 @@ class _ModalState extends State<_Modal> {
         brightness: theme.brightness,
         input: theme.input,
         contrast: theme.contrast,
+        motion: theme.reducedMotion
+            ? MotionPreference.reduced
+            : MotionPreference.standard,
         theme: theme.tokens,
         fontFamily: theme.fontFamily,
         child: Defaults(
@@ -333,10 +362,10 @@ class BottomSheet extends StatelessWidget {
   final Surface surface;
   final Widget child;
   @override
-  Widget build(BuildContext context) => _Modal(
+  Widget build(BuildContext context) => ModalPanel(
     open: open,
     onClose: onClose,
-    sheet: true,
+    entry: PanelEntry.sheet,
     glass: surface == Surface.glass,
     closeLabel: closeLabel ?? Labels.of(context).close,
     child: _SheetBody(title: title, surface: surface, tall: tall, child: child),
@@ -570,10 +599,10 @@ class Dialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    return _Modal(
+    return ModalPanel(
       open: open,
       onClose: onClose,
-      sheet: false,
+      entry: PanelEntry.dialog,
       dismissible: dismissible,
       closeLabel: closeLabel ?? Labels.of(context).close,
       child: SafeArea(

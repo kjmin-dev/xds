@@ -120,7 +120,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Accordion' => const AccordionSpecimen(),
     'AgentApproval' => const AgentApprovalSpecimen(),
     'AlertDialog' => AlertDialogSpecimen(initiallyOpen: initiallyOpen),
-    'AppShell' => const AppShellSpecimen(),
+    'AppShell' => AppShellSpecimen(initiallyOpen: initiallyOpen),
     'AspectRatio' => const AspectRatioSpecimen(),
     'Avatar' => const AvatarSpecimen(),
     'AvatarStack' => const AvatarStackSpecimen(),
@@ -214,7 +214,7 @@ class ComponentSpecimen extends StatelessWidget {
     'ToggleGroup' => const ToggleGroupSpecimen(),
     'ToolCall' => const ToolCallSpecimen(),
     'TopBar' => const TopBarSpecimen(),
-    'Tour' => const TourSpecimen(),
+    'Tour' => TourSpecimen(initiallyOpen: initiallyOpen),
     'Tracker' => const TrackerSpecimen(),
     'WheelPicker' => const WheelPickerSpecimen(),
     // keep-sorted end

@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/widgets.dart' as w;
 
 import 'button.dart';
@@ -14,11 +16,15 @@ final class FormWizardStep {
     required this.id,
     required this.title,
     this.description,
+    this.optional = false,
   });
 
   final String id;
   final String title;
   final String? description;
+
+  /// Whether the step can be left empty, which the wizard says beside it.
+  final bool optional;
 }
 
 /// Multi-step form container pairing step indicators with validation gating,
@@ -59,9 +65,12 @@ class FormWizard extends w.StatelessWidget {
     final safeStep = steps.isEmpty ? 0 : currentStep.clamp(0, steps.length - 1);
     final isFirst = safeStep <= 0;
     final isLast = steps.isEmpty || safeStep >= steps.length - 1;
+    final progress = labels.formatStepProgress(safeStep + 1, steps.length);
 
     return w.Semantics(
       container: true,
+      explicitChildNodes: true,
+      role: SemanticsRole.region,
       label: label,
       child: w.Container(
         padding: w.EdgeInsets.all(theme.space.s4),
@@ -78,21 +87,38 @@ class FormWizard extends w.StatelessWidget {
           crossAxisAlignment: w.CrossAxisAlignment.stretch,
           spacing: theme.space.s4,
           children: [
-            if (steps.isNotEmpty)
+            if (steps.isNotEmpty) ...[
+              w.Semantics(
+                container: true,
+                liveRegion: true,
+                child: Text(
+                  progress,
+                  variant: TextVariant.footnote,
+                  tone: TextTone.secondary,
+                ),
+              ),
               Steps(
-                label: label,
+                label: progress,
                 steps: [
                   for (var i = 0; i < steps.length; i++)
                     StepItem(
                       value: steps[i].id,
                       label: steps[i].title,
-                      description: steps[i].description,
+                      description: switch ((
+                        steps[i].description,
+                        steps[i].optional,
+                      )) {
+                        (final text?, true) => '$text · ${labels.optional}',
+                        (null, true) => labels.optional,
+                        (final text, false) => text,
+                      },
                       completed: i < safeStep,
                     ),
                 ],
                 value: steps[safeStep].id,
                 layout: StepsLayout.horizontal,
               ),
+            ],
             if (summary != null)
               Text(
                 summary!,
@@ -131,7 +157,7 @@ class FormWizard extends w.StatelessWidget {
                   )
                 else
                   Button(
-                    label: nextLabel ?? labels.nextPage,
+                    label: nextLabel ?? labels.next,
                     onPressed: canAdvance
                         ? () {
                             triggerAcmeHaptic(AcmeHaptic.selection);

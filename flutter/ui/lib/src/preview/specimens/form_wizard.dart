@@ -25,6 +25,7 @@ class _FormWizardSpecimenState extends State<FormWizardSpecimen> {
           id: 'team',
           title: 'Team',
           description: 'Invite members',
+          optional: true,
         ),
         FormWizardStep(
           id: 'confirm',

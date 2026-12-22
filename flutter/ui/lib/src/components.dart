@@ -50,7 +50,7 @@ export 'rating.dart';
 export 'reasoning.dart';
 export 'sections.dart';
 export 'slider.dart' show Slider, SliderRange;
-export 'sortable_list.dart';
+export 'sortable_list.dart' show SortableList, SortableListItem;
 export 'sources.dart';
 export 'sparkline.dart';
 export 'split_button.dart';

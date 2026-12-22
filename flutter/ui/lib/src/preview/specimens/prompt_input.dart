@@ -30,5 +30,12 @@ class _PromptInputSpecimenState extends State<PromptInputSpecimen> {
       onRemoveAttachment: (_) {},
       onSubmit: (_) => setState(() => _value = ''),
     ),
+    PromptInput(
+      label: 'Ask while it answers',
+      value: 'Compare the two themes\nand list what differs',
+      streaming: true,
+      onChanged: (_) {},
+      onStop: () {},
+    ),
   ]);
 }

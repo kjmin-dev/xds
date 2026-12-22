@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'badges.dart';
@@ -71,10 +73,16 @@ class AgentApproval extends StatelessWidget {
     };
 
     final statusLabel = switch (status) {
-      AgentApprovalStatus.pending => 'Pending',
-      AgentApprovalStatus.approved => 'Approved',
-      AgentApprovalStatus.rejected => 'Rejected',
-      AgentApprovalStatus.edited => 'Edited',
+      AgentApprovalStatus.pending => labels.statusPending,
+      AgentApprovalStatus.approved => labels.approved,
+      AgentApprovalStatus.rejected => labels.rejected,
+      AgentApprovalStatus.edited => labels.edited,
+    };
+
+    final riskLabel = switch (resolvedTone) {
+      AgentApprovalTone.low => labels.riskLow,
+      AgentApprovalTone.medium => labels.riskMedium,
+      AgentApprovalTone.high => labels.riskHigh,
     };
 
     final monoStyle = theme
@@ -88,6 +96,8 @@ class AgentApproval extends StatelessWidget {
 
     return Semantics(
       container: true,
+      explicitChildNodes: true,
+      role: SemanticsRole.region,
       label: title,
       child: Container(
         padding: EdgeInsets.all(theme.space.s4),
@@ -120,19 +130,36 @@ class AgentApproval extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        child: Text(
-                          title,
-                          style: theme.text(
-                            theme.typography.bodyStrong,
-                            c.textPrimary,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.text(
+                                theme.typography.bodyStrong,
+                                c.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              riskLabel,
+                              style: theme.text(
+                                theme.typography.footnote,
+                                c.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(width: theme.space.s2),
-                Badge(label: statusLabel, tone: badgeTone),
+                Semantics(
+                  container: true,
+                  // The decision is news; that one is awaited is not.
+                  liveRegion: status != AgentApprovalStatus.pending,
+                  child: Badge(label: statusLabel, tone: badgeTone),
+                ),
               ],
             ),
             if (description != null && description!.isNotEmpty)

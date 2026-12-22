@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart' hide Icon;
 
+import 'arrival.dart';
 import 'button.dart';
 import 'labels.dart';
-import 'status_dot.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 
@@ -14,7 +14,7 @@ enum MessageFeedback { up, down }
 
 /// Renders a single conversation message with role-specific styling, streaming indicator, branch
 /// navigation, and copy/regenerate/feedback actions.
-class Message extends StatelessWidget {
+class Message extends StatefulWidget {
   const Message({
     super.key,
     required this.role,
@@ -47,7 +47,34 @@ class Message extends StatelessWidget {
   final ValueChanged<MessageFeedback>? onFeedback;
 
   @override
+  State<Message> createState() => _MessageState();
+}
+
+class _MessageState extends State<Message> {
+  bool? _isNew;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isNew ??= Arrival.of(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final Message(
+      :role,
+      :content,
+      :timestamp,
+      :streaming,
+      :branchIndex,
+      :branchCount,
+      :feedback,
+      :child,
+      :onBranchChanged,
+      :onCopy,
+      :onRegenerate,
+      :onFeedback,
+    ) = widget;
     final theme = AcmeTheme.of(context);
     final c = theme.colors;
     final labels = Labels.of(context);
@@ -64,13 +91,24 @@ class Message extends StatelessWidget {
       MessageRole.system => c.textSecondary,
     };
 
+    final author = switch (widget.author) {
+      final name? when name.isNotEmpty => name,
+      _ => switch (role) {
+        MessageRole.user => labels.user,
+        MessageRole.assistant => labels.assistant,
+        MessageRole.system => labels.system,
+      },
+    };
+    final body = theme.text(theme.typography.body, textColor);
+
     final hasBranches =
-        branchIndex != null && branchCount != null && branchCount! > 1;
+        branchIndex != null && branchCount != null && branchCount > 1;
     final hasActions =
         hasBranches ||
         onCopy != null ||
         onRegenerate != null ||
         onFeedback != null;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     return Container(
       padding: EdgeInsets.all(theme.space.s3),
@@ -87,41 +125,44 @@ class Message extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: theme.space.s2,
         children: [
-          if ((author != null && author!.isNotEmpty) ||
-              (timestamp != null && timestamp!.isNotEmpty) ||
-              streaming)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: theme.space.s2,
+          Row(
+            spacing: theme.space.s2,
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    author,
+                    style: theme.text(theme.typography.label, textColor),
+                  ),
+                ),
+              ),
+              if (timestamp != null && timestamp.isNotEmpty)
+                Text(
+                  timestamp,
+                  style: theme.text(theme.typography.footnote, textColor),
+                ),
+            ],
+          ),
+          if (content.isNotEmpty || streaming)
+            Semantics(
+              container: true,
+              // Once it is whole: a screen reader would start over with every word.
+              liveRegion: _isNew! && !streaming,
+              child: Text.rich(
+                TextSpan(
+                  text: content,
                   children: [
-                    if (author != null && author!.isNotEmpty)
-                      Text(
-                        author!,
-                        style: theme.text(theme.typography.label, textColor),
-                      ),
                     if (streaming)
-                      const StatusDot(
-                        tone: StatusDotTone.accent,
-                        size: StatusDotSize.sm,
-                        pulse: true,
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: _Cursor(color: textColor),
                       ),
                   ],
                 ),
-                if (timestamp != null && timestamp!.isNotEmpty)
-                  Text(
-                    timestamp!,
-                    style: theme.text(
-                      theme.typography.footnote,
-                      c.textSecondary,
-                    ),
-                  ),
-              ],
+                style: body,
+              ),
             ),
-          if (content.isNotEmpty)
-            Text(content, style: theme.text(theme.typography.body, textColor)),
           ?child,
           if (hasActions)
             Wrap(
@@ -131,29 +172,26 @@ class Message extends StatelessWidget {
               children: [
                 if (hasBranches && onBranchChanged != null) ...[
                   IconButton(
-                    icon: IconName.chevronLeft,
+                    icon: rtl ? IconName.chevronRight : IconName.chevronLeft,
                     label: labels.previousBranch,
-                    onPressed: branchIndex! > 0
-                        ? () => onBranchChanged!(branchIndex! - 1)
+                    onPressed: branchIndex > 0
+                        ? () => onBranchChanged(branchIndex - 1)
                         : null,
-                    disabled: branchIndex! <= 0,
+                    disabled: branchIndex <= 0,
                     variant: ButtonVariant.ghost,
                     size: ControlSize.sm,
                   ),
                   Text(
-                    '${branchIndex! + 1}/$branchCount',
-                    style: theme.text(
-                      theme.typography.footnote,
-                      c.textSecondary,
-                    ),
+                    '${branchIndex + 1}/$branchCount',
+                    style: theme.text(theme.typography.footnote, textColor),
                   ),
                   IconButton(
-                    icon: IconName.chevronRight,
+                    icon: rtl ? IconName.chevronLeft : IconName.chevronRight,
                     label: labels.nextBranch,
-                    onPressed: branchIndex! < branchCount! - 1
-                        ? () => onBranchChanged!(branchIndex! + 1)
+                    onPressed: branchIndex < branchCount - 1
+                        ? () => onBranchChanged(branchIndex + 1)
                         : null,
-                    disabled: branchIndex! >= branchCount! - 1,
+                    disabled: branchIndex >= branchCount - 1,
                     variant: ButtonVariant.ghost,
                     size: ControlSize.sm,
                   ),
@@ -178,7 +216,7 @@ class Message extends StatelessWidget {
                   IconButton(
                     icon: IconName.thumbsUp,
                     label: labels.helpful,
-                    onPressed: () => onFeedback!(MessageFeedback.up),
+                    onPressed: () => onFeedback(MessageFeedback.up),
                     variant: ButtonVariant.ghost,
                     size: ControlSize.sm,
                     selected: feedback == MessageFeedback.up,
@@ -186,7 +224,7 @@ class Message extends StatelessWidget {
                   IconButton(
                     icon: IconName.thumbsDown,
                     label: labels.notHelpful,
-                    onPressed: () => onFeedback!(MessageFeedback.down),
+                    onPressed: () => onFeedback(MessageFeedback.down),
                     variant: ButtonVariant.ghost,
                     size: ControlSize.sm,
                     selected: feedback == MessageFeedback.down,
@@ -195,6 +233,61 @@ class Message extends StatelessWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shows that more of the message is coming. It pulses, and stays still when less motion was asked
+/// for.
+class _Cursor extends StatefulWidget {
+  const _Cursor({required this.color});
+  final Color color;
+
+  @override
+  State<_Cursor> createState() => _CursorState();
+}
+
+class _CursorState extends State<_Cursor> with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(vsync: this);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final theme = AcmeTheme.of(context);
+    if (theme.reducedMotion) {
+      _pulse
+        ..stop()
+        ..value = 0;
+    } else if (!_pulse.isAnimating ||
+        _pulse.duration != theme.motion.durationPulse) {
+      _pulse
+        ..duration = theme.motion.durationPulse
+        ..repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 1, end: .2).animate(_pulse),
+        child: Container(
+          margin: EdgeInsetsDirectional.only(start: theme.space.s0_5),
+          width: theme.space.s1_5,
+          height: theme.space.s4,
+          decoration: BoxDecoration(
+            color: widget.color,
+            borderRadius: BorderRadius.circular(theme.border.widthThick),
+          ),
+        ),
       ),
     );
   }

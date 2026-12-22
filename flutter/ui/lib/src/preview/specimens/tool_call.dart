@@ -14,5 +14,13 @@ class ToolCallSpecimen extends StatelessWidget {
       output: '{"components": 87}',
       defaultOpen: true,
     ),
+    ToolCall(name: 'write_file', status: ToolCallStatus.pending),
+    ToolCall(name: 'run_tests', status: ToolCallStatus.running),
+    ToolCall(
+      name: 'deploy_preview',
+      status: ToolCallStatus.error,
+      durationMs: 2350,
+      output: 'The host did not answer.',
+    ),
   ]);
 }

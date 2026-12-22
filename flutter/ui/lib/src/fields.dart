@@ -244,6 +244,9 @@ class FieldInput extends w.StatefulWidget {
     this.style,
     this.cursorColor,
     this.box,
+    this.maxRows,
+    this.onEdited,
+    this.onEnter,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -266,6 +269,17 @@ class FieldInput extends w.StatefulWidget {
 
   /// Draws the box around the input, in place of a [FieldBox].
   final w.Widget Function(w.Widget input)? box;
+
+  /// How many lines the input grows to with its text before it scrolls. Without one, it keeps
+  /// [rows].
+  final int? maxRows;
+
+  /// Called after [onChanged] with where the caret is too.
+  final w.ValueChanged<TextEditingValue>? onEdited;
+
+  /// Called with the text for Enter without Shift, which then starts no line. Not while an input
+  /// method is composing: that Enter is its own.
+  final w.ValueChanged<String>? onEnter;
   @override
   w.State<FieldInput> createState() => _InputState();
 }
@@ -319,8 +333,31 @@ class _InputState extends w.State<FieldInput>
   int _behind = 0;
   bool _settling = false;
 
+  w.KeyEventResult _key(w.FocusNode _, w.KeyEvent event) {
+    final enter =
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    final keys = HardwareKeyboard.instance;
+    if (widget.onEnter == null ||
+        !enter ||
+        event is KeyUpEvent ||
+        keys.isShiftPressed ||
+        keys.isControlPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed ||
+        controller.value.isComposingRangeValid) {
+      return w.KeyEventResult.ignored;
+    }
+    // Held down, it sends once.
+    if (event is KeyDownEvent) {
+      widget.onEnter!(controller.text);
+    }
+    return w.KeyEventResult.handled;
+  }
+
   void _edited(String text) {
     widget.onChanged(text);
+    widget.onEdited?.call(controller.value);
     // In a sheet or a dialog, what the owner makes of the edit comes a frame later for each of
     // them. Until then the field is given the text from before the edit, and putting that back
     // would move the caret and end what the keyboard is composing.
@@ -423,7 +460,7 @@ class _InputState extends w.State<FieldInput>
               child: _editMenu(ctx, state, theme),
             ),
             minLines: widget.rows,
-            maxLines: widget.rows,
+            maxLines: widget.maxRows ?? widget.rows,
             keyboardType:
                 widget.keyboardType ??
                 (widget.rows > 1
@@ -463,13 +500,21 @@ class _InputState extends w.State<FieldInput>
         ?widget.trailing,
       ],
     );
-    if (widget.box case final box?) return box(input);
-    return FieldBox(
-      invalid: widget.error != null,
-      disabled: widget.disabled,
-      focused: focus.hasFocus,
-      pill: widget.search,
-      child: input,
+    final boxed =
+        widget.box?.call(input) ??
+        FieldBox(
+          invalid: widget.error != null,
+          disabled: widget.disabled,
+          focused: focus.hasFocus,
+          pill: widget.search,
+          child: input,
+        );
+    if (widget.onEnter == null) return boxed;
+    return w.Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _key,
+      child: boxed,
     );
   }
 }

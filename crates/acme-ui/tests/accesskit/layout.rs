@@ -585,7 +585,20 @@ fn check_lightbox(harness: &mut Harness) {
     wheel(harness, window, point(px(400.0), px(400.0)), -300.0);
     assert_eq!(page.offset().y, px(0.0), "the page behind does not scroll");
     let viewer = drawn(harness, window, Role::Dialog, "First");
-    assert!(viewer.right >= f64::from(WIDTH) && viewer.bottom >= f64::from(HEIGHT));
+    // A small display gives the window less than it asks for.
+    let (width, height) = harness
+        .cx
+        .update_window(window, |_, window, _| {
+            let size = window.viewport_size();
+            (f64::from(size.width), f64::from(size.height))
+        })
+        .expect("window is open");
+    assert!(
+        viewer.right >= width && viewer.bottom >= height,
+        "the viewer covers the window: {} x {} of {width} x {height}",
+        viewer.right,
+        viewer.bottom
+    );
 
     // behavior: Lightbox.navigates
     // The control that led to the last item is disabled there, and the keys still work.

@@ -44,11 +44,14 @@ const under = (feed: Element, wanted: string) => {
   return row.getBoundingClientRect().top - feed.getBoundingClientRect().top;
 };
 
+/** The feed's padding, and the pixel within which a browser rounds the scroll to its end. */
+const EDGE = 16 + 1;
+
 /** Whether the feed shows messages from its top edge to its bottom one. */
 const isFilled = (feed: Element) => {
   const { top, bottom } = feed.getBoundingClientRect();
   const drawn = rows(feed).map((row) => row.getBoundingClientRect());
-  return (drawn[0]?.top ?? Infinity) <= top + 16 && (drawn.at(-1)?.bottom ?? 0) >= bottom - 16;
+  return (drawn[0]?.top ?? Infinity) <= top + EDGE && (drawn.at(-1)?.bottom ?? 0) >= bottom - EDGE;
 };
 
 export function describeConversation(mount: Mount) {

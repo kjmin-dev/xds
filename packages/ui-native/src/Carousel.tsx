@@ -2,6 +2,7 @@ import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   I18nManager,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,11 +12,16 @@ import {
 } from "react-native";
 import {
   type CarouselLayout,
+  type CarouselMoves,
   carouselPages,
   restingSlide,
   sameLayout,
   slideIndex,
   slideOffset,
+  startDrag,
+  startMomentum,
+  startOwnMove,
+  stopIsTurn,
 } from "./carouselPages.ts";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
@@ -49,9 +55,9 @@ export function Carousel({
   const [width, setWidth] = useState(0);
   const [settled, setSettled] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Whether the scroll view has moved since the last stop that was taken in. Android reports the
-  // end of one paged swipe twice, and the second must not be taken for another swipe.
-  const scrolled = useRef(false);
+  // Tells a person's page turns from this component's own moves, from the few events that start
+  // and end a move rather than from one for every frame of it.
+  const moves = useRef<CarouselMoves>({ stopped: undefined, own: [] });
   // Whether the next move replaces a loop's copy with the slide it copies, which shows the same.
   const jump = useRef(false);
   const laid = useRef<CarouselLayout | undefined>(undefined);
@@ -67,11 +73,12 @@ export function Carousel({
     // slides arrive, the slide in sight is put back where it now is, at once.
     const travels = laid.current !== undefined && sameLayout(laid.current, layout);
     laid.current = layout;
-    if (width > 0 && count > 0)
-      scroll.current?.scrollTo({
-        x: slideOffset(current, layout),
-        animated: travels && !reduced && !jump.current,
-      });
+    if (width > 0 && count > 0) {
+      const animated = travels && !reduced && !jump.current;
+      // Android does not report the end of a move made at once; iOS reports every move's.
+      if (animated || Platform.OS === "ios") startOwnMove(moves.current, current);
+      scroll.current?.scrollTo({ x: slideOffset(current, layout), animated });
+    }
     jump.current = false;
   }, [width, count, current, circular, rtl, reduced, settled]);
   const choose = (n: number) => {
@@ -97,22 +104,18 @@ export function Carousel({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         style={styles.scroll}
-        onScrollBeginDrag={() => {
-          scrolled.current = true;
-        }}
-        // Every stop on a page counts, not only a drag's: a screen reader's scroll gesture
-        // turns the page without one. A stop on the current slide's own page, which is where
-        // this component's own moves end, changes nothing.
+        onScrollBeginDrag={() => startDrag(moves.current)}
+        onMomentumScrollBegin={() => startMomentum(moves.current)}
+        // Every stop on another page counts, not only a drag's: a screen reader's scroll gesture
+        // turns the page without one.
         onMomentumScrollEnd={(e) => {
-          if (!scrolled.current) return;
           const slide = restingSlide(e.nativeEvent.contentOffset.x, {
             count,
             loop: circular,
             rtl,
             width,
           });
-          if (slide === undefined) return;
-          scrolled.current = false;
+          if (slide === undefined || !stopIsTurn(moves.current, slide)) return;
           if (slide === current) return;
           jump.current = slide < 0 || slide >= count;
           choose(slide);

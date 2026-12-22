@@ -31,6 +31,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var dropFiles: String?
     public var edit: String?
     public var editCell: String?
+    public var edited: String?
     public var end: String?
     public var expand: String?
     public var expandRow: String?
@@ -53,6 +54,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var nextSlide: String?
     public var noMatches: String?
     public var notHelpful: String?
+    public var optional: String?
     public var pagination: String?
     public var pinDigit: String?
     public var preview: String?
@@ -121,6 +123,7 @@ public struct ComponentLabels: Sendable, Equatable {
         dropFiles: String? = nil,
         edit: String? = nil,
         editCell: String? = nil,
+        edited: String? = nil,
         end: String? = nil,
         expand: String? = nil,
         expandRow: String? = nil,
@@ -143,6 +146,7 @@ public struct ComponentLabels: Sendable, Equatable {
         nextSlide: String? = nil,
         noMatches: String? = nil,
         notHelpful: String? = nil,
+        optional: String? = nil,
         pagination: String? = nil,
         pinDigit: String? = nil,
         preview: String? = nil,
@@ -216,6 +220,7 @@ public struct ComponentLabels: Sendable, Equatable {
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.notHelpful = notHelpful
+        self.optional = optional
         self.expand = expand
         self.expandRow = expandRow
         self.collapse = collapse
@@ -223,6 +228,7 @@ public struct ComponentLabels: Sendable, Equatable {
         self.columns = columns
         self.complete = complete
         self.editCell = editCell
+        self.edited = edited
         self.filterColumn = filterColumn
         self.finish = finish
         self.resizeColumn = resizeColumn
@@ -301,6 +307,7 @@ public struct ComponentLabels: Sendable, Equatable {
             dropFiles: preset.dropFiles,
             edit: preset.edit,
             editCell: preset.editCell,
+            edited: preset.edited,
             end: preset.end,
             expand: preset.expand,
             expandRow: preset.expandRow,
@@ -323,6 +330,7 @@ public struct ComponentLabels: Sendable, Equatable {
             nextSlide: preset.nextSlide,
             noMatches: preset.noMatches,
             notHelpful: preset.notHelpful,
+            optional: preset.optional,
             pagination: preset.pagination,
             pinDigit: preset.pinDigit,
             preview: preset.preview,
@@ -410,6 +418,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let dropFiles: String
     public let edit: String
     public let editCell: String
+    public let edited: String
     public let end: String
     public let expand: String
     public let expandRow: String
@@ -432,6 +441,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let nextSlide: String
     public let noMatches: String
     public let notHelpful: String
+    public let optional: String
     public let pagination: String
     public let pinDigit: String
     public let preview: String
@@ -500,6 +510,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         dropFiles: String,
         edit: String,
         editCell: String,
+        edited: String,
         end: String,
         expand: String,
         expandRow: String,
@@ -522,6 +533,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         nextSlide: String,
         noMatches: String,
         notHelpful: String,
+        optional: String,
         pagination: String,
         pinDigit: String,
         preview: String,
@@ -595,6 +607,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.notHelpful = notHelpful
+        self.optional = optional
         self.expand = expand
         self.expandRow = expandRow
         self.collapse = collapse
@@ -602,6 +615,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.columns = columns
         self.complete = complete
         self.editCell = editCell
+        self.edited = edited
         self.filterColumn = filterColumn
         self.finish = finish
         self.resizeColumn = resizeColumn
@@ -678,6 +692,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         dropFiles: "Drop files here",
         edit: "Edit",
         editCell: "Edit cell",
+        edited: "Edited",
         end: "End",
         expand: "Expand",
         expandRow: "Expand row",
@@ -700,6 +715,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         nextSlide: "Next slide",
         noMatches: "No matches",
         notHelpful: "Not helpful",
+        optional: "Optional",
         pagination: "Pagination",
         pinDigit: "Digit {index} of {length}",
         preview: "Preview",
@@ -771,6 +787,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             dropFiles: preset.dropFiles,
             edit: preset.edit,
             editCell: preset.editCell,
+            edited: preset.edited,
             end: preset.end,
             expand: preset.expand,
             expandRow: preset.expandRow,
@@ -793,6 +810,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             nextSlide: preset.nextSlide,
             noMatches: preset.noMatches,
             notHelpful: preset.notHelpful,
+            optional: preset.optional,
             pagination: preset.pagination,
             pinDigit: preset.pinDigit,
             preview: preset.preview,
@@ -857,6 +875,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         removeItem.replacingOccurrences(of: "{name}", with: name)
     }
 
+    /// Formats `stepProgress` replacing `{index}`, counted from one, and `{length}`.
+    public func formatStepProgress(_ index: Int, of length: Int) -> String {
+        stepProgress
+            .replacingOccurrences(of: "{index}", with: "\(index)")
+            .replacingOccurrences(of: "{length}", with: "\(length)")
+    }
+
     /// The labels keyed by their names in `design/components.json`.
     public var dictionary: [String: String] {
         [
@@ -885,6 +910,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "dropFiles": dropFiles,
             "edit": edit,
             "editCell": editCell,
+            "edited": edited,
             "end": end,
             "expand": expand,
             "expandRow": expandRow,
@@ -907,6 +933,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "nextSlide": nextSlide,
             "noMatches": noMatches,
             "notHelpful": notHelpful,
+            "optional": optional,
             "pagination": pagination,
             "pinDigit": pinDigit,
             "preview": preview,
@@ -978,6 +1005,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             dropFiles: inner.dropFiles ?? dropFiles,
             edit: inner.edit ?? edit,
             editCell: inner.editCell ?? editCell,
+            edited: inner.edited ?? edited,
             end: inner.end ?? end,
             expand: inner.expand ?? expand,
             expandRow: inner.expandRow ?? expandRow,
@@ -1000,6 +1028,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             nextSlide: inner.nextSlide ?? nextSlide,
             noMatches: inner.noMatches ?? noMatches,
             notHelpful: inner.notHelpful ?? notHelpful,
+            optional: inner.optional ?? optional,
             pagination: inner.pagination ?? pagination,
             pinDigit: inner.pinDigit ?? pinDigit,
             preview: inner.preview ?? preview,

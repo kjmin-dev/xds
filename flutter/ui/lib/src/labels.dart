@@ -36,6 +36,7 @@ final class ComponentLabels {
     this.dropFiles,
     this.edit,
     this.editCell,
+    this.edited,
     this.end,
     this.expand,
     this.expandRow,
@@ -58,6 +59,7 @@ final class ComponentLabels {
     this.nextSlide,
     this.noMatches,
     this.notHelpful,
+    this.optional,
     this.pagination,
     this.pinDigit,
     this.preview,
@@ -128,6 +130,7 @@ final class ComponentLabels {
     dropFiles: preset.dropFiles,
     edit: preset.edit,
     editCell: preset.editCell,
+    edited: preset.edited,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
@@ -150,6 +153,7 @@ final class ComponentLabels {
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
     notHelpful: preset.notHelpful,
+    optional: preset.optional,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
     preview: preset.preview,
@@ -230,6 +234,7 @@ final class ComponentLabels {
   final String? dropFiles;
   final String? edit;
   final String? editCell;
+  final String? edited;
   final String? end;
   final String? expand;
   final String? expandRow;
@@ -252,6 +257,7 @@ final class ComponentLabels {
   final String? nextSlide;
   final String? noMatches;
   final String? notHelpful;
+  final String? optional;
   final String? pagination;
   final String? pinDigit;
   final String? preview;
@@ -320,6 +326,7 @@ final class ComponentLabels {
     dropFiles,
     edit,
     editCell,
+    edited,
     end,
     expand,
     expandRow,
@@ -342,6 +349,7 @@ final class ComponentLabels {
     nextSlide,
     noMatches,
     notHelpful,
+    optional,
     pagination,
     pinDigit,
     preview,
@@ -411,6 +419,7 @@ final class ComponentLabels {
     String? dropFiles,
     String? edit,
     String? editCell,
+    String? edited,
     String? end,
     String? expand,
     String? expandRow,
@@ -433,6 +442,7 @@ final class ComponentLabels {
     String? nextSlide,
     String? noMatches,
     String? notHelpful,
+    String? optional,
     String? pagination,
     String? pinDigit,
     String? preview,
@@ -500,6 +510,7 @@ final class ComponentLabels {
     dropFiles: dropFiles ?? this.dropFiles,
     edit: edit ?? this.edit,
     editCell: editCell ?? this.editCell,
+    edited: edited ?? this.edited,
     end: end ?? this.end,
     expand: expand ?? this.expand,
     expandRow: expandRow ?? this.expandRow,
@@ -522,6 +533,7 @@ final class ComponentLabels {
     nextSlide: nextSlide ?? this.nextSlide,
     noMatches: noMatches ?? this.noMatches,
     notHelpful: notHelpful ?? this.notHelpful,
+    optional: optional ?? this.optional,
     pagination: pagination ?? this.pagination,
     pinDigit: pinDigit ?? this.pinDigit,
     preview: preview ?? this.preview,
@@ -611,6 +623,7 @@ final class BuiltInLabels {
     required this.dropFiles,
     required this.edit,
     required this.editCell,
+    required this.edited,
     required this.end,
     required this.expand,
     required this.expandRow,
@@ -633,6 +646,7 @@ final class BuiltInLabels {
     required this.nextSlide,
     required this.noMatches,
     required this.notHelpful,
+    required this.optional,
     required this.pagination,
     required this.pinDigit,
     required this.preview,
@@ -702,6 +716,7 @@ final class BuiltInLabels {
     dropFiles: 'Drop files here',
     edit: 'Edit',
     editCell: 'Edit cell',
+    edited: 'Edited',
     end: 'End',
     expand: 'Expand',
     expandRow: 'Expand row',
@@ -724,6 +739,7 @@ final class BuiltInLabels {
     nextSlide: 'Next slide',
     noMatches: 'No matches',
     notHelpful: 'Not helpful',
+    optional: 'Optional',
     pagination: 'Pagination',
     pinDigit: 'Digit {index} of {length}',
     preview: 'Preview',
@@ -792,6 +808,7 @@ final class BuiltInLabels {
   final String dropFiles;
   final String edit;
   final String editCell;
+  final String edited;
   final String end;
   final String expand;
   final String expandRow;
@@ -814,6 +831,7 @@ final class BuiltInLabels {
   final String nextSlide;
   final String noMatches;
   final String notHelpful;
+  final String optional;
   final String pagination;
   final String pinDigit;
   final String preview;
@@ -859,6 +877,10 @@ final class BuiltInLabels {
   /// Formats [removeItem] for a specific item [name].
   String formatRemoveItem(String name) => removeItem.replaceAll('{name}', name);
 
+  String formatStepProgress(int index, int length) => stepProgress
+      .replaceAll('{index}', '$index')
+      .replaceAll('{length}', '$length');
+
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
     // keep-sorted start
@@ -886,6 +908,7 @@ final class BuiltInLabels {
     'dropFiles': dropFiles,
     'edit': edit,
     'editCell': editCell,
+    'edited': edited,
     'end': end,
     'expand': expand,
     'expandRow': expandRow,
@@ -908,6 +931,7 @@ final class BuiltInLabels {
     'nextSlide': nextSlide,
     'noMatches': noMatches,
     'notHelpful': notHelpful,
+    'optional': optional,
     'pagination': pagination,
     'pinDigit': pinDigit,
     'preview': preview,
@@ -977,6 +1001,7 @@ final class BuiltInLabels {
     String? dropFiles,
     String? edit,
     String? editCell,
+    String? edited,
     String? end,
     String? expand,
     String? expandRow,
@@ -999,6 +1024,7 @@ final class BuiltInLabels {
     String? nextSlide,
     String? noMatches,
     String? notHelpful,
+    String? optional,
     String? pagination,
     String? pinDigit,
     String? preview,
@@ -1067,6 +1093,7 @@ final class BuiltInLabels {
       dropFiles: dropFiles,
       edit: edit,
       editCell: editCell,
+      edited: edited,
       end: end,
       expand: expand,
       expandRow: expandRow,
@@ -1089,6 +1116,7 @@ final class BuiltInLabels {
       nextSlide: nextSlide,
       noMatches: noMatches,
       notHelpful: notHelpful,
+      optional: optional,
       pagination: pagination,
       pinDigit: pinDigit,
       preview: preview,
@@ -1160,6 +1188,7 @@ final class BuiltInLabels {
     dropFiles: inner.dropFiles ?? dropFiles,
     edit: inner.edit ?? edit,
     editCell: inner.editCell ?? editCell,
+    edited: inner.edited ?? edited,
     end: inner.end ?? end,
     expand: inner.expand ?? expand,
     expandRow: inner.expandRow ?? expandRow,
@@ -1182,6 +1211,7 @@ final class BuiltInLabels {
     nextSlide: inner.nextSlide ?? nextSlide,
     noMatches: inner.noMatches ?? noMatches,
     notHelpful: inner.notHelpful ?? notHelpful,
+    optional: inner.optional ?? optional,
     pagination: inner.pagination ?? pagination,
     pinDigit: inner.pinDigit ?? pinDigit,
     preview: inner.preview ?? preview,
@@ -1252,6 +1282,7 @@ final class BuiltInLabels {
     dropFiles: preset.dropFiles,
     edit: preset.edit,
     editCell: preset.editCell,
+    edited: preset.edited,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
@@ -1274,6 +1305,7 @@ final class BuiltInLabels {
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
     notHelpful: preset.notHelpful,
+    optional: preset.optional,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
     preview: preset.preview,

@@ -2721,12 +2721,12 @@ private let defaultThemeLightColors = ColorTokens(
     carouselInactive: srgb(0x84848f),
     carouselBackground: srgb(0xf5f5f7),
     carouselText: srgb(0x18181c),
-    chart1: srgb(0x4f46e5),
-    chart2: srgb(0x1570ef),
-    chart3: srgb(0x079455),
-    chart4: srgb(0xb54708),
-    chart5: srgb(0xd92d20),
-    chart6: srgb(0x5c5c66),
+    chart1: srgb(0x1f69bd),
+    chart2: srgb(0xdc6803),
+    chart3: srgb(0x169c88),
+    chart4: srgb(0xb8086f),
+    chart5: srgb(0x904eff),
+    chart6: srgb(0x4d5900),
     chartGrid: srgb(0xe2e2e8),
     chartAxis: srgb(0x5c5c66),
     checkboxBorder: srgb(0x84848f),
@@ -3028,12 +3028,12 @@ private let defaultThemeDarkColors = ColorTokens(
     carouselInactive: srgb(0x84848f),
     carouselBackground: srgb(0x0e0e11),
     carouselText: srgb(0xf5f5f7),
-    chart1: srgb(0x5b5ef0),
-    chart2: srgb(0x53b1fd),
-    chart3: srgb(0x47cd89),
-    chart4: srgb(0xfdb022),
-    chart5: srgb(0xf97066),
-    chart6: srgb(0xa9a9b4),
+    chart1: srgb(0x299cff),
+    chart2: srgb(0xc1602f),
+    chart3: srgb(0x139780),
+    chart4: srgb(0xfa49ae),
+    chart5: srgb(0x7c54f8),
+    chart6: srgb(0xaaa111),
     chartGrid: srgb(0x2c2c33),
     chartAxis: srgb(0xa9a9b4),
     checkboxBorder: srgb(0x84848f),
@@ -3335,12 +3335,12 @@ private let defaultThemeLightMoreColors = ColorTokens(
     carouselInactive: srgb(0x44444c),
     carouselBackground: srgb(0xf5f5f7),
     carouselText: srgb(0x18181c),
-    chart1: srgb(0x4338ca),
-    chart2: srgb(0x1570ef),
-    chart3: srgb(0x079455),
-    chart4: srgb(0xb54708),
-    chart5: srgb(0xd92d20),
-    chart6: srgb(0x5c5c66),
+    chart1: srgb(0x1f69bd),
+    chart2: srgb(0xdc6803),
+    chart3: srgb(0x169c88),
+    chart4: srgb(0xb8086f),
+    chart5: srgb(0x904eff),
+    chart6: srgb(0x4d5900),
     chartGrid: srgb(0x84848f),
     chartAxis: srgb(0x44444c),
     checkboxBorder: srgb(0x44444c),
@@ -3642,12 +3642,12 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     carouselInactive: srgb(0xc9c9d1),
     carouselBackground: srgb(0x0e0e11),
     carouselText: srgb(0xf5f5f7),
-    chart1: srgb(0x5b5ef0),
-    chart2: srgb(0x53b1fd),
-    chart3: srgb(0x47cd89),
-    chart4: srgb(0xfdb022),
-    chart5: srgb(0xf97066),
-    chart6: srgb(0xa9a9b4),
+    chart1: srgb(0x299cff),
+    chart2: srgb(0xc1602f),
+    chart3: srgb(0x139780),
+    chart4: srgb(0xfa49ae),
+    chart5: srgb(0x7c54f8),
+    chart6: srgb(0xaaa111),
     chartGrid: srgb(0x5c5c66),
     chartAxis: srgb(0xe2e2e8),
     checkboxBorder: srgb(0xc9c9d1),
@@ -4427,6 +4427,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let dropFiles: String
     public let edit: String
     public let editCell: String
+    public let edited: String
     public let end: String
     public let expand: String
     public let expandRow: String
@@ -4449,6 +4450,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let nextSlide: String
     public let noMatches: String
     public let notHelpful: String
+    public let optional: String
     public let pagination: String
     public let pinDigit: String
     public let preview: String
@@ -4515,6 +4517,7 @@ public struct LabelPreset: Sendable, Equatable {
         dropFiles: String,
         edit: String,
         editCell: String,
+        edited: String,
         end: String,
         expand: String,
         expandRow: String,
@@ -4537,6 +4540,7 @@ public struct LabelPreset: Sendable, Equatable {
         nextSlide: String,
         noMatches: String,
         notHelpful: String,
+        optional: String,
         pagination: String,
         pinDigit: String,
         preview: String,
@@ -4602,6 +4606,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.dropFiles = dropFiles
         self.edit = edit
         self.editCell = editCell
+        self.edited = edited
         self.end = end
         self.expand = expand
         self.expandRow = expandRow
@@ -4624,6 +4629,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.nextSlide = nextSlide
         self.noMatches = noMatches
         self.notHelpful = notHelpful
+        self.optional = optional
         self.pagination = pagination
         self.pinDigit = pinDigit
         self.preview = preview
@@ -4721,6 +4727,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "أفلت الملفات هنا",
                 edit: "تعديل",
                 editCell: "تعديل الخلية",
+                edited: "تم التعديل",
                 end: "النهاية",
                 expand: "توسيع",
                 expandRow: "توسيع الصف",
@@ -4743,6 +4750,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "الشريحة التالية",
                 noMatches: "لا توجد نتائج",
                 notHelpful: "غير مفيد",
+                optional: "اختياري",
                 pagination: "ترقيم الصفحات",
                 pinDigit: "الرقم {index} من {length}",
                 preview: "معاينة",
@@ -4810,6 +4818,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "Dateien hier ablegen",
                 edit: "Bearbeiten",
                 editCell: "Zelle bearbeiten",
+                edited: "Bearbeitet",
                 end: "Ende",
                 expand: "Ausklappen",
                 expandRow: "Zeile ausklappen",
@@ -4832,6 +4841,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "Nächste Folie",
                 noMatches: "Keine Treffer",
                 notHelpful: "Nicht hilfreich",
+                optional: "Optional",
                 pagination: "Seitennummerierung",
                 pinDigit: "Ziffer {index} von {length}",
                 preview: "Vorschau",
@@ -4899,6 +4909,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "Drop files here",
                 edit: "Edit",
                 editCell: "Edit cell",
+                edited: "Edited",
                 end: "End",
                 expand: "Expand",
                 expandRow: "Expand row",
@@ -4921,6 +4932,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "Next slide",
                 noMatches: "No matches",
                 notHelpful: "Not helpful",
+                optional: "Optional",
                 pagination: "Pagination",
                 pinDigit: "Digit {index} of {length}",
                 preview: "Preview",
@@ -4988,6 +5000,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "Suelta los archivos aquí",
                 edit: "Editar",
                 editCell: "Editar celda",
+                edited: "Editado",
                 end: "Fin",
                 expand: "Expandir",
                 expandRow: "Expandir fila",
@@ -5010,6 +5023,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "Diapositiva siguiente",
                 noMatches: "Sin coincidencias",
                 notHelpful: "No útil",
+                optional: "Opcional",
                 pagination: "Paginación",
                 pinDigit: "Dígito {index} de {length}",
                 preview: "Vista previa",
@@ -5077,6 +5091,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "Déposez les fichiers ici",
                 edit: "Modifier",
                 editCell: "Modifier la cellule",
+                edited: "Modifié",
                 end: "Fin",
                 expand: "Développer",
                 expandRow: "Déplier la ligne",
@@ -5099,6 +5114,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "Diapositive suivante",
                 noMatches: "Aucun résultat",
                 notHelpful: "Pas utile",
+                optional: "Facultatif",
                 pagination: "Pagination",
                 pinDigit: "Chiffre {index} sur {length}",
                 preview: "Aperçu",
@@ -5166,6 +5182,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "ここにファイルをドロップ",
                 edit: "編集",
                 editCell: "セルを編集",
+                edited: "編集済み",
                 end: "終了",
                 expand: "展開",
                 expandRow: "行を展開",
@@ -5188,6 +5205,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "次のスライド",
                 noMatches: "一致する項目がありません",
                 notHelpful: "役に立たなかった",
+                optional: "任意",
                 pagination: "ページネーション",
                 pinDigit: "{length}桁中{index}桁目",
                 preview: "プレビュー",
@@ -5255,6 +5273,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "여기에 파일 놓기",
                 edit: "수정",
                 editCell: "셀 편집",
+                edited: "수정됨",
                 end: "끝",
                 expand: "펼치기",
                 expandRow: "행 펼치기",
@@ -5277,6 +5296,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "다음 슬라이드",
                 noMatches: "일치하는 항목 없음",
                 notHelpful: "도움이 안 됨",
+                optional: "선택 사항",
                 pagination: "페이지 탐색",
                 pinDigit: "{length}자리 중 {index}번째 자리",
                 preview: "미리보기",
@@ -5344,6 +5364,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dropFiles: "将文件拖放到此处",
                 edit: "编辑",
                 editCell: "编辑单元格",
+                edited: "已编辑",
                 end: "结束",
                 expand: "展开",
                 expandRow: "展开行",
@@ -5366,6 +5387,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 nextSlide: "下一张幻灯片",
                 noMatches: "无匹配项",
                 notHelpful: "无帮助",
+                optional: "可选",
                 pagination: "分页",
                 pinDigit: "第 {index} 位，共 {length} 位",
                 preview: "预览",

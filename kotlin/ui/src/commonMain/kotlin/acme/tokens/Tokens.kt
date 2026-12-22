@@ -1984,12 +1984,12 @@ private object DefaultLightColors : Colors {
     override val carouselInactive = Color(0xFF84848F)
     override val carouselBackground = Color(0xFFF5F5F7)
     override val carouselText = Color(0xFF18181C)
-    override val chart1 = Color(0xFF4F46E5)
-    override val chart2 = Color(0xFF1570EF)
-    override val chart3 = Color(0xFF079455)
-    override val chart4 = Color(0xFFB54708)
-    override val chart5 = Color(0xFFD92D20)
-    override val chart6 = Color(0xFF5C5C66)
+    override val chart1 = Color(0xFF1F69BD)
+    override val chart2 = Color(0xFFDC6803)
+    override val chart3 = Color(0xFF169C88)
+    override val chart4 = Color(0xFFB8086F)
+    override val chart5 = Color(0xFF904EFF)
+    override val chart6 = Color(0xFF4D5900)
     override val chartGrid = Color(0xFFE2E2E8)
     override val chartAxis = Color(0xFF5C5C66)
     override val checkboxBorder = Color(0xFF84848F)
@@ -2291,12 +2291,12 @@ private object DefaultDarkColors : Colors {
     override val carouselInactive = Color(0xFF84848F)
     override val carouselBackground = Color(0xFF0E0E11)
     override val carouselText = Color(0xFFF5F5F7)
-    override val chart1 = Color(0xFF5B5EF0)
-    override val chart2 = Color(0xFF53B1FD)
-    override val chart3 = Color(0xFF47CD89)
-    override val chart4 = Color(0xFFFDB022)
-    override val chart5 = Color(0xFFF97066)
-    override val chart6 = Color(0xFFA9A9B4)
+    override val chart1 = Color(0xFF299CFF)
+    override val chart2 = Color(0xFFC1602F)
+    override val chart3 = Color(0xFF139780)
+    override val chart4 = Color(0xFFFA49AE)
+    override val chart5 = Color(0xFF7C54F8)
+    override val chart6 = Color(0xFFAAA111)
     override val chartGrid = Color(0xFF2C2C33)
     override val chartAxis = Color(0xFFA9A9B4)
     override val checkboxBorder = Color(0xFF84848F)
@@ -2507,7 +2507,6 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val cardBorderSelected = Color(0xFF4338CA)
     override val carouselActive = Color(0xFF4338CA)
     override val carouselInactive = Color(0xFF44444C)
-    override val chart1 = Color(0xFF4338CA)
     override val chartGrid = Color(0xFF84848F)
     override val chartAxis = Color(0xFF44444C)
     override val checkboxBorder = Color(0xFF44444C)
@@ -2609,7 +2608,6 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val cardBorderSelected = Color(0xFF5B5EF0)
     override val carouselActive = Color(0xFF5B5EF0)
     override val carouselInactive = Color(0xFFC9C9D1)
-    override val chart1 = Color(0xFF5B5EF0)
     override val chartGrid = Color(0xFF5C5C66)
     override val chartAxis = Color(0xFFE2E2E8)
     override val checkboxBorder = Color(0xFFC9C9D1)
@@ -2898,6 +2896,7 @@ class LabelPreset(
     val dropFiles: String,
     val edit: String,
     val editCell: String,
+    val edited: String,
     val end: String,
     val expand: String,
     val expandRow: String,
@@ -2920,6 +2919,7 @@ class LabelPreset(
     val nextSlide: String,
     val noMatches: String,
     val notHelpful: String,
+    val optional: String,
     val pagination: String,
     val pinDigit: String,
     val preview: String,
@@ -2996,6 +2996,7 @@ enum class LabelLocale(
             dropFiles = "أفلت الملفات هنا",
             edit = "تعديل",
             editCell = "تعديل الخلية",
+            edited = "تم التعديل",
             end = "النهاية",
             expand = "توسيع",
             expandRow = "توسيع الصف",
@@ -3018,6 +3019,7 @@ enum class LabelLocale(
             nextSlide = "الشريحة التالية",
             noMatches = "لا توجد نتائج",
             notHelpful = "غير مفيد",
+            optional = "اختياري",
             pagination = "ترقيم الصفحات",
             pinDigit = "الرقم {index} من {length}",
             preview = "معاينة",
@@ -3088,6 +3090,7 @@ enum class LabelLocale(
             dropFiles = "Dateien hier ablegen",
             edit = "Bearbeiten",
             editCell = "Zelle bearbeiten",
+            edited = "Bearbeitet",
             end = "Ende",
             expand = "Ausklappen",
             expandRow = "Zeile ausklappen",
@@ -3110,6 +3113,7 @@ enum class LabelLocale(
             nextSlide = "Nächste Folie",
             noMatches = "Keine Treffer",
             notHelpful = "Nicht hilfreich",
+            optional = "Optional",
             pagination = "Seitennummerierung",
             pinDigit = "Ziffer {index} von {length}",
             preview = "Vorschau",
@@ -3180,6 +3184,7 @@ enum class LabelLocale(
             dropFiles = "Drop files here",
             edit = "Edit",
             editCell = "Edit cell",
+            edited = "Edited",
             end = "End",
             expand = "Expand",
             expandRow = "Expand row",
@@ -3202,6 +3207,7 @@ enum class LabelLocale(
             nextSlide = "Next slide",
             noMatches = "No matches",
             notHelpful = "Not helpful",
+            optional = "Optional",
             pagination = "Pagination",
             pinDigit = "Digit {index} of {length}",
             preview = "Preview",
@@ -3272,6 +3278,7 @@ enum class LabelLocale(
             dropFiles = "Suelta los archivos aquí",
             edit = "Editar",
             editCell = "Editar celda",
+            edited = "Editado",
             end = "Fin",
             expand = "Expandir",
             expandRow = "Expandir fila",
@@ -3294,6 +3301,7 @@ enum class LabelLocale(
             nextSlide = "Diapositiva siguiente",
             noMatches = "Sin coincidencias",
             notHelpful = "No útil",
+            optional = "Opcional",
             pagination = "Paginación",
             pinDigit = "Dígito {index} de {length}",
             preview = "Vista previa",
@@ -3364,6 +3372,7 @@ enum class LabelLocale(
             dropFiles = "Déposez les fichiers ici",
             edit = "Modifier",
             editCell = "Modifier la cellule",
+            edited = "Modifié",
             end = "Fin",
             expand = "Développer",
             expandRow = "Déplier la ligne",
@@ -3386,6 +3395,7 @@ enum class LabelLocale(
             nextSlide = "Diapositive suivante",
             noMatches = "Aucun résultat",
             notHelpful = "Pas utile",
+            optional = "Facultatif",
             pagination = "Pagination",
             pinDigit = "Chiffre {index} sur {length}",
             preview = "Aperçu",
@@ -3456,6 +3466,7 @@ enum class LabelLocale(
             dropFiles = "ここにファイルをドロップ",
             edit = "編集",
             editCell = "セルを編集",
+            edited = "編集済み",
             end = "終了",
             expand = "展開",
             expandRow = "行を展開",
@@ -3478,6 +3489,7 @@ enum class LabelLocale(
             nextSlide = "次のスライド",
             noMatches = "一致する項目がありません",
             notHelpful = "役に立たなかった",
+            optional = "任意",
             pagination = "ページネーション",
             pinDigit = "{length}桁中{index}桁目",
             preview = "プレビュー",
@@ -3548,6 +3560,7 @@ enum class LabelLocale(
             dropFiles = "여기에 파일 놓기",
             edit = "수정",
             editCell = "셀 편집",
+            edited = "수정됨",
             end = "끝",
             expand = "펼치기",
             expandRow = "행 펼치기",
@@ -3570,6 +3583,7 @@ enum class LabelLocale(
             nextSlide = "다음 슬라이드",
             noMatches = "일치하는 항목 없음",
             notHelpful = "도움이 안 됨",
+            optional = "선택 사항",
             pagination = "페이지 탐색",
             pinDigit = "{length}자리 중 {index}번째 자리",
             preview = "미리보기",
@@ -3640,6 +3654,7 @@ enum class LabelLocale(
             dropFiles = "将文件拖放到此处",
             edit = "编辑",
             editCell = "编辑单元格",
+            edited = "已编辑",
             end = "结束",
             expand = "展开",
             expandRow = "展开行",
@@ -3662,6 +3677,7 @@ enum class LabelLocale(
             nextSlide = "下一张幻灯片",
             noMatches = "无匹配项",
             notHelpful = "无帮助",
+            optional = "可选",
             pagination = "分页",
             pinDigit = "第 {index} 位，共 {length} 位",
             preview = "预览",

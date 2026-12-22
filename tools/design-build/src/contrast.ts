@@ -1,5 +1,6 @@
 // WCAG 2 contrast checks, run on every token build so an unreadable pairing cannot be committed.
 
+import { checkChartColors } from "./color-vision.ts";
 import { colorAt, MODES, type Mode, type Model, type Rgba } from "./model.ts";
 
 export type ContrastPair = {
@@ -683,8 +684,9 @@ export function checkContrastPairs(model: Model, pairs: ContrastPair[]): string[
 }
 
 /**
- * Returns one message per failing built-in pair.
+ * Returns one message per failing built-in pair, and per pair of chart colors that a kind of color
+ * vision cannot tell apart.
  */
 export function checkContrast(model: Model): string[] {
-  return checkContrastPairs(model, PAIRS);
+  return [...checkContrastPairs(model, PAIRS), ...checkChartColors(model)];
 }

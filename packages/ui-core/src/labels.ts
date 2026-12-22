@@ -45,6 +45,7 @@ export const DEFAULT_LABELS = {
   dropFiles: "Drop files here",
   edit: "Edit",
   editCell: "Edit cell",
+  edited: "Edited",
   end: "End",
   expand: "Expand",
   expandRow: "Expand row",
@@ -67,6 +68,7 @@ export const DEFAULT_LABELS = {
   nextSlide: "Next slide",
   noMatches: "No matches",
   notHelpful: "Not helpful",
+  optional: "Optional",
   pagination: "Pagination",
   pinDigit: "Digit {index} of {length}",
   preview: "Preview",
@@ -150,6 +152,11 @@ export function resolveLabelLocale(locale: string): LabelLocale {
     if (tag.toLowerCase() === language) return tag;
   }
   return "en";
+}
+
+/** `Step {index} of {length}` with its numbers, for the one at `index`, counted from 0. */
+export function countLabel(template: string, index: number, length: number): string {
+  return template.replaceAll("{index}", String(index + 1)).replaceAll("{length}", String(length));
 }
 
 /** Returns a fresh copy of the built-in component labels for a BCP-47 locale tag. */

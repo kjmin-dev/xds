@@ -5,9 +5,9 @@
   .acme-reasoning {
     display: flex;
     flex-direction: column;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     overflow: hidden;
   }
 
@@ -82,7 +82,7 @@
   }
 
   .acme-reasoning__panel {
-    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     padding: var(--acme-space-3);
   }
 

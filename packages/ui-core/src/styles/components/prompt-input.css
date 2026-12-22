@@ -33,8 +33,8 @@
     gap: var(--acme-space-1);
     padding: 2px var(--acme-space-2);
     border-radius: var(--acme-radius-full);
-    background-color: var(--acme-color-background-subtle);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    background-color: var(--acme-color-chip-background);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     font-size: var(--acme-typography-footnote-size);
     line-height: var(--acme-typography-footnote-line-height);
     color: var(--acme-color-text-primary);
@@ -105,7 +105,7 @@
     width: var(--acme-size-control-sm);
     height: var(--acme-size-control-sm);
     padding: 0;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-sm);
     background-color: transparent;
     color: var(--acme-color-text-secondary);
@@ -121,9 +121,9 @@
   .acme-prompt-input__model {
     min-height: var(--acme-size-control-sm);
     padding: 0 var(--acme-space-2);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-sm);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-primary);
     font-size: var(--acme-typography-label-size);
     line-height: var(--acme-typography-label-line-height);

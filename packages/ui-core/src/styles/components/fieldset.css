@@ -8,13 +8,13 @@
     gap: var(--acme-space-3);
     margin: 0;
     padding: var(--acme-space-4);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     min-width: 0;
   }
 
   .acme-fieldset[data-invalid="true"] {
-    border-color: var(--acme-color-field-border-error);
+    border-color: var(--acme-color-field-border-invalid);
   }
 
   .acme-fieldset:disabled {
@@ -31,7 +31,7 @@
 
   .acme-fieldset__description {
     margin: 0;
-    color: var(--acme-color-field-description);
+    color: var(--acme-color-text-secondary);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }
@@ -44,7 +44,7 @@
 
   .acme-fieldset__error {
     margin: 0;
-    color: var(--acme-color-field-error);
+    color: var(--acme-color-status-danger);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }

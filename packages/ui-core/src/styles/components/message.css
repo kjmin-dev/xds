@@ -8,7 +8,7 @@
     gap: var(--acme-space-2);
     padding: var(--acme-space-3) var(--acme-space-4);
     border-radius: var(--acme-radius-md);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     background-color: var(--acme-color-message-assistant-bg);
     color: var(--acme-color-message-assistant-text);
   }
@@ -20,7 +20,7 @@
   }
 
   .acme-message[data-role="system"] {
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-secondary);
   }
 
@@ -119,7 +119,7 @@
 
   @media (hover: hover) {
     .acme-message__action:not(:disabled):hover {
-      background-color: var(--acme-color-background-subtle);
+      background-color: var(--acme-color-background-base);
       color: var(--acme-color-text-primary);
     }
   }

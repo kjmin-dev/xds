@@ -5,14 +5,14 @@
   .acme-command-palette__backdrop {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-z-modal, 50);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     background-color: var(--acme-color-scrim);
   }
 
   .acme-command-palette__positioner {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-z-modal, 50);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -37,7 +37,7 @@
     align-items: center;
     gap: var(--acme-space-2);
     padding: var(--acme-space-2) var(--acme-space-3);
-    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     color: var(--acme-color-text-secondary);
   }
 
@@ -97,7 +97,7 @@
   }
 
   .acme-command-palette__item[data-active="true"] {
-    background-color: var(--acme-color-menu-item-hover);
+    background-color: var(--acme-color-menu-item-background-hover);
   }
 
   .acme-command-palette__item[aria-disabled="true"] {

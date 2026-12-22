@@ -51,7 +51,7 @@
     align-items: flex-start;
     gap: var(--acme-space-2);
     padding: var(--acme-space-1) var(--acme-space-2);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-full);
     background-color: var(--acme-color-background-surface);
     color: var(--acme-color-text-primary);
@@ -68,7 +68,7 @@
 
   @media (hover: hover) {
     .acme-sources__button:hover {
-      background-color: var(--acme-color-background-subtle);
+      background-color: var(--acme-color-background-base);
       border-color: var(--acme-color-border-default);
     }
   }

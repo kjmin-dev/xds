@@ -16,14 +16,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--acme-space-1);
-    color: var(--acme-color-field-label);
+    color: var(--acme-color-text-primary);
     font-size: var(--acme-typography-label-size);
     font-weight: var(--acme-typography-label-weight);
     line-height: var(--acme-typography-label-line-height);
   }
 
   .acme-form-field__required {
-    color: var(--acme-color-field-error);
+    color: var(--acme-color-status-danger);
   }
 
   .acme-form-field__control {
@@ -34,14 +34,14 @@
 
   .acme-form-field__description {
     margin: 0;
-    color: var(--acme-color-field-description);
+    color: var(--acme-color-text-secondary);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }
 
   .acme-form-field__error {
     margin: 0;
-    color: var(--acme-color-field-error);
+    color: var(--acme-color-status-danger);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }

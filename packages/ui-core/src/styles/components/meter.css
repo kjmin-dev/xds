@@ -40,7 +40,7 @@
     height: 100%;
     border-radius: var(--acme-radius-full);
     background-color: var(--acme-color-progress-fill);
-    transition: width var(--acme-motion-duration-base) var(--acme-motion-easing-standard);
+    transition: width var(--acme-motion-duration-normal) var(--acme-motion-easing-standard);
   }
 
   .acme-meter__fill--accent {

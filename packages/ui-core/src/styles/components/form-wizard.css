@@ -43,7 +43,7 @@
     border-radius: var(--acme-radius-sm);
     font-size: var(--acme-typography-detail-size);
     color: var(--acme-color-text-secondary);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
   }
 
   .acme-form-wizard__step[aria-current="step"] {
@@ -98,7 +98,7 @@
     margin: 0;
     padding: var(--acme-space-2) var(--acme-space-3);
     border-radius: var(--acme-radius-sm);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     font-size: var(--acme-typography-detail-size);
     color: var(--acme-color-text-secondary);
   }

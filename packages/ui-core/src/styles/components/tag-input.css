@@ -10,7 +10,7 @@
   }
 
   .acme-tag-input__label {
-    color: var(--acme-color-field-label);
+    color: var(--acme-color-text-primary);
     font-size: var(--acme-typography-label-size);
     font-weight: var(--acme-typography-label-weight);
     line-height: var(--acme-typography-label-line-height);
@@ -38,7 +38,7 @@
   }
 
   .acme-tag-input[data-invalid="true"] .acme-tag-input__box {
-    border-color: var(--acme-color-field-border-error);
+    border-color: var(--acme-color-field-border-invalid);
   }
 
   .acme-tag-input[data-disabled="true"] .acme-tag-input__box {
@@ -94,24 +94,24 @@
 
   @media (hover: hover) {
     .acme-tag-input__suggestion:hover {
-      background-color: var(--acme-color-menu-item-hover);
+      background-color: var(--acme-color-menu-item-background-hover);
     }
   }
 
   .acme-tag-input__suggestion[data-active="true"] {
-    background-color: var(--acme-color-menu-item-hover);
+    background-color: var(--acme-color-menu-item-background-hover);
   }
 
   .acme-tag-input__description {
     margin: 0;
-    color: var(--acme-color-field-description);
+    color: var(--acme-color-text-secondary);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }
 
   .acme-tag-input__error {
     margin: 0;
-    color: var(--acme-color-field-error);
+    color: var(--acme-color-status-danger);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-detail-line-height);
   }

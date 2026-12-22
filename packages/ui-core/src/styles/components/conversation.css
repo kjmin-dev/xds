@@ -6,7 +6,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-background-base);
     overflow: hidden;
@@ -47,7 +47,7 @@
     font-size: var(--acme-typography-label-size);
     font-weight: var(--acme-typography-label-weight);
     line-height: var(--acme-typography-label-line-height);
-    box-shadow: var(--acme-shadow-sm);
+    box-shadow: var(--acme-shadow-subtle);
     cursor: pointer;
     outline: none;
   }

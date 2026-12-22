@@ -9,8 +9,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,14 +23,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.max
 
 enum class DiffViewLayout { Unified, Split }
 
@@ -53,6 +64,14 @@ fun DiffView(
     val colors = LocalColors.current
     val shape = RoundedCornerShape(Radius.md)
     val mono = Typography.detail.copy(fontFamily = FontFamily.Monospace)
+    val longest = lines.maxOfOrNull { max(it.oldLine ?: 0, it.newLine ?: 0) } ?: 0
+    val measurer = rememberTextMeasurer()
+    // As wide as the longest number, so that none wraps and the code lines up.
+    val gutter = if (showLineNumbers) {
+        with(LocalDensity.current) { measurer.measure("$longest", mono).size.width.toDp() }
+    } else {
+        null
+    }
 
     Column(
         modifier = modifier
@@ -86,81 +105,81 @@ fun DiffView(
             )
         }
 
-        if (layout == DiffViewLayout.Unified) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                for (line in lines) {
-                    val rowBg = when (line.type) {
-                        DiffLineType.Added -> colors.diffAddedBg
-                        DiffLineType.Removed -> colors.diffRemovedBg
-                        DiffLineType.Context -> colors.backgroundSurface
-                    }
-                    val textColor = when (line.type) {
-                        DiffLineType.Added -> colors.diffAddedText
-                        DiffLineType.Removed -> colors.diffRemovedText
-                        DiffLineType.Context -> colors.textPrimary
-                    }
-                    val prefix = when (line.type) {
-                        DiffLineType.Added -> "+"
-                        DiffLineType.Removed -> "-"
-                        DiffLineType.Context -> " "
-                    }
-                    Row(
+        // Code reads from the left in every language, and its numbers and marks with it.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            if (layout == DiffViewLayout.Unified) {
+                // A changed line is marked across the whole width, however short it is.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .background(rowBg)
-                            .padding(horizontal = Space.s3, vertical = Space.s1),
-                        horizontalArrangement = Arrangement.spacedBy(Space.s2),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .horizontalScroll(rememberScrollState())
+                            .width(IntrinsicSize.Max)
+                            .widthIn(min = maxWidth),
                     ) {
-                        if (showLineNumbers) {
-                            BasicText(
-                                text = line.oldLine?.toString() ?: "",
-                                modifier = Modifier.widthIn(min = 24.dp),
-                                style = mono.copy(color = colors.diffGutter),
-                            )
-                            BasicText(
-                                text = line.newLine?.toString() ?: "",
-                                modifier = Modifier.widthIn(min = 24.dp),
-                                style = mono.copy(color = colors.diffGutter),
-                            )
+                        for (line in lines) {
+                            val rowBg = when (line.type) {
+                                DiffLineType.Added -> colors.diffAddedBg
+                                DiffLineType.Removed -> colors.diffRemovedBg
+                                DiffLineType.Context -> colors.backgroundSurface
+                            }
+                            val textColor = when (line.type) {
+                                DiffLineType.Added -> colors.diffAddedText
+                                DiffLineType.Removed -> colors.diffRemovedText
+                                DiffLineType.Context -> colors.textPrimary
+                            }
+                            val prefix = when (line.type) {
+                                DiffLineType.Added -> "+"
+                                DiffLineType.Removed -> "-"
+                                DiffLineType.Context -> " "
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(rowBg)
+                                    .padding(horizontal = Space.s3, vertical = Space.s1),
+                                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (gutter != null) {
+                                    LineNumber(line.oldLine, gutter, mono)
+                                    LineNumber(line.newLine, gutter, mono)
+                                }
+                                BasicText(
+                                    text = prefix,
+                                    style = mono.copy(color = textColor),
+                                )
+                                BasicText(
+                                    text = line.content.ifEmpty { " " },
+                                    style = mono.copy(color = textColor),
+                                )
+                            }
                         }
-                        BasicText(
-                            text = prefix,
-                            style = mono.copy(color = textColor),
-                        )
-                        BasicText(
-                            text = line.content.ifEmpty { " " },
-                            style = mono.copy(color = textColor),
-                        )
                     }
                 }
-            }
-        } else {
-            val splitRows = buildSplitRows(lines)
-            Column(modifier = Modifier.fillMaxWidth()) {
-                for ((left, right) in splitRows) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        SplitDiffCell(
-                            line = left,
-                            showLineNumbers = showLineNumbers,
-                            isLeft = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(Border.widthThin)
-                                .background(colors.borderDefault),
-                        )
-                        SplitDiffCell(
-                            line = right,
-                            showLineNumbers = showLineNumbers,
-                            isLeft = false,
-                            modifier = Modifier.weight(1f),
-                        )
+            } else {
+                val splitRows = buildSplitRows(lines)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    for ((left, right) in splitRows) {
+                        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                            SplitDiffCell(
+                                line = left,
+                                gutter = gutter,
+                                isLeft = true,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(Border.widthThin)
+                                    .fillMaxHeight()
+                                    .background(colors.borderDefault),
+                            )
+                            SplitDiffCell(
+                                line = right,
+                                gutter = gutter,
+                                isLeft = false,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        }
                     }
                 }
             }
@@ -171,7 +190,7 @@ fun DiffView(
 @Composable
 private fun SplitDiffCell(
     line: DiffLine?,
-    showLineNumbers: Boolean,
+    gutter: Dp?,
     isLeft: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -202,16 +221,21 @@ private fun SplitDiffCell(
         horizontalArrangement = Arrangement.spacedBy(Space.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showLineNumbers) {
-            BasicText(
-                text = num?.toString() ?: "",
-                modifier = Modifier.widthIn(min = 20.dp),
-                style = mono.copy(color = colors.diffGutter),
-            )
-        }
+        if (gutter != null) LineNumber(num, gutter, mono)
         BasicText(text = prefix, style = mono.copy(color = fg))
         BasicText(text = line?.content?.ifEmpty { " " } ?: " ", style = mono.copy(color = fg))
     }
+}
+
+@Composable
+private fun LineNumber(number: Int?, width: Dp, style: TextStyle) {
+    BasicText(
+        text = number?.toString() ?: "",
+        modifier = Modifier.width(width),
+        style = style.copy(color = LocalColors.current.diffGutter, textAlign = TextAlign.End),
+        softWrap = false,
+        maxLines = 1,
+    )
 }
 
 private fun buildSplitRows(lines: List<DiffLine>): List<Pair<DiffLine?, DiffLine?>> {

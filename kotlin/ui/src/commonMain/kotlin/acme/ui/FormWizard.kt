@@ -20,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 
 /** One step in a [FormWizard]. */
@@ -29,6 +31,8 @@ data class FormWizardStep(
     val id: String,
     val title: String,
     val description: String? = null,
+    /** Whether the step can be left empty, which the wizard says beside it. */
+    val optional: Boolean = false,
 )
 
 /**
@@ -57,7 +61,7 @@ fun FormWizard(
     val isFirst = safeStep <= 0
     val isLast = steps.isEmpty() || safeStep >= steps.lastIndex
     val prevText = previousLabel ?: labels.back
-    val nextText = nextLabel ?: labels.nextPage
+    val nextText = nextLabel ?: labels.next
     val finishText = completeLabel ?: labels.complete
     val shape = RoundedCornerShape(Radius.lg)
 
@@ -72,13 +76,23 @@ fun FormWizard(
         verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
         if (steps.isNotEmpty()) {
+            val progress = formatStepProgressLabel(labels.stepProgress, safeStep + 1, steps.size)
+            Text(
+                progress,
+                // Announced with each step, without interrupting what is being read.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = Typography.footnote,
+                tone = TextTone.Secondary,
+            )
             Steps(
-                label = label,
+                label = progress,
                 steps = steps.mapIndexed { idx, step ->
                     StepItem(
                         value = step.id,
                         label = step.title,
-                        description = step.description,
+                        description = listOfNotNull(step.description, labels.optional.takeIf { step.optional })
+                            .joinToString(" · ")
+                            .ifEmpty { null },
                         completed = idx < safeStep,
                     )
                 },

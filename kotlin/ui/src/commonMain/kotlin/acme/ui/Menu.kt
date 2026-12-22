@@ -290,7 +290,7 @@ private fun Modifier.contextRequests(label: String, request: () -> Unit): Modifi
  * takes. Watched after everything else has seen each event, and consuming nothing, so a shorter
  * press is still the press of what is under it and a drag is still a scroll.
  */
-private suspend fun AwaitPointerEventScope.heldInPlace(): Boolean {
+internal suspend fun AwaitPointerEventScope.heldInPlace(): Boolean {
     val slop = viewConfiguration.touchSlop
     var moved = Offset.Zero
     return withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {

@@ -30,7 +30,7 @@ internal fun Tier2ComponentsSection() {
                     BarListItem(id = "docs", label = "/docs", value = 4820f, formattedValue = "4,820"),
                     BarListItem(id = "api", label = "/api/v1/tokens", value = 3210f, formattedValue = "3,210"),
                     BarListItem(id = "design", label = "/design", value = 1940f, formattedValue = "1,940"),
-                    BarListItem(id = "health", label = "/healthz", value = 860f, formattedValue = "860"),
+                    BarListItem(id = "health", label = "/healthz", value = 1260f),
                 ),
                 sort = true,
                 tone = BarListTone.Accent,
@@ -70,6 +70,14 @@ internal fun Tier2ComponentsSection() {
                 variant = ChartVariant.Donut,
                 series = listOf(ChartSeries(id = "share", label = "Share", data = listOf(45f, 30f, 15f, 10f))),
                 categories = listOf("Web", "iOS", "Android", "Desktop"),
+                height = 180.dp,
+            )
+
+            Chart(
+                label = "Net change (below zero)",
+                variant = ChartVariant.Bar,
+                series = listOf(ChartSeries(id = "net", label = "Net", data = listOf(12f, -8f, 0f, 21.5f, -3f, 9f), colorIndex = 4)),
+                categories = months,
                 height = 180.dp,
             )
 

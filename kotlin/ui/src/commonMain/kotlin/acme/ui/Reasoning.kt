@@ -19,16 +19,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 
 enum class ReasoningStepStatus { Pending, Running, Done }
 
@@ -40,6 +46,14 @@ data class ReasoningStep(
     val status: ReasoningStepStatus = ReasoningStepStatus.Done,
 )
 
+/**
+ * Collapsible chain of thought with the status of each step.
+ *
+ * @param streaming Counts the seconds since it began, and keeps the last count when it ends,
+ *   unless the app gives [durationMs].
+ * @param open Whether the steps are shown. Without one the component keeps it itself, starting
+ *   from [defaultOpen].
+ */
 @Composable
 fun Reasoning(
     steps: List<ReasoningStep>,
@@ -53,9 +67,18 @@ fun Reasoning(
     onOpenChange: ((Boolean) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
+    val labels = LocalLabels.current
     val shape = RoundedCornerShape(Radius.md)
     var uncontrolledOpen by remember { mutableStateOf(defaultOpen) }
     val isOpen = open ?: uncontrolledOpen
+    val seconds = countedSeconds(streaming && durationMs == null)
+    val elapsed = durationMs?.let(::formatDurationMs) ?: seconds?.let { "${it}s" }
+    val toggle = {
+        val next = !isOpen
+        if (open == null) uncontrolledOpen = next
+        onOpenChange?.invoke(next)
+        true
+    }
 
     Column(
         modifier = modifier
@@ -67,12 +90,10 @@ fun Reasoning(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    val next = !isOpen
-                    if (open == null) uncontrolledOpen = next
-                    onOpenChange?.invoke(next)
-                }
-                .semantics { role = Role.Button }
+                // A screen reader hears whether the steps are shown, and can change it.
+                .semantics { if (isOpen) collapse { toggle() } else expand { toggle() } }
+                .focusRing(shape)
+                .clickable(role = Role.Button) { toggle() }
                 .padding(horizontal = Space.s3, vertical = Space.s3),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -109,9 +130,9 @@ fun Reasoning(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
-                if (durationMs != null) {
+                if (elapsed != null) {
                     BasicText(
-                        text = formatDurationMs(durationMs),
+                        text = elapsed,
                         style = Typography.footnote.copy(color = colors.textSecondary),
                     )
                 }
@@ -142,7 +163,18 @@ fun Reasoning(
                         ReasoningStepStatus.Running -> StatusDotTone.Accent
                         ReasoningStepStatus.Done -> StatusDotTone.Success
                     }
+                    // The dot tells the status by its color alone.
+                    val said = listOfNotNull(
+                        step.label,
+                        when (step.status) {
+                            ReasoningStepStatus.Pending -> labels.statusPending
+                            ReasoningStepStatus.Running -> labels.statusRunning
+                            ReasoningStepStatus.Done -> labels.statusSuccess
+                        },
+                        step.detail?.takeIf { it.isNotBlank() },
+                    ).joinToString(", ")
                     Row(
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = said },
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(Space.s2),
                     ) {
@@ -170,6 +202,27 @@ fun Reasoning(
             }
         }
     }
+}
+
+/**
+ * The whole seconds since [counting] last began, or null when it never did. Read off the frame
+ * clock, so beats missed while the app was busy or in the background are counted too.
+ */
+@Composable
+private fun countedSeconds(counting: Boolean): Int? {
+    var seconds by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(counting) {
+        if (!counting) return@LaunchedEffect
+        seconds = 0
+        val start = withFrameMillis { it }
+        var passed = 0L
+        while (true) {
+            delay(1000 - passed % 1000)
+            passed = withFrameMillis { it } - start
+            seconds = (passed / 1000).toInt()
+        }
+    }
+    return seconds
 }
 
 internal fun formatDurationMs(durationMs: Long): String =

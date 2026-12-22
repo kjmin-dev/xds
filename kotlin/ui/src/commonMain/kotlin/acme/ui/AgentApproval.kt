@@ -21,9 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 
 enum class AgentApprovalTone { Low, Medium, High }
 
@@ -45,11 +48,23 @@ fun AgentApproval(
     onEdit: (() -> Unit)? = null,
 ) {
     val colors = LocalColors.current
+    val labels = LocalLabels.current
     val shape = RoundedCornerShape(Radius.md)
     val accentColor = when (tone) {
         AgentApprovalTone.Low -> colors.approvalLow
         AgentApprovalTone.Medium -> colors.approvalMedium
         AgentApprovalTone.High -> colors.approvalHigh
+    }
+    val riskLabel = when (tone) {
+        AgentApprovalTone.Low -> labels.riskLow
+        AgentApprovalTone.Medium -> labels.riskMedium
+        AgentApprovalTone.High -> labels.riskHigh
+    }
+    val statusLabel = when (status) {
+        AgentApprovalStatus.Pending -> labels.statusPending
+        AgentApprovalStatus.Approved -> labels.approved
+        AgentApprovalStatus.Rejected -> labels.rejected
+        AgentApprovalStatus.Edited -> labels.edited
     }
     val statusBadgeTone = when (status) {
         AgentApprovalStatus.Pending -> when (tone) {
@@ -88,13 +103,18 @@ fun AgentApproval(
                         .clip(CircleShape)
                         .background(accentColor),
                 )
-                BasicText(
-                    text = title,
-                    style = Typography.bodyStrong.copy(color = colors.textPrimary),
-                )
+                Column {
+                    BasicText(title, style = Typography.bodyStrong.resolved(colors.textPrimary))
+                    // The dot tells the risk by its color alone.
+                    BasicText(riskLabel, style = Typography.footnote.resolved(colors.textSecondary))
+                }
             }
             Badge(
-                label = status.name.lowercase().replaceFirstChar { it.uppercase() },
+                label = statusLabel,
+                // The decision is news; that one is awaited is not.
+                modifier = Modifier.semantics {
+                    if (status != AgentApprovalStatus.Pending) liveRegion = LiveRegionMode.Polite
+                },
                 tone = statusBadgeTone,
             )
         }
@@ -121,6 +141,8 @@ fun AgentApproval(
                     style = Typography.detail.copy(
                         color = colors.textPrimary,
                         fontFamily = FontFamily.Monospace,
+                        // Code reads from the left in every language.
+                        textDirection = TextDirection.Ltr,
                     ),
                 )
             }

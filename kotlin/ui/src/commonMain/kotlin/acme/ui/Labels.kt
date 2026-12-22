@@ -657,3 +657,7 @@ fun Labels(
 /** Substitutes `{name}` in a `removeItem` label template with the item's label. */
 internal fun formatRemoveItemLabel(template: String, name: String): String =
     template.replace("{name}", name)
+
+/** Substitutes `{index}` and `{length}` in a `stepProgress` label template. */
+internal fun formatStepProgressLabel(template: String, index: Int, length: Int): String =
+    template.replace("{index}", "$index").replace("{length}", "$length")

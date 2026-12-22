@@ -1,32 +1,86 @@
 package acme.ui
 
 import acme.tokens.Border
+import acme.tokens.IconName
+import acme.tokens.Motion
+import acme.tokens.Shadow
 import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
- * Adaptive application shell composing top bar, sidebar or navigation rail, tab bar, drawer,
- * and safe-area main content region.
+ * How an [AppShell] lays itself out: by its own width with [Auto], or as one of the others
+ * whatever its width is.
+ */
+enum class AppShellSizeClass {
+    Auto,
+    Compact,
+    Medium,
+    Expanded;
+
+    companion object {
+        /** The size class of a shell [width] wide. */
+        fun of(width: Dp): AppShellSizeClass = when {
+            width < 600.dp -> Compact
+            width < 840.dp -> Medium
+            else -> Expanded
+        }
+    }
+}
+
+/**
+ * Adaptive application shell. By its own width it shows the top bar with the [tabBar] (compact,
+ * under 600), the [navigationRail] (medium, under 840) or the [sidebar] (expanded) beside the
+ * main content, inside the screen's safe area. A medium shell without a rail shows the sidebar,
+ * and an expanded one without a sidebar the rail. The content keeps its state as that changes.
+ *
+ * @param title The header without a [topBar], and the name of the main content.
+ * @param drawer Opens over the shell while [drawerOpen]: it takes the focus, and a press outside,
+ *   Escape and Back ask to close it. A compact shell without a [tabBar] and a drawer of its own
+ *   has its [sidebar] there.
+ * @param onDrawerOpenChange Called when the person asks to open the drawer from the shell's own
+ *   header, or to close it.
+ * @param onSizeClassChange Called with the size class the shell has, as it is first laid out and
+ *   each time it changes. Never with [AppShellSizeClass.Auto].
  */
 @Composable
 fun AppShell(
@@ -38,94 +92,129 @@ fun AppShell(
     tabBar: (@Composable () -> Unit)? = null,
     drawer: (@Composable () -> Unit)? = null,
     drawerOpen: Boolean = false,
+    sizeClass: AppShellSizeClass = AppShellSizeClass.Auto,
     onDrawerOpenChange: ((Boolean) -> Unit)? = null,
+    onSizeClassChange: ((AppShellSizeClass) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalColors.current
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.backgroundBase)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .then(
-                if (title != null) {
-                    Modifier.semantics { contentDescription = title }
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    val navigation = LocalLabels.current.navigation
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.backgroundBase)) {
+        val size = if (sizeClass == AppShellSizeClass.Auto) AppShellSizeClass.of(maxWidth) else sizeClass
+        val report by rememberUpdatedState(onSizeClassChange)
+        LaunchedEffect(size) { report?.invoke(size) }
+
+        val compact = size == AppShellSizeClass.Compact
+        val showsSidebar = !compact && sidebar != null && (size == AppShellSizeClass.Expanded || navigationRail == null)
+        val showsRail = !compact && !showsSidebar && navigationRail != null
+        // An app that has only a tab bar is not left without its navigation.
+        val showsTabBar = tabBar != null && !showsSidebar && !showsRail
+        val inDrawer = drawer ?: sidebar.takeIf { compact && tabBar == null }
+
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (topBar != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(Border.widthThin, colors.borderDefault),
-                ) {
-                    topBar()
-                }
+                topBar()
             } else if (title != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.backgroundSurface)
-                        .padding(horizontal = Space.s4, vertical = Space.s3),
-                ) {
-                    Text(title, style = Typography.title, tone = TextTone.Primary)
-                }
+                ShellHeader(title, onMenu = onDrawerOpenChange?.takeIf { inDrawer != null }?.let { open -> { open(true) } })
             }
-
-            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (navigationRail != null) {
-                    Box(modifier = Modifier.fillMaxHeight()) {
-                        navigationRail()
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (showsRail) {
+                    Box(Modifier.fillMaxHeight().landmark(navigation)) { navigationRail() }
+                }
+                if (showsSidebar) {
+                    Row(Modifier.fillMaxHeight().landmark(navigation)) {
+                        Box(Modifier.width(LocalSizes.current.sidebar).fillMaxHeight().background(colors.backgroundSurface)) {
+                            sidebar()
+                        }
+                        Box(Modifier.width(Border.widthThin).fillMaxHeight().background(colors.borderDefault))
                     }
                 }
-                if (sidebar != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .widthIn(max = 280.dp)
-                            .background(colors.backgroundSurface),
-                    ) {
-                        sidebar()
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(Space.s4),
-                ) {
-                    content()
-                }
+                Box(Modifier.weight(1f).fillMaxHeight().landmark(title).padding(Space.s4)) { content() }
             }
-
-            if (tabBar != null) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    tabBar()
-                }
+            if (showsTabBar) {
+                Box(Modifier.fillMaxWidth().landmark(navigation)) { tabBar() }
             }
         }
 
-        if (drawerOpen && drawer != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.scrim)
-                    .clickable { onDrawerOpenChange?.invoke(false) },
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxHeight()
-                        .widthIn(min = 240.dp, max = 320.dp)
-                        .background(colors.backgroundSurface)
-                        .padding(Space.s4),
-                ) {
-                    drawer()
-                }
+        val close = { onDrawerOpenChange?.invoke(false) ?: Unit }
+        ModalPanel(drawerOpen && inDrawer != null, onDismiss = close, duration = Motion.durationSlow) { shown, focus ->
+            ShellDrawer(navigation, close, shown, focus) { inDrawer?.invoke() }
+        }
+    }
+}
+
+/** A part of the shell a screen reader goes through as a whole. Compose has no landmarks. */
+private fun Modifier.landmark(name: String?) = semantics {
+    if (name != null) contentDescription = name
+    isTraversalGroup = true
+}
+
+@Composable
+private fun ShellHeader(title: String, onMenu: (() -> Unit)?) {
+    val colors = LocalColors.current
+    Column(Modifier.fillMaxWidth().background(colors.backgroundSurface)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = LocalSizes.current.bar).padding(horizontal = Space.s4),
+            horizontalArrangement = Arrangement.spacedBy(Space.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // An app's own top bar has what opens its drawer; this header is the shell's.
+            if (onMenu != null) {
+                IconButton(
+                    icon = IconName.Menu,
+                    label = LocalLabels.current.navigation,
+                    onClick = onMenu,
+                    variant = ButtonVariant.Ghost,
+                    size = ControlSize.Sm,
+                )
             }
+            Text(title, Modifier.weight(1f), Typography.heading, TextTone.Primary, heading = true)
+        }
+        Box(Modifier.fillMaxWidth().height(Border.widthThin).background(colors.borderDefault))
+    }
+}
+
+@Composable
+private fun ShellDrawer(
+    name: String,
+    onClose: () -> Unit,
+    shown: () -> Float,
+    focus: FocusRequester,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalColors.current
+    val closeLabel = LocalLabels.current.close
+    // It comes in from the side reading starts.
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1 else 1
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = shown() }
+                .background(colors.scrim)
+                .pointerInput(onClose) { detectTapGestures { onClose() } },
+        )
+        Box(
+            Modifier
+                // A strip of the page stays in sight, to press on.
+                .padding(end = Space.s12)
+                .widthIn(max = LocalSizes.current.sidebar)
+                .fillMaxSize()
+                .graphicsLayer { translationX = side * (1 - shown()) * size.width }
+                .shadow(Shadow.overlay, RectangleShape)
+                .background(colors.backgroundSurface)
+                // Keeps presses on the drawer from reaching the scrim under it.
+                .pointerInput(Unit) { detectTapGestures {} }
+                .semantics {
+                    desktopPaneTitle(name)
+                    dismiss(closeLabel) { onClose(); true }
+                }
+                .focusRequester(focus)
+                .focusable()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
+                .padding(Space.s4),
+        ) {
+            content()
         }
     }
 }

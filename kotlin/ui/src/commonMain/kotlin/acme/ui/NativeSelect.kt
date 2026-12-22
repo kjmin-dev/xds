@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,11 +28,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /** One option in a [NativeSelect]. */
 @Immutable
@@ -60,6 +74,13 @@ fun NativeSelect(
     val sizes = LocalSizes.current
     val haptic = LocalHapticFeedback.current
     var expanded by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val field = remember { FocusRequester() }
+    fun close() {
+        // The option that has the focus goes away.
+        if (focused) field.requestFocus()
+        expanded = false
+    }
 
     val selected = options.firstOrNull { it.value == value }
     val displayText = selected?.label ?: placeholder ?: ""
@@ -72,25 +93,40 @@ fun NativeSelect(
     val borderColor = if (error != null) colors.statusDanger else colors.fieldBorder
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.hasFocus }
+            .onPreviewKeyEvent { event ->
+                val closes = expanded && event.type == KeyEventType.KeyDown && event.key == Key.Escape
+                if (closes) close()
+                closes
+            },
         verticalArrangement = Arrangement.spacedBy(Space.s1),
     ) {
-        Text(label, style = Typography.label, tone = TextTone.Primary)
+        // The field has it as its name.
+        Text(label, Modifier.clearAndSetSemantics {}, Typography.label, TextTone.Primary)
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
                 .alpha(if (enabled) 1f else 0.5f)
+                .focusRing(shape)
                 .clip(shape)
                 .background(colors.fieldBackground)
                 .border(Border.widthThin, borderColor, shape)
-                .clickable(enabled = enabled) { expanded = !expanded }
-                .padding(horizontal = Space.s3, vertical = Space.s2)
                 .semantics {
-                    role = Role.DropdownList
-                    contentDescription = label
-                },
+                    // Its value too: a name is read instead of the text inside.
+                    desktopAccessibleDescription(label, state = displayText, error = error)
+                    stateDescription = displayText
+                    if (error != null) error(error)
+                    if (enabled) {
+                        if (expanded) collapse { close(); true } else expand { expanded = true; true }
+                    }
+                }
+                .focusRequester(field)
+                .clickable(enabled = enabled, role = Role.DropdownList) { expanded = !expanded }
+                .padding(horizontal = Space.s3, vertical = Space.s2),
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
@@ -118,7 +154,8 @@ fun NativeSelect(
                     .clip(shape)
                     .background(colors.backgroundSurface)
                     .border(Border.widthThin, colors.borderDefault, shape)
-                    .padding(vertical = Space.s1),
+                    .padding(vertical = Space.s1)
+                    .selectableGroup(),
             ) {
                 for (option in options) {
                     val isSelected = option.value == value
@@ -127,10 +164,10 @@ fun NativeSelect(
                             .fillMaxWidth()
                             .alpha(if (option.disabled) 0.5f else 1f)
                             .background(if (isSelected) colors.accentSubtle else colors.backgroundSurface)
-                            .clickable(enabled = !option.disabled) {
+                            .selectable(selected = isSelected, enabled = !option.disabled, role = Role.RadioButton) {
                                 performAcmeHaptic(haptic, AcmeHaptic.Selection)
                                 onValueChange?.invoke(option.value)
-                                expanded = false
+                                close()
                             }
                             .padding(horizontal = Space.s3, vertical = Space.s2),
                         horizontalArrangement = Arrangement.SpaceBetween,

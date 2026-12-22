@@ -56,6 +56,7 @@ import { describeTable } from "./behavior/table.ts";
 import { describeTabs } from "./behavior/tabs.ts";
 import { describeTagInput } from "./behavior/tag-input.ts";
 import { describeTier3 } from "./behavior/tier3.ts";
+import { describeTier4 } from "./behavior/tier4.ts";
 import { describeTimePicker } from "./behavior/time-picker.ts";
 import { describeTimeline } from "./behavior/timeline.ts";
 import { describeToastQueue } from "./behavior/toast-queue.ts";
@@ -130,6 +131,7 @@ export function describeBehavior(mount: Mount) {
   describeTabs(mount);
   describeTagInput(mount);
   describeTier3(mount);
+  describeTier4(mount);
   describeTimePicker(mount);
   describeTimeline(mount);
   describeToast(mount);

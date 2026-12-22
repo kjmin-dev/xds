@@ -257,6 +257,10 @@ interface Colors {
     val diffRemovedText: Color
     val diffGutter: Color
     val emptyStateIcon: Color
+    val fabBackground: Color
+    val fabText: Color
+    val fabNeutralBackground: Color
+    val fabNeutralText: Color
     val fieldBackground: Color
     val fieldBorder: Color
     val fieldBorderFocus: Color
@@ -355,6 +359,10 @@ interface Colors {
     val splitterHandle: Color
     val splitterBackground: Color
     val splitterFocus: Color
+    val swipeAccentBg: Color
+    val swipeAccentText: Color
+    val swipeDangerBg: Color
+    val swipeDangerText: Color
     /** Off. It holds 3:1 against the page, so the control is visible before it is on. */
     val switchTrack: Color
     val switchTrackOn: Color
@@ -401,6 +409,9 @@ interface Colors {
     val topBarAction: Color
     /** The round fill behind the back button. */
     val topBarActionBackground: Color
+    val tourBackground: Color
+    val tourBorder: Color
+    val tourText: Color
     val trackerSuccess: Color
     val trackerWarning: Color
     val trackerDanger: Color
@@ -592,6 +603,10 @@ interface Colors {
         ColorToken.DiffRemovedText -> diffRemovedText
         ColorToken.DiffGutter -> diffGutter
         ColorToken.EmptyStateIcon -> emptyStateIcon
+        ColorToken.FabBackground -> fabBackground
+        ColorToken.FabText -> fabText
+        ColorToken.FabNeutralBackground -> fabNeutralBackground
+        ColorToken.FabNeutralText -> fabNeutralText
         ColorToken.FieldBackground -> fieldBackground
         ColorToken.FieldBorder -> fieldBorder
         ColorToken.FieldBorderFocus -> fieldBorderFocus
@@ -665,6 +680,10 @@ interface Colors {
         ColorToken.SplitterHandle -> splitterHandle
         ColorToken.SplitterBackground -> splitterBackground
         ColorToken.SplitterFocus -> splitterFocus
+        ColorToken.SwipeAccentBg -> swipeAccentBg
+        ColorToken.SwipeAccentText -> swipeAccentText
+        ColorToken.SwipeDangerBg -> swipeDangerBg
+        ColorToken.SwipeDangerText -> swipeDangerText
         ColorToken.SwitchTrack -> switchTrack
         ColorToken.SwitchTrackOn -> switchTrackOn
         ColorToken.SwitchThumb -> switchThumb
@@ -697,6 +716,9 @@ interface Colors {
         ColorToken.TopBarText -> topBarText
         ColorToken.TopBarAction -> topBarAction
         ColorToken.TopBarActionBackground -> topBarActionBackground
+        ColorToken.TourBackground -> tourBackground
+        ColorToken.TourBorder -> tourBorder
+        ColorToken.TourText -> tourText
         ColorToken.TrackerSuccess -> trackerSuccess
         ColorToken.TrackerWarning -> trackerWarning
         ColorToken.TrackerDanger -> trackerDanger
@@ -889,6 +911,10 @@ interface Colors {
         "diff-removed-text" to diffRemovedText,
         "diff-gutter" to diffGutter,
         "empty-state-icon" to emptyStateIcon,
+        "fab-background" to fabBackground,
+        "fab-text" to fabText,
+        "fab-neutral-background" to fabNeutralBackground,
+        "fab-neutral-text" to fabNeutralText,
         "field-background" to fieldBackground,
         "field-border" to fieldBorder,
         "field-border-focus" to fieldBorderFocus,
@@ -962,6 +988,10 @@ interface Colors {
         "splitter-handle" to splitterHandle,
         "splitter-background" to splitterBackground,
         "splitter-focus" to splitterFocus,
+        "swipe-accent-bg" to swipeAccentBg,
+        "swipe-accent-text" to swipeAccentText,
+        "swipe-danger-bg" to swipeDangerBg,
+        "swipe-danger-text" to swipeDangerText,
         "switch-track" to switchTrack,
         "switch-track-on" to switchTrackOn,
         "switch-thumb" to switchThumb,
@@ -994,6 +1024,9 @@ interface Colors {
         "top-bar-text" to topBarText,
         "top-bar-action" to topBarAction,
         "top-bar-action-background" to topBarActionBackground,
+        "tour-background" to tourBackground,
+        "tour-border" to tourBorder,
+        "tour-text" to tourText,
         "tracker-success" to trackerSuccess,
         "tracker-warning" to trackerWarning,
         "tracker-danger" to trackerDanger,
@@ -1187,6 +1220,10 @@ enum class ColorToken {
     DiffRemovedText,
     DiffGutter,
     EmptyStateIcon,
+    FabBackground,
+    FabText,
+    FabNeutralBackground,
+    FabNeutralText,
     FieldBackground,
     FieldBorder,
     FieldBorderFocus,
@@ -1260,6 +1297,10 @@ enum class ColorToken {
     SplitterHandle,
     SplitterBackground,
     SplitterFocus,
+    SwipeAccentBg,
+    SwipeAccentText,
+    SwipeDangerBg,
+    SwipeDangerText,
     SwitchTrack,
     SwitchTrackOn,
     SwitchThumb,
@@ -1292,6 +1333,9 @@ enum class ColorToken {
     TopBarText,
     TopBarAction,
     TopBarActionBackground,
+    TourBackground,
+    TourBorder,
+    TourText,
     TrackerSuccess,
     TrackerWarning,
     TrackerDanger,
@@ -1998,6 +2042,10 @@ private object DefaultLightColors : Colors {
     override val diffRemovedText = Color(0xFFB42318)
     override val diffGutter = Color(0xFF5C5C66)
     override val emptyStateIcon = Color(0xFF6E6E79)
+    override val fabBackground = Color(0xFF4F46E5)
+    override val fabText = Color(0xFFFFFFFF)
+    override val fabNeutralBackground = Color(0xFFECECF0)
+    override val fabNeutralText = Color(0xFF18181C)
     override val fieldBackground = Color(0xFFFFFFFF)
     override val fieldBorder = Color(0xFF84848F)
     override val fieldBorderFocus = Color(0xFF4F46E5)
@@ -2071,6 +2119,10 @@ private object DefaultLightColors : Colors {
     override val splitterHandle = Color(0xFF84848F)
     override val splitterBackground = Color(0xFFF5F5F7)
     override val splitterFocus = Color(0xFF4F46E5)
+    override val swipeAccentBg = Color(0xFF4F46E5)
+    override val swipeAccentText = Color(0xFFFFFFFF)
+    override val swipeDangerBg = Color(0xFFD92D20)
+    override val swipeDangerText = Color(0xFFFFFFFF)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF4F46E5)
     override val switchThumb = Color(0xFFFFFFFF)
@@ -2103,6 +2155,9 @@ private object DefaultLightColors : Colors {
     override val topBarText = Color(0xFF18181C)
     override val topBarAction = Color(0xFF4F46E5)
     override val topBarActionBackground = Color(0xFFECECF0)
+    override val tourBackground = Color(0xFFFFFFFF)
+    override val tourBorder = Color(0xFF84848F)
+    override val tourText = Color(0xFF18181C)
     override val trackerSuccess = Color(0xFF067647)
     override val trackerWarning = Color(0xFFB54708)
     override val trackerDanger = Color(0xFFB42318)
@@ -2294,6 +2349,10 @@ private object DefaultDarkColors : Colors {
     override val diffRemovedText = Color(0xFFF97066)
     override val diffGutter = Color(0xFFA9A9B4)
     override val emptyStateIcon = Color(0xFF84848F)
+    override val fabBackground = Color(0xFF5B5EF0)
+    override val fabText = Color(0xFFFFFFFF)
+    override val fabNeutralBackground = Color(0xFF2C2C33)
+    override val fabNeutralText = Color(0xFFF5F5F7)
     override val fieldBackground = Color(0xFF0E0E11)
     override val fieldBorder = Color(0xFF84848F)
     override val fieldBorderFocus = Color(0xFF818CF8)
@@ -2367,6 +2426,10 @@ private object DefaultDarkColors : Colors {
     override val splitterHandle = Color(0xFF84848F)
     override val splitterBackground = Color(0xFF0E0E11)
     override val splitterFocus = Color(0xFF818CF8)
+    override val swipeAccentBg = Color(0xFF5B5EF0)
+    override val swipeAccentText = Color(0xFFFFFFFF)
+    override val swipeDangerBg = Color(0xFFD92D20)
+    override val swipeDangerText = Color(0xFFFFFFFF)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF5B5EF0)
     override val switchThumb = Color(0xFFFFFFFF)
@@ -2399,6 +2462,9 @@ private object DefaultDarkColors : Colors {
     override val topBarText = Color(0xFFF5F5F7)
     override val topBarAction = Color(0xFFA5B4FC)
     override val topBarActionBackground = Color(0xFF2C2C33)
+    override val tourBackground = Color(0xFF222228)
+    override val tourBorder = Color(0xFF84848F)
+    override val tourText = Color(0xFFF5F5F7)
     override val trackerSuccess = Color(0xFF47CD89)
     override val trackerWarning = Color(0xFFFDB022)
     override val trackerDanger = Color(0xFFF97066)
@@ -2462,6 +2528,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val dialogText = Color(0xFF44444C)
     override val diffGutter = Color(0xFF44444C)
     override val emptyStateIcon = Color(0xFF44444C)
+    override val fabBackground = Color(0xFF4338CA)
     override val fieldBorder = Color(0xFF44444C)
     override val fieldBorderFocus = Color(0xFF4338CA)
     override val fieldPlaceholder = Color(0xFF44444C)
@@ -2493,6 +2560,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val sliderDisabledFill = Color(0xFF84848F)
     override val splitterHandle = Color(0xFF44444C)
     override val splitterFocus = Color(0xFF4338CA)
+    override val swipeAccentBg = Color(0xFF4338CA)
     override val switchTrack = Color(0xFF44444C)
     override val switchTrackOn = Color(0xFF4338CA)
     override val switchDisabledThumb = Color(0xFF84848F)
@@ -2506,6 +2574,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val tabsIndicator = Color(0xFF4338CA)
     override val thumbnailIcon = Color(0xFF44444C)
     override val topBarAction = Color(0xFF4338CA)
+    override val tourBorder = Color(0xFF44444C)
     override val trackerEmpty = Color(0xFF44444C)
     override val treeBorder = Color(0xFF4338CA)
     override val treeDisabled = Color(0xFF44444C)
@@ -2561,6 +2630,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val dialogText = Color(0xFFE2E2E8)
     override val diffGutter = Color(0xFFE2E2E8)
     override val emptyStateIcon = Color(0xFFC9C9D1)
+    override val fabBackground = Color(0xFF5B5EF0)
     override val fieldBorder = Color(0xFFC9C9D1)
     override val fieldBorderFocus = Color(0xFFA5B4FC)
     override val fieldPlaceholder = Color(0xFFC9C9D1)
@@ -2592,6 +2662,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val sliderDisabledFill = Color(0xFF84848F)
     override val splitterHandle = Color(0xFFC9C9D1)
     override val splitterFocus = Color(0xFFA5B4FC)
+    override val swipeAccentBg = Color(0xFF5B5EF0)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF5B5EF0)
     override val switchDisabledThumb = Color(0xFF84848F)
@@ -2605,6 +2676,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val tabsIndicator = Color(0xFF5B5EF0)
     override val thumbnailIcon = Color(0xFFC9C9D1)
     override val topBarAction = Color(0xFFC7D2FE)
+    override val tourBorder = Color(0xFFC9C9D1)
     override val trackerEmpty = Color(0xFFC9C9D1)
     override val treeBorder = Color(0xFFA5B4FC)
     override val treeDisabled = Color(0xFFE2E2E8)
@@ -2814,6 +2886,7 @@ class LabelPreset(
     val collapseRow: String,
     val colorArea: String,
     val columns: String,
+    val complete: String,
     val confirm: String,
     val copied: String,
     val copy: String,
@@ -2827,12 +2900,15 @@ class LabelPreset(
     val expand: String,
     val expandRow: String,
     val filterColumn: String,
+    val finish: String,
     val helpful: String,
     val hexColor: String,
     val hue: String,
     val increment: String,
     val jumpToLatest: String,
     val moreActions: String,
+    val moveDown: String,
+    val moveUp: String,
     val nextBranch: String,
     val nextMonth: String,
     val nextPage: String,
@@ -2846,6 +2922,7 @@ class LabelPreset(
     val previousPage: String,
     val previousSlide: String,
     val reasoning: String,
+    val refresh: String,
     val regenerate: String,
     val reject: String,
     val removeItem: String,
@@ -2854,12 +2931,16 @@ class LabelPreset(
     val selectAll: String,
     val selectRow: String,
     val send: String,
+    val showLess: String,
+    val showMore: String,
+    val skip: String,
     val sortedAscending: String,
     val sortedDescending: String,
     val sources: String,
     val start: String,
     val stepCompleted: String,
     val stop: String,
+    val zoom: String,
 )
 
 /** Built-in BCP-47 locales with component label presets. */
@@ -2884,6 +2965,7 @@ enum class LabelLocale(
             collapseRow = "طي الصف",
             colorArea = "منطقة اللون",
             columns = "الأعمدة",
+            complete = "إكمال",
             confirm = "تأكيد",
             copied = "تم النسخ",
             copy = "نسخ",
@@ -2897,12 +2979,15 @@ enum class LabelLocale(
             expand = "توسيع",
             expandRow = "توسيع الصف",
             filterColumn = "تصفية العمود",
+            finish = "إنهاء",
             helpful = "مفيد",
             hexColor = "لون سداسي عشري",
             hue = "درجة اللون",
             increment = "زيادة",
             jumpToLatest = "الانتقال إلى الأحدث",
             moreActions = "مزيد من الإجراءات",
+            moveDown = "نقل لأسفل",
+            moveUp = "نقل لأعلى",
             nextBranch = "الفرع التالي",
             nextMonth = "الشهر التالي",
             nextPage = "الصفحة التالية",
@@ -2916,6 +3001,7 @@ enum class LabelLocale(
             previousPage = "الصفحة السابقة",
             previousSlide = "الشريحة السابقة",
             reasoning = "الاستدلال",
+            refresh = "تحديث",
             regenerate = "إعادة التوليد",
             reject = "رفض",
             removeItem = "إزالة {name}",
@@ -2924,12 +3010,16 @@ enum class LabelLocale(
             selectAll = "تحديد الكل",
             selectRow = "تحديد الصف",
             send = "إرسال",
+            showLess = "عرض أقل",
+            showMore = "عرض المزيد",
+            skip = "تخطي",
             sortedAscending = "مرتب تصاعدياً",
             sortedDescending = "مرتب تنازلياً",
             sources = "المصادر",
             start = "البداية",
             stepCompleted = "مكتمل",
             stop = "إيقاف",
+            zoom = "تكبير",
         ),
     ),
     De(
@@ -2948,6 +3038,7 @@ enum class LabelLocale(
             collapseRow = "Zeile einklappen",
             colorArea = "Farbbereich",
             columns = "Spalten",
+            complete = "Abschließen",
             confirm = "Bestätigen",
             copied = "Kopiert",
             copy = "Kopieren",
@@ -2961,12 +3052,15 @@ enum class LabelLocale(
             expand = "Ausklappen",
             expandRow = "Zeile ausklappen",
             filterColumn = "Spalte filtern",
+            finish = "Fertig",
             helpful = "Hilfreich",
             hexColor = "Hex-Farbe",
             hue = "Farbton",
             increment = "Erhöhen",
             jumpToLatest = "Zum Neuesten",
             moreActions = "Weitere Aktionen",
+            moveDown = "Nach unten",
+            moveUp = "Nach oben",
             nextBranch = "Nächster Zweig",
             nextMonth = "Nächster Monat",
             nextPage = "Nächste Seite",
@@ -2980,6 +3074,7 @@ enum class LabelLocale(
             previousPage = "Vorherige Seite",
             previousSlide = "Vorherige Folie",
             reasoning = "Gedankengang",
+            refresh = "Aktualisieren",
             regenerate = "Neu generieren",
             reject = "Ablehnen",
             removeItem = "{name} entfernen",
@@ -2988,12 +3083,16 @@ enum class LabelLocale(
             selectAll = "Alle auswählen",
             selectRow = "Zeile auswählen",
             send = "Senden",
+            showLess = "Weniger anzeigen",
+            showMore = "Mehr anzeigen",
+            skip = "Überspringen",
             sortedAscending = "Aufsteigend sortiert",
             sortedDescending = "Absteigend sortiert",
             sources = "Quellen",
             start = "Start",
             stepCompleted = "Abgeschlossen",
             stop = "Stoppen",
+            zoom = "Zoom",
         ),
     ),
     En(
@@ -3012,6 +3111,7 @@ enum class LabelLocale(
             collapseRow = "Collapse row",
             colorArea = "Color area",
             columns = "Columns",
+            complete = "Complete",
             confirm = "Confirm",
             copied = "Copied",
             copy = "Copy",
@@ -3025,12 +3125,15 @@ enum class LabelLocale(
             expand = "Expand",
             expandRow = "Expand row",
             filterColumn = "Filter column",
+            finish = "Finish",
             helpful = "Helpful",
             hexColor = "Hex color",
             hue = "Hue",
             increment = "Increase",
             jumpToLatest = "Jump to latest",
             moreActions = "More actions",
+            moveDown = "Move down",
+            moveUp = "Move up",
             nextBranch = "Next branch",
             nextMonth = "Next month",
             nextPage = "Next page",
@@ -3044,6 +3147,7 @@ enum class LabelLocale(
             previousPage = "Previous page",
             previousSlide = "Previous slide",
             reasoning = "Reasoning",
+            refresh = "Refresh",
             regenerate = "Regenerate",
             reject = "Reject",
             removeItem = "Remove {name}",
@@ -3052,12 +3156,16 @@ enum class LabelLocale(
             selectAll = "Select all",
             selectRow = "Select row",
             send = "Send",
+            showLess = "Show less",
+            showMore = "Show more",
+            skip = "Skip",
             sortedAscending = "Sorted ascending",
             sortedDescending = "Sorted descending",
             sources = "Sources",
             start = "Start",
             stepCompleted = "Completed",
             stop = "Stop",
+            zoom = "Zoom",
         ),
     ),
     Es(
@@ -3076,6 +3184,7 @@ enum class LabelLocale(
             collapseRow = "Contraer fila",
             colorArea = "Área de color",
             columns = "Columnas",
+            complete = "Completar",
             confirm = "Confirmar",
             copied = "Copiado",
             copy = "Copiar",
@@ -3089,12 +3198,15 @@ enum class LabelLocale(
             expand = "Expandir",
             expandRow = "Expandir fila",
             filterColumn = "Filtrar columna",
+            finish = "Finalizar",
             helpful = "Útil",
             hexColor = "Color hexadecimal",
             hue = "Matiz",
             increment = "Aumentar",
             jumpToLatest = "Ir al final",
             moreActions = "Más acciones",
+            moveDown = "Bajar",
+            moveUp = "Subir",
             nextBranch = "Siguiente rama",
             nextMonth = "Mes siguiente",
             nextPage = "Página siguiente",
@@ -3108,6 +3220,7 @@ enum class LabelLocale(
             previousPage = "Página anterior",
             previousSlide = "Diapositiva anterior",
             reasoning = "Razonamiento",
+            refresh = "Actualizar",
             regenerate = "Regenerar",
             reject = "Rechazar",
             removeItem = "Quitar {name}",
@@ -3116,12 +3229,16 @@ enum class LabelLocale(
             selectAll = "Seleccionar todo",
             selectRow = "Seleccionar fila",
             send = "Enviar",
+            showLess = "Mostrar menos",
+            showMore = "Mostrar más",
+            skip = "Omitir",
             sortedAscending = "Orden ascendente",
             sortedDescending = "Orden descendente",
             sources = "Fuentes",
             start = "Inicio",
             stepCompleted = "Completado",
             stop = "Detener",
+            zoom = "Zoom",
         ),
     ),
     Fr(
@@ -3140,6 +3257,7 @@ enum class LabelLocale(
             collapseRow = "Replier la ligne",
             colorArea = "Zone de couleur",
             columns = "Colonnes",
+            complete = "Terminer",
             confirm = "Confirmer",
             copied = "Copié",
             copy = "Copier",
@@ -3153,12 +3271,15 @@ enum class LabelLocale(
             expand = "Développer",
             expandRow = "Déplier la ligne",
             filterColumn = "Filtrer la colonne",
+            finish = "Finir",
             helpful = "Utile",
             hexColor = "Couleur hexadécimale",
             hue = "Teinte",
             increment = "Augmenter",
             jumpToLatest = "Aller au plus récent",
             moreActions = "Plus d'actions",
+            moveDown = "Descendre",
+            moveUp = "Monter",
             nextBranch = "Branche suivante",
             nextMonth = "Mois suivant",
             nextPage = "Page suivante",
@@ -3172,6 +3293,7 @@ enum class LabelLocale(
             previousPage = "Page précédente",
             previousSlide = "Diapositive précédente",
             reasoning = "Raisonnement",
+            refresh = "Actualiser",
             regenerate = "Régénérer",
             reject = "Rejeter",
             removeItem = "Retirer {name}",
@@ -3180,12 +3302,16 @@ enum class LabelLocale(
             selectAll = "Tout sélectionner",
             selectRow = "Sélectionner la ligne",
             send = "Envoyer",
+            showLess = "Voir moins",
+            showMore = "Voir plus",
+            skip = "Passer",
             sortedAscending = "Tri croissant",
             sortedDescending = "Tri décroissant",
             sources = "Sources",
             start = "Début",
             stepCompleted = "Terminé",
             stop = "Arrêter",
+            zoom = "Zoom",
         ),
     ),
     Ja(
@@ -3204,6 +3330,7 @@ enum class LabelLocale(
             collapseRow = "行を折りたたむ",
             colorArea = "カラー領域",
             columns = "列",
+            complete = "完了",
             confirm = "確認",
             copied = "コピーしました",
             copy = "コピー",
@@ -3217,12 +3344,15 @@ enum class LabelLocale(
             expand = "展開",
             expandRow = "行を展開",
             filterColumn = "列をフィルター",
+            finish = "終了",
             helpful = "役に立った",
             hexColor = "16進カラー",
             hue = "色相",
             increment = "増やす",
             jumpToLatest = "最新へ移動",
             moreActions = "その他の操作",
+            moveDown = "下へ移動",
+            moveUp = "上へ移動",
             nextBranch = "次の分岐",
             nextMonth = "次の月",
             nextPage = "次のページ",
@@ -3236,6 +3366,7 @@ enum class LabelLocale(
             previousPage = "前のページ",
             previousSlide = "前のスライド",
             reasoning = "推論",
+            refresh = "更新",
             regenerate = "再生成",
             reject = "拒否",
             removeItem = "{name}を削除",
@@ -3244,12 +3375,16 @@ enum class LabelLocale(
             selectAll = "すべて選択",
             selectRow = "行を選択",
             send = "送信",
+            showLess = "折りたたむ",
+            showMore = "もっと見る",
+            skip = "スキップ",
             sortedAscending = "昇順で並べ替え済み",
             sortedDescending = "降順で並べ替え済み",
             sources = "出典",
             start = "開始",
             stepCompleted = "完了",
             stop = "停止",
+            zoom = "ズーム",
         ),
     ),
     Ko(
@@ -3268,6 +3403,7 @@ enum class LabelLocale(
             collapseRow = "행 접기",
             colorArea = "색상 영역",
             columns = "열",
+            complete = "완료",
             confirm = "확인",
             copied = "복사됨",
             copy = "복사",
@@ -3281,12 +3417,15 @@ enum class LabelLocale(
             expand = "펼치기",
             expandRow = "행 펼치기",
             filterColumn = "열 필터",
+            finish = "마침",
             helpful = "도움이 됨",
             hexColor = "16진수 색상",
             hue = "색조",
             increment = "증가",
             jumpToLatest = "최신으로 이동",
             moreActions = "추가 작업",
+            moveDown = "아래로 이동",
+            moveUp = "위로 이동",
             nextBranch = "다음 분기",
             nextMonth = "다음 달",
             nextPage = "다음 페이지",
@@ -3300,6 +3439,7 @@ enum class LabelLocale(
             previousPage = "이전 페이지",
             previousSlide = "이전 슬라이드",
             reasoning = "사고 과정",
+            refresh = "새로고침",
             regenerate = "재생성",
             reject = "거부",
             removeItem = "{name} 제거",
@@ -3308,12 +3448,16 @@ enum class LabelLocale(
             selectAll = "모두 선택",
             selectRow = "행 선택",
             send = "전송",
+            showLess = "접기",
+            showMore = "더 보기",
+            skip = "건너뛰기",
             sortedAscending = "오름차순 정렬됨",
             sortedDescending = "내림차순 정렬됨",
             sources = "출처",
             start = "시작",
             stepCompleted = "완료됨",
             stop = "중단",
+            zoom = "확대/축소",
         ),
     ),
     ZhHans(
@@ -3332,6 +3476,7 @@ enum class LabelLocale(
             collapseRow = "收起行",
             colorArea = "颜色区域",
             columns = "列",
+            complete = "完成",
             confirm = "确认",
             copied = "已复制",
             copy = "复制",
@@ -3345,12 +3490,15 @@ enum class LabelLocale(
             expand = "展开",
             expandRow = "展开行",
             filterColumn = "筛选列",
+            finish = "结束",
             helpful = "有帮助",
             hexColor = "十六进制颜色",
             hue = "色相",
             increment = "增加",
             jumpToLatest = "跳至最新",
             moreActions = "更多操作",
+            moveDown = "下移",
+            moveUp = "上移",
             nextBranch = "下一分支",
             nextMonth = "下个月",
             nextPage = "下一页",
@@ -3364,6 +3512,7 @@ enum class LabelLocale(
             previousPage = "上一页",
             previousSlide = "上一张幻灯片",
             reasoning = "推理过程",
+            refresh = "刷新",
             regenerate = "重新生成",
             reject = "拒绝",
             removeItem = "移除 {name}",
@@ -3372,12 +3521,16 @@ enum class LabelLocale(
             selectAll = "全选",
             selectRow = "选择行",
             send = "发送",
+            showLess = "收起",
+            showMore = "展开更多",
+            skip = "跳过",
             sortedAscending = "已升序排列",
             sortedDescending = "已降序排列",
             sources = "来源",
             start = "开始",
             stepCompleted = "已完成",
             stop = "停止",
+            zoom = "缩放",
         ),
     ),
     ;

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:ui' show FramePhase, FrameTiming;
 
+import 'package:flutter/widgets.dart' as w;
+
 import '../../acme_ui.dart';
 import '../glass.dart' show GlassPreviewOverride, glassBlurEnabled;
 import 'shared.dart' show previewTabs;
@@ -135,7 +137,7 @@ class _GlassPreviewState extends State<GlassPreview> {
       ('Review', colors.statusDangerSubtle),
     ];
     Widget scene = GlassScene(
-      child: Stack(
+      child: w.Stack(
         key: sceneKey,
         fit: StackFit.expand,
         children: [

@@ -24,6 +24,7 @@ final class ComponentLabels {
     this.collapseRow,
     this.colorArea,
     this.columns,
+    this.complete,
     this.confirm,
     this.copied,
     this.copy,
@@ -37,12 +38,15 @@ final class ComponentLabels {
     this.expand,
     this.expandRow,
     this.filterColumn,
+    this.finish,
     this.helpful,
     this.hexColor,
     this.hue,
     this.increment,
     this.jumpToLatest,
     this.moreActions,
+    this.moveDown,
+    this.moveUp,
     this.nextBranch,
     this.nextMonth,
     this.nextPage,
@@ -56,6 +60,7 @@ final class ComponentLabels {
     this.previousPage,
     this.previousSlide,
     this.reasoning,
+    this.refresh,
     this.regenerate,
     this.reject,
     this.removeItem,
@@ -64,12 +69,16 @@ final class ComponentLabels {
     this.selectAll,
     this.selectRow,
     this.send,
+    this.showLess,
+    this.showMore,
+    this.skip,
     this.sortedAscending,
     this.sortedDescending,
     this.sources,
     this.start,
     this.stepCompleted,
     this.stop,
+    this.zoom,
     // keep-sorted end
   });
 
@@ -88,6 +97,7 @@ final class ComponentLabels {
     collapseRow: preset.collapseRow,
     colorArea: preset.colorArea,
     columns: preset.columns,
+    complete: preset.complete,
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
@@ -101,12 +111,15 @@ final class ComponentLabels {
     expand: preset.expand,
     expandRow: preset.expandRow,
     filterColumn: preset.filterColumn,
+    finish: preset.finish,
     helpful: preset.helpful,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
     jumpToLatest: preset.jumpToLatest,
     moreActions: preset.moreActions,
+    moveDown: preset.moveDown,
+    moveUp: preset.moveUp,
     nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
@@ -120,6 +133,7 @@ final class ComponentLabels {
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
     reasoning: preset.reasoning,
+    refresh: preset.refresh,
     regenerate: preset.regenerate,
     reject: preset.reject,
     removeItem: preset.removeItem,
@@ -128,12 +142,16 @@ final class ComponentLabels {
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
     send: preset.send,
+    showLess: preset.showLess,
+    showMore: preset.showMore,
+    skip: preset.skip,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
     stepCompleted: preset.stepCompleted,
     stop: preset.stop,
+    zoom: preset.zoom,
     // keep-sorted end
   );
 
@@ -162,6 +180,7 @@ final class ComponentLabels {
   final String? collapseRow;
   final String? colorArea;
   final String? columns;
+  final String? complete;
   final String? confirm;
   final String? copied;
   final String? copy;
@@ -175,12 +194,15 @@ final class ComponentLabels {
   final String? expand;
   final String? expandRow;
   final String? filterColumn;
+  final String? finish;
   final String? helpful;
   final String? hexColor;
   final String? hue;
   final String? increment;
   final String? jumpToLatest;
   final String? moreActions;
+  final String? moveDown;
+  final String? moveUp;
   final String? nextBranch;
   final String? nextMonth;
   final String? nextPage;
@@ -194,6 +216,7 @@ final class ComponentLabels {
   final String? previousPage;
   final String? previousSlide;
   final String? reasoning;
+  final String? refresh;
   final String? regenerate;
   final String? reject;
   final String? removeItem;
@@ -202,12 +225,16 @@ final class ComponentLabels {
   final String? selectAll;
   final String? selectRow;
   final String? send;
+  final String? showLess;
+  final String? showMore;
+  final String? skip;
   final String? sortedAscending;
   final String? sortedDescending;
   final String? sources;
   final String? start;
   final String? stepCompleted;
   final String? stop;
+  final String? zoom;
   // keep-sorted end
 
   List<String?> get _values => [
@@ -224,6 +251,7 @@ final class ComponentLabels {
     collapseRow,
     colorArea,
     columns,
+    complete,
     confirm,
     copied,
     copy,
@@ -237,12 +265,15 @@ final class ComponentLabels {
     expand,
     expandRow,
     filterColumn,
+    finish,
     helpful,
     hexColor,
     hue,
     increment,
     jumpToLatest,
     moreActions,
+    moveDown,
+    moveUp,
     nextBranch,
     nextMonth,
     nextPage,
@@ -256,6 +287,7 @@ final class ComponentLabels {
     previousPage,
     previousSlide,
     reasoning,
+    refresh,
     regenerate,
     reject,
     removeItem,
@@ -264,12 +296,16 @@ final class ComponentLabels {
     selectAll,
     selectRow,
     send,
+    showLess,
+    showMore,
+    skip,
     sortedAscending,
     sortedDescending,
     sources,
     start,
     stepCompleted,
     stop,
+    zoom,
     // keep-sorted end
   ];
 
@@ -287,6 +323,7 @@ final class ComponentLabels {
     String? collapseRow,
     String? colorArea,
     String? columns,
+    String? complete,
     String? confirm,
     String? copied,
     String? copy,
@@ -300,12 +337,15 @@ final class ComponentLabels {
     String? expand,
     String? expandRow,
     String? filterColumn,
+    String? finish,
     String? helpful,
     String? hexColor,
     String? hue,
     String? increment,
     String? jumpToLatest,
     String? moreActions,
+    String? moveDown,
+    String? moveUp,
     String? nextBranch,
     String? nextMonth,
     String? nextPage,
@@ -319,6 +359,7 @@ final class ComponentLabels {
     String? previousPage,
     String? previousSlide,
     String? reasoning,
+    String? refresh,
     String? regenerate,
     String? reject,
     String? removeItem,
@@ -327,12 +368,16 @@ final class ComponentLabels {
     String? selectAll,
     String? selectRow,
     String? send,
+    String? showLess,
+    String? showMore,
+    String? skip,
     String? sortedAscending,
     String? sortedDescending,
     String? sources,
     String? start,
     String? stepCompleted,
     String? stop,
+    String? zoom,
     // keep-sorted end
   }) => ComponentLabels(
     // keep-sorted start
@@ -348,6 +393,7 @@ final class ComponentLabels {
     collapseRow: collapseRow ?? this.collapseRow,
     colorArea: colorArea ?? this.colorArea,
     columns: columns ?? this.columns,
+    complete: complete ?? this.complete,
     confirm: confirm ?? this.confirm,
     copied: copied ?? this.copied,
     copy: copy ?? this.copy,
@@ -361,12 +407,15 @@ final class ComponentLabels {
     expand: expand ?? this.expand,
     expandRow: expandRow ?? this.expandRow,
     filterColumn: filterColumn ?? this.filterColumn,
+    finish: finish ?? this.finish,
     helpful: helpful ?? this.helpful,
     hexColor: hexColor ?? this.hexColor,
     hue: hue ?? this.hue,
     increment: increment ?? this.increment,
     jumpToLatest: jumpToLatest ?? this.jumpToLatest,
     moreActions: moreActions ?? this.moreActions,
+    moveDown: moveDown ?? this.moveDown,
+    moveUp: moveUp ?? this.moveUp,
     nextBranch: nextBranch ?? this.nextBranch,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
@@ -380,6 +429,7 @@ final class ComponentLabels {
     previousPage: previousPage ?? this.previousPage,
     previousSlide: previousSlide ?? this.previousSlide,
     reasoning: reasoning ?? this.reasoning,
+    refresh: refresh ?? this.refresh,
     regenerate: regenerate ?? this.regenerate,
     reject: reject ?? this.reject,
     removeItem: removeItem ?? this.removeItem,
@@ -388,12 +438,16 @@ final class ComponentLabels {
     selectAll: selectAll ?? this.selectAll,
     selectRow: selectRow ?? this.selectRow,
     send: send ?? this.send,
+    showLess: showLess ?? this.showLess,
+    showMore: showMore ?? this.showMore,
+    skip: skip ?? this.skip,
     sortedAscending: sortedAscending ?? this.sortedAscending,
     sortedDescending: sortedDescending ?? this.sortedDescending,
     sources: sources ?? this.sources,
     start: start ?? this.start,
     stepCompleted: stepCompleted ?? this.stepCompleted,
     stop: stop ?? this.stop,
+    zoom: zoom ?? this.zoom,
     // keep-sorted end
   );
 
@@ -431,6 +485,7 @@ final class BuiltInLabels {
     required this.collapseRow,
     required this.colorArea,
     required this.columns,
+    required this.complete,
     required this.confirm,
     required this.copied,
     required this.copy,
@@ -444,12 +499,15 @@ final class BuiltInLabels {
     required this.expand,
     required this.expandRow,
     required this.filterColumn,
+    required this.finish,
     required this.helpful,
     required this.hexColor,
     required this.hue,
     required this.increment,
     required this.jumpToLatest,
     required this.moreActions,
+    required this.moveDown,
+    required this.moveUp,
     required this.nextBranch,
     required this.nextMonth,
     required this.nextPage,
@@ -463,6 +521,7 @@ final class BuiltInLabels {
     required this.previousPage,
     required this.previousSlide,
     required this.reasoning,
+    required this.refresh,
     required this.regenerate,
     required this.reject,
     required this.removeItem,
@@ -471,12 +530,16 @@ final class BuiltInLabels {
     required this.selectAll,
     required this.selectRow,
     required this.send,
+    required this.showLess,
+    required this.showMore,
+    required this.skip,
     required this.sortedAscending,
     required this.sortedDescending,
     required this.sources,
     required this.start,
     required this.stepCompleted,
     required this.stop,
+    required this.zoom,
     // keep-sorted end
   });
 
@@ -494,6 +557,7 @@ final class BuiltInLabels {
     collapseRow: 'Collapse row',
     colorArea: 'Color area',
     columns: 'Columns',
+    complete: 'Complete',
     confirm: 'Confirm',
     copied: 'Copied',
     copy: 'Copy',
@@ -507,12 +571,15 @@ final class BuiltInLabels {
     expand: 'Expand',
     expandRow: 'Expand row',
     filterColumn: 'Filter column',
+    finish: 'Finish',
     helpful: 'Helpful',
     hexColor: 'Hex color',
     hue: 'Hue',
     increment: 'Increase',
     jumpToLatest: 'Jump to latest',
     moreActions: 'More actions',
+    moveDown: 'Move down',
+    moveUp: 'Move up',
     nextBranch: 'Next branch',
     nextMonth: 'Next month',
     nextPage: 'Next page',
@@ -526,6 +593,7 @@ final class BuiltInLabels {
     previousPage: 'Previous page',
     previousSlide: 'Previous slide',
     reasoning: 'Reasoning',
+    refresh: 'Refresh',
     regenerate: 'Regenerate',
     reject: 'Reject',
     removeItem: 'Remove {name}',
@@ -534,12 +602,16 @@ final class BuiltInLabels {
     selectAll: 'Select all',
     selectRow: 'Select row',
     send: 'Send',
+    showLess: 'Show less',
+    showMore: 'Show more',
+    skip: 'Skip',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
     sources: 'Sources',
     start: 'Start',
     stepCompleted: 'Completed',
     stop: 'Stop',
+    zoom: 'Zoom',
     // keep-sorted end
   );
 
@@ -556,6 +628,7 @@ final class BuiltInLabels {
   final String collapseRow;
   final String colorArea;
   final String columns;
+  final String complete;
   final String confirm;
   final String copied;
   final String copy;
@@ -569,12 +642,15 @@ final class BuiltInLabels {
   final String expand;
   final String expandRow;
   final String filterColumn;
+  final String finish;
   final String helpful;
   final String hexColor;
   final String hue;
   final String increment;
   final String jumpToLatest;
   final String moreActions;
+  final String moveDown;
+  final String moveUp;
   final String nextBranch;
   final String nextMonth;
   final String nextPage;
@@ -588,6 +664,7 @@ final class BuiltInLabels {
   final String previousPage;
   final String previousSlide;
   final String reasoning;
+  final String refresh;
   final String regenerate;
   final String reject;
   final String removeItem;
@@ -596,12 +673,16 @@ final class BuiltInLabels {
   final String selectAll;
   final String selectRow;
   final String send;
+  final String showLess;
+  final String showMore;
+  final String skip;
   final String sortedAscending;
   final String sortedDescending;
   final String sources;
   final String start;
   final String stepCompleted;
   final String stop;
+  final String zoom;
   // keep-sorted end
 
   /// Formats [removeItem] for a specific item [name].
@@ -622,6 +703,7 @@ final class BuiltInLabels {
     'collapseRow': collapseRow,
     'colorArea': colorArea,
     'columns': columns,
+    'complete': complete,
     'confirm': confirm,
     'copied': copied,
     'copy': copy,
@@ -635,12 +717,15 @@ final class BuiltInLabels {
     'expand': expand,
     'expandRow': expandRow,
     'filterColumn': filterColumn,
+    'finish': finish,
     'helpful': helpful,
     'hexColor': hexColor,
     'hue': hue,
     'increment': increment,
     'jumpToLatest': jumpToLatest,
     'moreActions': moreActions,
+    'moveDown': moveDown,
+    'moveUp': moveUp,
     'nextBranch': nextBranch,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
@@ -654,6 +739,7 @@ final class BuiltInLabels {
     'previousPage': previousPage,
     'previousSlide': previousSlide,
     'reasoning': reasoning,
+    'refresh': refresh,
     'regenerate': regenerate,
     'reject': reject,
     'removeItem': removeItem,
@@ -662,12 +748,16 @@ final class BuiltInLabels {
     'selectAll': selectAll,
     'selectRow': selectRow,
     'send': send,
+    'showLess': showLess,
+    'showMore': showMore,
+    'skip': skip,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
     'sources': sources,
     'start': start,
     'stepCompleted': stepCompleted,
     'stop': stop,
+    'zoom': zoom,
     // keep-sorted end
   };
 
@@ -685,6 +775,7 @@ final class BuiltInLabels {
     String? collapseRow,
     String? colorArea,
     String? columns,
+    String? complete,
     String? confirm,
     String? copied,
     String? copy,
@@ -698,12 +789,15 @@ final class BuiltInLabels {
     String? expand,
     String? expandRow,
     String? filterColumn,
+    String? finish,
     String? helpful,
     String? hexColor,
     String? hue,
     String? increment,
     String? jumpToLatest,
     String? moreActions,
+    String? moveDown,
+    String? moveUp,
     String? nextBranch,
     String? nextMonth,
     String? nextPage,
@@ -717,6 +811,7 @@ final class BuiltInLabels {
     String? previousPage,
     String? previousSlide,
     String? reasoning,
+    String? refresh,
     String? regenerate,
     String? reject,
     String? removeItem,
@@ -725,12 +820,16 @@ final class BuiltInLabels {
     String? selectAll,
     String? selectRow,
     String? send,
+    String? showLess,
+    String? showMore,
+    String? skip,
     String? sortedAscending,
     String? sortedDescending,
     String? sources,
     String? start,
     String? stepCompleted,
     String? stop,
+    String? zoom,
     // keep-sorted end
   }) => merge(
     ComponentLabels(
@@ -747,6 +846,7 @@ final class BuiltInLabels {
       collapseRow: collapseRow,
       colorArea: colorArea,
       columns: columns,
+      complete: complete,
       confirm: confirm,
       copied: copied,
       copy: copy,
@@ -760,12 +860,15 @@ final class BuiltInLabels {
       expand: expand,
       expandRow: expandRow,
       filterColumn: filterColumn,
+      finish: finish,
       helpful: helpful,
       hexColor: hexColor,
       hue: hue,
       increment: increment,
       jumpToLatest: jumpToLatest,
       moreActions: moreActions,
+      moveDown: moveDown,
+      moveUp: moveUp,
       nextBranch: nextBranch,
       nextMonth: nextMonth,
       nextPage: nextPage,
@@ -779,6 +882,7 @@ final class BuiltInLabels {
       previousPage: previousPage,
       previousSlide: previousSlide,
       reasoning: reasoning,
+      refresh: refresh,
       regenerate: regenerate,
       reject: reject,
       removeItem: removeItem,
@@ -787,12 +891,16 @@ final class BuiltInLabels {
       selectAll: selectAll,
       selectRow: selectRow,
       send: send,
+      showLess: showLess,
+      showMore: showMore,
+      skip: skip,
       sortedAscending: sortedAscending,
       sortedDescending: sortedDescending,
       sources: sources,
       start: start,
       stepCompleted: stepCompleted,
       stop: stop,
+      zoom: zoom,
       // keep-sorted end
     ),
   );
@@ -812,6 +920,7 @@ final class BuiltInLabels {
     collapseRow: inner.collapseRow ?? collapseRow,
     colorArea: inner.colorArea ?? colorArea,
     columns: inner.columns ?? columns,
+    complete: inner.complete ?? complete,
     confirm: inner.confirm ?? confirm,
     copied: inner.copied ?? copied,
     copy: inner.copy ?? copy,
@@ -825,12 +934,15 @@ final class BuiltInLabels {
     expand: inner.expand ?? expand,
     expandRow: inner.expandRow ?? expandRow,
     filterColumn: inner.filterColumn ?? filterColumn,
+    finish: inner.finish ?? finish,
     helpful: inner.helpful ?? helpful,
     hexColor: inner.hexColor ?? hexColor,
     hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
     jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
     moreActions: inner.moreActions ?? moreActions,
+    moveDown: inner.moveDown ?? moveDown,
+    moveUp: inner.moveUp ?? moveUp,
     nextBranch: inner.nextBranch ?? nextBranch,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
@@ -844,6 +956,7 @@ final class BuiltInLabels {
     previousPage: inner.previousPage ?? previousPage,
     previousSlide: inner.previousSlide ?? previousSlide,
     reasoning: inner.reasoning ?? reasoning,
+    refresh: inner.refresh ?? refresh,
     regenerate: inner.regenerate ?? regenerate,
     reject: inner.reject ?? reject,
     removeItem: inner.removeItem ?? removeItem,
@@ -852,12 +965,16 @@ final class BuiltInLabels {
     selectAll: inner.selectAll ?? selectAll,
     selectRow: inner.selectRow ?? selectRow,
     send: inner.send ?? send,
+    showLess: inner.showLess ?? showLess,
+    showMore: inner.showMore ?? showMore,
+    skip: inner.skip ?? skip,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     sources: inner.sources ?? sources,
     start: inner.start ?? start,
     stepCompleted: inner.stepCompleted ?? stepCompleted,
     stop: inner.stop ?? stop,
+    zoom: inner.zoom ?? zoom,
     // keep-sorted end
   );
 
@@ -876,6 +993,7 @@ final class BuiltInLabels {
     collapseRow: preset.collapseRow,
     colorArea: preset.colorArea,
     columns: preset.columns,
+    complete: preset.complete,
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
@@ -889,12 +1007,15 @@ final class BuiltInLabels {
     expand: preset.expand,
     expandRow: preset.expandRow,
     filterColumn: preset.filterColumn,
+    finish: preset.finish,
     helpful: preset.helpful,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
     jumpToLatest: preset.jumpToLatest,
     moreActions: preset.moreActions,
+    moveDown: preset.moveDown,
+    moveUp: preset.moveUp,
     nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
@@ -908,6 +1029,7 @@ final class BuiltInLabels {
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
     reasoning: preset.reasoning,
+    refresh: preset.refresh,
     regenerate: preset.regenerate,
     reject: preset.reject,
     removeItem: preset.removeItem,
@@ -916,12 +1038,16 @@ final class BuiltInLabels {
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
     send: preset.send,
+    showLess: preset.showLess,
+    showMore: preset.showMore,
+    skip: preset.skip,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
     stepCompleted: preset.stepCompleted,
     stop: preset.stop,
+    zoom: preset.zoom,
     // keep-sorted end
   );
 

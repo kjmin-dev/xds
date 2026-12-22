@@ -1,0 +1,252 @@
+//! Tier 4 application shell, layout, media, navigation, and touch-first preview section.
+
+use acme_tokens as tokens;
+use nsh_core::prelude::*;
+
+use super::{for_pointer, section_card};
+use crate::components::buttons::{ButtonVariant, ControlSize, button};
+use crate::components::tier4::{
+    AppShell, AspectRatio, AspectRatioPreset, Fab, FabAction, FabSize, FabTone, FormWizard,
+    FormWizardStep, Lightbox, LightboxItem, Menubar, MenubarItem, MenubarMenu, NativeSelect,
+    NativeSelectOption, PullToRefresh, ScrollArea, ScrollOrientation, SortableList,
+    SortableListItem, Spoiler, Stack, StackAlign, StackGap, StackLayout, SwipeAction,
+    SwipeActionTone, SwipeableRow, Toolbar, ToolbarOrientation, Tour, TourStep, WheelOption,
+    WheelPicker,
+};
+use crate::components::typography::{TextTone, TextVariant, text as acme_text};
+use crate::theme::{Input, input, theme, token_color};
+
+pub(super) fn render() -> AnyElement {
+    let tok = theme();
+    let lightbox_open = signal(false);
+    let tour_open = signal(false);
+    let fab_open = signal(false);
+    let wizard_step = signal(0_usize);
+    let selected_tz = signal(SharedString::from("utc"));
+    let wheel_val = signal(SharedString::from("md"));
+
+    let shell = AppShell::new().title("Acme Workspace").child(
+        acme_text("Main content region inside AppShell")
+            .variant(TextVariant::Body)
+            .tone(TextTone::Secondary),
+    );
+
+    let ratio = AspectRatio::new()
+        .ratio(AspectRatioPreset::SixteenNine)
+        .child(
+            view()
+                .flex_1()
+                .w_full()
+                .bg(token_color(|c| c.background_raised))
+                .items_center()
+                .justify_center()
+                .child(acme_text("16:9 AspectRatio").variant(TextVariant::Detail)),
+        );
+
+    let stack = Stack::new()
+        .layout(StackLayout::Horizontal)
+        .gap(StackGap::Sm)
+        .align(StackAlign::Center)
+        .wrap(true)
+        .child(acme_text("Item A").variant(TextVariant::Body))
+        .child(acme_text("Item B").variant(TextVariant::Body))
+        .child(acme_text("Item C").variant(TextVariant::Body));
+
+    let spoiler = Spoiler::new("Release notes")
+        .max_lines(2)
+        .child(
+            acme_text(
+                "Tier 4 introduces AppShell, AspectRatio, Stack, Spoiler, SortableList, FormWizard, NativeSelect, Lightbox, Tour, pointer-only Menubar/ScrollArea/Toolbar, and touch-only Fab/PullToRefresh/SwipeableRow/WheelPicker.",
+            )
+            .variant(TextVariant::Body)
+            .tone(TextTone::Secondary),
+        );
+
+    let sortable = SortableList::new(
+        "Priority order",
+        [
+            SortableListItem::new("1", "Design tokens").description("DTCG source of truth"),
+            SortableListItem::new("2", "Component contract").description("Shared cross-client API"),
+            SortableListItem::new("3", "Preview coverage").description("Light, dark, and RTL"),
+        ],
+    )
+    .on_reorder(|_| {});
+
+    let wizard = dynamic(move || {
+        FormWizard::new(
+            "Workspace setup",
+            [
+                FormWizardStep::new("s1", "Basics").description("Choose workspace name."),
+                FormWizardStep::new("s2", "Review").description("Confirm settings."),
+            ],
+            wizard_step.get(),
+        )
+        .summary("Ready to provision workspace.")
+        .on_step_change(move |step| wizard_step.set(step))
+        .on_complete(|| {})
+        .into_element()
+    });
+
+    let native_select = dynamic(move || {
+        NativeSelect::new(
+            "Timezone",
+            [
+                NativeSelectOption::new("utc", "UTC"),
+                NativeSelectOption::new("pst", "Pacific (PST)"),
+                NativeSelectOption::new("kst", "Korea (KST)"),
+            ],
+        )
+        .value(selected_tz.get())
+        .on_change(move |val| selected_tz.set(val))
+        .into_element()
+    });
+
+    let overlays_row = view()
+        .flex_row()
+        .flex_wrap()
+        .gap(px(tok.space.s2))
+        .child(
+            button("Open Lightbox")
+                .variant(ButtonVariant::Secondary)
+                .control_size(ControlSize::Sm)
+                .on_press(move || lightbox_open.set(true)),
+        )
+        .child(
+            button("Start Tour")
+                .variant(ButtonVariant::Secondary)
+                .control_size(ControlSize::Sm)
+                .on_press(move || tour_open.set(true)),
+        )
+        .child(dynamic(move || {
+            Lightbox::new(
+                lightbox_open.get(),
+                [
+                    LightboxItem::new("img-1", "preview://hero", "Design preview")
+                        .caption("Token-backed media viewer"),
+                ],
+            )
+            .on_open_change(move |open| lightbox_open.set(open))
+            .into_element()
+        }))
+        .child(dynamic(move || {
+            Tour::new(
+                tour_open.get(),
+                [
+                    TourStep::new("t1", "Welcome", "Explore Tier 4 components across inputs."),
+                    TourStep::new(
+                        "t2",
+                        "Theme",
+                        "Toggle light/dark, contrast, and RTL anytime.",
+                    ),
+                ],
+            )
+            .on_open_change(move |open| tour_open.set(open))
+            .on_complete(move || tour_open.set(false))
+            .into_element()
+        }));
+
+    let mut body = view()
+        .flex_col()
+        .gap(px(tok.space.s3))
+        .child(shell)
+        .child(ratio)
+        .child(stack)
+        .child(spoiler)
+        .child(sortable)
+        .child(wizard)
+        .child(native_select)
+        .child(overlays_row);
+
+    if for_pointer() {
+        let menubar = Menubar::new(
+            "Application menu",
+            [
+                MenubarMenu::new(
+                    "file",
+                    "File",
+                    [
+                        MenubarItem::new("new", "New").shortcut("Cmd+N"),
+                        MenubarItem::new("open", "Open").shortcut("Cmd+O"),
+                    ],
+                ),
+                MenubarMenu::new(
+                    "edit",
+                    "Edit",
+                    [MenubarItem::new("copy", "Copy").shortcut("Cmd+C")],
+                ),
+            ],
+        )
+        .on_select(|_| {});
+
+        let toolbar = Toolbar::new("Formatting")
+            .orientation(ToolbarOrientation::Horizontal)
+            .child(
+                button("Bold")
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm),
+            )
+            .child(
+                button("Italic")
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm),
+            );
+
+        let scroll_area = ScrollArea::new("Recent events")
+            .orientation(ScrollOrientation::Vertical)
+            .fade_edges(true)
+            .max_height(96.0)
+            .child(acme_text("Event 1 · Tokens compiled").variant(TextVariant::Detail))
+            .child(acme_text("Event 2 · Contrast verified").variant(TextVariant::Detail))
+            .child(acme_text("Event 3 · Preview rendered").variant(TextVariant::Detail));
+
+        body = body.child(menubar).child(toolbar).child(scroll_area);
+    }
+
+    if input() == Input::Touch {
+        let fab = dynamic(move || {
+            Fab::new(tokens::Icon::Plus, "Create")
+                .size(FabSize::Md)
+                .tone(FabTone::Accent)
+                .open(fab_open.get())
+                .actions([
+                    FabAction::new("note", "New note").icon(tokens::Icon::FileText),
+                    FabAction::new("task", "New task").icon(tokens::Icon::Check),
+                ])
+                .on_open_change(move |open| fab_open.set(open))
+                .on_action(|_| {})
+                .into_element()
+        });
+
+        let ptr = PullToRefresh::new(false)
+            .on_refresh(|| {})
+            .child(acme_text("Pull or tap refresh to sync feed.").variant(TextVariant::Detail));
+
+        let swipe = SwipeableRow::new("Inbox message")
+            .leading_actions([SwipeAction::new("pin", "Pin").tone(SwipeActionTone::Accent)])
+            .trailing_actions([SwipeAction::new("delete", "Delete").tone(SwipeActionTone::Danger)])
+            .on_action(|_| {})
+            .child(acme_text("Swipeable row content").variant(TextVariant::Body));
+
+        let wheel = dynamic(move || {
+            WheelPicker::new(
+                "Density",
+                [
+                    WheelOption::new("sm", "Compact"),
+                    WheelOption::new("md", "Comfortable"),
+                    WheelOption::new("lg", "Spacious"),
+                ],
+                wheel_val.get(),
+            )
+            .on_change(move |val| wheel_val.set(val))
+            .into_element()
+        });
+
+        body = body.child(fab).child(ptr).child(swipe).child(wheel);
+    }
+
+    section_card(
+        "Tier 4 Shell, Layout & Touch/Pointer",
+        "AppShell, AspectRatio, Stack, Spoiler, SortableList, FormWizard, NativeSelect, Lightbox, Tour, plus pointer-only and touch-only controls.",
+        body,
+    )
+}

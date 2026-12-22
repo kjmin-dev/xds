@@ -1,0 +1,53 @@
+/*
+ * ScrollArea: scrollable container with token-styled scrollbars and optional overflow edge fade.
+ */
+@layer components {
+  .acme-scroll-area {
+    position: relative;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-surface);
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--acme-color-border-strong) transparent;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .acme-scroll-area[data-orientation="horizontal"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .acme-scroll-area[data-orientation="both"] {
+    overflow: auto;
+  }
+
+  .acme-scroll-area:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-scroll-area[data-fade-edges="true"] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      black var(--acme-space-3),
+      black calc(100% - var(--acme-space-3)),
+      transparent 100%
+    );
+  }
+
+  .acme-scroll-area[data-orientation="horizontal"][data-fade-edges="true"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--acme-space-3),
+      black calc(100% - var(--acme-space-3)),
+      transparent 100%
+    );
+  }
+
+  .acme-scroll-area__viewport {
+    padding: var(--acme-space-3);
+  }
+}

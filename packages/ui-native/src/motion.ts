@@ -15,10 +15,11 @@ import {
   type PanResponderCallbacks,
   Platform,
 } from "react-native";
+import { type HapticKind, triggerHaptic } from "./haptics.ts";
 import { type SettledSpringConfig, settledSpring } from "./motion-core.ts";
 import { MotionContext, type MotionPreference, useTheme } from "./theme.ts";
 
-export { type SettledSpringConfig, settledSpring };
+export { type HapticKind, type SettledSpringConfig, settledSpring, triggerHaptic };
 
 // One answer for the whole app, and one listener: a screen may hold dozens of buttons and
 // switches, and each asking the system for itself would cost a native call and a subscription

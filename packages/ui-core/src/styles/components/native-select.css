@@ -1,0 +1,79 @@
+/*
+ * NativeSelect: lightweight platform-native single-option picker wrapping HTML <select>.
+ */
+@layer components {
+  .acme-native-select {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-native-select__label {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-native-select__control {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .acme-native-select__select {
+    appearance: none;
+    width: 100%;
+    min-height: var(--acme-size-control-md);
+    padding-block: 0;
+    padding-inline-start: var(--acme-space-3);
+    padding-inline-end: calc(var(--acme-space-3) + 1.25rem);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .acme-native-select[data-size="sm"] .acme-native-select__select {
+    min-height: var(--acme-size-control-sm);
+    font-size: var(--acme-typography-detail-size);
+  }
+
+  .acme-native-select[data-size="lg"] .acme-native-select__select {
+    min-height: var(--acme-size-control-lg);
+  }
+
+  .acme-native-select__select:focus-visible {
+    border-color: var(--acme-color-field-border-focus);
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-native-select__select[aria-invalid="true"] {
+    border-color: var(--acme-color-field-border-invalid);
+  }
+
+  .acme-native-select__select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .acme-native-select__chevron {
+    position: absolute;
+    inset-inline-end: var(--acme-space-3);
+    pointer-events: none;
+    color: var(--acme-color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .acme-native-select__error {
+    margin: 0;
+    font-size: var(--acme-typography-footnote-size);
+    color: var(--acme-color-status-danger);
+  }
+}

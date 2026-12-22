@@ -1,5 +1,7 @@
 import { AgentApprovalPage } from "./component-pages/AgentApproval.ts";
 import { AlertDialogPage } from "./component-pages/AlertDialog.ts";
+import { AppShellPage } from "./component-pages/AppShell.ts";
+import { AspectRatioPage } from "./component-pages/AspectRatio.ts";
 import { BarListPage } from "./component-pages/BarList.ts";
 import { ButtonGroupPage } from "./component-pages/ButtonGroup.ts";
 import { CalendarPage } from "./component-pages/Calendar.ts";
@@ -16,34 +18,48 @@ import { DateTimePickerPage } from "./component-pages/DateTimePicker.ts";
 import { DescriptionListPage } from "./component-pages/DescriptionList.ts";
 import { DiffViewPage } from "./component-pages/DiffView.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
+import { FabPage } from "./component-pages/Fab.ts";
 import { FieldsetPage } from "./component-pages/Fieldset.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
 import { FormFieldPage } from "./component-pages/FormField.ts";
+import { FormWizardPage } from "./component-pages/FormWizard.ts";
 import { HoverCardPage } from "./component-pages/HoverCard.ts";
 import { InputGroupPage } from "./component-pages/InputGroup.ts";
 import { KbdPage } from "./component-pages/Kbd.ts";
+import { LightboxPage } from "./component-pages/Lightbox.ts";
+import { MenubarPage } from "./component-pages/Menubar.ts";
 import { MessagePage } from "./component-pages/Message.ts";
 import { MeterPage } from "./component-pages/Meter.ts";
+import { NativeSelectPage } from "./component-pages/NativeSelect.ts";
 import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
 import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
 import { PromptInputPage } from "./component-pages/PromptInput.ts";
+import { PullToRefreshPage } from "./component-pages/PullToRefresh.ts";
 import { RatingPage } from "./component-pages/Rating.ts";
 import { ReasoningPage } from "./component-pages/Reasoning.ts";
+import { ScrollAreaPage } from "./component-pages/ScrollArea.ts";
+import { SortableListPage } from "./component-pages/SortableList.ts";
 import { SourcesPage } from "./component-pages/Sources.ts";
 import { SparklinePage } from "./component-pages/Sparkline.ts";
 import { SplitButtonPage } from "./component-pages/SplitButton.ts";
 import { SplitterPage } from "./component-pages/Splitter.ts";
+import { SpoilerPage } from "./component-pages/Spoiler.ts";
+import { StackPage } from "./component-pages/Stack.ts";
 import { StatCardPage } from "./component-pages/StatCard.ts";
 import { StatusDotPage } from "./component-pages/StatusDot.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
+import { SwipeableRowPage } from "./component-pages/SwipeableRow.ts";
 import { TagInputPage } from "./component-pages/TagInput.ts";
 import { TimelinePage } from "./component-pages/Timeline.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
+import { ToolbarPage } from "./component-pages/Toolbar.ts";
 import { ToolCallPage } from "./component-pages/ToolCall.ts";
+import { TourPage } from "./component-pages/Tour.ts";
 import { TrackerPage } from "./component-pages/Tracker.ts";
 import { TreeViewPage } from "./component-pages/TreeView.ts";
+import { WheelPickerPage } from "./component-pages/WheelPicker.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
 // the other platforms take the same options under their own naming. Which clients have a
 // component, their source files, and how they differ come from design/components.json, the
@@ -80,6 +96,8 @@ export const COMPONENTS: Component[] = [
   // keep-sorted start
   AgentApprovalPage,
   AlertDialogPage,
+  AppShellPage,
+  AspectRatioPage,
   BarListPage,
   ButtonGroupPage,
   CalendarPage,
@@ -96,34 +114,48 @@ export const COMPONENTS: Component[] = [
   DescriptionListPage,
   DiffViewPage,
   DrawerPage,
+  FabPage,
   FieldsetPage,
   FileUploadPage,
   FormFieldPage,
+  FormWizardPage,
   HoverCardPage,
   InputGroupPage,
   KbdPage,
+  LightboxPage,
+  MenubarPage,
   MessagePage,
   MeterPage,
+  NativeSelectPage,
   NavigationRailPage,
   NumberFieldPage,
   PinInputPage,
   ProgressRingPage,
   PromptInputPage,
+  PullToRefreshPage,
   RatingPage,
   ReasoningPage,
+  ScrollAreaPage,
+  SortableListPage,
   SourcesPage,
   SparklinePage,
   SplitButtonPage,
   SplitterPage,
+  SpoilerPage,
+  StackPage,
   StatCardPage,
   StatusDotPage,
   StepsPage,
+  SwipeableRowPage,
   TagInputPage,
   TimelinePage,
   ToggleGroupPage,
   ToolCallPage,
+  ToolbarPage,
+  TourPage,
   TrackerPage,
   TreeViewPage,
+  WheelPickerPage,
   // keep-sorted end
   {
     slug: "button",

@@ -6,6 +6,7 @@ import type { CoreComponent, PointerComponent } from "../generated/catalogs.ts";
 import { view as Accordion } from "./Accordion.tsx";
 import { view as AgentApproval } from "./AgentApproval.tsx";
 import { view as AlertDialog } from "./AlertDialog.tsx";
+import { view as AspectRatio } from "./AspectRatio.tsx";
 import { view as Avatar } from "./Avatar.tsx";
 import { view as AvatarStack } from "./AvatarStack.tsx";
 import { view as Badge } from "./Badge.tsx";
@@ -40,18 +41,21 @@ import { view as Drawer } from "./Drawer.tsx";
 import { view as EmptyState } from "./EmptyState.tsx";
 import { view as Fieldset } from "./Fieldset.tsx";
 import { view as FormField } from "./FormField.tsx";
+import { view as FormWizard } from "./FormWizard.tsx";
 import type { Views } from "./helpers.tsx";
 import { view as HoverCard } from "./HoverCard.tsx";
 import { view as Icon } from "./Icon.tsx";
 import { view as IconButton } from "./IconButton.tsx";
 import { view as InputGroup } from "./InputGroup.tsx";
 import { view as Kbd } from "./Kbd.tsx";
+import { view as Lightbox } from "./Lightbox.tsx";
 import { view as Link } from "./Link.tsx";
 import { view as ListRow } from "./ListRow.tsx";
 import { view as MediaCard } from "./MediaCard.tsx";
 import { view as Menu } from "./Menu.tsx";
 import { view as Message } from "./Message.tsx";
 import { view as Meter } from "./Meter.tsx";
+import { view as NativeSelect } from "./NativeSelect.tsx";
 import { view as NumberField } from "./NumberField.tsx";
 import { view as Pagination } from "./Pagination.tsx";
 import { view as PinInput } from "./PinInput.tsx";
@@ -62,15 +66,19 @@ import { view as PromptInput } from "./PromptInput.tsx";
 import { view as RadioGroup } from "./RadioGroup.tsx";
 import { view as Rating } from "./Rating.tsx";
 import { view as Reasoning } from "./Reasoning.tsx";
+import { view as ScrollArea } from "./ScrollArea.tsx";
 import { view as SearchField } from "./SearchField.tsx";
 import { view as SectionHeader } from "./SectionHeader.tsx";
 import { view as SegmentedControl } from "./SegmentedControl.tsx";
 import { view as Select } from "./Select.tsx";
 import { view as Slider } from "./Slider.tsx";
+import { view as SortableList } from "./SortableList.tsx";
 import { view as Sources } from "./Sources.tsx";
 import { view as Sparkline } from "./Sparkline.tsx";
 import { view as Spinner } from "./Spinner.tsx";
 import { view as SplitButton } from "./SplitButton.tsx";
+import { view as Spoiler } from "./Spoiler.tsx";
+import { view as Stack } from "./Stack.tsx";
 import { view as StatCard } from "./StatCard.tsx";
 import { view as StatusDot } from "./StatusDot.tsx";
 import { view as Steps } from "./Steps.tsx";
@@ -84,8 +92,10 @@ import { view as Thumbnail } from "./Thumbnail.tsx";
 import { view as Timeline } from "./Timeline.tsx";
 import { view as TimePicker } from "./TimePicker.tsx";
 import { view as ToggleGroup } from "./ToggleGroup.tsx";
+import { view as Toolbar } from "./Toolbar.tsx";
 import { view as ToolCall } from "./ToolCall.tsx";
 import { view as Tooltip } from "./Tooltip.tsx";
+import { view as Tour } from "./Tour.tsx";
 import { view as Tracker } from "./Tracker.tsx";
 import { view as TreeView } from "./TreeView.tsx";
 
@@ -95,6 +105,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Accordion,
   AgentApproval,
   AlertDialog,
+  AspectRatio,
   Avatar,
   AvatarStack,
   Badge,
@@ -127,15 +138,18 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   EmptyState,
   Fieldset,
   FormField,
+  FormWizard,
   Icon,
   IconButton,
   InputGroup,
+  Lightbox,
   Link,
   ListRow,
   MediaCard,
   Menu,
   Message,
   Meter,
+  NativeSelect,
   NumberField,
   Pagination,
   PinInput,
@@ -151,10 +165,13 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   SegmentedControl,
   Select,
   Slider,
+  SortableList,
   Sources,
   Sparkline,
   Spinner,
   SplitButton,
+  Spoiler,
+  Stack,
   StatCard,
   StatusDot,
   Steps,
@@ -169,6 +186,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Timeline,
   ToggleGroup,
   ToolCall,
+  Tour,
   Tracker,
   // keep-sorted end
 };
@@ -180,6 +198,8 @@ export const POINTER_VIEWS: Views<PointerComponent> = {
   Drawer,
   HoverCard,
   Kbd,
+  ScrollArea,
+  Toolbar,
   Tooltip,
   TreeView,
   // keep-sorted end

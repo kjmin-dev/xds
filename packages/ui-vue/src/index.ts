@@ -27,6 +27,12 @@ export {
   type AlertDialogProps,
   type AlertDialogTone,
 } from "./AlertDialog.vue";
+export { default as AppShell, type AppShellProps } from "./AppShell.vue";
+export {
+  default as AspectRatio,
+  type AspectRatioProps,
+  type AspectRatioValue,
+} from "./AspectRatio.vue";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.vue";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.vue";
 export {
@@ -126,16 +132,24 @@ export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
 export { default as Fieldset, type FieldsetProps } from "./Fieldset.vue";
 export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.vue";
 export { default as FormField, type FormFieldProps } from "./FormField.vue";
+export { default as FormWizard, type FormWizardProps, type FormWizardStep } from "./FormWizard.vue";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
 export { default as InputGroup, type InputGroupProps } from "./InputGroup.vue";
 export { default as Kbd, type KbdProps } from "./Kbd.vue";
 export { default as Labels, type LabelsProps } from "./Labels.vue";
+export { default as Lightbox, type LightboxItem, type LightboxProps } from "./Lightbox.vue";
 export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";
+export {
+  default as Menubar,
+  type MenubarItem,
+  type MenubarMenu,
+  type MenubarProps,
+} from "./Menubar.vue";
 export {
   default as Message,
   type MessageFeedback,
@@ -143,6 +157,12 @@ export {
   type MessageRole,
 } from "./Message.vue";
 export { default as Meter, type MeterProps, type MeterTone } from "./Meter.vue";
+export {
+  default as NativeSelect,
+  type NativeSelectOption,
+  type NativeSelectProps,
+  type NativeSelectSize,
+} from "./NativeSelect.vue";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.vue";
 export { default as Pagination, type PaginationProps } from "./Pagination.vue";
 export { default as PinInput, type PinInputProps } from "./PinInput.vue";
@@ -168,6 +188,11 @@ export {
   type ReasoningStep,
   type ReasoningStepStatus,
 } from "./Reasoning.vue";
+export {
+  default as ScrollArea,
+  type ScrollAreaProps,
+  type ScrollOrientation,
+} from "./ScrollArea.vue";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.vue";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.vue";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.vue";
@@ -180,6 +205,11 @@ export {
 } from "./Sidebar.vue";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
+export {
+  default as SortableList,
+  type SortableListItem,
+  type SortableListProps,
+} from "./SortableList.vue";
 export {
   type SourceItem,
   default as Sources,
@@ -201,6 +231,15 @@ export {
   type SplitButtonVariant,
 } from "./SplitButton.vue";
 export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.vue";
+export { default as Spoiler, type SpoilerProps } from "./Spoiler.vue";
+export {
+  default as Stack,
+  type StackAlign,
+  type StackGap,
+  type StackJustify,
+  type StackLayout,
+  type StackProps,
+} from "./Stack.vue";
 export { default as StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.vue";
 export {
   default as StatusDot,
@@ -240,7 +279,9 @@ export {
   type ToggleGroupProps,
 } from "./ToggleGroup.vue";
 export { default as ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.vue";
+export { default as Toolbar, type ToolbarOrientation, type ToolbarProps } from "./Toolbar.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
+export { default as Tour, type TourProps, type TourStep } from "./Tour.vue";
 export {
   default as Tracker,
   type TrackerProps,

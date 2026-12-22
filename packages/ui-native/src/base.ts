@@ -122,6 +122,7 @@ export { useDefaults } from "./defaults.ts";
 export { EntryField } from "./entry-field.tsx";
 export { GlassMaterial, type Surface } from "./Glass";
 export { PreviewGlassTier } from "./glassPreview.ts";
+export { triggerHaptic } from "./haptics.ts";
 export { type ComponentLabels, useLabels } from "./labels.ts";
 export { MenuList, MenuRow } from "./Menu.tsx";
 export {

@@ -117,6 +117,22 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::tier3::Reasoning>()
         .register::<native::tier3::Sources>()
         .register::<native::tier3::ToolCall>()
+        .register::<native::tier4::AppShell>()
+        .register::<native::tier4::AspectRatio>()
+        .register::<native::tier4::Fab>()
+        .register::<native::tier4::FormWizard>()
+        .register::<native::tier4::Lightbox>()
+        .register::<native::tier4::Menubar>()
+        .register::<native::tier4::NativeSelect>()
+        .register::<native::tier4::PullToRefresh>()
+        .register::<native::tier4::ScrollArea>()
+        .register::<native::tier4::SortableList>()
+        .register::<native::tier4::Spoiler>()
+        .register::<native::tier4::Stack>()
+        .register::<native::tier4::SwipeableRow>()
+        .register::<native::tier4::Toolbar>()
+        .register::<native::tier4::Tour>()
+        .register::<native::tier4::WheelPicker>()
         .register::<native::typography::CodeBlock>()
         .register::<native::typography::Divider>()
         .register::<native::typography::EmptyState>()
@@ -321,6 +337,44 @@ pub use components::tier3::Sources;
 pub use components::tier3::SourcesVariant;
 pub use components::tier3::ToolCall;
 pub use components::tier3::ToolCallStatus;
+pub use components::tier4::AppShell;
+pub use components::tier4::AspectRatio;
+pub use components::tier4::AspectRatioPreset;
+pub use components::tier4::Fab;
+pub use components::tier4::FabAction;
+pub use components::tier4::FabSize;
+pub use components::tier4::FabTone;
+pub use components::tier4::FormWizard;
+pub use components::tier4::FormWizardStep;
+pub use components::tier4::HapticKind;
+pub use components::tier4::Lightbox;
+pub use components::tier4::LightboxItem;
+pub use components::tier4::Menubar;
+pub use components::tier4::MenubarItem;
+pub use components::tier4::MenubarMenu;
+pub use components::tier4::NativeSelect;
+pub use components::tier4::NativeSelectOption;
+pub use components::tier4::PullToRefresh;
+pub use components::tier4::ScrollArea;
+pub use components::tier4::ScrollOrientation;
+pub use components::tier4::SortableList;
+pub use components::tier4::SortableListItem;
+pub use components::tier4::Spoiler;
+pub use components::tier4::Stack;
+pub use components::tier4::StackAlign;
+pub use components::tier4::StackGap;
+pub use components::tier4::StackJustify;
+pub use components::tier4::StackLayout;
+pub use components::tier4::SwipeAction;
+pub use components::tier4::SwipeActionTone;
+pub use components::tier4::SwipeableRow;
+pub use components::tier4::Toolbar;
+pub use components::tier4::ToolbarOrientation;
+pub use components::tier4::Tour;
+pub use components::tier4::TourStep;
+pub use components::tier4::WheelOption;
+pub use components::tier4::WheelPicker;
+pub use components::tier4::trigger_haptic;
 pub use components::typography::CodeBlock;
 pub use components::typography::Divider;
 pub use components::typography::EmptyState;
@@ -334,6 +388,7 @@ pub use components::typography::divider;
 pub use components::typography::text;
 pub use defaults::AgentApprovalDefaults;
 pub use defaults::AlertDialogDefaults;
+pub use defaults::AspectRatioDefaults;
 pub use defaults::AvatarDefaults;
 pub use defaults::AvatarStackDefaults;
 pub use defaults::BadgeDefaults;
@@ -348,10 +403,12 @@ pub use defaults::DateTimePickerDefaults;
 pub use defaults::Defaults;
 pub use defaults::DescriptionListDefaults;
 pub use defaults::DiffViewDefaults;
+pub use defaults::FabDefaults;
 pub use defaults::IconButtonDefaults;
 pub use defaults::IconDefaults;
 pub use defaults::MediaCardDefaults;
 pub use defaults::MeterDefaults;
+pub use defaults::NativeSelectDefaults;
 pub use defaults::ProgressRingDefaults;
 pub use defaults::RatingDefaults;
 pub use defaults::SkeletonDefaults;
@@ -359,6 +416,7 @@ pub use defaults::SourcesDefaults;
 pub use defaults::SparklineDefaults;
 pub use defaults::SpinnerDefaults;
 pub use defaults::SplitButtonDefaults;
+pub use defaults::StackDefaults;
 pub use defaults::StatusDotDefaults;
 pub use defaults::StepsDefaults;
 pub use defaults::TagInputDefaults;

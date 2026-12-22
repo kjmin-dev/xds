@@ -308,6 +308,11 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("border.focus", ["dialog.background"], PART),
   ],
   "empty-state": [...on("empty-state.icon", SURFACES, PART)],
+  fab: [
+    ...on("fab.text", ["fab.background"], TEXT),
+    ...on("fab.neutral-text", ["fab.neutral-background"], TEXT),
+    ...on("fab.background", SURFACES, PART),
+  ],
   field: [
     ...on("field.text", ["field.background"], TEXT),
     ...on("field.placeholder", ["field.background"], TEXT),
@@ -512,6 +517,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
       on(border, SURFACES, PART),
     ),
   ],
+  swipe: [
+    ...on("swipe.accent-text", ["swipe.accent-bg"], TEXT),
+    ...on("swipe.danger-text", ["swipe.danger-bg"], TEXT),
+  ],
   switch: [
     ...on("switch.track", SURFACES, PART),
     ...on("switch.track-on", SURFACES, PART),
@@ -579,6 +588,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("top-bar.action", ["top-bar.background"], TEXT),
     ...on("top-bar.action", ["top-bar.action-background"], PART),
   ],
+  tour: [...on("tour.text", ["tour.background"], TEXT), ...on("tour.border", SURFACES, PART)],
   tracker: ["success", "warning", "danger", "info", "empty"].flatMap((tone) =>
     on(`tracker.${tone}`, SURFACES, PART),
   ),

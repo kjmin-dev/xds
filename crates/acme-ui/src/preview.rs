@@ -75,6 +75,7 @@ mod text_fields;
 mod tier1;
 mod tier2;
 mod tier3;
+mod tier4;
 mod toast;
 mod toggle_group;
 mod tree_view;
@@ -534,6 +535,7 @@ impl Render for DesignPreview {
             .child(this.mark_section("tier1", tier1::render(look, cx)))
             .child(this.mark_section("tier2", tier2::render(look, cx)))
             .child(this.mark_section("tier3", tier3::render(look, cx)))
+            .child(this.mark_section("tier4", tier4::render(look, cx)))
             .child(this.mark_section("toast", toast::render(this, look, cx)))
             .child(this.mark_section("skeleton", skeleton::render(look, cx)))
             .child(this.mark_section("media", media::render(this, look, cx)))

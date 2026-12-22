@@ -19,6 +19,22 @@ class AgentApprovalDefaults(val tone: AgentApprovalTone? = null)
 @Immutable
 class AlertDialogDefaults(val tone: AlertDialogTone? = null)
 
+/** The defaults of an [AspectRatio]. */
+@Immutable
+class AspectRatioDefaults(val ratio: AspectRatioValue? = null)
+
+/** The defaults of a [Fab]. */
+@Immutable
+class FabDefaults(val size: FabSize? = null, val tone: FabTone? = null)
+
+/** The defaults of a [NativeSelect]. */
+@Immutable
+class NativeSelectDefaults(val size: ControlSize? = null)
+
+/** The defaults of a [Stack]. */
+@Immutable
+class StackDefaults(val layout: StackLayout? = null)
+
 /** The defaults of a [CopyButton]. */
 @Immutable
 class CopyButtonDefaults(val variant: CopyButtonVariant? = null, val size: CopyButtonSize? = null)
@@ -175,6 +191,7 @@ class TrackerDefaults(val size: TrackerSize? = null)
 class ComponentDefaults(
     val agentApproval: AgentApprovalDefaults = AgentApprovalDefaults(),
     val alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
+    val aspectRatio: AspectRatioDefaults = AspectRatioDefaults(),
     val avatar: AvatarDefaults = AvatarDefaults(),
     val avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
     val badge: BadgeDefaults = BadgeDefaults(),
@@ -188,10 +205,12 @@ class ComponentDefaults(
     val dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
     val descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
     val diffView: DiffViewDefaults = DiffViewDefaults(),
+    val fab: FabDefaults = FabDefaults(),
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
     val meter: MeterDefaults = MeterDefaults(),
+    val nativeSelect: NativeSelectDefaults = NativeSelectDefaults(),
     val progressRing: ProgressRingDefaults = ProgressRingDefaults(),
     val rating: RatingDefaults = RatingDefaults(),
     val steps: StepsDefaults = StepsDefaults(),
@@ -200,6 +219,7 @@ class ComponentDefaults(
     val sparkline: SparklineDefaults = SparklineDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
     val splitButton: SplitButtonDefaults = SplitButtonDefaults(),
+    val stack: StackDefaults = StackDefaults(),
     val statusDot: StatusDotDefaults = StatusDotDefaults(),
     val tagInput: TagInputDefaults = TagInputDefaults(),
     val text: TextDefaults = TextDefaults(),
@@ -211,6 +231,7 @@ class ComponentDefaults(
     internal fun with(inner: ComponentDefaults) = ComponentDefaults(
         agentApproval = AgentApprovalDefaults(inner.agentApproval.tone ?: agentApproval.tone),
         alertDialog = AlertDialogDefaults(inner.alertDialog.tone ?: alertDialog.tone),
+        aspectRatio = AspectRatioDefaults(inner.aspectRatio.ratio ?: aspectRatio.ratio),
         avatar = AvatarDefaults(inner.avatar.size ?: avatar.size),
         avatarStack = AvatarStackDefaults(inner.avatarStack.size ?: avatarStack.size),
         badge = BadgeDefaults(inner.badge.tone ?: badge.tone),
@@ -224,10 +245,12 @@ class ComponentDefaults(
         dateTimePicker = DateTimePickerDefaults(inner.dateTimePicker.size ?: dateTimePicker.size),
         descriptionList = DescriptionListDefaults(inner.descriptionList.layout ?: descriptionList.layout),
         diffView = DiffViewDefaults(inner.diffView.layout ?: diffView.layout),
+        fab = FabDefaults(inner.fab.size ?: fab.size, inner.fab.tone ?: fab.tone),
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
         meter = MeterDefaults(inner.meter.tone ?: meter.tone),
+        nativeSelect = NativeSelectDefaults(inner.nativeSelect.size ?: nativeSelect.size),
         progressRing = ProgressRingDefaults(inner.progressRing.size ?: progressRing.size),
         rating = RatingDefaults(inner.rating.size ?: rating.size),
         steps = StepsDefaults(inner.steps.layout ?: steps.layout),
@@ -236,6 +259,7 @@ class ComponentDefaults(
         sparkline = SparklineDefaults(inner.sparkline.variant ?: sparkline.variant, inner.sparkline.tone ?: sparkline.tone),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
         splitButton = SplitButtonDefaults(inner.splitButton.variant ?: splitButton.variant, inner.splitButton.size ?: splitButton.size),
+        stack = StackDefaults(inner.stack.layout ?: stack.layout),
         statusDot = StatusDotDefaults(inner.statusDot.size ?: statusDot.size, inner.statusDot.tone ?: statusDot.tone),
         tagInput = TagInputDefaults(inner.tagInput.size ?: tagInput.size),
         text = text.with(inner.text),

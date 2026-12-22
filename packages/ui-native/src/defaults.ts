@@ -5,6 +5,7 @@
 import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
 import type { AgentApprovalTone } from "./AgentApproval.tsx";
 import type { AlertDialogTone } from "./AlertDialog.tsx";
+import type { AspectRatioRatio } from "./AspectRatio.tsx";
 import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeToneStyle } from "./Badge.tsx";
 import type { BannerToneStyle } from "./Banner.tsx";
@@ -17,9 +18,11 @@ import type { CopyButtonSize, CopyButtonVariant } from "./CopyButton.tsx";
 import type { DateTimePickerSize } from "./DateTimePicker.tsx";
 import type { DescriptionListLayout } from "./DescriptionList.tsx";
 import type { DiffViewLayout } from "./DiffView.tsx";
+import type { FabSize, FabTone } from "./Fab.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
 import type { MeterTone } from "./Meter.tsx";
+import type { NativeSelectSize } from "./NativeSelect.tsx";
 import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { RatingSize } from "./Rating.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
@@ -27,6 +30,7 @@ import type { SourcesVariant } from "./Sources.tsx";
 import type { SparklineTone, SparklineVariant } from "./Sparkline.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
 import type { SplitButtonSize, SplitButtonVariant } from "./SplitButton.tsx";
+import type { StackLayout } from "./Stack.tsx";
 import type { StatusDotSize, StatusDotTone } from "./StatusDot.tsx";
 import type { TagInputSize } from "./TagInput.tsx";
 import type { TextTone, TextVariantStyle } from "./Text.tsx";
@@ -41,6 +45,7 @@ import type { TrackerSize } from "./Tracker.tsx";
 export const DEFAULT_OPTIONS = {
   AgentApproval: ["tone"],
   AlertDialog: ["tone"],
+  AspectRatio: ["ratio"],
   Avatar: ["size"],
   AvatarStack: ["size"],
   Badge: ["tone"],
@@ -54,10 +59,12 @@ export const DEFAULT_OPTIONS = {
   DateTimePicker: ["size"],
   DescriptionList: ["layout"],
   DiffView: ["layout"],
+  Fab: ["size", "tone"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
   Meter: ["tone"],
+  NativeSelect: ["size"],
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
@@ -65,6 +72,7 @@ export const DEFAULT_OPTIONS = {
   Sparkline: ["variant", "tone"],
   Spinner: ["size"],
   SplitButton: ["variant", "size"],
+  Stack: ["layout"],
   StatusDot: ["size", "tone"],
   Steps: ["layout"],
   TagInput: ["size"],
@@ -78,6 +86,7 @@ export const DEFAULT_OPTIONS = {
 export type ComponentDefaults = {
   AgentApproval?: { tone?: AgentApprovalTone };
   AlertDialog?: { tone?: AlertDialogTone };
+  AspectRatio?: { ratio?: AspectRatioRatio };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeToneStyle };
@@ -91,10 +100,12 @@ export type ComponentDefaults = {
   DateTimePicker?: { size?: DateTimePickerSize };
   DescriptionList?: { layout?: DescriptionListLayout };
   DiffView?: { layout?: DiffViewLayout };
+  Fab?: { size?: FabSize; tone?: FabTone };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
   Meter?: { tone?: MeterTone };
+  NativeSelect?: { size?: NativeSelectSize };
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
@@ -102,6 +113,7 @@ export type ComponentDefaults = {
   Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
   SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };
+  Stack?: { layout?: StackLayout };
   StatusDot?: { tone?: StatusDotTone; size?: StatusDotSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   TagInput?: { size?: TagInputSize };

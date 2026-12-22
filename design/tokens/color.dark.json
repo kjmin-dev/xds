@@ -739,6 +739,20 @@
         "$value": "{color.text.tertiary}"
       }
     },
+    "fab": {
+      "background": {
+        "$value": "{color.accent.default}"
+      },
+      "text": {
+        "$value": "{color.text.on-accent}"
+      },
+      "neutral-background": {
+        "$value": "{color.control.default}"
+      },
+      "neutral-text": {
+        "$value": "{color.text.primary}"
+      }
+    },
     "field": {
       "background": {
         "$value": "{color.background.base}"
@@ -1017,6 +1031,20 @@
         "$value": "{color.border.focus}"
       }
     },
+    "swipe": {
+      "accent-bg": {
+        "$value": "{color.accent.default}"
+      },
+      "accent-text": {
+        "$value": "{color.text.on-accent}"
+      },
+      "danger-bg": {
+        "$value": "{color.danger.default}"
+      },
+      "danger-text": {
+        "$value": "{color.text.on-danger}"
+      }
+    },
     "switch": {
       "track": {
         "$value": "{color.border.strong}",
@@ -1141,6 +1169,17 @@
       "action-background": {
         "$value": "{color.control.default}",
         "$description": "The round fill behind the back button."
+      }
+    },
+    "tour": {
+      "background": {
+        "$value": "{color.background.raised}"
+      },
+      "border": {
+        "$value": "{color.border.strong}"
+      },
+      "text": {
+        "$value": "{color.text.primary}"
       }
     },
     "tracker": {

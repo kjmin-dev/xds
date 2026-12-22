@@ -20,6 +20,12 @@ export {
   type AlertDialogProps,
   type AlertDialogTone,
 } from "./AlertDialog.svelte";
+export { default as AppShell, type AppShellProps } from "./AppShell.svelte";
+export {
+  default as AspectRatio,
+  type AspectRatioProps,
+  type AspectRatioValue,
+} from "./AspectRatio.svelte";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.svelte";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.svelte";
 export {
@@ -179,6 +185,11 @@ export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte
 export { default as Fieldset, type FieldsetProps } from "./Fieldset.svelte";
 export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.svelte";
 export { default as FormField, type FormFieldProps } from "./FormField.svelte";
+export {
+  default as FormWizard,
+  type FormWizardProps,
+  type FormWizardStep,
+} from "./FormWizard.svelte";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
@@ -197,10 +208,17 @@ export {
   labelsForLocale,
   resolveLabelLocale,
 } from "./Labels.svelte";
+export { default as Lightbox, type LightboxItem, type LightboxProps } from "./Lightbox.svelte";
 export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";
+export {
+  default as Menubar,
+  type MenubarItem,
+  type MenubarMenu,
+  type MenubarProps,
+} from "./Menubar.svelte";
 export {
   default as Message,
   type MessageFeedback,
@@ -208,6 +226,12 @@ export {
   type MessageRole,
 } from "./Message.svelte";
 export { default as Meter, type MeterProps, type MeterTone } from "./Meter.svelte";
+export {
+  default as NativeSelect,
+  type NativeSelectOption,
+  type NativeSelectProps,
+  type NativeSelectSize,
+} from "./NativeSelect.svelte";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.svelte";
 export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
 export { default as PinInput, type PinInputProps } from "./PinInput.svelte";
@@ -233,6 +257,11 @@ export {
   type ReasoningStep,
   type ReasoningStepStatus,
 } from "./Reasoning.svelte";
+export {
+  default as ScrollArea,
+  type ScrollAreaProps,
+  type ScrollOrientation,
+} from "./ScrollArea.svelte";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.svelte";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.svelte";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.svelte";
@@ -245,6 +274,11 @@ export {
 } from "./Sidebar.svelte";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
+export {
+  default as SortableList,
+  type SortableListItem,
+  type SortableListProps,
+} from "./SortableList.svelte";
 export {
   type SourceItem,
   default as Sources,
@@ -266,6 +300,15 @@ export {
   type SplitButtonVariant,
 } from "./SplitButton.svelte";
 export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.svelte";
+export { default as Spoiler, type SpoilerProps } from "./Spoiler.svelte";
+export {
+  default as Stack,
+  type StackAlign,
+  type StackGap,
+  type StackJustify,
+  type StackLayout,
+  type StackProps,
+} from "./Stack.svelte";
 export { default as StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.svelte";
 export {
   default as StatusDot,
@@ -320,6 +363,7 @@ export {
   type ToggleGroupProps,
 } from "./ToggleGroup.svelte";
 export { default as ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.svelte";
+export { default as Toolbar, type ToolbarOrientation, type ToolbarProps } from "./Toolbar.svelte";
 export {
   type CustomTooltipVariant,
   default as Tooltip,
@@ -334,6 +378,7 @@ export {
   type TooltipVariant,
   type TooltipVariantStyle,
 } from "./Tooltip.svelte";
+export { default as Tour, type TourProps, type TourStep } from "./Tour.svelte";
 export {
   default as Tracker,
   type TrackerProps,

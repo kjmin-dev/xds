@@ -20,6 +20,8 @@ export {
   type AgentApprovalTone,
 } from "./AgentApproval.tsx";
 export { AlertDialog, type AlertDialogProps, type AlertDialogTone } from "./AlertDialog.tsx";
+export { AppShell, type AppShellProps } from "./AppShell.tsx";
+export { AspectRatio, type AspectRatioProps, type AspectRatioValue } from "./AspectRatio.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
 export {
@@ -163,6 +165,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Fieldset, type FieldsetProps } from "./Fieldset.tsx";
 export { FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.tsx";
 export { FormField, type FormFieldProps } from "./FormField.tsx";
+export { FormWizard, type FormWizardProps, type FormWizardStep } from "./FormWizard.tsx";
 export { HoverCard, type HoverCardProps } from "./HoverCard.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
@@ -181,12 +184,20 @@ export {
   labelsForLocale,
   resolveLabelLocale,
 } from "./Labels.tsx";
+export { Lightbox, type LightboxItem, type LightboxProps } from "./Lightbox.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Menubar, type MenubarItem, type MenubarMenu, type MenubarProps } from "./Menubar.tsx";
 export { Message, type MessageFeedback, type MessageProps, type MessageRole } from "./Message.tsx";
 export { Meter, type MeterProps, type MeterTone } from "./Meter.tsx";
+export {
+  NativeSelect,
+  type NativeSelectOption,
+  type NativeSelectProps,
+  type NativeSelectSize,
+} from "./NativeSelect.tsx";
 export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { PinInput, type PinInputProps } from "./PinInput.tsx";
@@ -208,6 +219,7 @@ export {
   type ReasoningStep,
   type ReasoningStepStatus,
 } from "./Reasoning.tsx";
+export { ScrollArea, type ScrollAreaProps, type ScrollOrientation } from "./ScrollArea.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.tsx";
@@ -215,6 +227,7 @@ export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
 export { Sidebar, type SidebarItem, type SidebarProps, type SidebarSection } from "./Sidebar.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
+export { SortableList, type SortableListItem, type SortableListProps } from "./SortableList.tsx";
 export { type SourceItem, Sources, type SourcesProps, type SourcesVariant } from "./Sources.tsx";
 export {
   Sparkline,
@@ -231,6 +244,15 @@ export {
   type SplitButtonVariant,
 } from "./SplitButton.tsx";
 export { Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.tsx";
+export { Spoiler, type SpoilerProps } from "./Spoiler.tsx";
+export {
+  Stack,
+  type StackAlign,
+  type StackGap,
+  type StackJustify,
+  type StackLayout,
+  type StackProps,
+} from "./Stack.tsx";
 export { StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.tsx";
 export {
   StatusDot,
@@ -276,6 +298,7 @@ export { Toast, type ToastProps } from "./Toast.tsx";
 export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.tsx";
+export { Toolbar, type ToolbarOrientation, type ToolbarProps } from "./Toolbar.tsx";
 export {
   type CustomTooltipVariant,
   defineTooltipVariant,
@@ -290,6 +313,7 @@ export {
   type TooltipVariant,
   type TooltipVariantStyle,
 } from "./Tooltip.tsx";
+export { Tour, type TourProps, type TourStep } from "./Tour.tsx";
 export {
   Tracker,
   type TrackerProps,

@@ -1,0 +1,46 @@
+/*
+ * Spoiler: clamps long text or content to a line limit with a Show more / Show less toggle.
+ */
+@layer components {
+  .acme-spoiler {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--acme-space-2);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-spoiler__content {
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-spoiler[data-expanded="false"] .acme-spoiler__content {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--acme-spoiler-max-lines, 3);
+    overflow: hidden;
+  }
+
+  .acme-spoiler__toggle {
+    padding: var(--acme-space-1) 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--acme-color-text-accent);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-spoiler__toggle:hover {
+    text-decoration: underline;
+  }
+
+  .acme-spoiler__toggle:focus-visible {
+    border-radius: var(--acme-radius-sm);
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+}

@@ -68,6 +68,7 @@ export default defineConfig({
       "expo-blur",
       "expo-document-picker",
       "expo-glass-effect",
+      "expo-haptics",
       "expo-linear-gradient",
     ],
   },

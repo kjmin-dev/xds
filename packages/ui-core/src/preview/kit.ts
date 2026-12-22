@@ -39,9 +39,12 @@ export type DesignState = {
   fontSize: number;
   formatting: readonly string[];
   leave: DateRange | undefined;
+  lightboxIndex: number;
+  lightboxOpen: boolean;
   liked: boolean;
   linked: string;
   meetingTime: string | undefined;
+  nativeRole: string;
   notes: string;
   // Also the switch in the List section: the same setting.
   notifications: boolean;
@@ -74,6 +77,7 @@ export type DesignState = {
   selectedTableRows: readonly string[];
   sharing: boolean;
   shirt: string | undefined;
+  sortableOrder: readonly string[];
   startDate: string | undefined;
   stay: DateRange;
   submitted: string;
@@ -82,8 +86,11 @@ export type DesignState = {
   theme: string | undefined;
   timeZone: string | undefined;
   toast: boolean;
+  tourOpen: boolean;
+  tourStep: number;
   view: string;
   volume: number;
+  wizardStep: number;
   // keep-sorted end
 };
 

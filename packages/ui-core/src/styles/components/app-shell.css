@@ -1,0 +1,86 @@
+/*
+ * AppShell: adaptive application shell composing top bar, sidebar/rail, main, tab bar, and drawer.
+ */
+@layer components {
+  .acme-app-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-base);
+    color: var(--acme-color-text-primary);
+    overflow: hidden;
+  }
+
+  .acme-app-shell__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-3);
+    padding: var(--acme-space-3) var(--acme-space-4);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-surface);
+  }
+
+  .acme-app-shell__title {
+    margin: 0;
+    font-size: var(--acme-typography-body-strong-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-body-strong-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-app-shell__body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .acme-app-shell__sidebar {
+    flex: 0 0 auto;
+    border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-surface);
+    padding: var(--acme-space-3);
+  }
+
+  .acme-app-shell__rail {
+    flex: 0 0 auto;
+    border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-surface);
+    padding: var(--acme-space-2);
+  }
+
+  .acme-app-shell__main {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--acme-space-4);
+  }
+
+  .acme-app-shell__tab-bar {
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-surface);
+    padding: var(--acme-space-2) var(--acme-space-3);
+  }
+
+  .acme-app-shell__drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: var(--acme-color-overlay-background);
+    z-index: 10;
+  }
+
+  .acme-app-shell__drawer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 11;
+    width: min(18rem, 85%);
+    padding: var(--acme-space-4);
+    background-color: var(--acme-color-background-surface);
+    border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    box-shadow: var(--acme-shadow-overlay);
+    overflow-y: auto;
+  }
+}

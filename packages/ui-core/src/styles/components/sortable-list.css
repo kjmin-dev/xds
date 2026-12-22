@@ -1,0 +1,79 @@
+/*
+ * SortableList: reorderable list with accessible move-up/move-down controls.
+ */
+@layer components {
+  .acme-sortable-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .acme-sortable-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-3);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-sortable-list__item[data-disabled="true"] {
+    opacity: 0.5;
+  }
+
+  .acme-sortable-list__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .acme-sortable-list__label {
+    font-size: var(--acme-typography-body-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-sortable-list__description {
+    font-size: var(--acme-typography-footnote-size);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-sortable-list__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    flex-shrink: 0;
+  }
+
+  .acme-sortable-list__move-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-control-sm);
+    height: var(--acme-size-control-sm);
+    padding: 0;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-sortable-list__move-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .acme-sortable-list__move-button:focus-visible {
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+}

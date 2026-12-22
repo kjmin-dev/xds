@@ -486,6 +486,198 @@
       }
     },
     {
+      "name": "AppShell",
+      "purpose": "Adaptive application shell composing top bar, sidebar or navigation rail, tab bar, drawer, and safe-area main content region.",
+      "options": {
+        "fields": [
+          "title",
+          "topBar",
+          "sidebar",
+          "navigationRail",
+          "tabBar",
+          "drawer"
+        ],
+        "flags": [
+          "drawerOpen"
+        ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string"
+          },
+          "topBar": {
+            "type": "slot"
+          },
+          "sidebar": {
+            "type": "slot"
+          },
+          "navigationRail": {
+            "type": "slot"
+          },
+          "tabBar": {
+            "type": "slot"
+          },
+          "drawer": {
+            "type": "slot"
+          },
+          "drawerOpen": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {
+          "onDrawerOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "Renders landmark regions (`header`, `nav`, `main`) with safe-area padding on touch clients.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/AppShell.tsx",
+          "symbol": "AppShell"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/AppShell.tsx",
+          "symbol": "AppShell"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/AppShell.vue",
+          "symbol": "AppShell"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/AppShell.svelte",
+          "symbol": "AppShell"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/app_shell.rs",
+          "symbol": "AppShell"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "AppShell"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "AppShell"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/AppShell.tsx",
+          "symbol": "AppShell"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/AppShell.kt",
+          "symbol": "AppShell"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/app_shell.dart",
+          "symbol": "AppShell"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/AppShell.swift",
+          "symbol": "AcmeAppShell"
+        }
+      },
+      "a2ui": {
+        "omit": "Application shell chrome belongs to the host application rather than an agent surface."
+      }
+    },
+    {
+      "name": "AspectRatio",
+      "purpose": "Constrains child media or layout content to a semantic aspect ratio.",
+      "options": {
+        "ratio": [
+          "1:1",
+          "4:3",
+          "16:9",
+          "21:9",
+          "3:4"
+        ],
+        "fields": []
+      },
+      "api": {
+        "props": {
+          "ratio": {
+            "type": "enum"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Transparent layout container preserving child semantics and focus order.",
+      "tokens": [
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/AspectRatio.tsx",
+          "symbol": "AspectRatio"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/AspectRatio.tsx",
+          "symbol": "AspectRatio"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/AspectRatio.vue",
+          "symbol": "AspectRatio"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/AspectRatio.svelte",
+          "symbol": "AspectRatio"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/aspect_ratio.rs",
+          "symbol": "AspectRatio"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "AspectRatio"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "AspectRatio"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/AspectRatio.tsx",
+          "symbol": "AspectRatio"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/AspectRatio.kt",
+          "symbol": "AspectRatio"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/aspect_ratio.dart",
+          "symbol": "AspectRatio"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/AspectRatio.swift",
+          "symbol": "AcmeAspectRatio"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "children": {
+            "type": "children",
+            "required": true
+          }
+        }
+      }
+    },
+    {
       "name": "Avatar",
       "purpose": "Stands for a person or a team by a picture, or by their initials when there is none.",
       "options": {
@@ -5599,6 +5791,103 @@
       }
     },
     {
+      "name": "Fab",
+      "purpose": "Floating action button with optional SpeedDial expandable secondary actions for primary touch workflows.",
+      "options": {
+        "size": [
+          "md",
+          "lg"
+        ],
+        "tone": [
+          "accent",
+          "neutral"
+        ],
+        "fields": [
+          "icon",
+          "label",
+          "actions"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "api": {
+        "props": {
+          "icon": {
+            "type": "IconName",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "size": {
+            "type": "enum"
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "actions": {
+            "type": "FabAction[]"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          },
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          },
+          "onAction": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "pressed",
+        "focus"
+      ],
+      "accessibility": "Meets touch target sizing, announces `label`, and exposes expanded state when SpeedDial actions are present.",
+      "tokens": [
+        "color.fab",
+        "space",
+        "radius",
+        "shadow"
+      ],
+      "clients": {
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Fab"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Fab"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Fab.tsx",
+          "symbol": "Fab"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Fab.kt",
+          "symbol": "Fab"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/fab.dart",
+          "symbol": "Fab"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Fab.swift",
+          "symbol": "AcmeFab"
+        }
+      },
+      "a2ui": {
+        "omit": "Floating action chrome is positioned by the host screen."
+      }
+    },
+    {
       "name": "Fieldset",
       "purpose": "Groups related form controls under a shared legend, optional helper description, error message, and disabled state.",
       "options": {
@@ -6045,6 +6334,181 @@
             "description": "The input control(s) wrapped by the field."
           }
         }
+      }
+    },
+    {
+      "name": "FormWizard",
+      "purpose": "Multi-step form container pairing step indicators with validation gating, previous/next/complete actions, and optional summary state.",
+      "options": {
+        "fields": [
+          "label",
+          "steps",
+          "currentStep",
+          "previousLabel",
+          "nextLabel",
+          "completeLabel",
+          "summary"
+        ],
+        "flags": [
+          "canAdvance"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "steps": {
+            "type": "FormWizardStep[]",
+            "required": true
+          },
+          "currentStep": {
+            "type": "number",
+            "required": true
+          },
+          "canAdvance": {
+            "type": "boolean"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "completeLabel": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "children": {
+            "type": "slot"
+          }
+        },
+        "events": {
+          "onStepChange": {
+            "type": "(step: number) => void"
+          },
+          "onComplete": {
+            "type": "() => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Announces current step progress and exposes Previous, Next, and Complete buttons with disabled state when `canAdvance` is false.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "color.accent",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/FormWizard.tsx",
+          "symbol": "FormWizard"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/FormWizard.tsx",
+          "symbol": "FormWizard"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/FormWizard.vue",
+          "symbol": "FormWizard"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/FormWizard.svelte",
+          "symbol": "FormWizard"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/form_wizard.rs",
+          "symbol": "FormWizard"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "FormWizard"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "FormWizard"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/FormWizard.tsx",
+          "symbol": "FormWizard"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/FormWizard.kt",
+          "symbol": "FormWizard"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/form_wizard.dart",
+          "symbol": "FormWizard"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/FormWizard.swift",
+          "symbol": "AcmeFormWizard"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "steps": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "currentStep": {
+            "type": "number",
+            "required": true
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "completeLabel": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children"
+          },
+          "onStepChange": {
+            "type": "action"
+          },
+          "onComplete": {
+            "type": "action"
+          }
+        },
+        "value": [
+          "currentStep"
+        ],
+        "shows": [
+          "currentStep"
+        ]
       }
     },
     {
@@ -6652,6 +7116,162 @@
             "required": true
           }
         }
+      }
+    },
+    {
+      "name": "Lightbox",
+      "purpose": "Fullscreen media viewer overlay supporting item navigation, zoom toggle, captions, and keyboard dismissal.",
+      "options": {
+        "fields": [
+          "items",
+          "index",
+          "closeLabel",
+          "previousLabel",
+          "nextLabel"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "items": {
+            "type": "LightboxItem[]",
+            "required": true
+          },
+          "index": {
+            "type": "number"
+          },
+          "closeLabel": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onIndexChange": {
+            "type": "(index: number) => void"
+          },
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Modal dialog overlay with Escape to close, Left/Right navigation, and labelled close/prev/next controls.",
+      "tokens": [
+        "color.overlay",
+        "color.text",
+        "space",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Lightbox.tsx",
+          "symbol": "Lightbox"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Lightbox.tsx",
+          "symbol": "Lightbox"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Lightbox.vue",
+          "symbol": "Lightbox"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Lightbox.svelte",
+          "symbol": "Lightbox"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/lightbox.rs",
+          "symbol": "Lightbox"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Lightbox"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Lightbox"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Lightbox.tsx",
+          "symbol": "Lightbox"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Lightbox.kt",
+          "symbol": "Lightbox"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/lightbox.dart",
+          "symbol": "Lightbox"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Lightbox.swift",
+          "symbol": "AcmeLightbox"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "src": {
+                "type": "string",
+                "required": true
+              },
+              "alt": {
+                "type": "string",
+                "required": true
+              },
+              "caption": {
+                "type": "string"
+              }
+            }
+          },
+          "index": {
+            "type": "number"
+          },
+          "closeLabel": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "onIndexChange": {
+            "type": "action"
+          },
+          "onOpenChange": {
+            "type": "action"
+          }
+        },
+        "value": [
+          "open",
+          "index"
+        ],
+        "shows": [
+          "open",
+          "index"
+        ]
       }
     },
     {
@@ -7344,6 +7964,79 @@
       }
     },
     {
+      "name": "Menubar",
+      "purpose": "Desktop application horizontal menu bar with top-level menus, keyboard traversal, and item selection.",
+      "options": {
+        "fields": [
+          "label",
+          "menus"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "menus": {
+            "type": "MenubarMenu[]",
+            "required": true
+          }
+        },
+        "events": {
+          "onSelect": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus"
+      ],
+      "accessibility": "Exposes `role=\"menubar\"` with roving Left/Right navigation across menus and Escape dismissal.",
+      "tokens": [
+        "color.menu",
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Menubar.tsx",
+          "symbol": "Menubar"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Menubar.tsx",
+          "symbol": "Menubar"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Menubar.vue",
+          "symbol": "Menubar"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Menubar.svelte",
+          "symbol": "Menubar"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/menubar.rs",
+          "symbol": "Menubar"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Menubar"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Menubar"
+        }
+      },
+      "a2ui": {
+        "omit": "Top-level desktop menu bars are owned by the host application."
+      }
+    },
+    {
       "name": "Message",
       "purpose": "Renders a single conversation message with role-specific styling, streaming indicator, branch navigation, and copy/regenerate/feedback actions.",
       "options": {
@@ -7655,6 +8348,162 @@
             "type": "string"
           }
         }
+      }
+    },
+    {
+      "name": "NativeSelect",
+      "purpose": "Lightweight platform-native single-option picker wrapping HTML `<select>` on the web and native pickers on mobile/desktop.",
+      "options": {
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "label",
+          "options",
+          "value",
+          "placeholder",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "NativeSelectOption[]",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "Associates the label and error description with the native select element for built-in OS picker and screen-reader support.",
+      "tokens": [
+        "color.field",
+        "color.text",
+        "color.border",
+        "color.status",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/NativeSelect.tsx",
+          "symbol": "NativeSelect"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/NativeSelect.tsx",
+          "symbol": "NativeSelect"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/NativeSelect.vue",
+          "symbol": "NativeSelect"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/NativeSelect.svelte",
+          "symbol": "NativeSelect"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/native_select.rs",
+          "symbol": "NativeSelect"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "NativeSelect"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "NativeSelect"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/NativeSelect.tsx",
+          "symbol": "NativeSelect"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/NativeSelect.kt",
+          "symbol": "NativeSelect"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/native_select.dart",
+          "symbol": "NativeSelect"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/NativeSelect.swift",
+          "symbol": "AcmeNativeSelect"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "value": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            }
+          },
+          "value": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "onChange": {
+            "type": "action"
+          }
+        },
+        "value": "value",
+        "shows": [
+          "value"
+        ]
       }
     },
     {
@@ -8943,6 +9792,75 @@
       }
     },
     {
+      "name": "PullToRefresh",
+      "purpose": "Touch pull-to-refresh container coordinating native refresh indicators with token colors.",
+      "options": {
+        "fields": [
+          "label"
+        ],
+        "flags": [
+          "refreshing"
+        ]
+      },
+      "api": {
+        "props": {
+          "refreshing": {
+            "type": "boolean",
+            "required": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {
+          "onRefresh": {
+            "type": "() => void",
+            "required": true
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "Announces refresh state via platform live/accessibility indicators and exposes an accessible refresh action.",
+      "tokens": [
+        "color.accent",
+        "color.background",
+        "color.text"
+      ],
+      "clients": {
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "PullToRefresh"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "PullToRefresh"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/PullToRefresh.tsx",
+          "symbol": "PullToRefresh"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/PullToRefresh.kt",
+          "symbol": "PullToRefresh"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/pull_to_refresh.dart",
+          "symbol": "PullToRefresh"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/PullToRefresh.swift",
+          "symbol": "AcmePullToRefresh"
+        }
+      },
+      "a2ui": {
+        "omit": "Pull-to-refresh gesture handling belongs to the host app scroll container."
+      }
+    },
+    {
       "name": "RadioGroup",
       "purpose": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
       "options": {
@@ -9409,6 +10327,104 @@
           },
           "onOpenChange": {
             "type": "action"
+          }
+        }
+      }
+    },
+    {
+      "name": "ScrollArea",
+      "purpose": "Scrollable container with token-styled scrollbars and optional overflow edge fade masks.",
+      "options": {
+        "fields": [
+          "label",
+          "orientation",
+          "maxHeight"
+        ],
+        "flags": [
+          "fadeEdges"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "orientation": {
+            "type": "ScrollOrientation"
+          },
+          "fadeEdges": {
+            "type": "boolean"
+          },
+          "maxHeight": {
+            "type": "number"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Exposes a keyboard-focusable scrollable region (`tabindex=\"0\"`) named by `label`.",
+      "tokens": [
+        "color.border",
+        "color.background",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ScrollArea.tsx",
+          "symbol": "ScrollArea"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ScrollArea.tsx",
+          "symbol": "ScrollArea"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ScrollArea.vue",
+          "symbol": "ScrollArea"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ScrollArea.svelte",
+          "symbol": "ScrollArea"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/scroll_area.rs",
+          "symbol": "ScrollArea"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "ScrollArea"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "ScrollArea"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "orientation": {
+            "type": "enum",
+            "values": [
+              "vertical",
+              "horizontal",
+              "both"
+            ]
+          },
+          "maxHeight": {
+            "type": "number"
+          },
+          "children": {
+            "type": "children",
+            "required": true
           }
         }
       }
@@ -10667,6 +11683,141 @@
       }
     },
     {
+      "name": "SortableList",
+      "purpose": "Reorderable list providing accessible move-up/move-down controls and pointer/touch reordering callbacks.",
+      "options": {
+        "fields": [
+          "label",
+          "items",
+          "moveUpLabel",
+          "moveDownLabel"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "SortableListItem[]",
+            "required": true
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "moveUpLabel": {
+            "type": "string"
+          },
+          "moveDownLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onReorder": {
+            "type": "(ids: string[]) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Renders a labelled list where every item exposes keyboard-accessible move-up and move-down buttons announcing the item label.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/SortableList.tsx",
+          "symbol": "SortableList"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/SortableList.tsx",
+          "symbol": "SortableList"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/SortableList.vue",
+          "symbol": "SortableList"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/SortableList.svelte",
+          "symbol": "SortableList"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/sortable_list.rs",
+          "symbol": "SortableList"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "SortableList"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "SortableList"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/SortableList.tsx",
+          "symbol": "SortableList"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SortableList.kt",
+          "symbol": "SortableList"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sortable_list.dart",
+          "symbol": "SortableList"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SortableList.swift",
+          "symbol": "AcmeSortableList"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "bind": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "moveUpLabel": {
+            "type": "string"
+          },
+          "moveDownLabel": {
+            "type": "string"
+          },
+          "onReorder": {
+            "type": "action"
+          }
+        }
+      }
+    },
+    {
       "name": "Sources",
       "purpose": "Displays inline citation pills or an expandable list of cited references with title, domain/URL, and optional snippet.",
       "options": {
@@ -11286,6 +12437,268 @@
       ]
     },
     {
+      "name": "Spoiler",
+      "purpose": "Clamps long text or content to a line limit with a Show more / Show less toggle button.",
+      "options": {
+        "fields": [
+          "label",
+          "maxLines",
+          "expandLabel",
+          "collapseLabel"
+        ],
+        "flags": [
+          "expanded",
+          "defaultExpanded"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "maxLines": {
+            "type": "number"
+          },
+          "expanded": {
+            "type": "boolean"
+          },
+          "defaultExpanded": {
+            "type": "boolean"
+          },
+          "expandLabel": {
+            "type": "string"
+          },
+          "collapseLabel": {
+            "type": "string"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {
+          "onExpandedChange": {
+            "type": "(expanded: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Uses a toggle button with `aria-expanded` and `Labels.showMore` / `Labels.showLess` defaults.",
+      "tokens": [
+        "color.text",
+        "color.accent",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Spoiler.tsx",
+          "symbol": "Spoiler"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Spoiler.tsx",
+          "symbol": "Spoiler"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Spoiler.vue",
+          "symbol": "Spoiler"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Spoiler.svelte",
+          "symbol": "Spoiler"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/spoiler.rs",
+          "symbol": "Spoiler"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Spoiler"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Spoiler"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Spoiler.tsx",
+          "symbol": "Spoiler"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Spoiler.kt",
+          "symbol": "Spoiler"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/spoiler.dart",
+          "symbol": "Spoiler"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Spoiler.swift",
+          "symbol": "AcmeSpoiler"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "maxLines": {
+            "type": "number"
+          },
+          "expandLabel": {
+            "type": "string"
+          },
+          "collapseLabel": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "required": true
+          },
+          "onExpandedChange": {
+            "type": "action"
+          }
+        },
+        "value": "expanded",
+        "shows": [
+          "expanded"
+        ]
+      }
+    },
+    {
+      "name": "Stack",
+      "purpose": "Token-spaced vertical or horizontal layout stack enforcing design-system gap, alignment, justification, and wrapping.",
+      "options": {
+        "layout": [
+          "vertical",
+          "horizontal"
+        ],
+        "fields": [
+          "gap",
+          "align",
+          "justify"
+        ],
+        "flags": [
+          "wrap"
+        ]
+      },
+      "api": {
+        "props": {
+          "layout": {
+            "type": "enum"
+          },
+          "gap": {
+            "type": "StackGap"
+          },
+          "align": {
+            "type": "StackAlign"
+          },
+          "justify": {
+            "type": "StackJustify"
+          },
+          "wrap": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Pure layout container with no extra landmark role, preserving DOM and focus order.",
+      "tokens": [
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Stack.tsx",
+          "symbol": "Stack"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Stack.tsx",
+          "symbol": "Stack"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Stack.vue",
+          "symbol": "Stack"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Stack.svelte",
+          "symbol": "Stack"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/stack.rs",
+          "symbol": "Stack"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Stack"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Stack"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Stack.tsx",
+          "symbol": "Stack"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Stack.kt",
+          "symbol": "Stack"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/stack.dart",
+          "symbol": "Stack"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Stack.swift",
+          "symbol": "AcmeStack"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "gap": {
+            "type": "enum",
+            "values": [
+              "none",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "align": {
+            "type": "enum",
+            "values": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
+          },
+          "justify": {
+            "type": "enum",
+            "values": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
+          },
+          "children": {
+            "type": "children",
+            "required": true
+          }
+        }
+      }
+    },
+    {
       "name": "StatCard",
       "purpose": "Displays a KPI metric with a label, tabular-numeral value, optional trend delta, description, and inline sparkline.",
       "options": {
@@ -11658,6 +13071,79 @@
         "shows": [
           "value"
         ]
+      }
+    },
+    {
+      "name": "SwipeableRow",
+      "purpose": "Touch list row revealing leading and trailing swipe actions with haptic threshold feedback.",
+      "options": {
+        "fields": [
+          "label",
+          "leadingActions",
+          "trailingActions"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "leadingActions": {
+            "type": "SwipeAction[]"
+          },
+          "trailingActions": {
+            "type": "SwipeAction[]"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {
+          "onAction": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "pressed"
+      ],
+      "accessibility": "Exposes every swipe action as an accessible custom action or button so assistive technology never depends on swipe gestures.",
+      "tokens": [
+        "color.swipe",
+        "color.background",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "SwipeableRow"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "SwipeableRow"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/SwipeableRow.tsx",
+          "symbol": "SwipeableRow"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SwipeableRow.kt",
+          "symbol": "SwipeableRow"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/swipeable_row.dart",
+          "symbol": "SwipeableRow"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SwipeableRow.swift",
+          "symbol": "AcmeSwipeableRow"
+        }
+      },
+      "a2ui": {
+        "omit": "Swipe gesture rows are touch-native host list controls."
       }
     },
     {
@@ -14280,6 +15766,91 @@
       }
     },
     {
+      "name": "Toolbar",
+      "purpose": "Single tab-stop toolbar grouping related action controls with roving arrow-key focus.",
+      "options": {
+        "fields": [
+          "label",
+          "orientation"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "orientation": {
+            "type": "ToolbarOrientation"
+          },
+          "children": {
+            "type": "slot",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Exposes `role=\"toolbar\"` with `aria-orientation` and roving Left/Right (or Up/Down) arrow-key focus.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "space",
+        "radius"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Toolbar.tsx",
+          "symbol": "Toolbar"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Toolbar.tsx",
+          "symbol": "Toolbar"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Toolbar.vue",
+          "symbol": "Toolbar"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Toolbar.svelte",
+          "symbol": "Toolbar"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/toolbar.rs",
+          "symbol": "Toolbar"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Toolbar"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Toolbar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "orientation": {
+            "type": "enum",
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "children": {
+            "type": "children",
+            "required": true
+          }
+        }
+      }
+    },
+    {
       "name": "ToolCall",
       "purpose": "Collapsible execution trace card showing a tool invocation name, status, duration, input payload, and output result.",
       "options": {
@@ -14623,6 +16194,174 @@
       }
     },
     {
+      "name": "Tour",
+      "purpose": "Step-by-step coachmark walkthrough card guiding users through features with skip, previous, next, and finish controls.",
+      "options": {
+        "fields": [
+          "steps",
+          "currentStep",
+          "skipLabel",
+          "previousLabel",
+          "nextLabel",
+          "finishLabel"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "steps": {
+            "type": "TourStep[]",
+            "required": true
+          },
+          "currentStep": {
+            "type": "number"
+          },
+          "skipLabel": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "finishLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onStepChange": {
+            "type": "(step: number) => void"
+          },
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          },
+          "onComplete": {
+            "type": "() => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Renders an accessible dialog/coachmark announcing step title, progress, and Skip/Previous/Next/Finish actions.",
+      "tokens": [
+        "color.tour",
+        "color.text",
+        "color.accent",
+        "space",
+        "radius",
+        "shadow",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Tour.tsx",
+          "symbol": "Tour"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Tour.tsx",
+          "symbol": "Tour"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Tour.vue",
+          "symbol": "Tour"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Tour.svelte",
+          "symbol": "Tour"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/tour.rs",
+          "symbol": "Tour"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "Tour"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "Tour"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Tour.tsx",
+          "symbol": "Tour"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Tour.kt",
+          "symbol": "Tour"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/tour.dart",
+          "symbol": "Tour"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Tour.swift",
+          "symbol": "AcmeTour"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "steps": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "currentStep": {
+            "type": "number"
+          },
+          "skipLabel": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "finishLabel": {
+            "type": "string"
+          },
+          "onStepChange": {
+            "type": "action"
+          },
+          "onOpenChange": {
+            "type": "action"
+          },
+          "onComplete": {
+            "type": "action"
+          }
+        },
+        "value": [
+          "open",
+          "currentStep"
+        ],
+        "shows": [
+          "open",
+          "currentStep"
+        ]
+      }
+    },
+    {
       "name": "Tracker",
       "purpose": "Displays a compact horizontal strip of status blocks representing uptime, health, or discrete interval states.",
       "options": {
@@ -14893,6 +16632,87 @@
           "note": "A tree of 500 rows or more draws only the rows in view and keeps the room of the others. The keys and a search by typing work on the rows, so they reach one that is not drawn, and the row with the focus stays drawn wherever the tree is scrolled."
         }
       ]
+    },
+    {
+      "name": "WheelPicker",
+      "purpose": "Touch-oriented vertical drum selector for choosing one value from an ordered list of options.",
+      "options": {
+        "fields": [
+          "label",
+          "options",
+          "value"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "WheelOption[]",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Exposes an adjustable picker named by `label` announcing the currently selected option.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "color.accent",
+        "space",
+        "radius",
+        "typography"
+      ],
+      "clients": {
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/tier4.rs",
+          "symbol": "WheelPicker"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/tier4.rs",
+          "symbol": "WheelPicker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/WheelPicker.tsx",
+          "symbol": "WheelPicker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/WheelPicker.kt",
+          "symbol": "WheelPicker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/wheel_picker.dart",
+          "symbol": "WheelPicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/WheelPicker.swift",
+          "symbol": "AcmeWheelPicker"
+        }
+      },
+      "a2ui": {
+        "omit": "Wheel pickers are touch-native OS drum controls."
+      }
     }
   ],
   "labels": {
@@ -14976,6 +16796,12 @@
         "Table"
       ]
     },
+    "complete": {
+      "default": "Complete",
+      "components": [
+        "FormWizard"
+      ]
+    },
     "confirm": {
       "default": "Confirm",
       "components": [
@@ -15057,6 +16883,12 @@
         "Table"
       ]
     },
+    "finish": {
+      "default": "Finish",
+      "components": [
+        "Tour"
+      ]
+    },
     "helpful": {
       "default": "Helpful",
       "components": [
@@ -15091,6 +16923,18 @@
       "default": "More actions",
       "components": [
         "SplitButton"
+      ]
+    },
+    "moveDown": {
+      "default": "Move down",
+      "components": [
+        "SortableList"
+      ]
+    },
+    "moveUp": {
+      "default": "Move up",
+      "components": [
+        "SortableList"
       ]
     },
     "nextBranch": {
@@ -15176,6 +17020,12 @@
         "Reasoning"
       ]
     },
+    "refresh": {
+      "default": "Refresh",
+      "components": [
+        "PullToRefresh"
+      ]
+    },
     "regenerate": {
       "default": "Regenerate",
       "components": [
@@ -15226,6 +17076,24 @@
         "PromptInput"
       ]
     },
+    "showLess": {
+      "default": "Show less",
+      "components": [
+        "Spoiler"
+      ]
+    },
+    "showMore": {
+      "default": "Show more",
+      "components": [
+        "Spoiler"
+      ]
+    },
+    "skip": {
+      "default": "Skip",
+      "components": [
+        "Tour"
+      ]
+    },
     "sortedAscending": {
       "default": "Sorted ascending",
       "components": [
@@ -15261,6 +17129,12 @@
       "default": "Stop",
       "components": [
         "PromptInput"
+      ]
+    },
+    "zoom": {
+      "default": "Zoom",
+      "components": [
+        "Lightbox"
       ]
     }
   }

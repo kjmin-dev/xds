@@ -26,6 +26,13 @@ export {
   isCustomBannerTone,
 } from "./Banner.tsx";
 export {
+  BarList,
+  type BarListItem,
+  type BarListProps,
+  type BarListSize,
+  type BarListTone,
+} from "./BarList.tsx";
+export {
   BottomSheet,
   type BottomSheetProps,
   type SheetListProps,
@@ -65,6 +72,7 @@ export {
   isCustomCardVariant,
 } from "./Card.tsx";
 export { Carousel, type CarouselItem, type CarouselProps } from "./Carousel.tsx";
+export { Chart, type ChartProps, type ChartSeries, type ChartVariant } from "./Chart.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export {
@@ -170,7 +178,9 @@ export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
 export {
   type SortDirection,
   Table,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
   type TableProps,
   type TableRow,
   type TableSort,
@@ -201,6 +211,13 @@ export { Toast, type ToastProps } from "./Toast.tsx";
 export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
+export {
+  Tracker,
+  type TrackerProps,
+  type TrackerSegment,
+  type TrackerSize,
+  type TrackerTone,
+} from "./Tracker.tsx";
 export { type ComponentDefaults, Defaults } from "./defaults.ts";
 export {
   type ComponentLabels,

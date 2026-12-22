@@ -4,6 +4,7 @@ import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
 import type { BadgeBaseProps } from "../badge.ts";
 import type { BannerBaseProps } from "../banner.ts";
+import type { BarListBaseProps } from "../bar-list.ts";
 // The props of every web component as a screen passes them, whatever the framework: the
 // shared props of ui-core, and the slots and callbacks each library adds to them. `N` is what
 // the framework draws, such as React's ReactNode or Solid's Element. A preview names a
@@ -16,6 +17,7 @@ import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
 import type { CalendarBaseProps } from "../calendar.ts";
 import type { CardBaseProps } from "../card.ts";
 import type { CarouselBaseProps } from "../carousel.ts";
+import type { ChartBaseProps } from "../chart.ts";
 import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
@@ -71,7 +73,7 @@ import type { StatCardBaseProps } from "../stat-card.ts";
 import type { StatusDotBaseProps } from "../status-dot.ts";
 import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
-import type { TableBaseProps, TableSort } from "../table.ts";
+import type { TableBaseProps, TableCellEdit, TableFilter, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
 import type { TagInputBaseProps } from "../tag-input.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
@@ -83,6 +85,7 @@ import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { ToggleGroupBaseProps } from "../toggle-group.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
+import type { TrackerBaseProps } from "../tracker.ts";
 import type { TreeViewBaseProps } from "../tree-view.ts";
 
 /** A small action drawn as a link or a button, such as a banner's "Try again". */
@@ -110,6 +113,7 @@ interface Own<N> {
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
   Banner: BannerBaseProps & { action?: Action; onDismiss?: () => void; children: N };
+  BarList: BarListBaseProps & { onSelect?: (id: string) => void };
   Breadcrumb: BreadcrumbBaseProps;
   Button: ButtonBaseProps & Focus & { onPress?: () => void; children?: N };
   ButtonGroup: ButtonGroupBaseProps & { children?: N };
@@ -122,6 +126,7 @@ interface Own<N> {
     children?: N;
   };
   Carousel: CarouselBaseProps<string> & { onIndexChange?: (index: number) => void };
+  Chart: ChartBaseProps;
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
@@ -213,6 +218,10 @@ interface Own<N> {
     onSortChange?: (sort: TableSort) => void;
     onSelectedRowsChange?: (ids: string[]) => void;
     onPageChange?: (page: number) => void;
+    onExpandedRowsChange?: (ids: string[]) => void;
+    onFiltersChange?: (filters: TableFilter[]) => void;
+    onHiddenColumnsChange?: (keys: string[]) => void;
+    onCellEdit?: (edit: TableCellEdit) => void;
   };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
   TagInput: TagInputBaseProps & { onValuesChange?: (values: string[]) => void };
@@ -234,6 +243,7 @@ interface Own<N> {
   };
   ToggleGroup: ToggleGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Tooltip: TooltipBaseProps & { children: N };
+  Tracker: TrackerBaseProps;
   TreeView: TreeViewBaseProps & {
     onExpandedChange?: (ids: string[]) => void;
     onSelectedChange?: (ids: string[]) => void;

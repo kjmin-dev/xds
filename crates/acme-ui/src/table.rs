@@ -5,16 +5,19 @@ use std::sync::Arc;
 
 use acme_tokens as tokens;
 use gpui_kit::component::ThemeStyled as _;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Div, ElementId, FontFeatures, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Refineable as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
+    AnyElement, App, AppContext as _, Div, ElementId, Entity, FontFeatures,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Refineable as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Subscription, Window, accesskit, div, px,
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::labels::labels;
 use crate::table_data::KeptRows;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 use crate::virtual_rows::{VIRTUAL_PARTS_ROWS_FROM, VirtualRows, virtual_list};
@@ -54,6 +57,44 @@ impl TableSort {
     }
 }
 
+/// A column filter applied to a [`Table`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableFilter {
+    pub column: SharedString,
+    pub value: SharedString,
+}
+
+impl TableFilter {
+    pub fn new(column: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        Self {
+            column: column.into(),
+            value: value.into(),
+        }
+    }
+}
+
+/// An inline edit committed on a [`Table`] cell.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableCellEdit {
+    pub row_id: SharedString,
+    pub column: SharedString,
+    pub value: SharedString,
+}
+
+impl TableCellEdit {
+    pub fn new(
+        row_id: impl Into<SharedString>,
+        column: impl Into<SharedString>,
+        value: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            row_id: row_id.into(),
+            column: column.into(),
+            value: value.into(),
+        }
+    }
+}
+
 /// A column of a [`Table`].
 #[derive(Debug, Clone)]
 pub struct TableColumn {
@@ -61,6 +102,9 @@ pub struct TableColumn {
     label: SharedString,
     end: bool,
     sortable: bool,
+    filterable: bool,
+    editable: bool,
+    hideable: bool,
 }
 
 impl TableColumn {
@@ -71,6 +115,9 @@ impl TableColumn {
             label: label.into(),
             end: false,
             sortable: false,
+            filterable: false,
+            editable: false,
+            hideable: false,
         }
     }
 
@@ -85,6 +132,24 @@ impl TableColumn {
         self.sortable = true;
         self
     }
+
+    /// Enables a per-column filter input when the table is `filterable`.
+    pub const fn filterable(mut self) -> Self {
+        self.filterable = true;
+        self
+    }
+
+    /// Enables inline cell editing when the table is `editable`.
+    pub const fn editable(mut self) -> Self {
+        self.editable = true;
+        self
+    }
+
+    /// Allows the column to be hidden from the column visibility toggle bar.
+    pub const fn hideable(mut self) -> Self {
+        self.hideable = true;
+        self
+    }
 }
 
 /// A row of a [`Table`]: its values, one for each column, in the columns' order.
@@ -92,6 +157,7 @@ impl TableColumn {
 pub struct TableRow {
     pub(crate) id: SharedString,
     cells: Vec<SharedString>,
+    details: Option<SharedString>,
 }
 
 impl TableRow {
@@ -102,13 +168,24 @@ impl TableRow {
         Self {
             id: id.into(),
             cells: cells.into_iter().map(Into::into).collect(),
+            details: None,
         }
+    }
+
+    /// Secondary detail text shown beneath the row when it is expanded.
+    pub fn details(mut self, details: impl Into<SharedString>) -> Self {
+        self.details = Some(details.into());
+        self
     }
 }
 
 type SortHandler = Rc<dyn Fn(&TableSort, &mut Window, &mut App)>;
 type SelectedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 type PageChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
+type ExpandedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+type FiltersHandler = Rc<dyn Fn(&[TableFilter], &mut Window, &mut App)>;
+type HiddenColumnsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+type CellEditHandler = Rc<dyn Fn(&TableCellEdit, &mut Window, &mut App)>;
 
 /// What a [`Table`] takes as its rows: the rows themselves, or the [`TableData`] an app keeps
 /// them in.
@@ -170,6 +247,23 @@ pub struct Table {
     page_size: Option<usize>,
     total_rows: Option<usize>,
     on_page_change: Option<PageChangeHandler>,
+    expandable: bool,
+    expanded_rows: Vec<SharedString>,
+    on_expanded_rows_change: Option<ExpandedRowsHandler>,
+    expand_row_label: Option<SharedString>,
+    collapse_row_label: Option<SharedString>,
+    filterable: bool,
+    filters: Vec<TableFilter>,
+    on_filters_change: Option<FiltersHandler>,
+    filter_column_label: Option<SharedString>,
+    column_toggle: bool,
+    hidden_columns: Vec<SharedString>,
+    on_hidden_columns_change: Option<HiddenColumnsHandler>,
+    columns_label: Option<SharedString>,
+    group_by: Option<SharedString>,
+    editable: bool,
+    on_cell_edit: Option<CellEditHandler>,
+    edit_cell_label: Option<SharedString>,
 }
 
 impl Table {
@@ -201,6 +295,23 @@ impl Table {
             page_size: None,
             total_rows: None,
             on_page_change: None,
+            expandable: false,
+            expanded_rows: Vec::new(),
+            on_expanded_rows_change: None,
+            expand_row_label: None,
+            collapse_row_label: None,
+            filterable: false,
+            filters: Vec::new(),
+            on_filters_change: None,
+            filter_column_label: None,
+            column_toggle: false,
+            hidden_columns: Vec::new(),
+            on_hidden_columns_change: None,
+            columns_label: None,
+            group_by: None,
+            editable: false,
+            on_cell_edit: None,
+            edit_cell_label: None,
         }
     }
 
@@ -308,6 +419,109 @@ impl Table {
         self.on_page_change = Some(Rc::new(handler));
         self
     }
+
+    pub const fn expandable(mut self, expandable: bool) -> Self {
+        self.expandable = expandable;
+        self
+    }
+
+    pub fn expanded_rows(
+        mut self,
+        rows: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.expanded_rows = rows.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn on_expanded_rows_change(
+        mut self,
+        handler: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_expanded_rows_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn expand_row_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.expand_row_label = Some(label.into());
+        self
+    }
+
+    pub fn collapse_row_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.collapse_row_label = Some(label.into());
+        self
+    }
+
+    pub const fn filterable(mut self, filterable: bool) -> Self {
+        self.filterable = filterable;
+        self
+    }
+
+    pub fn filters(mut self, filters: impl IntoIterator<Item = TableFilter>) -> Self {
+        self.filters = filters.into_iter().collect();
+        self
+    }
+
+    pub fn on_filters_change(
+        mut self,
+        handler: impl Fn(&[TableFilter], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_filters_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn filter_column_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.filter_column_label = Some(label.into());
+        self
+    }
+
+    pub const fn column_toggle(mut self, toggle: bool) -> Self {
+        self.column_toggle = toggle;
+        self
+    }
+
+    pub fn hidden_columns(
+        mut self,
+        columns: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.hidden_columns = columns.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn on_hidden_columns_change(
+        mut self,
+        handler: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_hidden_columns_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn columns_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.columns_label = Some(label.into());
+        self
+    }
+
+    pub fn group_by(mut self, column: impl Into<SharedString>) -> Self {
+        self.group_by = Some(column.into());
+        self
+    }
+
+    pub const fn editable(mut self, editable: bool) -> Self {
+        self.editable = editable;
+        self
+    }
+
+    pub fn on_cell_edit(
+        mut self,
+        handler: impl Fn(&TableCellEdit, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_cell_edit = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn edit_cell_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.edit_cell_label = Some(label.into());
+        self
+    }
 }
 
 impl Styled for Table {
@@ -320,21 +534,20 @@ impl Styled for Table {
 /// or in its header with a sortable header's arrow, and four more for its padding. A column is
 /// never narrower than its longest word, as the browser lays out a table, so no word breaks;
 /// what does not fit on the line wraps between words.
-fn column_weights(columns: &[TableColumn], rows: &Rows) -> Vec<f32> {
+fn column_weights(columns: &[(usize, TableColumn)], rows: &Rows) -> Vec<f32> {
     columns
         .iter()
-        .enumerate()
-        .map(|(index, column)| {
+        .map(|(orig_index, column)| {
             let header = column.label.chars().count() + if column.sortable { 2 } else { 0 };
             let longest = match rows {
                 Rows::Given(rows) => rows
                     .iter()
-                    .filter_map(|row| row.cells.get(index))
+                    .filter_map(|row| row.cells.get(*orig_index))
                     .map(|text| longest_word(text))
                     .max()
                     .unwrap_or_default(),
                 // Kept as the rows change, so that no frame reads every row for it.
-                Rows::Kept(rows) => rows.longest_word(index),
+                Rows::Kept(rows) => rows.longest_word(*orig_index),
             }
             .max(header);
             #[expect(
@@ -355,14 +568,124 @@ pub(crate) fn longest_word(text: &str) -> usize {
         .unwrap_or_default()
 }
 
+/// Returns `true` when `row` matches every non-empty filter in `filters`.
+fn row_matches_filters(row: &TableRow, columns: &[TableColumn], filters: &[TableFilter]) -> bool {
+    filters.iter().all(|filter| {
+        let query = filter.value.trim();
+        if query.is_empty() {
+            return true;
+        }
+        let Some(col_index) = columns.iter().position(|col| col.key == filter.column) else {
+            return true;
+        };
+        let cell_text = row.cells.get(col_index).map_or("", SharedString::as_str);
+        cell_text.to_lowercase().contains(&query.to_lowercase())
+    })
+}
+
+/// Updates `filters` with a new query for `column`, removing the entry when `value` is empty.
+fn upsert_filter(
+    filters: &[TableFilter],
+    column: &SharedString,
+    value: SharedString,
+) -> Vec<TableFilter> {
+    let mut next: Vec<TableFilter> = filters
+        .iter()
+        .filter(|filter| &filter.column != column)
+        .cloned()
+        .collect();
+    if !value.is_empty() {
+        next.push(TableFilter::new(column.clone(), value));
+    }
+    next
+}
+
+/// Toggles `item` in `list`, returning the updated list.
+fn toggle_id(list: &[SharedString], item: &SharedString) -> Vec<SharedString> {
+    if list.iter().any(|existing| existing == item) {
+        list.iter()
+            .filter(|existing| *existing != item)
+            .cloned()
+            .collect()
+    } else {
+        let mut next = list.to_vec();
+        next.push(item.clone());
+        next
+    }
+}
+
+/// Groups row indices by their cell value in `group_col`, preserving first-seen group order.
+fn group_rows<'a>(
+    rows: &'a [TableRow],
+    group_col: usize,
+) -> Vec<(SharedString, Vec<(usize, &'a TableRow)>)> {
+    let mut groups: Vec<(SharedString, Vec<(usize, &'a TableRow)>)> = Vec::new();
+    for (row_index, row) in rows.iter().enumerate() {
+        let key = row
+            .cells
+            .get(group_col)
+            .cloned()
+            .unwrap_or_else(|| SharedString::from(""));
+        if let Some((_, members)) = groups.iter_mut().find(|(group_key, _)| *group_key == key) {
+            members.push((row_index, row));
+        } else {
+            groups.push((key, vec![(row_index, row)]));
+        }
+    }
+    groups
+}
+
+/// Per-column filter input state kept across frames.
+struct FilterInputHolder {
+    input: Entity<InputState>,
+    filters: Vec<TableFilter>,
+    on_filters_change: Option<FiltersHandler>,
+    _subscription: Subscription,
+}
+
+/// Active inline cell editor state kept across frames.
+#[derive(Default)]
+struct EditingCell {
+    active: Option<(SharedString, SharedString)>,
+    input: Option<Entity<InputState>>,
+    on_cell_edit: Option<CellEditHandler>,
+    subscription: Option<Subscription>,
+}
+
+impl EditingCell {
+    fn commit(&mut self, window: &mut Window, cx: &mut App) {
+        if let (Some((row_id, column)), Some(input)) = (self.active.take(), self.input.take()) {
+            let value = input.read(cx).value();
+            drop(self.subscription.take());
+            if let Some(handler) = self.on_cell_edit.clone() {
+                handler(&TableCellEdit::new(row_id, column, value), window, cx);
+            }
+        }
+    }
+
+    fn cancel(&mut self) {
+        self.active = None;
+        self.input = None;
+        drop(self.subscription.take());
+    }
+}
+
 /// What a row of the body is drawn with, whichever rows are drawn.
 struct Body {
     id: ElementId,
-    columns: Rc<[TableColumn]>,
+    columns: Rc<[(usize, TableColumn)]>,
     weights: Rc<[f32]>,
     t: &'static tokens::Theme,
     c: &'static tokens::Colors,
     dir: Direction,
+    expandable: bool,
+    expanded_rows: Rc<[SharedString]>,
+    on_expanded_rows_change: Option<ExpandedRowsHandler>,
+    expand_row_label: SharedString,
+    collapse_row_label: SharedString,
+    editable: bool,
+    edit_cell_label: SharedString,
+    editing: Option<Entity<EditingCell>>,
 }
 
 impl Body {
@@ -378,28 +701,230 @@ impl Body {
 
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
-    fn row(&self, row_index: usize, row: &TableRow) -> AnyElement {
-        self.divided()
+    fn row(&self, row_index: usize, row: &TableRow, cx: Option<&App>) -> AnyElement {
+        let is_expanded = self.expandable && self.expanded_rows.iter().any(|id| id == &row.id);
+        let active_edit = self.editing.as_ref().zip(cx).and_then(|(entity, cx)| {
+            let state = entity.read(cx);
+            state.active.clone().zip(state.input.clone())
+        });
+
+        let mut main_row = self
+            .divided()
             .id((self.id.clone(), row.id.clone()))
-            .role(Role::Row)
-            .children(
-                self.columns
-                    .iter()
-                    .zip(self.weights.iter())
-                    .zip(&row.cells)
-                    .enumerate()
-                    .map(|(column_index, ((column, &weight), text))| {
-                        cell(self.t, self.dir, column.end, weight)
+            .role(Role::Row);
+
+        if self.expandable {
+            let toggle_cell = if row.details.is_some() {
+                let row_id = row.id.clone();
+                let expanded_rows = self.expanded_rows.clone();
+                let on_change = self.on_expanded_rows_change.clone();
+                let toggle_label = if is_expanded {
+                    self.collapse_row_label.clone()
+                } else {
+                    self.expand_row_label.clone()
+                };
+                let chevron = if is_expanded {
+                    tokens::Icon::ChevronDown
+                } else {
+                    tokens::Icon::ChevronRight
+                };
+                div()
+                    .w(px(32.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .id((self.id.clone(), format!("expand-{}", row.id)))
+                            .role(Role::Button)
+                            .aria_label(toggle_label)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(24.0))
+                            .rounded(px(self.t.radius.sm))
+                            .cursor_pointer()
+                            .text_color(color(self.c.text_secondary))
+                            .hover(|btn| btn.bg(color(self.c.control_hover)))
+                            .when_some(on_change, |btn, handler| {
+                                btn.on_click(move |_, window, cx| {
+                                    let next = toggle_id(&expanded_rows, &row_id);
+                                    handler(&next, window, cx);
+                                })
+                            })
+                            .child(icon(chevron).icon_size(IconSize::Xs)),
+                    )
+            } else {
+                div().w(px(32.0))
+            };
+            main_row = main_row.child(toggle_cell);
+        }
+
+        main_row = main_row.children(
+            self.columns
+                .iter()
+                .zip(self.weights.iter())
+                .enumerate()
+                .map(|(column_index, ((orig_index, column), &weight))| {
+                    let text = row
+                        .cells
+                        .get(*orig_index)
+                        .cloned()
+                        .unwrap_or_else(|| SharedString::from(""));
+                    let is_editing_this = self.editable
+                        && column.editable
+                        && active_edit
+                            .as_ref()
+                            .is_some_and(|((r, c_key), _)| r == &row.id && c_key == &column.key);
+
+                    if is_editing_this
+                        && let Some((_, input_entity)) = &active_edit
+                        && let Some(editing_entity) = self.editing.clone()
+                    {
+                        let commit_entity = editing_entity.clone();
+                        let cancel_entity = editing_entity;
+                        return cell(self.t, self.dir, column.end, weight)
                             .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
                             .role(Role::Cell)
-                            .aria_label(text.clone())
-                            .aria_value(text.clone())
                             .aria_row_index(row_index + 2)
                             .aria_column_index(column_index + 1)
-                            .child(text.clone())
-                    }),
-            )
-            .into_any_element()
+                            .gap(px(self.t.space.s1))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .px(px(self.t.space.s1))
+                                    .py(px(self.t.space.s0_5))
+                                    .rounded(px(self.t.radius.sm))
+                                    .bg(color(self.c.background_surface))
+                                    .border(px(self.t.border.width_thin))
+                                    .border_color(color(self.c.accent_default))
+                                    .child(Input::new(input_entity).appearance(false).aria_label(
+                                        format!("{}: {}", self.edit_cell_label, column.label),
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .id((
+                                        self.id.clone(),
+                                        format!("commit-{}-{}", row.id, column.key),
+                                    ))
+                                    .role(Role::Button)
+                                    .aria_label(self.edit_cell_label.clone())
+                                    .cursor_pointer()
+                                    .rounded(px(self.t.radius.sm))
+                                    .p(px(self.t.space.s0_5))
+                                    .text_color(color(self.c.accent_default))
+                                    .hover(|b| b.bg(color(self.c.control_hover)))
+                                    .on_click(move |_, window, cx| {
+                                        commit_entity.update(cx, |state, cx| {
+                                            state.commit(window, cx);
+                                        });
+                                    })
+                                    .child(icon(tokens::Icon::Check).icon_size(IconSize::Xs)),
+                            )
+                            .child(
+                                div()
+                                    .id((
+                                        self.id.clone(),
+                                        format!("cancel-{}-{}", row.id, column.key),
+                                    ))
+                                    .role(Role::Button)
+                                    .cursor_pointer()
+                                    .rounded(px(self.t.radius.sm))
+                                    .p(px(self.t.space.s0_5))
+                                    .text_color(color(self.c.text_secondary))
+                                    .hover(|b| b.bg(color(self.c.control_hover)))
+                                    .on_click(move |_, _, cx| {
+                                        cancel_entity.update(cx, |state, _| {
+                                            state.cancel();
+                                        });
+                                    })
+                                    .child(icon(tokens::Icon::X).icon_size(IconSize::Xs)),
+                            )
+                            .into_any_element();
+                    }
+
+                    let cell_div = cell(self.t, self.dir, column.end, weight)
+                        .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                        .role(Role::Cell)
+                        .aria_label(text.clone())
+                        .aria_value(text.clone())
+                        .aria_row_index(row_index + 2)
+                        .aria_column_index(column_index + 1);
+
+                    if self.editable
+                        && column.editable
+                        && let Some(editing_entity) = self.editing.clone()
+                    {
+                        let row_id = row.id.clone();
+                        let col_key = column.key.clone();
+                        let initial_text = text.clone();
+                        cell_div
+                            .cursor_pointer()
+                            .rounded(px(self.t.radius.sm))
+                            .hover(|c_div| c_div.bg(color(self.c.control_hover)))
+                            .on_click(move |_, window, cx| {
+                                let initial = initial_text.clone();
+                                let r_id = row_id.clone();
+                                let c_k = col_key.clone();
+                                editing_entity.update(cx, |state, cx| {
+                                    let input = cx.new(|cx| {
+                                        InputState::new(window, cx).default_value(initial)
+                                    });
+                                    let sub = cx.subscribe_in(
+                                        &input,
+                                        window,
+                                        |state: &mut EditingCell,
+                                         _,
+                                         event: &InputEvent,
+                                         window,
+                                         cx| {
+                                            if matches!(
+                                                event,
+                                                InputEvent::PressEnter { .. } | InputEvent::Blur
+                                            ) {
+                                                state.commit(window, cx);
+                                            }
+                                        },
+                                    );
+                                    state.active = Some((r_id, c_k));
+                                    state.input = Some(input);
+                                    state.subscription = Some(sub);
+                                    cx.notify();
+                                });
+                            })
+                            .child(text)
+                            .into_any_element()
+                    } else {
+                        cell_div.child(text).into_any_element()
+                    }
+                }),
+        );
+
+        if is_expanded && let Some(details) = &row.details {
+            div()
+                .flex()
+                .flex_col()
+                .child(main_row)
+                .child(
+                    div()
+                        .id((self.id.clone(), format!("details-{}", row.id)))
+                        .w_full()
+                        .ps_in(self.dir, px(32.0 + self.t.space.s3))
+                        .pe_in(self.dir, px(self.t.space.s3))
+                        .py(px(self.t.space.s2))
+                        .border_t(px(self.t.border.width_thin))
+                        .border_color(color(self.c.table_border))
+                        .bg(color(self.c.table_header_background))
+                        .text_color(color(self.c.text_secondary))
+                        .typography(self.t.typography.detail)
+                        .child(details.clone()),
+                )
+                .into_any_element()
+        } else {
+            main_row.into_any_element()
+        }
     }
 
     /// What a row of one line is high, which a row is taken to be until it has been drawn.
@@ -435,11 +960,12 @@ struct CachedWeights {
     weights: Vec<f32>,
 }
 
-fn given_weights_fingerprint(columns: &[TableColumn], rows: &[TableRow]) -> u64 {
+fn given_weights_fingerprint(columns: &[(usize, TableColumn)], rows: &[TableRow]) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     columns.len().hash(&mut hasher);
-    for col in columns {
+    for (orig_idx, col) in columns {
+        orig_idx.hash(&mut hasher);
         col.key.hash(&mut hasher);
         col.label.len().hash(&mut hasher);
         col.sortable.hash(&mut hasher);
@@ -465,18 +991,28 @@ impl RenderOnce for Table {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
+        let l = labels(cx);
         let sort = self.sort.as_ref();
+
+        let visible_columns: Vec<(usize, TableColumn)> = self
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(_, col)| !self.hidden_columns.iter().any(|h| h == &col.key))
+            .map(|(idx, col)| (idx, col.clone()))
+            .collect();
+
         let weights = match &self.rows {
             Rows::Given(rows) => {
-                let fp = given_weights_fingerprint(&self.columns, rows);
+                let fp = given_weights_fingerprint(&visible_columns, rows);
                 let cache = window.use_keyed_state((self.id.clone(), "weights"), cx, |_, _| {
                     CachedWeights::default()
                 });
                 let cached = cache.read(cx);
-                if cached.fingerprint == fp && cached.weights.len() == self.columns.len() {
+                if cached.fingerprint == fp && cached.weights.len() == visible_columns.len() {
                     cached.weights.clone()
                 } else {
-                    let computed = column_weights(&self.columns, &self.rows);
+                    let computed = column_weights(&visible_columns, &self.rows);
                     cache.update(cx, |entry, _| {
                         entry.fingerprint = fp;
                         entry.weights.clone_from(&computed);
@@ -484,14 +1020,96 @@ impl RenderOnce for Table {
                     computed
                 }
             }
-            Rows::Kept(_) => column_weights(&self.columns, &self.rows),
+            Rows::Kept(_) => column_weights(&visible_columns, &self.rows),
         };
-        let headers = self
-            .columns
-            .iter()
-            .zip(&weights)
-            .enumerate()
-            .map(|(column_index, (column, &weight))| {
+
+        // Optional column visibility toggle toolbar.
+        let column_toolbar = self.column_toggle.then(|| {
+            let has_hideable = self.columns.iter().any(|col| col.hideable);
+            let columns_label = self.columns_label.clone().unwrap_or(l.columns);
+            let hidden_snapshot: Rc<[SharedString]> = Rc::from(self.hidden_columns.clone());
+            let on_hidden = self.on_hidden_columns_change.clone();
+            div()
+                .id((self.id.clone(), "column-toggle"))
+                .flex()
+                .flex_row_in(dir)
+                .flex_wrap()
+                .items_center()
+                .gap(px(t.space.s2))
+                .px(px(t.space.s3))
+                .py(px(t.space.s2))
+                .border_b(px(t.border.width_thin))
+                .border_color(color(c.table_border))
+                .bg(color(c.table_header_background))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row_in(dir)
+                        .items_center()
+                        .gap(px(t.space.s1))
+                        .text_color(color(c.text_secondary))
+                        .typography(t.typography.label)
+                        .child(icon(tokens::Icon::SlidersHorizontal).icon_size(IconSize::Xs))
+                        .child(columns_label),
+                )
+                .children(
+                    self.columns
+                        .iter()
+                        .filter(|col| !has_hideable || col.hideable)
+                        .map(|col| {
+                            let col_key = col.key.clone();
+                            let is_hidden = hidden_snapshot.iter().any(|h| h == &col_key);
+                            let hidden_ref = hidden_snapshot.clone();
+                            let handler_ref = on_hidden.clone();
+                            div()
+                                .id((self.id.clone(), format!("col-toggle-{}", col.key)))
+                                .role(Role::Button)
+                                .aria_label(col.label.clone())
+                                .flex()
+                                .flex_row_in(dir)
+                                .items_center()
+                                .gap(px(t.space.s1))
+                                .px(px(t.space.s2))
+                                .py(px(t.space.s0_5))
+                                .rounded(px(t.radius.sm))
+                                .border(px(t.border.width_thin))
+                                .border_color(color(if is_hidden {
+                                    c.border_default
+                                } else {
+                                    c.accent_default
+                                }))
+                                .bg(color(if is_hidden {
+                                    c.table_background
+                                } else {
+                                    c.accent_subtle
+                                }))
+                                .text_color(color(if is_hidden {
+                                    c.text_secondary
+                                } else {
+                                    c.text_accent
+                                }))
+                                .typography(t.typography.detail)
+                                .cursor_pointer()
+                                .when_some(handler_ref, |btn, handler| {
+                                    btn.on_click(move |_, window, cx| {
+                                        let next = toggle_id(&hidden_ref, &col_key);
+                                        handler(&next, window, cx);
+                                    })
+                                })
+                                .when(!is_hidden, |btn| {
+                                    btn.child(icon(tokens::Icon::Check).icon_size(IconSize::Xs))
+                                })
+                                .child(col.label.clone())
+                        }),
+                )
+        });
+
+        let mut headers = Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
+        if self.expandable {
+            headers.push(div().w(px(32.0)).into_any_element());
+        }
+        headers.extend(visible_columns.iter().zip(&weights).enumerate().map(
+            |(column_index, ((_, column), &weight))| {
                 let direction = sort
                     .filter(|sort| sort.column == column.key)
                     .map(|sort| sort.direction);
@@ -564,43 +1182,193 @@ impl RenderOnce for Table {
                     },
                 )
                 .into_any_element()
-            })
-            .collect::<Vec<_>>();
-        let column_count = self.columns.len();
-        let count = self.rows.len();
+            },
+        ));
+
+        // Optional per-column filter row.
+        let filter_row = self.filterable.then(|| {
+            let filter_label = self.filter_column_label.clone().unwrap_or(l.filter_column);
+            let mut filter_cells: Vec<AnyElement> =
+                Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
+            if self.expandable {
+                filter_cells.push(div().w(px(32.0)).into_any_element());
+            }
+            for ((_, column), &weight) in visible_columns.iter().zip(&weights) {
+                if column.filterable {
+                    let col_key = column.key.clone();
+                    let current_value = self
+                        .filters
+                        .iter()
+                        .find(|f| f.column == col_key)
+                        .map_or_else(|| SharedString::from(""), |f| f.value.clone());
+                    let placeholder = format!("{filter_label}: {}", column.label);
+                    let filters_now = self.filters.clone();
+                    let on_filters = self.on_filters_change.clone();
+                    let holder = window.use_keyed_state(
+                        (self.id.clone(), format!("filter-{}", column.key)),
+                        cx,
+                        |window, cx| {
+                            let input = cx.new(|cx| {
+                                InputState::new(window, cx)
+                                    .placeholder(placeholder.clone())
+                                    .default_value(current_value.clone())
+                            });
+                            let sub_col = col_key.clone();
+                            let subscription = cx.subscribe_in(
+                                &input,
+                                window,
+                                move |state: &mut FilterInputHolder,
+                                      input,
+                                      event: &InputEvent,
+                                      window,
+                                      cx| {
+                                    if matches!(event, InputEvent::Change) {
+                                        let value = input.read(cx).value();
+                                        let next = upsert_filter(&state.filters, &sub_col, value);
+                                        state.filters.clone_from(&next);
+                                        if let Some(handler) = state.on_filters_change.clone() {
+                                            handler(&next, window, cx);
+                                        }
+                                    }
+                                },
+                            );
+                            FilterInputHolder {
+                                input,
+                                filters: filters_now.clone(),
+                                on_filters_change: on_filters.clone(),
+                                _subscription: subscription,
+                            }
+                        },
+                    );
+                    holder.update(cx, |state, _| {
+                        state.filters.clone_from(&self.filters);
+                        state.on_filters_change.clone_from(&self.on_filters_change);
+                    });
+                    let input_entity = holder.read(cx).input.clone();
+                    filter_cells.push(
+                        cell(t, dir, false, weight)
+                            .child(
+                                div()
+                                    .w_full()
+                                    .px(px(t.space.s2))
+                                    .py(px(t.space.s0_5))
+                                    .rounded(px(t.radius.sm))
+                                    .bg(color(c.background_surface))
+                                    .border(px(t.border.width_thin))
+                                    .border_color(color(c.border_control))
+                                    .child(
+                                        Input::new(&input_entity).appearance(false).aria_label(
+                                            format!("{filter_label}: {}", column.label),
+                                        ),
+                                    ),
+                            )
+                            .into_any_element(),
+                    );
+                } else {
+                    filter_cells.push(cell(t, dir, false, weight).into_any_element());
+                }
+            }
+            div()
+                .id((self.id.clone(), "filters"))
+                .flex()
+                .flex_row_in(dir)
+                .border_t(px(t.border.width_thin))
+                .border_color(color(c.table_border))
+                .bg(color(c.table_header_background))
+                .children(filter_cells)
+        });
+
+        let editing = self.editable.then(|| {
+            let entity = window.use_keyed_state((self.id.clone(), "editing"), cx, |_, _| {
+                EditingCell::default()
+            });
+            entity.update(cx, |state, _| {
+                state.on_cell_edit.clone_from(&self.on_cell_edit);
+            });
+            entity
+        });
+
+        let column_count = visible_columns.len();
+        let group_col_index = self
+            .group_by
+            .as_ref()
+            .and_then(|key| self.columns.iter().position(|col| &col.key == key));
+
         let body = Rc::new(Body {
             id: self.id.clone(),
-            columns: self.columns.into(),
+            columns: visible_columns.into(),
             weights: weights.into(),
             t,
             c,
             dir,
+            expandable: self.expandable,
+            expanded_rows: Rc::from(self.expanded_rows),
+            on_expanded_rows_change: self.on_expanded_rows_change,
+            expand_row_label: self.expand_row_label.unwrap_or(l.expand_row),
+            collapse_row_label: self.collapse_row_label.unwrap_or(l.collapse_row),
+            editable: self.editable,
+            edit_cell_label: self.edit_cell_label.unwrap_or(l.edit_cell),
+            editing,
         });
-        let rows: Vec<AnyElement> = match (&self.empty, self.rows) {
-            (Some(empty), _) if count == 0 => vec![
-                body.divided()
-                    .id((self.id.clone(), "empty"))
-                    .role(Role::Row)
-                    .child(a11y_flags(
-                        cell(t, dir, false, 1.0)
-                            .id((self.id.clone(), "empty-cell"))
-                            .role(Role::Cell)
-                            .aria_label(empty.clone())
-                            .aria_value(empty.clone())
-                            .aria_row_index(2)
-                            .aria_column_index(1)
-                            .justify_center()
-                            .text_color(color(c.text_secondary))
-                            .child(empty.clone()),
-                        NodeFlags {
-                            column_span: (column_count > 0).then_some(column_count),
-                            ..NodeFlags::default()
-                        },
-                    ))
-                    .into_any_element(),
-            ],
+
+        let active_filters = !self.filters.is_empty();
+        let can_virtualize =
+            !self.expandable && group_col_index.is_none() && !self.editable && !active_filters;
+
+        let (count, rows): (usize, Vec<AnyElement>) = match (&self.empty, self.rows) {
+            (Some(empty), Rows::Given(ref given)) if given.is_empty() => (
+                0,
+                vec![
+                    body.divided()
+                        .id((self.id.clone(), "empty"))
+                        .role(Role::Row)
+                        .child(a11y_flags(
+                            cell(t, dir, false, 1.0)
+                                .id((self.id.clone(), "empty-cell"))
+                                .role(Role::Cell)
+                                .aria_label(empty.clone())
+                                .aria_value(empty.clone())
+                                .aria_row_index(2)
+                                .aria_column_index(1)
+                                .justify_center()
+                                .text_color(color(c.text_secondary))
+                                .child(empty.clone()),
+                            NodeFlags {
+                                column_span: (column_count > 0).then_some(column_count),
+                                ..NodeFlags::default()
+                            },
+                        ))
+                        .into_any_element(),
+                ],
+            ),
+            (Some(empty), Rows::Kept(ref kept)) if kept.len() == 0 => (
+                0,
+                vec![
+                    body.divided()
+                        .id((self.id.clone(), "empty"))
+                        .role(Role::Row)
+                        .child(a11y_flags(
+                            cell(t, dir, false, 1.0)
+                                .id((self.id.clone(), "empty-cell"))
+                                .role(Role::Cell)
+                                .aria_label(empty.clone())
+                                .aria_value(empty.clone())
+                                .aria_row_index(2)
+                                .aria_column_index(1)
+                                .justify_center()
+                                .text_color(color(c.text_secondary))
+                                .child(empty.clone()),
+                            NodeFlags {
+                                column_span: (column_count > 0).then_some(column_count),
+                                ..NodeFlags::default()
+                            },
+                        ))
+                        .into_any_element(),
+                ],
+            ),
             // A long table draws the rows in view: `virtual_rows` says why and how.
-            (_, rows) if count >= VIRTUAL_PARTS_ROWS_FROM => {
+            (_, rows) if can_virtualize && rows.len() >= VIRTUAL_PARTS_ROWS_FROM => {
+                let count = rows.len();
                 let list = virtual_list((self.id.clone(), "rows"), window, cx);
                 let kept = match &rows {
                     Rows::Given(_) => None,
@@ -610,32 +1378,99 @@ impl RenderOnce for Table {
                 let virtual_rows =
                     VirtualRows::new(&list, count, px(body.row_height()), move |index, _, _| {
                         match &rows {
-                            Rows::Given(rows) => draw.row(index, &rows[index]),
+                            Rows::Given(rows) => draw.row(index, &rows[index], None),
                             Rows::Kept(rows) => rows.row(index).map_or_else(
                                 // The rows changed since the table was laid out: the next frame
                                 // draws those there are.
                                 || div().into_any_element(),
-                                |row| draw.row(index, &row),
+                                |row| draw.row(index, &row, None),
                             ),
                         }
                     })
                     .when_some(kept, |rows, kept| {
                         rows.on_drawn(move |drawn| kept.shown(drawn.end))
                     });
-                vec![virtual_rows.into_any_element()]
+                (count, vec![virtual_rows.into_any_element()])
             }
-            (_, Rows::Given(rows)) => rows
-                .iter()
-                .enumerate()
-                .map(|(row_index, row)| body.row(row_index, row))
-                .collect(),
+            (_, Rows::Given(given)) => {
+                let filtered: Vec<TableRow> = if active_filters {
+                    given
+                        .into_iter()
+                        .filter(|row| row_matches_filters(row, &self.columns, &self.filters))
+                        .collect()
+                } else {
+                    given
+                };
+                if filtered.is_empty()
+                    && let Some(empty) = &self.empty
+                {
+                    (
+                        0,
+                        vec![
+                            body.divided()
+                                .id((self.id.clone(), "empty"))
+                                .role(Role::Row)
+                                .child(a11y_flags(
+                                    cell(t, dir, false, 1.0)
+                                        .id((self.id.clone(), "empty-cell"))
+                                        .role(Role::Cell)
+                                        .aria_label(empty.clone())
+                                        .aria_value(empty.clone())
+                                        .aria_row_index(2)
+                                        .aria_column_index(1)
+                                        .justify_center()
+                                        .text_color(color(c.text_secondary))
+                                        .child(empty.clone()),
+                                    NodeFlags {
+                                        column_span: (column_count > 0).then_some(column_count),
+                                        ..NodeFlags::default()
+                                    },
+                                ))
+                                .into_any_element(),
+                        ],
+                    )
+                } else if let Some(group_col) = group_col_index {
+                    let groups = group_rows(&filtered, group_col);
+                    let mut out = Vec::with_capacity(filtered.len() + groups.len());
+                    for (group_index, (group_val, members)) in groups.into_iter().enumerate() {
+                        out.push(
+                            body.divided()
+                                .id((self.id.clone(), format!("group-{group_index}")))
+                                .role(Role::Row)
+                                .bg(color(c.table_header_background))
+                                .px(px(t.space.s3))
+                                .py(px(t.space.s1))
+                                .typography(t.typography.label)
+                                .text_color(color(c.text_secondary))
+                                .child(format!("{group_val} ({})", members.len()))
+                                .into_any_element(),
+                        );
+                        for (row_index, row) in members {
+                            out.push(body.row(row_index, row, Some(cx)));
+                        }
+                    }
+                    (filtered.len(), out)
+                } else {
+                    let elements = filtered
+                        .iter()
+                        .enumerate()
+                        .map(|(row_index, row)| body.row(row_index, row, Some(cx)))
+                        .collect();
+                    (filtered.len(), elements)
+                }
+            }
             (_, Rows::Kept(rows)) => {
+                let count = rows.len();
                 rows.shown(count);
-                (0..count)
-                    .filter_map(|row_index| Some(body.row(row_index, &rows.row(row_index)?)))
-                    .collect()
+                let elements = (0..count)
+                    .filter_map(|row_index| {
+                        Some(body.row(row_index, &rows.row(row_index)?, Some(cx)))
+                    })
+                    .collect();
+                (count, elements)
             }
         };
+
         let row_count = 1 + count.max(rows.len());
         let mut table = div()
             .id(self.id.clone())
@@ -654,6 +1489,7 @@ impl RenderOnce for Table {
             .bg(color(c.table_background))
             .text_color(color(c.table_text))
             .typography(t.typography.body)
+            .when_some(column_toolbar, |table, bar| table.child(bar))
             .child(
                 div()
                     .id((self.id.clone(), "headers"))
@@ -664,6 +1500,7 @@ impl RenderOnce for Table {
                     .typography(t.typography.label)
                     .children(headers),
             )
+            .when_some(filter_row, |table, row| table.child(row))
             .children(rows);
         // The app's style, after the table's own.
         table.style().refine(&self.style);
@@ -695,5 +1532,38 @@ mod tests {
             TableSort::next(Some(&ascending), &"size".into()),
             TableSort::new("size", SortDirection::Ascending)
         );
+    }
+
+    #[test]
+    fn filters_match_case_insensitively_across_columns() {
+        let cols = [
+            TableColumn::new("name", "Name").filterable(),
+            TableColumn::new("role", "Role").filterable(),
+        ];
+        let rows = [
+            TableRow::new("1", ["Ada Lovelace", "Engineer"]).details("First programmer"),
+            TableRow::new("2", ["Grace Hopper", "Architect"]),
+        ];
+        let filters = [TableFilter::new("name", "ada")];
+        assert!(row_matches_filters(&rows[0], &cols, &filters));
+        assert!(!row_matches_filters(&rows[1], &cols, &filters));
+
+        let updated = upsert_filter(&filters, &"name".into(), "".into());
+        assert_eq!(updated, []);
+    }
+
+    #[test]
+    fn group_rows_preserves_first_seen_group_order() {
+        let rows = vec![
+            TableRow::new("1", ["Ada", "Core"]),
+            TableRow::new("2", ["Grace", "Platform"]),
+            TableRow::new("3", ["Alan", "Core"]),
+        ];
+        let groups = group_rows(&rows, 1);
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].0.as_ref(), "Core");
+        assert_eq!(groups[0].1.len(), 2);
+        assert_eq!(groups[1].0.as_ref(), "Platform");
+        assert_eq!(groups[1].1.len(), 1);
     }
 }

@@ -30,10 +30,12 @@ private val ComponentColorGroups = setOf(
     "avatar",
     "badge",
     "banner",
+    "bar",
     "breadcrumb",
     "button",
     "card",
     "carousel",
+    "chart",
     "checkbox",
     "chip",
     "color",
@@ -65,6 +67,7 @@ private val ComponentColorGroups = setOf(
     "toast",
     "tooltip",
     "top",
+    "tracker",
     "tree",
     // keep-sorted end
 )

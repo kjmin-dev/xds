@@ -176,4 +176,186 @@
     border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
     background-color: var(--acme-color-table-background);
   }
+
+  .acme-table__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+    background-color: var(--acme-color-table-header-background);
+  }
+
+  .acme-table__toolbar-label {
+    color: var(--acme-color-table-header-text);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+  }
+
+  .acme-table__column-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-chip-background);
+    color: var(--acme-color-chip-text);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+  }
+
+  .acme-table__column-toggle[aria-pressed="true"] {
+    background-color: var(--acme-color-chip-selected-background);
+    color: var(--acme-color-chip-selected-text);
+    border-color: var(--acme-color-chip-selected-border);
+  }
+
+  .acme-table__column-toggle:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-table-header-background),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
+  }
+
+  .acme-table__filter-row {
+    background-color: var(--acme-color-table-header-background);
+  }
+
+  .acme-table__filter-cell {
+    padding: var(--acme-space-1) var(--acme-space-3) var(--acme-space-2);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+  }
+
+  .acme-table__filter-input {
+    width: 100%;
+    min-width: 4rem;
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    outline: none;
+  }
+
+  .acme-table__filter-input:focus {
+    border-color: var(--acme-color-field-border-focus);
+  }
+
+  .acme-table__expand {
+    width: 2.25rem;
+    text-align: center;
+  }
+
+  .acme-table__expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    background: transparent;
+    color: var(--acme-color-table-header-text);
+    cursor: pointer;
+    outline: none;
+  }
+
+  @media (hover: hover) {
+    .acme-table__expand-btn:hover {
+      color: var(--acme-color-table-header-text-hover);
+      background-color: var(--acme-color-table-header-background);
+    }
+  }
+
+  .acme-table__expand-btn:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-table-background),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
+  }
+
+  .acme-table__detail-row > .acme-table__detail-cell {
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+    background-color: var(--acme-color-table-header-background);
+    color: var(--acme-color-text-secondary);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-table__group-row > .acme-table__group-cell {
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+    background-color: var(--acme-color-table-header-background);
+    color: var(--acme-color-table-header-text);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    text-align: start;
+  }
+
+  .acme-table__cell-btn {
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+    padding: var(--acme-space-0-5) var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid transparent;
+    border-radius: var(--acme-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: text;
+    outline: none;
+  }
+
+  .acme-table__cell--end > .acme-table__cell-btn {
+    justify-content: flex-end;
+  }
+
+  @media (hover: hover) {
+    .acme-table__cell-btn:hover {
+      border-color: var(--acme-color-table-border);
+    }
+  }
+
+  .acme-table__cell-btn:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-table-background),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
+  }
+
+  .acme-table__cell-input {
+    width: 100%;
+    padding: var(--acme-space-0-5) var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border-focus);
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    font: inherit;
+    text-align: inherit;
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    .acme-table__column-toggle[aria-pressed="true"] {
+      border-color: Highlight;
+    }
+
+    .acme-table__column-toggle:focus-visible,
+    .acme-table__expand-btn:focus-visible,
+    .acme-table__cell-btn:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+  }
 }

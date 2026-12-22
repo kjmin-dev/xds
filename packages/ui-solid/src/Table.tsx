@@ -3,17 +3,28 @@ import {
   classes,
   columnSort,
   createRowScroller,
+  expandIcon,
+  filterTableRows,
+  groupTableRows,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
   rootPart,
+  setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCellEdit,
+  type TableFilter,
+  type TableRow,
   type TableSort,
+  tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
+  toggleExpandedRow,
+  toggleHiddenColumn,
   toggleTableRowSelection,
+  visibleTableColumns,
 } from "@acme/ui-core";
 import { createSignal, For, Show } from "solid-js";
 import { Checkbox } from "./Checkbox.tsx";
@@ -23,13 +34,24 @@ import { Pagination } from "./Pagination.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { createVirtualRows } from "./virtual-rows.ts";
 
-export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
+export type {
+  SortDirection,
+  TableCellEdit,
+  TableColumn,
+  TableFilter,
+  TableRow,
+  TableSort,
+} from "@acme/ui-core";
 
 export type TableProps = TableBaseProps &
   RootProps & {
     onSortChange?: (sort: TableSort) => void;
     onSelectedRowsChange?: (ids: string[]) => void;
     onPageChange?: (page: number) => void;
+    onExpandedRowsChange?: (ids: string[]) => void;
+    onFiltersChange?: (filters: TableFilter[]) => void;
+    onHiddenColumnsChange?: (keys: string[]) => void;
+    onCellEdit?: (edit: TableCellEdit) => void;
   };
 
 const ROOT = rootPart("Table");
@@ -39,14 +61,41 @@ export function Table(props: TableProps) {
   const labels = useLabels();
   const [internalPage, setInternalPage] = createSignal(1);
   const [columnWidths, setColumnWidths] = createSignal<Record<string, number>>({});
+  const [internalExpandedRows, setInternalExpandedRows] = createSignal<string[]>([]);
+  const [internalFilters, setInternalFilters] = createSignal<TableFilter[]>([]);
+  const [internalHiddenColumns, setInternalHiddenColumns] = createSignal<string[]>([]);
+  const [editingCell, setEditingCell] = createSignal<{ rowId: string; columnKey: string } | null>(
+    null,
+  );
+  const [draftValue, setDraftValue] = createSignal("");
+  let editClosed = false;
 
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
+  const activeExpandedRows = () =>
+    props.expandedRows !== undefined ? props.expandedRows : internalExpandedRows();
+  const activeFilters = () => (props.filters !== undefined ? props.filters : internalFilters());
+  const activeHiddenColumns = () =>
+    props.hiddenColumns !== undefined ? props.hiddenColumns : internalHiddenColumns();
+
+  const visibleColumns = () => visibleTableColumns(props.columns, activeHiddenColumns());
+  const filteredRows = () => filterTableRows(props.rows, props.columns, activeFilters());
   const paged = () =>
-    paginatedTableRows(props.rows, props.page ?? internalPage(), props.pageSize, props.totalRows);
+    paginatedTableRows(
+      filteredRows(),
+      props.page ?? internalPage(),
+      props.pageSize,
+      props.totalRows,
+    );
   const visibleRows = () => paged().rows;
+  const groups = () =>
+    props.groupBy ? groupTableRows(visibleRows(), props.columns, props.groupBy) : [];
+  const isGrouped = () => Boolean(props.groupBy && groups().length > 0);
+  const showFilterRow = () =>
+    Boolean(props.filterable || visibleColumns().some((entry) => entry.column.filterable));
   const selectAll = () => tableSelectAllState(visibleRows(), props.selectedRows);
-  const colSpan = () => props.columns.length + (props.selectable ? 1 : 0);
-  const virtual = () => isVirtualTable(visibleRows());
+  const colSpan = () =>
+    Math.max(1, visibleColumns().length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0));
+  const virtual = () => !isGrouped() && !props.expandable && isVirtualTable(visibleRows());
   const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
   let body: HTMLTableSectionElement | undefined;
   const drawn = createVirtualRows(
@@ -60,10 +109,51 @@ export function Table(props: TableProps) {
   const resizeLabel = () => props.resizeColumnLabel ?? labels().resizeColumn;
   const selectAllLabel = () => props.selectAllLabel ?? labels().selectAll;
   const selectRowLabel = () => props.selectRowLabel ?? labels().selectRow;
+  const expandRowLabel = () => props.expandRowLabel ?? labels().expandRow;
+  const collapseRowLabel = () => props.collapseRowLabel ?? labels().collapseRow;
+  const filterColumnLabel = () => props.filterColumnLabel ?? labels().filterColumn;
+  const columnsLabel = () => props.columnsLabel ?? labels().columns;
+  const editCellLabel = () => props.editCellLabel ?? labels().editCell;
 
   const handlePageChange = (nextPage: number) => {
     if (props.page === undefined) setInternalPage(nextPage);
     props.onPageChange?.(nextPage);
+  };
+
+  const handleToggleExpand = (rowId: string) => {
+    const next = toggleExpandedRow(activeExpandedRows(), rowId);
+    if (props.expandedRows === undefined) setInternalExpandedRows(next);
+    props.onExpandedRowsChange?.(next);
+  };
+
+  const handleFilterChange = (columnKey: string, value: string) => {
+    const next = setTableFilter(activeFilters(), columnKey, value);
+    if (props.filters === undefined) setInternalFilters(next);
+    props.onFiltersChange?.(next);
+  };
+
+  const handleToggleColumn = (columnKey: string) => {
+    const next = toggleHiddenColumn(activeHiddenColumns(), columnKey);
+    if (props.hiddenColumns === undefined) setInternalHiddenColumns(next);
+    props.onHiddenColumnsChange?.(next);
+  };
+
+  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+    editClosed = false;
+    setEditingCell({ rowId, columnKey });
+    setDraftValue(currentValue);
+  };
+
+  const commitEdit = (rowId: string, columnKey: string, value: string) => {
+    if (editClosed) return;
+    editClosed = true;
+    setEditingCell(null);
+    props.onCellEdit?.({ rowId, column: columnKey, value });
+  };
+
+  const cancelEdit = () => {
+    editClosed = true;
+    setEditingCell(null);
   };
 
   const startResize = (key: string, event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
@@ -93,6 +183,108 @@ export function Table(props: TableProps) {
     setColumnWidths((prev) => ({ ...prev, [key]: clampColumnWidth(current + delta) }));
   };
 
+  const renderDataRow = (row: TableRow, rowIndex: () => number, isVirtualRow: () => boolean) => {
+    const isSelected = () => Boolean(props.selectable && props.selectedRows?.includes(row.id));
+    const isExpanded = () => Boolean(props.expandable && activeExpandedRows().includes(row.id));
+    return (
+      <>
+        <tr
+          aria-rowindex={isVirtualRow() ? drawn.start() + rowIndex() + 2 : undefined}
+          aria-selected={props.selectable ? (isSelected() ? "true" : "false") : undefined}
+          class={classes(TABLE_PARTS.row, isSelected() && TABLE_PARTS.rowSelected)}
+        >
+          <Show when={props.expandable}>
+            <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
+              <Show when={row.details !== undefined}>
+                <button
+                  type="button"
+                  class={TABLE_PARTS.expandBtn}
+                  aria-expanded={isExpanded() ? "true" : "false"}
+                  aria-label={`${isExpanded() ? collapseRowLabel() : expandRowLabel()}: ${row.cells[0] ?? row.id}`}
+                  onClick={() => handleToggleExpand(row.id)}
+                >
+                  <Icon icon={expandIcon(isExpanded())} size="xs" />
+                </button>
+              </Show>
+            </td>
+          </Show>
+          <Show when={props.selectable}>
+            <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
+              <Checkbox
+                aria-label={`${selectRowLabel()} ${row.cells[0] ?? row.id}`}
+                checked={isSelected()}
+                onChange={() =>
+                  props.onSelectedRowsChange?.(toggleTableRowSelection(props.selectedRows, row.id))
+                }
+              />
+            </td>
+          </Show>
+          <For each={visibleColumns()}>
+            {(entry) => {
+              const cellValue = () => row.cells[entry.index] ?? "";
+              const isEditable = () => Boolean(props.editable || entry.column.editable);
+              const isEditing = () =>
+                isEditable() &&
+                editingCell()?.rowId === row.id &&
+                editingCell()?.columnKey === entry.column.key;
+              return (
+                <td class={classes(TABLE_PARTS.cell, end(entry.column.align))}>
+                  <Show
+                    when={isEditing()}
+                    fallback={
+                      <Show when={isEditable()} fallback={row.cells[entry.index]}>
+                        <button
+                          type="button"
+                          class={TABLE_PARTS.cellBtn}
+                          aria-label={`${editCellLabel()}: ${entry.column.label}, ${cellValue()}`}
+                          onClick={() => startEdit(row.id, entry.column.key, cellValue())}
+                        >
+                          {cellValue()}
+                        </button>
+                      </Show>
+                    }
+                  >
+                    <input
+                      type="text"
+                      class={TABLE_PARTS.cellInput}
+                      aria-label={`${editCellLabel()}: ${entry.column.label}, ${row.cells[0] ?? row.id}`}
+                      value={draftValue()}
+                      ref={(el) =>
+                        queueMicrotask(() => {
+                          if (document.activeElement !== el) el.focus();
+                        })
+                      }
+                      onInput={(event) => setDraftValue(event.currentTarget.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          commitEdit(row.id, entry.column.key, event.currentTarget.value);
+                        } else if (event.key === "Escape") {
+                          event.preventDefault();
+                          cancelEdit();
+                        }
+                      }}
+                      onBlur={(event) =>
+                        commitEdit(row.id, entry.column.key, event.currentTarget.value)
+                      }
+                    />
+                  </Show>
+                </td>
+              );
+            }}
+          </For>
+        </tr>
+        <Show when={isExpanded() && row.details !== undefined}>
+          <tr class={TABLE_PARTS.detailRow}>
+            <td class={TABLE_PARTS.detailCell} colspan={colSpan()}>
+              {row.details}
+            </td>
+          </tr>
+        </Show>
+      </>
+    );
+  };
+
   return (
     <div
       {...rootAttributes(props)}
@@ -104,6 +296,26 @@ export function Table(props: TableProps) {
       )}
       style={props.style}
     >
+      <Show when={props.columnToggle}>
+        <div class={TABLE_PARTS.toolbar} role="group" aria-label={columnsLabel()}>
+          <span class={TABLE_PARTS.toolbarLabel}>{columnsLabel()}</span>
+          <For each={props.columns.filter((column) => column.hideable !== false)}>
+            {(column) => {
+              const isVisible = () => !activeHiddenColumns().includes(column.key);
+              return (
+                <button
+                  type="button"
+                  class={TABLE_PARTS.columnToggle}
+                  aria-pressed={isVisible() ? "true" : "false"}
+                  onClick={() => handleToggleColumn(column.key)}
+                >
+                  {column.label}
+                </button>
+              );
+            }}
+          </For>
+        </div>
+      </Show>
       <table
         class={TABLE_PARTS.table}
         aria-label={props.label}
@@ -111,6 +323,13 @@ export function Table(props: TableProps) {
       >
         <thead>
           <tr class={TABLE_PARTS.row}>
+            <Show when={props.expandable}>
+              <th
+                scope="col"
+                class={classes(TABLE_PARTS.header, TABLE_PARTS.expand)}
+                aria-label={expandRowLabel()}
+              />
+            </Show>
             <Show when={props.selectable}>
               <th scope="col" class={classes(TABLE_PARTS.header, TABLE_PARTS.select)}>
                 <Checkbox
@@ -125,8 +344,9 @@ export function Table(props: TableProps) {
                 />
               </th>
             </Show>
-            <For each={props.columns}>
-              {(column) => {
+            <For each={visibleColumns()}>
+              {(entry) => {
+                const column = entry.column;
                 const direction = () => columnSort(props.sort, column.key);
                 const widthStyle = () => {
                   const w = columnWidths()[column.key];
@@ -165,6 +385,36 @@ export function Table(props: TableProps) {
               }}
             </For>
           </tr>
+          <Show when={showFilterRow()}>
+            <tr class={TABLE_PARTS.filterRow}>
+              <Show when={props.expandable}>
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- empty alignment cell in filter row */}
+                <td class={classes(TABLE_PARTS.filterCell, TABLE_PARTS.expand)} />
+              </Show>
+              <Show when={props.selectable}>
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- empty alignment cell in filter row */}
+                <td class={classes(TABLE_PARTS.filterCell, TABLE_PARTS.select)} />
+              </Show>
+              <For each={visibleColumns()}>
+                {(entry) => (
+                  <td class={TABLE_PARTS.filterCell}>
+                    <Show when={props.filterable || entry.column.filterable}>
+                      <input
+                        type="text"
+                        class={TABLE_PARTS.filterInput}
+                        aria-label={`${filterColumnLabel()}: ${entry.column.label}`}
+                        placeholder={entry.column.label}
+                        value={tableFilterValue(activeFilters(), entry.column.key)}
+                        onInput={(event) =>
+                          handleFilterChange(entry.column.key, event.currentTarget.value)
+                        }
+                      />
+                    </Show>
+                  </td>
+                )}
+              </For>
+            </tr>
+          </Show>
         </thead>
         <tbody
           ref={(element) => {
@@ -181,51 +431,40 @@ export function Table(props: TableProps) {
               </tr>
             }
           >
-            <Show when={virtual() && drawn.before() > 0}>
-              <tr aria-hidden="true" class="acme-table__spacer">
-                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
-                <td colspan={colSpan()} style={{ height: `${drawn.before()}px` }} />
-              </tr>
-            </Show>
-            <For each={drawn.items()}>
-              {(row, rowIndex) => {
-                const isSelected = () =>
-                  Boolean(props.selectable && props.selectedRows?.includes(row.id));
-                return (
-                  <tr
-                    aria-rowindex={virtual() ? drawn.start() + rowIndex() + 2 : undefined}
-                    aria-selected={props.selectable ? (isSelected() ? "true" : "false") : undefined}
-                    class={classes(TABLE_PARTS.row, isSelected() && TABLE_PARTS.rowSelected)}
-                  >
-                    <Show when={props.selectable}>
-                      <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
-                        <Checkbox
-                          aria-label={`${selectRowLabel()} ${row.cells[0] ?? row.id}`}
-                          checked={isSelected()}
-                          onChange={() =>
-                            props.onSelectedRowsChange?.(
-                              toggleTableRowSelection(props.selectedRows, row.id),
-                            )
-                          }
-                        />
-                      </td>
-                    </Show>
-                    <For each={props.columns}>
-                      {(column, index) => (
-                        <td class={classes(TABLE_PARTS.cell, end(column.align))}>
-                          {row.cells[index()]}
+            <Show
+              when={!isGrouped()}
+              fallback={
+                <For each={groups()}>
+                  {(group) => (
+                    <>
+                      <tr class={TABLE_PARTS.groupRow}>
+                        <td class={TABLE_PARTS.groupCell} colspan={colSpan()}>
+                          {group.key} ({group.rows.length})
                         </td>
-                      )}
-                    </For>
-                  </tr>
-                );
-              }}
-            </For>
-            <Show when={virtual() && drawn.after() > 0}>
-              <tr aria-hidden="true" class="acme-table__spacer">
-                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
-                <td colspan={colSpan()} style={{ height: `${drawn.after()}px` }} />
-              </tr>
+                      </tr>
+                      <For each={group.rows}>
+                        {(row, rowIndex) => renderDataRow(row, rowIndex, () => false)}
+                      </For>
+                    </>
+                  )}
+                </For>
+              }
+            >
+              <Show when={virtual() && drawn.before() > 0}>
+                <tr aria-hidden="true" class="acme-table__spacer">
+                  {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                  <td colspan={colSpan()} style={{ height: `${drawn.before()}px` }} />
+                </tr>
+              </Show>
+              <For each={drawn.items()}>
+                {(row, rowIndex) => renderDataRow(row, rowIndex, virtual)}
+              </For>
+              <Show when={virtual() && drawn.after() > 0}>
+                <tr aria-hidden="true" class="acme-table__spacer">
+                  {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                  <td colspan={colSpan()} style={{ height: `${drawn.after()}px` }} />
+                </tr>
+              </Show>
             </Show>
           </Show>
         </tbody>

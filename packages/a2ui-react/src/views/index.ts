@@ -9,11 +9,13 @@ import { view as Avatar } from "./Avatar.tsx";
 import { view as AvatarStack } from "./AvatarStack.tsx";
 import { view as Badge } from "./Badge.tsx";
 import { view as Banner } from "./Banner.tsx";
+import { view as BarList } from "./BarList.tsx";
 import { view as Button } from "./Button.tsx";
 import { view as ButtonGroup } from "./ButtonGroup.tsx";
 import { view as Calendar } from "./Calendar.tsx";
 import { view as Card } from "./Card.tsx";
 import { view as Carousel } from "./Carousel.tsx";
+import { view as Chart } from "./Chart.tsx";
 import { view as Checkbox } from "./Checkbox.tsx";
 import { view as CheckboxGroup } from "./CheckboxGroup.tsx";
 import { view as Chip } from "./Chip.tsx";
@@ -76,6 +78,7 @@ import { view as Timeline } from "./Timeline.tsx";
 import { view as TimePicker } from "./TimePicker.tsx";
 import { view as ToggleGroup } from "./ToggleGroup.tsx";
 import { view as Tooltip } from "./Tooltip.tsx";
+import { view as Tracker } from "./Tracker.tsx";
 import { view as TreeView } from "./TreeView.tsx";
 
 /** The components every xds client has. */
@@ -87,11 +90,13 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   AvatarStack,
   Badge,
   Banner,
+  BarList,
   Button,
   ButtonGroup,
   Calendar,
   Card,
   Carousel,
+  Chart,
   Checkbox,
   CheckboxGroup,
   Chip,
@@ -148,6 +153,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   TimePicker,
   Timeline,
   ToggleGroup,
+  Tracker,
   // keep-sorted end
 };
 

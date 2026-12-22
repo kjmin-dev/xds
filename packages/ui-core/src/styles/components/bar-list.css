@@ -1,0 +1,100 @@
+@layer components {
+  .acme-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .acme-bar-list__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    border-radius: var(--acme-radius-sm);
+    overflow: hidden;
+  }
+
+  .acme-bar-list[data-size="sm"] .acme-bar-list__row {
+    min-height: 1.5rem;
+  }
+
+  .acme-bar-list__button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: inherit;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    border-radius: var(--acme-radius-sm);
+  }
+
+  .acme-bar-list__button:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
+  .acme-bar-list__bar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: var(--acme-radius-sm);
+    background-color: var(--acme-color-bar-list-fill);
+    pointer-events: none;
+  }
+
+  .acme-bar-list[data-tone="neutral"] .acme-bar-list__bar {
+    background-color: var(--acme-color-bar-list-track);
+  }
+
+  .acme-bar-list[data-tone="success"] .acme-bar-list__bar {
+    background-color: var(--acme-color-status-success-subtle);
+  }
+
+  .acme-bar-list[data-tone="warning"] .acme-bar-list__bar {
+    background-color: var(--acme-color-status-warning-subtle);
+  }
+
+  .acme-bar-list[data-tone="danger"] .acme-bar-list__bar {
+    background-color: var(--acme-color-status-danger-subtle);
+  }
+
+  .acme-bar-list__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-3);
+    width: 100%;
+    padding: var(--acme-space-1) var(--acme-space-2);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-bar-list[data-size="sm"] .acme-bar-list__content {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-bar-list__label {
+    color: var(--acme-color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-bar-list__value {
+    color: var(--acme-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+}

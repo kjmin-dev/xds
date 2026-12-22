@@ -121,6 +121,9 @@ public struct ColorTokens: Sendable, Equatable {
     public let bannerInfoBackground: Color
     public let bannerInfoAccent: Color
     public let bannerText: Color
+    public let barListBar: Color
+    public let barListFill: Color
+    public let barListTrack: Color
     /// The chevron between two places of the trail.
     public let breadcrumbSeparator: Color
     /// The place the person is at, the last of the trail. Not a link, so not in the link color.
@@ -161,6 +164,14 @@ public struct ColorTokens: Sendable, Equatable {
     public let carouselInactive: Color
     public let carouselBackground: Color
     public let carouselText: Color
+    public let chart1: Color
+    public let chart2: Color
+    public let chart3: Color
+    public let chart4: Color
+    public let chart5: Color
+    public let chart6: Color
+    public let chartGrid: Color
+    public let chartAxis: Color
     public let checkboxBorder: Color
     public let checkboxBackgroundChecked: Color
     public let checkboxMark: Color
@@ -365,6 +376,11 @@ public struct ColorTokens: Sendable, Equatable {
     public let topBarAction: Color
     /// The round fill behind the back button.
     public let topBarActionBackground: Color
+    public let trackerSuccess: Color
+    public let trackerWarning: Color
+    public let trackerDanger: Color
+    public let trackerInfo: Color
+    public let trackerEmpty: Color
     public let treeText: Color
     public let treeBackground: Color
     public let treeSelectedText: Color
@@ -454,6 +470,9 @@ public struct ColorTokens: Sendable, Equatable {
         bannerInfoBackground: Color,
         bannerInfoAccent: Color,
         bannerText: Color,
+        barListBar: Color,
+        barListFill: Color,
+        barListTrack: Color,
         breadcrumbSeparator: Color,
         breadcrumbCurrent: Color,
         buttonPrimaryBackground: Color,
@@ -486,6 +505,14 @@ public struct ColorTokens: Sendable, Equatable {
         carouselInactive: Color,
         carouselBackground: Color,
         carouselText: Color,
+        chart1: Color,
+        chart2: Color,
+        chart3: Color,
+        chart4: Color,
+        chart5: Color,
+        chart6: Color,
+        chartGrid: Color,
+        chartAxis: Color,
         checkboxBorder: Color,
         checkboxBackgroundChecked: Color,
         checkboxMark: Color,
@@ -632,6 +659,11 @@ public struct ColorTokens: Sendable, Equatable {
         topBarText: Color,
         topBarAction: Color,
         topBarActionBackground: Color,
+        trackerSuccess: Color,
+        trackerWarning: Color,
+        trackerDanger: Color,
+        trackerInfo: Color,
+        trackerEmpty: Color,
         treeText: Color,
         treeBackground: Color,
         treeSelectedText: Color,
@@ -720,6 +752,9 @@ public struct ColorTokens: Sendable, Equatable {
         self.bannerInfoBackground = bannerInfoBackground
         self.bannerInfoAccent = bannerInfoAccent
         self.bannerText = bannerText
+        self.barListBar = barListBar
+        self.barListFill = barListFill
+        self.barListTrack = barListTrack
         self.breadcrumbSeparator = breadcrumbSeparator
         self.breadcrumbCurrent = breadcrumbCurrent
         self.buttonPrimaryBackground = buttonPrimaryBackground
@@ -752,6 +787,14 @@ public struct ColorTokens: Sendable, Equatable {
         self.carouselInactive = carouselInactive
         self.carouselBackground = carouselBackground
         self.carouselText = carouselText
+        self.chart1 = chart1
+        self.chart2 = chart2
+        self.chart3 = chart3
+        self.chart4 = chart4
+        self.chart5 = chart5
+        self.chart6 = chart6
+        self.chartGrid = chartGrid
+        self.chartAxis = chartAxis
         self.checkboxBorder = checkboxBorder
         self.checkboxBackgroundChecked = checkboxBackgroundChecked
         self.checkboxMark = checkboxMark
@@ -898,6 +941,11 @@ public struct ColorTokens: Sendable, Equatable {
         self.topBarText = topBarText
         self.topBarAction = topBarAction
         self.topBarActionBackground = topBarActionBackground
+        self.trackerSuccess = trackerSuccess
+        self.trackerWarning = trackerWarning
+        self.trackerDanger = trackerDanger
+        self.trackerInfo = trackerInfo
+        self.trackerEmpty = trackerEmpty
         self.treeText = treeText
         self.treeBackground = treeBackground
         self.treeSelectedText = treeSelectedText
@@ -990,6 +1038,9 @@ public struct ColorTokens: Sendable, Equatable {
         case .bannerInfoBackground: bannerInfoBackground
         case .bannerInfoAccent: bannerInfoAccent
         case .bannerText: bannerText
+        case .barListBar: barListBar
+        case .barListFill: barListFill
+        case .barListTrack: barListTrack
         case .breadcrumbSeparator: breadcrumbSeparator
         case .breadcrumbCurrent: breadcrumbCurrent
         case .buttonPrimaryBackground: buttonPrimaryBackground
@@ -1022,6 +1073,14 @@ public struct ColorTokens: Sendable, Equatable {
         case .carouselInactive: carouselInactive
         case .carouselBackground: carouselBackground
         case .carouselText: carouselText
+        case .chart1: chart1
+        case .chart2: chart2
+        case .chart3: chart3
+        case .chart4: chart4
+        case .chart5: chart5
+        case .chart6: chart6
+        case .chartGrid: chartGrid
+        case .chartAxis: chartAxis
         case .checkboxBorder: checkboxBorder
         case .checkboxBackgroundChecked: checkboxBackgroundChecked
         case .checkboxMark: checkboxMark
@@ -1168,6 +1227,11 @@ public struct ColorTokens: Sendable, Equatable {
         case .topBarText: topBarText
         case .topBarAction: topBarAction
         case .topBarActionBackground: topBarActionBackground
+        case .trackerSuccess: trackerSuccess
+        case .trackerWarning: trackerWarning
+        case .trackerDanger: trackerDanger
+        case .trackerInfo: trackerInfo
+        case .trackerEmpty: trackerEmpty
         case .treeText: treeText
         case .treeBackground: treeBackground
         case .treeSelectedText: treeSelectedText
@@ -1261,6 +1325,9 @@ public struct ColorTokens: Sendable, Equatable {
             ("banner-info-background", bannerInfoBackground),
             ("banner-info-accent", bannerInfoAccent),
             ("banner-text", bannerText),
+            ("bar-list-bar", barListBar),
+            ("bar-list-fill", barListFill),
+            ("bar-list-track", barListTrack),
             ("breadcrumb-separator", breadcrumbSeparator),
             ("breadcrumb-current", breadcrumbCurrent),
             ("button-primary-background", buttonPrimaryBackground),
@@ -1293,6 +1360,14 @@ public struct ColorTokens: Sendable, Equatable {
             ("carousel-inactive", carouselInactive),
             ("carousel-background", carouselBackground),
             ("carousel-text", carouselText),
+            ("chart-1", chart1),
+            ("chart-2", chart2),
+            ("chart-3", chart3),
+            ("chart-4", chart4),
+            ("chart-5", chart5),
+            ("chart-6", chart6),
+            ("chart-grid", chartGrid),
+            ("chart-axis", chartAxis),
             ("checkbox-border", checkboxBorder),
             ("checkbox-background-checked", checkboxBackgroundChecked),
             ("checkbox-mark", checkboxMark),
@@ -1439,6 +1514,11 @@ public struct ColorTokens: Sendable, Equatable {
             ("top-bar-text", topBarText),
             ("top-bar-action", topBarAction),
             ("top-bar-action-background", topBarActionBackground),
+            ("tracker-success", trackerSuccess),
+            ("tracker-warning", trackerWarning),
+            ("tracker-danger", trackerDanger),
+            ("tracker-info", trackerInfo),
+            ("tracker-empty", trackerEmpty),
             ("tree-text", treeText),
             ("tree-background", treeBackground),
             ("tree-selected-text", treeSelectedText),
@@ -1532,6 +1612,9 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case bannerInfoBackground = "banner.info.background"
     case bannerInfoAccent = "banner.info.accent"
     case bannerText = "banner.text"
+    case barListBar = "bar-list.bar"
+    case barListFill = "bar-list.fill"
+    case barListTrack = "bar-list.track"
     case breadcrumbSeparator = "breadcrumb.separator"
     case breadcrumbCurrent = "breadcrumb.current"
     case buttonPrimaryBackground = "button.primary.background"
@@ -1564,6 +1647,14 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case carouselInactive = "carousel.inactive"
     case carouselBackground = "carousel.background"
     case carouselText = "carousel.text"
+    case chart1 = "chart.1"
+    case chart2 = "chart.2"
+    case chart3 = "chart.3"
+    case chart4 = "chart.4"
+    case chart5 = "chart.5"
+    case chart6 = "chart.6"
+    case chartGrid = "chart.grid"
+    case chartAxis = "chart.axis"
     case checkboxBorder = "checkbox.border"
     case checkboxBackgroundChecked = "checkbox.background-checked"
     case checkboxMark = "checkbox.mark"
@@ -1710,6 +1801,11 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case topBarText = "top-bar.text"
     case topBarAction = "top-bar.action"
     case topBarActionBackground = "top-bar.action-background"
+    case trackerSuccess = "tracker.success"
+    case trackerWarning = "tracker.warning"
+    case trackerDanger = "tracker.danger"
+    case trackerInfo = "tracker.info"
+    case trackerEmpty = "tracker.empty"
     case treeText = "tree.text"
     case treeBackground = "tree.background"
     case treeSelectedText = "tree.selected-text"
@@ -2449,6 +2545,9 @@ private let defaultThemeLightColors = ColorTokens(
     bannerInfoBackground: srgb(0xeff8ff),
     bannerInfoAccent: srgb(0x175cd3),
     bannerText: srgb(0x18181c),
+    barListBar: srgb(0x4f46e5),
+    barListFill: srgb(0xeef2ff),
+    barListTrack: srgb(0xececf0),
     breadcrumbSeparator: srgb(0x5c5c66),
     breadcrumbCurrent: srgb(0x18181c),
     buttonPrimaryBackground: srgb(0x4f46e5),
@@ -2481,6 +2580,14 @@ private let defaultThemeLightColors = ColorTokens(
     carouselInactive: srgb(0x84848f),
     carouselBackground: srgb(0xf5f5f7),
     carouselText: srgb(0x18181c),
+    chart1: srgb(0x4f46e5),
+    chart2: srgb(0x1570ef),
+    chart3: srgb(0x079455),
+    chart4: srgb(0xb54708),
+    chart5: srgb(0xd92d20),
+    chart6: srgb(0x5c5c66),
+    chartGrid: srgb(0xe2e2e8),
+    chartAxis: srgb(0x5c5c66),
     checkboxBorder: srgb(0x84848f),
     checkboxBackgroundChecked: srgb(0x4f46e5),
     checkboxMark: srgb(0xffffff),
@@ -2627,6 +2734,11 @@ private let defaultThemeLightColors = ColorTokens(
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4f46e5),
     topBarActionBackground: srgb(0xececf0),
+    trackerSuccess: srgb(0x067647),
+    trackerWarning: srgb(0xb54708),
+    trackerDanger: srgb(0xb42318),
+    trackerInfo: srgb(0x175cd3),
+    trackerEmpty: srgb(0x84848f),
     treeText: srgb(0x18181c),
     treeBackground: srgb(0xf5f5f7),
     treeSelectedText: srgb(0x18181c),
@@ -2717,6 +2829,9 @@ private let defaultThemeDarkColors = ColorTokens(
     bannerInfoBackground: srgb(0x102a56),
     bannerInfoAccent: srgb(0x53b1fd),
     bannerText: srgb(0xf5f5f7),
+    barListBar: srgb(0x5b5ef0),
+    barListFill: srgb(0x1e1b4b),
+    barListTrack: srgb(0x2c2c33),
     breadcrumbSeparator: srgb(0xa9a9b4),
     breadcrumbCurrent: srgb(0xf5f5f7),
     buttonPrimaryBackground: srgb(0x5b5ef0),
@@ -2749,6 +2864,14 @@ private let defaultThemeDarkColors = ColorTokens(
     carouselInactive: srgb(0x84848f),
     carouselBackground: srgb(0x0e0e11),
     carouselText: srgb(0xf5f5f7),
+    chart1: srgb(0x5b5ef0),
+    chart2: srgb(0x53b1fd),
+    chart3: srgb(0x47cd89),
+    chart4: srgb(0xfdb022),
+    chart5: srgb(0xf97066),
+    chart6: srgb(0xa9a9b4),
+    chartGrid: srgb(0x2c2c33),
+    chartAxis: srgb(0xa9a9b4),
     checkboxBorder: srgb(0x84848f),
     checkboxBackgroundChecked: srgb(0x5b5ef0),
     checkboxMark: srgb(0xffffff),
@@ -2895,6 +3018,11 @@ private let defaultThemeDarkColors = ColorTokens(
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xa5b4fc),
     topBarActionBackground: srgb(0x2c2c33),
+    trackerSuccess: srgb(0x47cd89),
+    trackerWarning: srgb(0xfdb022),
+    trackerDanger: srgb(0xf97066),
+    trackerInfo: srgb(0x53b1fd),
+    trackerEmpty: srgb(0x84848f),
     treeText: srgb(0xf5f5f7),
     treeBackground: srgb(0x0e0e11),
     treeSelectedText: srgb(0xf5f5f7),
@@ -2985,6 +3113,9 @@ private let defaultThemeLightMoreColors = ColorTokens(
     bannerInfoBackground: srgb(0xeff8ff),
     bannerInfoAccent: srgb(0x175cd3),
     bannerText: srgb(0x18181c),
+    barListBar: srgb(0x4338ca),
+    barListFill: srgb(0xeef2ff),
+    barListTrack: srgb(0xececf0),
     breadcrumbSeparator: srgb(0x44444c),
     breadcrumbCurrent: srgb(0x18181c),
     buttonPrimaryBackground: srgb(0x4338ca),
@@ -3017,6 +3148,14 @@ private let defaultThemeLightMoreColors = ColorTokens(
     carouselInactive: srgb(0x44444c),
     carouselBackground: srgb(0xf5f5f7),
     carouselText: srgb(0x18181c),
+    chart1: srgb(0x4338ca),
+    chart2: srgb(0x1570ef),
+    chart3: srgb(0x079455),
+    chart4: srgb(0xb54708),
+    chart5: srgb(0xd92d20),
+    chart6: srgb(0x5c5c66),
+    chartGrid: srgb(0x84848f),
+    chartAxis: srgb(0x44444c),
     checkboxBorder: srgb(0x44444c),
     checkboxBackgroundChecked: srgb(0x4338ca),
     checkboxMark: srgb(0xffffff),
@@ -3163,6 +3302,11 @@ private let defaultThemeLightMoreColors = ColorTokens(
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4338ca),
     topBarActionBackground: srgb(0xececf0),
+    trackerSuccess: srgb(0x067647),
+    trackerWarning: srgb(0xb54708),
+    trackerDanger: srgb(0xb42318),
+    trackerInfo: srgb(0x175cd3),
+    trackerEmpty: srgb(0x44444c),
     treeText: srgb(0x18181c),
     treeBackground: srgb(0xf5f5f7),
     treeSelectedText: srgb(0x18181c),
@@ -3253,6 +3397,9 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     bannerInfoBackground: srgb(0x102a56),
     bannerInfoAccent: srgb(0x53b1fd),
     bannerText: srgb(0xf5f5f7),
+    barListBar: srgb(0x5b5ef0),
+    barListFill: srgb(0x1e1b4b),
+    barListTrack: srgb(0x2c2c33),
     breadcrumbSeparator: srgb(0xe2e2e8),
     breadcrumbCurrent: srgb(0xf5f5f7),
     buttonPrimaryBackground: srgb(0x5b5ef0),
@@ -3285,6 +3432,14 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     carouselInactive: srgb(0xc9c9d1),
     carouselBackground: srgb(0x0e0e11),
     carouselText: srgb(0xf5f5f7),
+    chart1: srgb(0x5b5ef0),
+    chart2: srgb(0x53b1fd),
+    chart3: srgb(0x47cd89),
+    chart4: srgb(0xfdb022),
+    chart5: srgb(0xf97066),
+    chart6: srgb(0xa9a9b4),
+    chartGrid: srgb(0x5c5c66),
+    chartAxis: srgb(0xe2e2e8),
     checkboxBorder: srgb(0xc9c9d1),
     checkboxBackgroundChecked: srgb(0x5b5ef0),
     checkboxMark: srgb(0xffffff),
@@ -3431,6 +3586,11 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xc7d2fe),
     topBarActionBackground: srgb(0x2c2c33),
+    trackerSuccess: srgb(0x47cd89),
+    trackerWarning: srgb(0xfdb022),
+    trackerDanger: srgb(0xf97066),
+    trackerInfo: srgb(0x53b1fd),
+    trackerEmpty: srgb(0xc9c9d1),
     treeText: srgb(0xf5f5f7),
     treeBackground: srgb(0x0e0e11),
     treeSelectedText: srgb(0xf5f5f7),
@@ -4020,7 +4180,9 @@ public struct LabelPreset: Sendable, Equatable {
     public let clear: String
     public let close: String
     public let collapse: String
+    public let collapseRow: String
     public let colorArea: String
+    public let columns: String
     public let confirm: String
     public let copied: String
     public let copy: String
@@ -4028,8 +4190,11 @@ public struct LabelPreset: Sendable, Equatable {
     public let dismiss: String
     public let done: String
     public let dropFiles: String
+    public let editCell: String
     public let end: String
     public let expand: String
+    public let expandRow: String
+    public let filterColumn: String
     public let hexColor: String
     public let hue: String
     public let increment: String
@@ -4061,7 +4226,9 @@ public struct LabelPreset: Sendable, Equatable {
         clear: String,
         close: String,
         collapse: String,
+        collapseRow: String,
         colorArea: String,
+        columns: String,
         confirm: String,
         copied: String,
         copy: String,
@@ -4069,8 +4236,11 @@ public struct LabelPreset: Sendable, Equatable {
         dismiss: String,
         done: String,
         dropFiles: String,
+        editCell: String,
         end: String,
         expand: String,
+        expandRow: String,
+        filterColumn: String,
         hexColor: String,
         hue: String,
         increment: String,
@@ -4101,7 +4271,9 @@ public struct LabelPreset: Sendable, Equatable {
         self.clear = clear
         self.close = close
         self.collapse = collapse
+        self.collapseRow = collapseRow
         self.colorArea = colorArea
+        self.columns = columns
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
@@ -4109,8 +4281,11 @@ public struct LabelPreset: Sendable, Equatable {
         self.dismiss = dismiss
         self.done = done
         self.dropFiles = dropFiles
+        self.editCell = editCell
         self.end = end
         self.expand = expand
+        self.expandRow = expandRow
+        self.filterColumn = filterColumn
         self.hexColor = hexColor
         self.hue = hue
         self.increment = increment
@@ -4173,7 +4348,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "مسح",
                 close: "إغلاق",
                 collapse: "طي",
+                collapseRow: "طي الصف",
                 colorArea: "منطقة اللون",
+                columns: "الأعمدة",
                 confirm: "تأكيد",
                 copied: "تم النسخ",
                 copy: "نسخ",
@@ -4181,8 +4358,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "تجاهل",
                 done: "تم",
                 dropFiles: "أفلت الملفات هنا",
+                editCell: "تعديل الخلية",
                 end: "النهاية",
                 expand: "توسيع",
+                expandRow: "توسيع الصف",
+                filterColumn: "تصفية العمود",
                 hexColor: "لون سداسي عشري",
                 hue: "درجة اللون",
                 increment: "زيادة",
@@ -4215,7 +4395,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "Leeren",
                 close: "Schließen",
                 collapse: "Einklappen",
+                collapseRow: "Zeile einklappen",
                 colorArea: "Farbbereich",
+                columns: "Spalten",
                 confirm: "Bestätigen",
                 copied: "Kopiert",
                 copy: "Kopieren",
@@ -4223,8 +4405,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Verwerfen",
                 done: "Fertig",
                 dropFiles: "Dateien hier ablegen",
+                editCell: "Zelle bearbeiten",
                 end: "Ende",
                 expand: "Ausklappen",
+                expandRow: "Zeile ausklappen",
+                filterColumn: "Spalte filtern",
                 hexColor: "Hex-Farbe",
                 hue: "Farbton",
                 increment: "Erhöhen",
@@ -4257,7 +4442,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "Clear",
                 close: "Close",
                 collapse: "Collapse",
+                collapseRow: "Collapse row",
                 colorArea: "Color area",
+                columns: "Columns",
                 confirm: "Confirm",
                 copied: "Copied",
                 copy: "Copy",
@@ -4265,8 +4452,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Dismiss",
                 done: "Done",
                 dropFiles: "Drop files here",
+                editCell: "Edit cell",
                 end: "End",
                 expand: "Expand",
+                expandRow: "Expand row",
+                filterColumn: "Filter column",
                 hexColor: "Hex color",
                 hue: "Hue",
                 increment: "Increase",
@@ -4299,7 +4489,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "Borrar",
                 close: "Cerrar",
                 collapse: "Contraer",
+                collapseRow: "Contraer fila",
                 colorArea: "Área de color",
+                columns: "Columnas",
                 confirm: "Confirmar",
                 copied: "Copiado",
                 copy: "Copiar",
@@ -4307,8 +4499,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Descartar",
                 done: "Listo",
                 dropFiles: "Suelta los archivos aquí",
+                editCell: "Editar celda",
                 end: "Fin",
                 expand: "Expandir",
+                expandRow: "Expandir fila",
+                filterColumn: "Filtrar columna",
                 hexColor: "Color hexadecimal",
                 hue: "Matiz",
                 increment: "Aumentar",
@@ -4341,7 +4536,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "Effacer",
                 close: "Fermer",
                 collapse: "Réduire",
+                collapseRow: "Replier la ligne",
                 colorArea: "Zone de couleur",
+                columns: "Colonnes",
                 confirm: "Confirmer",
                 copied: "Copié",
                 copy: "Copier",
@@ -4349,8 +4546,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "Ignorer",
                 done: "Terminé",
                 dropFiles: "Déposez les fichiers ici",
+                editCell: "Modifier la cellule",
                 end: "Fin",
                 expand: "Développer",
+                expandRow: "Déplier la ligne",
+                filterColumn: "Filtrer la colonne",
                 hexColor: "Couleur hexadécimale",
                 hue: "Teinte",
                 increment: "Augmenter",
@@ -4383,7 +4583,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "クリア",
                 close: "閉じる",
                 collapse: "折りたたむ",
+                collapseRow: "行を折りたたむ",
                 colorArea: "カラー領域",
+                columns: "列",
                 confirm: "確認",
                 copied: "コピーしました",
                 copy: "コピー",
@@ -4391,8 +4593,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "閉じる",
                 done: "完了",
                 dropFiles: "ここにファイルをドロップ",
+                editCell: "セルを編集",
                 end: "終了",
                 expand: "展開",
+                expandRow: "行を展開",
+                filterColumn: "列をフィルター",
                 hexColor: "16進カラー",
                 hue: "色相",
                 increment: "増やす",
@@ -4425,7 +4630,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "지우기",
                 close: "닫기",
                 collapse: "접기",
+                collapseRow: "행 접기",
                 colorArea: "색상 영역",
+                columns: "열",
                 confirm: "확인",
                 copied: "복사됨",
                 copy: "복사",
@@ -4433,8 +4640,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "닫기",
                 done: "완료",
                 dropFiles: "여기에 파일 놓기",
+                editCell: "셀 편집",
                 end: "끝",
                 expand: "펼치기",
+                expandRow: "행 펼치기",
+                filterColumn: "열 필터",
                 hexColor: "16진수 색상",
                 hue: "색조",
                 increment: "증가",
@@ -4467,7 +4677,9 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 clear: "清除",
                 close: "关闭",
                 collapse: "折叠",
+                collapseRow: "收起行",
                 colorArea: "颜色区域",
+                columns: "列",
                 confirm: "确认",
                 copied: "已复制",
                 copy: "复制",
@@ -4475,8 +4687,11 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 dismiss: "关闭",
                 done: "完成",
                 dropFiles: "将文件拖放到此处",
+                editCell: "编辑单元格",
                 end: "结束",
                 expand: "展开",
+                expandRow: "展开行",
+                filterColumn: "筛选列",
                 hexColor: "十六进制颜色",
                 hue: "色相",
                 increment: "增加",

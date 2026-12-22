@@ -82,6 +82,9 @@
   --color-acme-banner-info-background: var(--acme-color-banner-info-background);
   --color-acme-banner-info-accent: var(--acme-color-banner-info-accent);
   --color-acme-banner-text: var(--acme-color-banner-text);
+  --color-acme-bar-list-bar: var(--acme-color-bar-list-bar);
+  --color-acme-bar-list-fill: var(--acme-color-bar-list-fill);
+  --color-acme-bar-list-track: var(--acme-color-bar-list-track);
   --color-acme-breadcrumb-separator: var(--acme-color-breadcrumb-separator);
   --color-acme-breadcrumb-current: var(--acme-color-breadcrumb-current);
   --color-acme-button-primary-background: var(--acme-color-button-primary-background);
@@ -114,6 +117,14 @@
   --color-acme-carousel-inactive: var(--acme-color-carousel-inactive);
   --color-acme-carousel-background: var(--acme-color-carousel-background);
   --color-acme-carousel-text: var(--acme-color-carousel-text);
+  --color-acme-chart-1: var(--acme-color-chart-1);
+  --color-acme-chart-2: var(--acme-color-chart-2);
+  --color-acme-chart-3: var(--acme-color-chart-3);
+  --color-acme-chart-4: var(--acme-color-chart-4);
+  --color-acme-chart-5: var(--acme-color-chart-5);
+  --color-acme-chart-6: var(--acme-color-chart-6);
+  --color-acme-chart-grid: var(--acme-color-chart-grid);
+  --color-acme-chart-axis: var(--acme-color-chart-axis);
   --color-acme-checkbox-border: var(--acme-color-checkbox-border);
   --color-acme-checkbox-background-checked: var(--acme-color-checkbox-background-checked);
   --color-acme-checkbox-mark: var(--acme-color-checkbox-mark);
@@ -260,6 +271,11 @@
   --color-acme-top-bar-text: var(--acme-color-top-bar-text);
   --color-acme-top-bar-action: var(--acme-color-top-bar-action);
   --color-acme-top-bar-action-background: var(--acme-color-top-bar-action-background);
+  --color-acme-tracker-success: var(--acme-color-tracker-success);
+  --color-acme-tracker-warning: var(--acme-color-tracker-warning);
+  --color-acme-tracker-danger: var(--acme-color-tracker-danger);
+  --color-acme-tracker-info: var(--acme-color-tracker-info);
+  --color-acme-tracker-empty: var(--acme-color-tracker-empty);
   --color-acme-tree-text: var(--acme-color-tree-text);
   --color-acme-tree-background: var(--acme-color-tree-background);
   --color-acme-tree-selected-text: var(--acme-color-tree-selected-text);

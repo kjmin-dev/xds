@@ -1,0 +1,123 @@
+// Pure Table DataGrid helpers kept separate from React Native imports so Node unit tests
+// can exercise filtering, grouping, column visibility, and row expansion directly.
+
+export type TableColumnSpec = {
+  /** Names the column, for `sort`, `filters`, `hiddenColumns`, `groupBy`, and `onCellEdit`. */
+  key: string;
+  /** The column's header. */
+  label: string;
+  /** `end` for numbers, so that their digits line up. `start` unless set. */
+  align?: "start" | "end";
+  /** Its header is a button that asks for the rows sorted by it, through `onSortChange`. */
+  sortable?: boolean;
+  /** Whether a per-column filter input is shown when `filterable` is on. Defaults to `true`. */
+  filterable?: boolean;
+  /** Whether cells in this column can be edited inline when `editable` is on. Defaults to `true`. */
+  editable?: boolean;
+  /** Whether this column can be hidden via `columnToggle`. Defaults to `true`. */
+  hideable?: boolean;
+};
+
+/** A row of a Table: its values, one for each column, in the columns' order. */
+export type TableRowSpec = {
+  id: string;
+  cells: readonly string[];
+  /** Detail text shown below the row when `expandable` is on and the row is expanded. */
+  details?: string;
+};
+
+/** A per-column filter query. */
+export type TableFilterSpec = { column: string; value: string };
+
+/** Emitted when an inline cell edit is committed. */
+export type TableCellEditSpec = { rowId: string; column: string; value: string };
+
+export type IndexedColumn<T extends TableColumnSpec = TableColumnSpec> = {
+  column: T;
+  index: number;
+};
+
+export type TableRowGroup<R extends TableRowSpec = TableRowSpec> = {
+  key: string;
+  rows: R[];
+};
+
+/** Returns the columns not hidden by `hiddenColumns`, preserving their original index. */
+export function visibleTableColumns<T extends TableColumnSpec>(
+  columns: readonly T[],
+  hiddenColumns: readonly string[] | undefined,
+): IndexedColumn<T>[] {
+  if (!hiddenColumns || hiddenColumns.length === 0) {
+    return columns.map((column, index) => ({ column, index }));
+  }
+  const hidden = new Set(hiddenColumns);
+  const result: IndexedColumn<T>[] = [];
+  for (let index = 0; index < columns.length; index++) {
+    const column = columns[index];
+    if (!column) continue;
+    if (column.hideable === false || !hidden.has(column.key)) {
+      result.push({ column, index });
+    }
+  }
+  return result;
+}
+
+/** Filters rows by case-insensitive substring match across all non-empty column filters. */
+export function filterTableRows<R extends TableRowSpec>(
+  columns: readonly TableColumnSpec[],
+  rows: readonly R[],
+  filters: readonly TableFilterSpec[] | undefined,
+): readonly R[] {
+  if (!filters || filters.length === 0) return rows;
+  const active: { index: number; query: string }[] = [];
+  for (const filter of filters) {
+    const query = filter.value.trim().toLowerCase();
+    if (!query) continue;
+    const index = columns.findIndex((c) => c.key === filter.column);
+    if (index !== -1) active.push({ index, query });
+  }
+  if (active.length === 0) return rows;
+  return rows.filter((row) =>
+    active.every(({ index, query }) => (row.cells[index] ?? "").toLowerCase().includes(query)),
+  );
+}
+
+/** Updates or removes a column filter entry, returning a fresh array. */
+export function upsertTableFilter(
+  filters: readonly TableFilterSpec[] | undefined,
+  column: string,
+  value: string,
+): TableFilterSpec[] {
+  const current = filters ?? [];
+  const next = current.filter((item) => item.column !== column);
+  if (value.length > 0) next.push({ column, value });
+  return next;
+}
+
+/** Toggles an ID or key in a string array, returning a fresh array. */
+export function toggleStringItem(list: readonly string[] | undefined, item: string): string[] {
+  const current = list ?? [];
+  return current.includes(item) ? current.filter((entry) => entry !== item) : [...current, item];
+}
+
+/** Groups rows by the value of the `groupBy` column, preserving first-seen group order. */
+export function groupTableRows<R extends TableRowSpec>(
+  columns: readonly TableColumnSpec[],
+  rows: readonly R[],
+  groupBy: string | undefined,
+): TableRowGroup<R>[] | null {
+  if (!groupBy) return null;
+  const colIndex = columns.findIndex((c) => c.key === groupBy);
+  if (colIndex === -1) return null;
+  const groups = new Map<string, R[]>();
+  for (const row of rows) {
+    const key = row.cells[colIndex] ?? "";
+    const bucket = groups.get(key);
+    if (bucket) {
+      bucket.push(row);
+    } else {
+      groups.set(key, [row]);
+    }
+  }
+  return [...groups.entries()].map(([key, groupedRows]) => ({ key, rows: groupedRows }));
+}

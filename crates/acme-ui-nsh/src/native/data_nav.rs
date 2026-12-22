@@ -2,7 +2,8 @@ use nsh_core::prelude::*;
 
 use super::{
     DescriptionItem, DescriptionListLayout, SidebarSection, SplitterOrientation, StepItem,
-    StepsLayout, TableColumn, TableRow, TableSort, TimelineItem, TreeNode, controlled, rendered,
+    StepsLayout, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort, TimelineItem,
+    TreeNode, controlled, rendered,
 };
 use crate::components::data_nav as c;
 
@@ -298,6 +299,32 @@ pub struct TableProps {
     pub page_size: Prop<Option<usize>>,
     /// How many rows there are over every page.
     pub total_rows: Prop<Option<usize>>,
+    /// Rows with details can be expanded to show a secondary detail panel.
+    pub expandable: Prop<Option<bool>>,
+    /// The ids of the currently expanded rows.
+    pub expanded_rows: Prop<Option<Vec<SharedString>>>,
+    /// What a screen reader calls the button that expands a row.
+    pub expand_row_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the button that collapses an expanded row.
+    pub collapse_row_label: Prop<Option<SharedString>>,
+    /// Shows per-column filter inputs under the header row.
+    pub filterable: Prop<Option<bool>>,
+    /// The active per-column filter queries.
+    pub filters: Prop<Option<Vec<TableFilter>>>,
+    /// What a screen reader calls a column's filter input.
+    pub filter_column_label: Prop<Option<SharedString>>,
+    /// Shows a toolbar to toggle hideable columns on and off.
+    pub column_toggle: Prop<Option<bool>>,
+    /// Keys of columns currently hidden from view.
+    pub hidden_columns: Prop<Option<Vec<SharedString>>>,
+    /// Label for the column visibility toggle control.
+    pub columns_label: Prop<Option<SharedString>>,
+    /// Column key used to group rows under shared group headers.
+    pub group_by: Prop<Option<SharedString>>,
+    /// Allows inline editing of cells in editable columns.
+    pub editable: Prop<Option<bool>>,
+    /// What a screen reader calls an inline cell editor.
+    pub edit_cell_label: Prop<Option<SharedString>>,
 }
 
 /// The events of a [`Table`].
@@ -309,6 +336,14 @@ pub enum TableEvent {
     SelectedRowsChange(Vec<SharedString>),
     /// The user went to another page.
     PageChange(usize),
+    /// The user expanded or collapsed a row: the ids of the expanded rows.
+    ExpandedRowsChange(Vec<SharedString>),
+    /// The user changed a column filter: the active filters.
+    FiltersChange(Vec<TableFilter>),
+    /// The user toggled column visibility: the keys of the hidden columns.
+    HiddenColumnsChange(Vec<SharedString>),
+    /// The user committed an inline edit on a cell.
+    CellEdit(TableCellEdit),
 }
 
 /// Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.
@@ -316,6 +351,9 @@ pub enum TableEvent {
 pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
     let held_sort = controlled(props.sort);
     let held_selected_rows = controlled(props.selected_rows);
+    let held_expanded_rows = controlled(props.expanded_rows);
+    let held_filters = controlled(props.filters);
+    let held_hidden_columns = controlled(props.hidden_columns);
     dynamic(move || {
         let mut it = c::Table::new(props.columns.get(), props.rows.get());
         if let Some(value) = props.label.get() {
@@ -360,6 +398,45 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         if let Some(value) = props.total_rows.get() {
             it = it.total_rows(value);
         }
+        if let Some(value) = props.expandable.get() {
+            it = it.expandable(value);
+        }
+        if let Some(value) = held_expanded_rows.get() {
+            it = it.expanded_rows(value);
+        }
+        if let Some(value) = props.expand_row_label.get() {
+            it = it.expand_row_label(value);
+        }
+        if let Some(value) = props.collapse_row_label.get() {
+            it = it.collapse_row_label(value);
+        }
+        if let Some(value) = props.filterable.get() {
+            it = it.filterable(value);
+        }
+        if let Some(value) = held_filters.get() {
+            it = it.filters(value);
+        }
+        if let Some(value) = props.filter_column_label.get() {
+            it = it.filter_column_label(value);
+        }
+        if let Some(value) = props.column_toggle.get() {
+            it = it.column_toggle(value);
+        }
+        if let Some(value) = held_hidden_columns.get() {
+            it = it.hidden_columns(value);
+        }
+        if let Some(value) = props.columns_label.get() {
+            it = it.columns_label(value);
+        }
+        if let Some(value) = props.group_by.get() {
+            it = it.group_by(value);
+        }
+        if let Some(value) = props.editable.get() {
+            it = it.editable(value);
+        }
+        if let Some(value) = props.edit_cell_label.get() {
+            it = it.edit_cell_label(value);
+        }
         it = it.on_sort_change(move |value| {
             held_sort.said(value.clone());
             cx.emit(TableEvent::SortChange(value));
@@ -369,6 +446,19 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
             cx.emit(TableEvent::SelectedRowsChange(value));
         });
         it = it.on_page_change(move |value| cx.emit(TableEvent::PageChange(value)));
+        it = it.on_expanded_rows_change(move |value| {
+            held_expanded_rows.said(Some(value.clone()));
+            cx.emit(TableEvent::ExpandedRowsChange(value));
+        });
+        it = it.on_filters_change(move |value| {
+            held_filters.said(Some(value.clone()));
+            cx.emit(TableEvent::FiltersChange(value));
+        });
+        it = it.on_hidden_columns_change(move |value| {
+            held_hidden_columns.said(Some(value.clone()));
+            cx.emit(TableEvent::HiddenColumnsChange(value));
+        });
+        it = it.on_cell_edit(move |value| cx.emit(TableEvent::CellEdit(value)));
         it.into_element()
     })
 }

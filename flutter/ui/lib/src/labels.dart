@@ -19,7 +19,9 @@ final class ComponentLabels {
     this.clear,
     this.close,
     this.collapse,
+    this.collapseRow,
     this.colorArea,
+    this.columns,
     this.confirm,
     this.copied,
     this.copy,
@@ -27,8 +29,11 @@ final class ComponentLabels {
     this.dismiss,
     this.done,
     this.dropFiles,
+    this.editCell,
     this.end,
     this.expand,
+    this.expandRow,
+    this.filterColumn,
     this.hexColor,
     this.hue,
     this.increment,
@@ -64,7 +69,9 @@ final class ComponentLabels {
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
+    collapseRow: preset.collapseRow,
     colorArea: preset.colorArea,
+    columns: preset.columns,
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
@@ -72,8 +79,11 @@ final class ComponentLabels {
     dismiss: preset.dismiss,
     done: preset.done,
     dropFiles: preset.dropFiles,
+    editCell: preset.editCell,
     end: preset.end,
     expand: preset.expand,
+    expandRow: preset.expandRow,
+    filterColumn: preset.filterColumn,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
@@ -119,7 +129,9 @@ final class ComponentLabels {
   final String? clear;
   final String? close;
   final String? collapse;
+  final String? collapseRow;
   final String? colorArea;
+  final String? columns;
   final String? confirm;
   final String? copied;
   final String? copy;
@@ -127,8 +139,11 @@ final class ComponentLabels {
   final String? dismiss;
   final String? done;
   final String? dropFiles;
+  final String? editCell;
   final String? end;
   final String? expand;
+  final String? expandRow;
+  final String? filterColumn;
   final String? hexColor;
   final String? hue;
   final String? increment;
@@ -162,7 +177,9 @@ final class ComponentLabels {
     clear,
     close,
     collapse,
+    collapseRow,
     colorArea,
+    columns,
     confirm,
     copied,
     copy,
@@ -170,8 +187,11 @@ final class ComponentLabels {
     dismiss,
     done,
     dropFiles,
+    editCell,
     end,
     expand,
+    expandRow,
+    filterColumn,
     hexColor,
     hue,
     increment,
@@ -206,7 +226,9 @@ final class ComponentLabels {
     String? clear,
     String? close,
     String? collapse,
+    String? collapseRow,
     String? colorArea,
+    String? columns,
     String? confirm,
     String? copied,
     String? copy,
@@ -214,8 +236,11 @@ final class ComponentLabels {
     String? dismiss,
     String? done,
     String? dropFiles,
+    String? editCell,
     String? end,
     String? expand,
+    String? expandRow,
+    String? filterColumn,
     String? hexColor,
     String? hue,
     String? increment,
@@ -248,7 +273,9 @@ final class ComponentLabels {
     clear: clear ?? this.clear,
     close: close ?? this.close,
     collapse: collapse ?? this.collapse,
+    collapseRow: collapseRow ?? this.collapseRow,
     colorArea: colorArea ?? this.colorArea,
+    columns: columns ?? this.columns,
     confirm: confirm ?? this.confirm,
     copied: copied ?? this.copied,
     copy: copy ?? this.copy,
@@ -256,8 +283,11 @@ final class ComponentLabels {
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
     dropFiles: dropFiles ?? this.dropFiles,
+    editCell: editCell ?? this.editCell,
     end: end ?? this.end,
     expand: expand ?? this.expand,
+    expandRow: expandRow ?? this.expandRow,
+    filterColumn: filterColumn ?? this.filterColumn,
     hexColor: hexColor ?? this.hexColor,
     hue: hue ?? this.hue,
     increment: increment ?? this.increment,
@@ -312,7 +342,9 @@ final class BuiltInLabels {
     required this.clear,
     required this.close,
     required this.collapse,
+    required this.collapseRow,
     required this.colorArea,
+    required this.columns,
     required this.confirm,
     required this.copied,
     required this.copy,
@@ -320,8 +352,11 @@ final class BuiltInLabels {
     required this.dismiss,
     required this.done,
     required this.dropFiles,
+    required this.editCell,
     required this.end,
     required this.expand,
+    required this.expandRow,
+    required this.filterColumn,
     required this.hexColor,
     required this.hue,
     required this.increment,
@@ -356,7 +391,9 @@ final class BuiltInLabels {
     clear: 'Clear',
     close: 'Close',
     collapse: 'Collapse',
+    collapseRow: 'Collapse row',
     colorArea: 'Color area',
+    columns: 'Columns',
     confirm: 'Confirm',
     copied: 'Copied',
     copy: 'Copy',
@@ -364,8 +401,11 @@ final class BuiltInLabels {
     dismiss: 'Dismiss',
     done: 'Done',
     dropFiles: 'Drop files here',
+    editCell: 'Edit cell',
     end: 'End',
     expand: 'Expand',
+    expandRow: 'Expand row',
+    filterColumn: 'Filter column',
     hexColor: 'Hex color',
     hue: 'Hue',
     increment: 'Increase',
@@ -399,7 +439,9 @@ final class BuiltInLabels {
   final String clear;
   final String close;
   final String collapse;
+  final String collapseRow;
   final String colorArea;
+  final String columns;
   final String confirm;
   final String copied;
   final String copy;
@@ -407,8 +449,11 @@ final class BuiltInLabels {
   final String dismiss;
   final String done;
   final String dropFiles;
+  final String editCell;
   final String end;
   final String expand;
+  final String expandRow;
+  final String filterColumn;
   final String hexColor;
   final String hue;
   final String increment;
@@ -446,7 +491,9 @@ final class BuiltInLabels {
     'clear': clear,
     'close': close,
     'collapse': collapse,
+    'collapseRow': collapseRow,
     'colorArea': colorArea,
+    'columns': columns,
     'confirm': confirm,
     'copied': copied,
     'copy': copy,
@@ -454,8 +501,11 @@ final class BuiltInLabels {
     'dismiss': dismiss,
     'done': done,
     'dropFiles': dropFiles,
+    'editCell': editCell,
     'end': end,
     'expand': expand,
+    'expandRow': expandRow,
+    'filterColumn': filterColumn,
     'hexColor': hexColor,
     'hue': hue,
     'increment': increment,
@@ -490,7 +540,9 @@ final class BuiltInLabels {
     String? clear,
     String? close,
     String? collapse,
+    String? collapseRow,
     String? colorArea,
+    String? columns,
     String? confirm,
     String? copied,
     String? copy,
@@ -498,8 +550,11 @@ final class BuiltInLabels {
     String? dismiss,
     String? done,
     String? dropFiles,
+    String? editCell,
     String? end,
     String? expand,
+    String? expandRow,
+    String? filterColumn,
     String? hexColor,
     String? hue,
     String? increment,
@@ -533,7 +588,9 @@ final class BuiltInLabels {
       clear: clear,
       close: close,
       collapse: collapse,
+      collapseRow: collapseRow,
       colorArea: colorArea,
+      columns: columns,
       confirm: confirm,
       copied: copied,
       copy: copy,
@@ -541,8 +598,11 @@ final class BuiltInLabels {
       dismiss: dismiss,
       done: done,
       dropFiles: dropFiles,
+      editCell: editCell,
       end: end,
       expand: expand,
+      expandRow: expandRow,
+      filterColumn: filterColumn,
       hexColor: hexColor,
       hue: hue,
       increment: increment,
@@ -579,7 +639,9 @@ final class BuiltInLabels {
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
     collapse: inner.collapse ?? collapse,
+    collapseRow: inner.collapseRow ?? collapseRow,
     colorArea: inner.colorArea ?? colorArea,
+    columns: inner.columns ?? columns,
     confirm: inner.confirm ?? confirm,
     copied: inner.copied ?? copied,
     copy: inner.copy ?? copy,
@@ -587,8 +649,11 @@ final class BuiltInLabels {
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
     dropFiles: inner.dropFiles ?? dropFiles,
+    editCell: inner.editCell ?? editCell,
     end: inner.end ?? end,
     expand: inner.expand ?? expand,
+    expandRow: inner.expandRow ?? expandRow,
+    filterColumn: inner.filterColumn ?? filterColumn,
     hexColor: inner.hexColor ?? hexColor,
     hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
@@ -624,7 +689,9 @@ final class BuiltInLabels {
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
+    collapseRow: preset.collapseRow,
     colorArea: preset.colorArea,
+    columns: preset.columns,
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
@@ -632,8 +699,11 @@ final class BuiltInLabels {
     dismiss: preset.dismiss,
     done: preset.done,
     dropFiles: preset.dropFiles,
+    editCell: preset.editCell,
     end: preset.end,
     expand: preset.expand,
+    expandRow: preset.expandRow,
+    filterColumn: preset.filterColumn,
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,

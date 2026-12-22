@@ -24,11 +24,13 @@ import { alertDialog } from "./sections/alert-dialog.ts";
 // opens it with `acme --design`.
 import { badges } from "./sections/badges.ts";
 import { banners } from "./sections/banners.ts";
+import { barList } from "./sections/bar-list.ts";
 import { buttonGroup } from "./sections/button-group.ts";
 import { buttons } from "./sections/buttons.ts";
 import { calendar } from "./sections/calendar.ts";
 import { card } from "./sections/card.ts";
 import { carousel } from "./sections/carousel.ts";
+import { chart } from "./sections/chart.ts";
 import { checkboxGroup } from "./sections/checkbox-group.ts";
 import { chips } from "./sections/chips.ts";
 import { codeBlock } from "./sections/code-block.ts";
@@ -73,6 +75,7 @@ import { textFields } from "./sections/text-fields.ts";
 import { timeline } from "./sections/timeline.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
+import { tracker } from "./sections/tracker.ts";
 import { treeView } from "./sections/tree-view.ts";
 import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } from "./specimens.ts";
 
@@ -145,6 +148,9 @@ const sections = [
   ["StatCard", statCard],
   ["StatusDot", statusDot],
   ["Timeline", timeline],
+  ["BarList", barList],
+  ["Chart", chart],
+  ["Tracker", tracker],
 ] as const satisfies readonly (readonly [string, Content])[];
 
 /** The title of a section, which `?open=` names in page.ts. */

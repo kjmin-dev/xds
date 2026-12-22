@@ -3,11 +3,13 @@
 export 'alert_dialog.dart';
 export 'avatars.dart';
 export 'badges.dart';
+export 'bar_list.dart';
 export 'breadcrumb.dart';
 export 'button.dart';
 export 'button_group.dart';
 export 'cards.dart';
 export 'carousel.dart';
+export 'chart.dart';
 export 'checkbox_group.dart';
 export 'choices.dart';
 export 'code_block.dart';
@@ -39,11 +41,20 @@ export 'split_button.dart';
 export 'stat_card.dart';
 export 'status_dot.dart';
 export 'steps.dart';
-export 'table.dart' show SortDirection, Table, TableColumn, TableRow, TableSort;
+export 'table.dart'
+    show
+        SortDirection,
+        Table,
+        TableCellEdit,
+        TableColumn,
+        TableFilter,
+        TableRow,
+        TableSort;
 export 'tag_input.dart';
 export 'text.dart';
 export 'theme.dart';
 export 'timeline.dart';
 export 'toggle_group.dart';
+export 'tracker.dart';
 
 // keep-sorted end

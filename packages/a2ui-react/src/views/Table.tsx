@@ -14,11 +14,15 @@ export const view: View<"Table"> = ({ props }) => (
       label: column.label ?? "",
       align: column.align,
       sortable: column.sortable,
+      filterable: column.filterable,
+      editable: column.editable,
+      hideable: column.hideable,
     }))}
     rows={items(props.rows).map((row, index) => ({
       id: row.id ?? String(index),
       // A row read from the data model is whatever the agent put there.
       cells: Array.isArray(row.cells) ? row.cells.map(String) : [],
+      details: row.details,
     }))}
     sort={
       props.sort?.column && props.sort.direction
@@ -49,5 +53,39 @@ export const view: View<"Table"> = ({ props }) => (
       props.setPage(page);
       void props.onPageChange?.();
     }}
+    expandable={props.expandable}
+    expandedRows={props.expandedRows}
+    onExpandedRowsChange={(ids) => {
+      props.setExpandedRows(ids);
+      void props.onExpandedRowsChange?.();
+    }}
+    expandRowLabel={props.expandRowLabel}
+    collapseRowLabel={props.collapseRowLabel}
+    filterable={props.filterable}
+    filters={
+      props.filters
+        ? items(props.filters).flatMap((filter) =>
+            filter.column !== undefined && filter.value !== undefined
+              ? [{ column: filter.column, value: filter.value }]
+              : [],
+          )
+        : undefined
+    }
+    onFiltersChange={(filters) => {
+      props.setFilters(filters);
+      void props.onFiltersChange?.();
+    }}
+    filterColumnLabel={props.filterColumnLabel}
+    columnToggle={props.columnToggle}
+    hiddenColumns={props.hiddenColumns}
+    onHiddenColumnsChange={(keys) => {
+      props.setHiddenColumns(keys);
+      void props.onHiddenColumnsChange?.();
+    }}
+    columnsLabel={props.columnsLabel}
+    groupBy={props.groupBy}
+    editable={props.editable}
+    onCellEdit={props.onCellEdit ? () => void props.onCellEdit?.() : undefined}
+    editCellLabel={props.editCellLabel}
   />
 );

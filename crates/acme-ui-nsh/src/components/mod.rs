@@ -13,4 +13,5 @@ pub mod overlays;
 pub mod pickers;
 pub mod sheet;
 pub mod surfaces;
+pub mod tier2;
 pub mod typography;

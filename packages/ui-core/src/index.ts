@@ -76,6 +76,15 @@ export {
   isCustomBannerTone,
 } from "./banner.ts";
 export {
+  BAR_LIST_PARTS,
+  type BarListBaseProps,
+  type BarListItem,
+  type BarListRow,
+  type BarListSize,
+  type BarListTone,
+  barListRows,
+} from "./bar-list.ts";
+export {
   BREADCRUMB_PARTS,
   BREADCRUMB_SEPARATOR,
   type BreadcrumbBaseProps,
@@ -141,6 +150,23 @@ export {
   carouselOptions,
   carouselMachine,
 } from "./carousel.ts";
+export {
+  CHART_PARTS,
+  CHART_VIEW_WIDTH,
+  type ChartBarRect,
+  type ChartBaseProps,
+  type ChartColorIndex,
+  type ChartDomain,
+  type ChartPieSlice,
+  type ChartSeries,
+  type ChartVariant,
+  chartAreaPoints,
+  chartBarRects,
+  chartColorIndex,
+  chartDomain,
+  chartLinePoints,
+  chartPieSlices,
+} from "./chart.ts";
 export {
   type CheckboxGroupBaseProps,
   type CheckboxOption,
@@ -540,20 +566,32 @@ export {
 export {
   clampColumnWidth,
   columnSort,
+  expandIcon,
+  filterTableRows,
+  groupTableRows,
   nextSort,
   paginatedTableRows,
+  setTableFilter,
   type SortDirection,
   sortIcon,
   TABLE_MAX_COLUMN_WIDTH,
   TABLE_MIN_COLUMN_WIDTH,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
   type TableRow,
+  type TableRowGroup,
   type TableSort,
+  tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
+  toggleExpandedRow,
+  toggleHiddenColumn,
   toggleTableRowSelection,
+  type VisibleTableColumn,
+  visibleTableColumns,
 } from "./table.ts";
 export {
   measureTabIndicator,
@@ -668,6 +706,13 @@ export {
   tooltipStyleString,
   tooltipVariantAttributes,
 } from "./tooltip.ts";
+export {
+  TRACKER_PARTS,
+  type TrackerBaseProps,
+  type TrackerSegment,
+  type TrackerSize,
+  type TrackerTone,
+} from "./tracker.ts";
 export {
   enterTreeBranch,
   treeCollection,

@@ -1,7 +1,9 @@
 import { AlertDialogPage } from "./component-pages/AlertDialog.ts";
+import { BarListPage } from "./component-pages/BarList.ts";
 import { ButtonGroupPage } from "./component-pages/ButtonGroup.ts";
 import { CalendarPage } from "./component-pages/Calendar.ts";
 import { CarouselPage } from "./component-pages/Carousel.ts";
+import { ChartPage } from "./component-pages/Chart.ts";
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
 import { CodeBlockPage } from "./component-pages/CodeBlock.ts";
 import { CollapsiblePage } from "./component-pages/Collapsible.ts";
@@ -32,6 +34,7 @@ import { StepsPage } from "./component-pages/Steps.ts";
 import { TagInputPage } from "./component-pages/TagInput.ts";
 import { TimelinePage } from "./component-pages/Timeline.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
+import { TrackerPage } from "./component-pages/Tracker.ts";
 import { TreeViewPage } from "./component-pages/TreeView.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
 // the other platforms take the same options under their own naming. Which clients have a
@@ -68,9 +71,11 @@ export type Component = {
 export const COMPONENTS: Component[] = [
   // keep-sorted start
   AlertDialogPage,
+  BarListPage,
   ButtonGroupPage,
   CalendarPage,
   CarouselPage,
+  ChartPage,
   CheckboxGroupPage,
   CodeBlockPage,
   CollapsiblePage,
@@ -101,6 +106,7 @@ export const COMPONENTS: Component[] = [
   TagInputPage,
   TimelinePage,
   ToggleGroupPage,
+  TrackerPage,
   TreeViewPage,
   // keep-sorted end
   {

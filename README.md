@@ -124,12 +124,14 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   AvatarStack,
   Badge,
   Banner,
+  BarList,
   Breadcrumb,
   Button,
   ButtonGroup,
   Calendar,
   Card,
   Carousel,
+  Chart,
   Checkbox,
   CheckboxGroup,
   Chip,
@@ -189,7 +191,8 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   TimePicker,
   Toast,
   ToastQueue,
-  and ToggleGroup. <!-- /components -->
+  ToggleGroup,
+  and Tracker. <!-- /components -->
   The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, NavigationRail, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, and TreeView. NSH runs on both kinds of device from one library, so it provides both sets, and its components take the form of the device they run on: compact and opening beside their trigger under a pointer, at touch sizes and opening as a bottom sheet under a finger.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.
 

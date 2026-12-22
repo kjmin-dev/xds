@@ -134,6 +134,9 @@ interface Colors {
     val bannerInfoBackground: Color
     val bannerInfoAccent: Color
     val bannerText: Color
+    val barListBar: Color
+    val barListFill: Color
+    val barListTrack: Color
     /** The chevron between two places of the trail. */
     val breadcrumbSeparator: Color
     /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
@@ -174,6 +177,14 @@ interface Colors {
     val carouselInactive: Color
     val carouselBackground: Color
     val carouselText: Color
+    val chart1: Color
+    val chart2: Color
+    val chart3: Color
+    val chart4: Color
+    val chart5: Color
+    val chart6: Color
+    val chartGrid: Color
+    val chartAxis: Color
     val checkboxBorder: Color
     val checkboxBackgroundChecked: Color
     val checkboxMark: Color
@@ -378,6 +389,11 @@ interface Colors {
     val topBarAction: Color
     /** The round fill behind the back button. */
     val topBarActionBackground: Color
+    val trackerSuccess: Color
+    val trackerWarning: Color
+    val trackerDanger: Color
+    val trackerInfo: Color
+    val trackerEmpty: Color
     val treeText: Color
     val treeBackground: Color
     val treeSelectedText: Color
@@ -468,6 +484,9 @@ interface Colors {
         ColorToken.BannerInfoBackground -> bannerInfoBackground
         ColorToken.BannerInfoAccent -> bannerInfoAccent
         ColorToken.BannerText -> bannerText
+        ColorToken.BarListBar -> barListBar
+        ColorToken.BarListFill -> barListFill
+        ColorToken.BarListTrack -> barListTrack
         ColorToken.BreadcrumbSeparator -> breadcrumbSeparator
         ColorToken.BreadcrumbCurrent -> breadcrumbCurrent
         ColorToken.ButtonPrimaryBackground -> buttonPrimaryBackground
@@ -500,6 +519,14 @@ interface Colors {
         ColorToken.CarouselInactive -> carouselInactive
         ColorToken.CarouselBackground -> carouselBackground
         ColorToken.CarouselText -> carouselText
+        ColorToken.Chart1 -> chart1
+        ColorToken.Chart2 -> chart2
+        ColorToken.Chart3 -> chart3
+        ColorToken.Chart4 -> chart4
+        ColorToken.Chart5 -> chart5
+        ColorToken.Chart6 -> chart6
+        ColorToken.ChartGrid -> chartGrid
+        ColorToken.ChartAxis -> chartAxis
         ColorToken.CheckboxBorder -> checkboxBorder
         ColorToken.CheckboxBackgroundChecked -> checkboxBackgroundChecked
         ColorToken.CheckboxMark -> checkboxMark
@@ -646,6 +673,11 @@ interface Colors {
         ColorToken.TopBarText -> topBarText
         ColorToken.TopBarAction -> topBarAction
         ColorToken.TopBarActionBackground -> topBarActionBackground
+        ColorToken.TrackerSuccess -> trackerSuccess
+        ColorToken.TrackerWarning -> trackerWarning
+        ColorToken.TrackerDanger -> trackerDanger
+        ColorToken.TrackerInfo -> trackerInfo
+        ColorToken.TrackerEmpty -> trackerEmpty
         ColorToken.TreeText -> treeText
         ColorToken.TreeBackground -> treeBackground
         ColorToken.TreeSelectedText -> treeSelectedText
@@ -737,6 +769,9 @@ interface Colors {
         "banner-info-background" to bannerInfoBackground,
         "banner-info-accent" to bannerInfoAccent,
         "banner-text" to bannerText,
+        "bar-list-bar" to barListBar,
+        "bar-list-fill" to barListFill,
+        "bar-list-track" to barListTrack,
         "breadcrumb-separator" to breadcrumbSeparator,
         "breadcrumb-current" to breadcrumbCurrent,
         "button-primary-background" to buttonPrimaryBackground,
@@ -769,6 +804,14 @@ interface Colors {
         "carousel-inactive" to carouselInactive,
         "carousel-background" to carouselBackground,
         "carousel-text" to carouselText,
+        "chart-1" to chart1,
+        "chart-2" to chart2,
+        "chart-3" to chart3,
+        "chart-4" to chart4,
+        "chart-5" to chart5,
+        "chart-6" to chart6,
+        "chart-grid" to chartGrid,
+        "chart-axis" to chartAxis,
         "checkbox-border" to checkboxBorder,
         "checkbox-background-checked" to checkboxBackgroundChecked,
         "checkbox-mark" to checkboxMark,
@@ -915,6 +958,11 @@ interface Colors {
         "top-bar-text" to topBarText,
         "top-bar-action" to topBarAction,
         "top-bar-action-background" to topBarActionBackground,
+        "tracker-success" to trackerSuccess,
+        "tracker-warning" to trackerWarning,
+        "tracker-danger" to trackerDanger,
+        "tracker-info" to trackerInfo,
+        "tracker-empty" to trackerEmpty,
         "tree-text" to treeText,
         "tree-background" to treeBackground,
         "tree-selected-text" to treeSelectedText,
@@ -1007,6 +1055,9 @@ enum class ColorToken {
     BannerInfoBackground,
     BannerInfoAccent,
     BannerText,
+    BarListBar,
+    BarListFill,
+    BarListTrack,
     BreadcrumbSeparator,
     BreadcrumbCurrent,
     ButtonPrimaryBackground,
@@ -1039,6 +1090,14 @@ enum class ColorToken {
     CarouselInactive,
     CarouselBackground,
     CarouselText,
+    Chart1,
+    Chart2,
+    Chart3,
+    Chart4,
+    Chart5,
+    Chart6,
+    ChartGrid,
+    ChartAxis,
     CheckboxBorder,
     CheckboxBackgroundChecked,
     CheckboxMark,
@@ -1185,6 +1244,11 @@ enum class ColorToken {
     TopBarText,
     TopBarAction,
     TopBarActionBackground,
+    TrackerSuccess,
+    TrackerWarning,
+    TrackerDanger,
+    TrackerInfo,
+    TrackerEmpty,
     TreeText,
     TreeBackground,
     TreeSelectedText,
@@ -1790,6 +1854,9 @@ private object DefaultLightColors : Colors {
     override val bannerInfoBackground = Color(0xFFEFF8FF)
     override val bannerInfoAccent = Color(0xFF175CD3)
     override val bannerText = Color(0xFF18181C)
+    override val barListBar = Color(0xFF4F46E5)
+    override val barListFill = Color(0xFFEEF2FF)
+    override val barListTrack = Color(0xFFECECF0)
     override val breadcrumbSeparator = Color(0xFF5C5C66)
     override val breadcrumbCurrent = Color(0xFF18181C)
     override val buttonPrimaryBackground = Color(0xFF4F46E5)
@@ -1822,6 +1889,14 @@ private object DefaultLightColors : Colors {
     override val carouselInactive = Color(0xFF84848F)
     override val carouselBackground = Color(0xFFF5F5F7)
     override val carouselText = Color(0xFF18181C)
+    override val chart1 = Color(0xFF4F46E5)
+    override val chart2 = Color(0xFF1570EF)
+    override val chart3 = Color(0xFF079455)
+    override val chart4 = Color(0xFFB54708)
+    override val chart5 = Color(0xFFD92D20)
+    override val chart6 = Color(0xFF5C5C66)
+    override val chartGrid = Color(0xFFE2E2E8)
+    override val chartAxis = Color(0xFF5C5C66)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF4F46E5)
     override val checkboxMark = Color(0xFFFFFFFF)
@@ -1968,6 +2043,11 @@ private object DefaultLightColors : Colors {
     override val topBarText = Color(0xFF18181C)
     override val topBarAction = Color(0xFF4F46E5)
     override val topBarActionBackground = Color(0xFFECECF0)
+    override val trackerSuccess = Color(0xFF067647)
+    override val trackerWarning = Color(0xFFB54708)
+    override val trackerDanger = Color(0xFFB42318)
+    override val trackerInfo = Color(0xFF175CD3)
+    override val trackerEmpty = Color(0xFF84848F)
     override val treeText = Color(0xFF18181C)
     override val treeBackground = Color(0xFFF5F5F7)
     override val treeSelectedText = Color(0xFF18181C)
@@ -2058,6 +2138,9 @@ private object DefaultDarkColors : Colors {
     override val bannerInfoBackground = Color(0xFF102A56)
     override val bannerInfoAccent = Color(0xFF53B1FD)
     override val bannerText = Color(0xFFF5F5F7)
+    override val barListBar = Color(0xFF5B5EF0)
+    override val barListFill = Color(0xFF1E1B4B)
+    override val barListTrack = Color(0xFF2C2C33)
     override val breadcrumbSeparator = Color(0xFFA9A9B4)
     override val breadcrumbCurrent = Color(0xFFF5F5F7)
     override val buttonPrimaryBackground = Color(0xFF5B5EF0)
@@ -2090,6 +2173,14 @@ private object DefaultDarkColors : Colors {
     override val carouselInactive = Color(0xFF84848F)
     override val carouselBackground = Color(0xFF0E0E11)
     override val carouselText = Color(0xFFF5F5F7)
+    override val chart1 = Color(0xFF5B5EF0)
+    override val chart2 = Color(0xFF53B1FD)
+    override val chart3 = Color(0xFF47CD89)
+    override val chart4 = Color(0xFFFDB022)
+    override val chart5 = Color(0xFFF97066)
+    override val chart6 = Color(0xFFA9A9B4)
+    override val chartGrid = Color(0xFF2C2C33)
+    override val chartAxis = Color(0xFFA9A9B4)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
     override val checkboxMark = Color(0xFFFFFFFF)
@@ -2236,6 +2327,11 @@ private object DefaultDarkColors : Colors {
     override val topBarText = Color(0xFFF5F5F7)
     override val topBarAction = Color(0xFFA5B4FC)
     override val topBarActionBackground = Color(0xFF2C2C33)
+    override val trackerSuccess = Color(0xFF47CD89)
+    override val trackerWarning = Color(0xFFFDB022)
+    override val trackerDanger = Color(0xFFF97066)
+    override val trackerInfo = Color(0xFF53B1FD)
+    override val trackerEmpty = Color(0xFF84848F)
     override val treeText = Color(0xFFF5F5F7)
     override val treeBackground = Color(0xFF0E0E11)
     override val treeSelectedText = Color(0xFFF5F5F7)
@@ -2262,6 +2358,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val avatarOverflowText = Color(0xFF44444C)
     override val badgeNeutralText = Color(0xFF44444C)
     override val badgeAccentText = Color(0xFF4338CA)
+    override val barListBar = Color(0xFF4338CA)
     override val breadcrumbSeparator = Color(0xFF44444C)
     override val buttonPrimaryBackground = Color(0xFF4338CA)
     override val buttonPrimaryBackgroundHover = Color(0xFF3730A3)
@@ -2272,6 +2369,9 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val cardBorderSelected = Color(0xFF4338CA)
     override val carouselActive = Color(0xFF4338CA)
     override val carouselInactive = Color(0xFF44444C)
+    override val chart1 = Color(0xFF4338CA)
+    override val chartGrid = Color(0xFF84848F)
+    override val chartAxis = Color(0xFF44444C)
     override val checkboxBorder = Color(0xFF44444C)
     override val checkboxBackgroundChecked = Color(0xFF4338CA)
     override val checkboxDisabledMark = Color(0xFF84848F)
@@ -2333,6 +2433,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val tabsIndicator = Color(0xFF4338CA)
     override val thumbnailIcon = Color(0xFF44444C)
     override val topBarAction = Color(0xFF4338CA)
+    override val trackerEmpty = Color(0xFF44444C)
     override val treeBorder = Color(0xFF4338CA)
     override val treeDisabled = Color(0xFF44444C)
 }
@@ -2355,6 +2456,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val avatarOverflowText = Color(0xFFE2E2E8)
     override val badgeNeutralText = Color(0xFFE2E2E8)
     override val badgeAccentText = Color(0xFFC7D2FE)
+    override val barListBar = Color(0xFF5B5EF0)
     override val breadcrumbSeparator = Color(0xFFE2E2E8)
     override val buttonPrimaryBackground = Color(0xFF5B5EF0)
     override val buttonPrimaryBackgroundHover = Color(0xFF4F46E5)
@@ -2365,6 +2467,9 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val cardBorderSelected = Color(0xFF5B5EF0)
     override val carouselActive = Color(0xFF5B5EF0)
     override val carouselInactive = Color(0xFFC9C9D1)
+    override val chart1 = Color(0xFF5B5EF0)
+    override val chartGrid = Color(0xFF5C5C66)
+    override val chartAxis = Color(0xFFE2E2E8)
     override val checkboxBorder = Color(0xFFC9C9D1)
     override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
     override val checkboxDisabledMark = Color(0xFF84848F)
@@ -2426,6 +2531,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val tabsIndicator = Color(0xFF5B5EF0)
     override val thumbnailIcon = Color(0xFFC9C9D1)
     override val topBarAction = Color(0xFFC7D2FE)
+    override val trackerEmpty = Color(0xFFC9C9D1)
     override val treeBorder = Color(0xFFA5B4FC)
     override val treeDisabled = Color(0xFFE2E2E8)
 }
@@ -2629,7 +2735,9 @@ class LabelPreset(
     val clear: String,
     val close: String,
     val collapse: String,
+    val collapseRow: String,
     val colorArea: String,
+    val columns: String,
     val confirm: String,
     val copied: String,
     val copy: String,
@@ -2637,8 +2745,11 @@ class LabelPreset(
     val dismiss: String,
     val done: String,
     val dropFiles: String,
+    val editCell: String,
     val end: String,
     val expand: String,
+    val expandRow: String,
+    val filterColumn: String,
     val hexColor: String,
     val hue: String,
     val increment: String,
@@ -2680,7 +2791,9 @@ enum class LabelLocale(
             clear = "مسح",
             close = "إغلاق",
             collapse = "طي",
+            collapseRow = "طي الصف",
             colorArea = "منطقة اللون",
+            columns = "الأعمدة",
             confirm = "تأكيد",
             copied = "تم النسخ",
             copy = "نسخ",
@@ -2688,8 +2801,11 @@ enum class LabelLocale(
             dismiss = "تجاهل",
             done = "تم",
             dropFiles = "أفلت الملفات هنا",
+            editCell = "تعديل الخلية",
             end = "النهاية",
             expand = "توسيع",
+            expandRow = "توسيع الصف",
+            filterColumn = "تصفية العمود",
             hexColor = "لون سداسي عشري",
             hue = "درجة اللون",
             increment = "زيادة",
@@ -2725,7 +2841,9 @@ enum class LabelLocale(
             clear = "Leeren",
             close = "Schließen",
             collapse = "Einklappen",
+            collapseRow = "Zeile einklappen",
             colorArea = "Farbbereich",
+            columns = "Spalten",
             confirm = "Bestätigen",
             copied = "Kopiert",
             copy = "Kopieren",
@@ -2733,8 +2851,11 @@ enum class LabelLocale(
             dismiss = "Verwerfen",
             done = "Fertig",
             dropFiles = "Dateien hier ablegen",
+            editCell = "Zelle bearbeiten",
             end = "Ende",
             expand = "Ausklappen",
+            expandRow = "Zeile ausklappen",
+            filterColumn = "Spalte filtern",
             hexColor = "Hex-Farbe",
             hue = "Farbton",
             increment = "Erhöhen",
@@ -2770,7 +2891,9 @@ enum class LabelLocale(
             clear = "Clear",
             close = "Close",
             collapse = "Collapse",
+            collapseRow = "Collapse row",
             colorArea = "Color area",
+            columns = "Columns",
             confirm = "Confirm",
             copied = "Copied",
             copy = "Copy",
@@ -2778,8 +2901,11 @@ enum class LabelLocale(
             dismiss = "Dismiss",
             done = "Done",
             dropFiles = "Drop files here",
+            editCell = "Edit cell",
             end = "End",
             expand = "Expand",
+            expandRow = "Expand row",
+            filterColumn = "Filter column",
             hexColor = "Hex color",
             hue = "Hue",
             increment = "Increase",
@@ -2815,7 +2941,9 @@ enum class LabelLocale(
             clear = "Borrar",
             close = "Cerrar",
             collapse = "Contraer",
+            collapseRow = "Contraer fila",
             colorArea = "Área de color",
+            columns = "Columnas",
             confirm = "Confirmar",
             copied = "Copiado",
             copy = "Copiar",
@@ -2823,8 +2951,11 @@ enum class LabelLocale(
             dismiss = "Descartar",
             done = "Listo",
             dropFiles = "Suelta los archivos aquí",
+            editCell = "Editar celda",
             end = "Fin",
             expand = "Expandir",
+            expandRow = "Expandir fila",
+            filterColumn = "Filtrar columna",
             hexColor = "Color hexadecimal",
             hue = "Matiz",
             increment = "Aumentar",
@@ -2860,7 +2991,9 @@ enum class LabelLocale(
             clear = "Effacer",
             close = "Fermer",
             collapse = "Réduire",
+            collapseRow = "Replier la ligne",
             colorArea = "Zone de couleur",
+            columns = "Colonnes",
             confirm = "Confirmer",
             copied = "Copié",
             copy = "Copier",
@@ -2868,8 +3001,11 @@ enum class LabelLocale(
             dismiss = "Ignorer",
             done = "Terminé",
             dropFiles = "Déposez les fichiers ici",
+            editCell = "Modifier la cellule",
             end = "Fin",
             expand = "Développer",
+            expandRow = "Déplier la ligne",
+            filterColumn = "Filtrer la colonne",
             hexColor = "Couleur hexadécimale",
             hue = "Teinte",
             increment = "Augmenter",
@@ -2905,7 +3041,9 @@ enum class LabelLocale(
             clear = "クリア",
             close = "閉じる",
             collapse = "折りたたむ",
+            collapseRow = "行を折りたたむ",
             colorArea = "カラー領域",
+            columns = "列",
             confirm = "確認",
             copied = "コピーしました",
             copy = "コピー",
@@ -2913,8 +3051,11 @@ enum class LabelLocale(
             dismiss = "閉じる",
             done = "完了",
             dropFiles = "ここにファイルをドロップ",
+            editCell = "セルを編集",
             end = "終了",
             expand = "展開",
+            expandRow = "行を展開",
+            filterColumn = "列をフィルター",
             hexColor = "16進カラー",
             hue = "色相",
             increment = "増やす",
@@ -2950,7 +3091,9 @@ enum class LabelLocale(
             clear = "지우기",
             close = "닫기",
             collapse = "접기",
+            collapseRow = "행 접기",
             colorArea = "색상 영역",
+            columns = "열",
             confirm = "확인",
             copied = "복사됨",
             copy = "복사",
@@ -2958,8 +3101,11 @@ enum class LabelLocale(
             dismiss = "닫기",
             done = "완료",
             dropFiles = "여기에 파일 놓기",
+            editCell = "셀 편집",
             end = "끝",
             expand = "펼치기",
+            expandRow = "행 펼치기",
+            filterColumn = "열 필터",
             hexColor = "16진수 색상",
             hue = "색조",
             increment = "증가",
@@ -2995,7 +3141,9 @@ enum class LabelLocale(
             clear = "清除",
             close = "关闭",
             collapse = "折叠",
+            collapseRow = "收起行",
             colorArea = "颜色区域",
+            columns = "列",
             confirm = "确认",
             copied = "已复制",
             copy = "复制",
@@ -3003,8 +3151,11 @@ enum class LabelLocale(
             dismiss = "关闭",
             done = "完成",
             dropFiles = "将文件拖放到此处",
+            editCell = "编辑单元格",
             end = "结束",
             expand = "展开",
+            expandRow = "展开行",
+            filterColumn = "筛选列",
             hexColor = "十六进制颜色",
             hue = "色相",
             increment = "增加",

@@ -9,12 +9,14 @@ import { BadgeDemo } from "./BadgeDemo.tsx";
 // the design system's stylesheet and the site's stay apart. Each example is a file of its own
 // beside this one, with the options only it uses; DEMOS names them by the path they are shown at.
 import { BannerDemo } from "./BannerDemo.tsx";
+import { BarListDemo } from "./BarListDemo.tsx";
 import { BreadcrumbDemo } from "./BreadcrumbDemo.tsx";
 import { ButtonDemo } from "./ButtonDemo.tsx";
 import { ButtonGroupDemo } from "./ButtonGroupDemo.tsx";
 import { CalendarDemo } from "./CalendarDemo.tsx";
 import { CardDemo } from "./CardDemo.tsx";
 import { CarouselDemo } from "./CarouselDemo.tsx";
+import { ChartDemo } from "./ChartDemo.tsx";
 import { CheckboxDemo } from "./CheckboxDemo.tsx";
 import { CheckboxGroupDemo } from "./CheckboxGroupDemo.tsx";
 import { ChipBarDemo } from "./ChipBarDemo.tsx";
@@ -82,6 +84,7 @@ import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
 import { ToggleGroupDemo } from "./ToggleGroupDemo.tsx";
 import { TooltipDemo } from "./TooltipDemo.tsx";
+import { TrackerDemo } from "./TrackerDemo.tsx";
 import { TreeViewDemo } from "./TreeViewDemo.tsx";
 
 // Sorted, one to a line: the order is nobody's, since each name is a page of its own.
@@ -94,12 +97,14 @@ const DEMOS = {
   "avatar-stack": AvatarStackDemo,
   badge: BadgeDemo,
   banner: BannerDemo,
+  "bar-list": BarListDemo,
   breadcrumb: BreadcrumbDemo,
   button: ButtonDemo,
   "button-group": ButtonGroupDemo,
   calendar: CalendarDemo,
   card: CardDemo,
   carousel: CarouselDemo,
+  chart: ChartDemo,
   checkbox: CheckboxDemo,
   "checkbox-group": CheckboxGroupDemo,
   chip: ChipDemo,
@@ -167,6 +172,7 @@ const DEMOS = {
   "toast-queue": ToastQueueDemo,
   "toggle-group": ToggleGroupDemo,
   tooltip: TooltipDemo,
+  tracker: TrackerDemo,
   "tree-view": TreeViewDemo,
   // keep-sorted end
 } as const;

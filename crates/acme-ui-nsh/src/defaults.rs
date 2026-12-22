@@ -16,6 +16,7 @@ use crate::components::media::{
 };
 use crate::components::overlays::AlertDialogTone;
 use crate::components::pickers::DateTimePickerSize;
+use crate::components::tier2::{BarListSize, BarListTone, ChartVariant, TrackerSize};
 use crate::components::typography::{TextTone, TextVariant};
 use crate::variants::{
     BadgeToneStyle, BannerToneStyle, ButtonVariantStyle, CardVariant, CardVariantStyle,
@@ -297,6 +298,22 @@ pub struct StatusDotDefaults {
     pub tone: Option<StatusDotTone>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BarListDefaults {
+    pub tone: Option<BarListTone>,
+    pub size: Option<BarListSize>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ChartDefaults {
+    pub variant: Option<ChartVariant>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TrackerDefaults {
+    pub size: Option<TrackerSize>,
+}
+
 /// Option defaults for every component that accepts an enumerated variant, size, tone, shape,
 /// ratio, or layout.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -307,8 +324,10 @@ pub struct Defaults {
     pub avatar_stack: AvatarStackDefaults,
     pub badge: BadgeDefaults,
     pub banner: BannerDefaults,
+    pub bar_list: BarListDefaults,
     pub button: ButtonDefaults,
     pub card: CardDefaults,
+    pub chart: ChartDefaults,
     pub chip: ChipDefaults,
     pub copy_button: CopyButtonDefaults,
     pub date_time_picker: DateTimePickerDefaults,
@@ -330,6 +349,7 @@ pub struct Defaults {
     pub thumbnail: ThumbnailDefaults,
     pub toggle_group: ToggleGroupDefaults,
     pub tooltip: TooltipDefaults,
+    pub tracker: TrackerDefaults,
     // keep-sorted end
 }
 
@@ -367,6 +387,7 @@ mod tests {
                     tone: _,
                     custom_tone: _,
                 },
+            bar_list: BarListDefaults { tone: _, size: _ },
             button:
                 ButtonDefaults {
                     variant: _,
@@ -378,6 +399,7 @@ mod tests {
                     variant: _,
                     custom_variant: _,
                 },
+            chart: ChartDefaults { variant: _ },
             chip:
                 ChipDefaults {
                     variant: _,
@@ -429,6 +451,7 @@ mod tests {
                     variant: _,
                     custom_variant: _,
                 },
+            tracker: TrackerDefaults { size: _ },
         } = Defaults::default();
 
         BTreeMap::from([
@@ -437,8 +460,10 @@ mod tests {
             ("AvatarStack", vec!["size"]),
             ("Badge", vec!["tone"]),
             ("Banner", vec!["tone"]),
+            ("BarList", vec!["size", "tone"]),
             ("Button", vec!["size", "variant"]),
             ("Card", vec!["variant"]),
+            ("Chart", vec!["variant"]),
             ("Chip", vec!["variant"]),
             ("CopyButton", vec!["size", "variant"]),
             ("DateTimePicker", vec!["size"]),
@@ -460,6 +485,7 @@ mod tests {
             ("Thumbnail", vec!["ratio"]),
             ("ToggleGroup", vec!["size"]),
             ("Tooltip", vec!["variant"]),
+            ("Tracker", vec!["size"]),
         ])
     }
 

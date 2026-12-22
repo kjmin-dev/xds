@@ -385,6 +385,17 @@
         "$value": "{color.text.primary}"
       }
     },
+    "bar-list": {
+      "bar": {
+        "$value": "{color.accent.default}"
+      },
+      "fill": {
+        "$value": "{color.accent.subtle}"
+      },
+      "track": {
+        "$value": "{color.control.default}"
+      }
+    },
     "breadcrumb": {
       "separator": {
         "$value": "{color.text.secondary}",
@@ -506,6 +517,32 @@
       },
       "text": {
         "$value": "{color.text.primary}"
+      }
+    },
+    "chart": {
+      "1": {
+        "$value": "{color.accent.default}"
+      },
+      "2": {
+        "$value": "{palette.blue.400}"
+      },
+      "3": {
+        "$value": "{palette.green.400}"
+      },
+      "4": {
+        "$value": "{palette.amber.400}"
+      },
+      "5": {
+        "$value": "{palette.red.400}"
+      },
+      "6": {
+        "$value": "{palette.neutral.400}"
+      },
+      "grid": {
+        "$value": "{color.border.default}"
+      },
+      "axis": {
+        "$value": "{color.text.secondary}"
       }
     },
     "checkbox": {
@@ -1062,6 +1099,23 @@
       "action-background": {
         "$value": "{color.control.default}",
         "$description": "The round fill behind the back button."
+      }
+    },
+    "tracker": {
+      "success": {
+        "$value": "{color.status.success}"
+      },
+      "warning": {
+        "$value": "{color.status.warning}"
+      },
+      "danger": {
+        "$value": "{color.status.danger}"
+      },
+      "info": {
+        "$value": "{color.status.info}"
+      },
+      "empty": {
+        "$value": "{color.border.strong}"
       }
     },
     "tree": {

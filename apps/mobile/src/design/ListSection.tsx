@@ -9,7 +9,10 @@ import {
   ListRow,
   Switch,
   Table,
+  type TableCellEdit,
   type TableColumn,
+  type TableFilter,
+  type TableRow,
   type TableSort,
   Text,
   // keep-sorted end
@@ -76,6 +79,30 @@ function fileRows(sort: TableSort) {
   }));
 }
 
+const DATAGRID_COLUMNS: TableColumn[] = [
+  { key: "name", label: "Name", hideable: false },
+  { key: "owner", label: "Owner" },
+  { key: "size", label: "Size", align: "end", filterable: false, editable: false },
+];
+
+const INITIAL_DATAGRID_ROWS: TableRow[] = [
+  {
+    id: "brief",
+    cells: ["Project brief.pdf", "Ada Lovelace", "2.4 MB"],
+    details: "Architecture notes and milestone schedule.",
+  },
+  {
+    id: "budget",
+    cells: ["Budget 2026.xlsx", "Grace Hopper", "860 KB"],
+    details: "Quarterly forecast and staffing plan.",
+  },
+  {
+    id: "logo",
+    cells: ["Logo.svg", "Ada Lovelace", "48 KB"],
+    details: "Vector mark in light and dark variants.",
+  },
+];
+
 const FOLDERS: { key: string; title: string; description?: string }[] = [
   { key: "inbox", title: "Inbox", description: "3 unread" },
   { key: "drafts", title: "Drafts" },
@@ -95,6 +122,23 @@ export function ListSection({
     column: "modified",
     direction: "descending",
   });
+  const [gridRows, setGridRows] = useState<TableRow[]>(INITIAL_DATAGRID_ROWS);
+  const [expandedRows, setExpandedRows] = useState<string[]>(["brief"]);
+  const [filters, setFilters] = useState<TableFilter[]>([]);
+  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
+
+  const handleCellEdit = ({ rowId, column, value }: TableCellEdit) => {
+    const colIndex = DATAGRID_COLUMNS.findIndex((c) => c.key === column);
+    if (colIndex === -1) return;
+    setGridRows((prev) =>
+      prev.map((row) =>
+        row.id === rowId
+          ? { ...row, cells: row.cells.map((cell, idx) => (idx === colIndex ? value : cell)) }
+          : row,
+      ),
+    );
+  };
+
   return (
     <Section title="List">
       <Table
@@ -103,6 +147,24 @@ export function ListSection({
         rows={fileRows(fileSort)}
         sort={fileSort}
         onSortChange={setFileSort}
+      />
+      <Table
+        label="Editable files"
+        columns={DATAGRID_COLUMNS}
+        rows={gridRows}
+        expandable
+        expandedRows={expandedRows}
+        onExpandedRowsChange={setExpandedRows}
+        filterable
+        filters={filters}
+        onFiltersChange={setFilters}
+        columnToggle
+        hiddenColumns={hiddenColumns}
+        onHiddenColumnsChange={setHiddenColumns}
+        groupBy="owner"
+        editable
+        onCellEdit={handleCellEdit}
+        empty="No matching files."
       />
       <Table
         label="Shared files"

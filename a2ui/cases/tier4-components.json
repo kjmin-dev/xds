@@ -14,7 +14,7 @@
           "spoilerExpanded": false,
           "lightboxOpen": false,
           "lightboxIndex": 0,
-          "tourOpen": true,
+          "tourOpen": false,
           "tourStep": 0
         }
       }

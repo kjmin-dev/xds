@@ -24,3 +24,15 @@ export const NATIVE_SELECT_PARTS = {
   chevron: "acme-native-select__chevron",
   error: "acme-native-select__error",
 } as const;
+
+/**
+ * What a select shows before anything is chosen in it: its placeholder, or the option the browser
+ * would show, the first that can be chosen.
+ */
+export function nativeSelectDefault(
+  options: readonly NativeSelectOption[],
+  placeholder: string | undefined,
+): string {
+  if (placeholder) return "";
+  return (options.find((option) => !option.disabled) ?? options[0])?.value ?? "";
+}

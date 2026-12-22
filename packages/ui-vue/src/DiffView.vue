@@ -52,10 +52,10 @@ const splitRows = computed(() =>
         >
           <template v-if="showLineNumbers">
             <span :class="DIFF_VIEW_PARTS.gutter" aria-hidden="true">
-              {{ line.oldNumber ?? "" }}
+              {{ line.oldLine ?? "" }}
             </span>
             <span :class="DIFF_VIEW_PARTS.gutter" aria-hidden="true">
-              {{ line.newNumber ?? "" }}
+              {{ line.newLine ?? "" }}
             </span>
           </template>
           <span :class="DIFF_VIEW_PARTS.prefix">{{ diffLinePrefix(line.type) }}</span>
@@ -66,7 +66,7 @@ const splitRows = computed(() =>
         <div v-for="(row, index) in splitRows" :key="index" :class="DIFF_VIEW_PARTS.splitRow">
           <div :class="DIFF_VIEW_PARTS.splitCell" :data-type="row.left?.type ?? 'empty'">
             <span v-if="showLineNumbers" :class="DIFF_VIEW_PARTS.gutter" aria-hidden="true">
-              {{ row.left?.oldNumber ?? "" }}
+              {{ row.left?.oldLine ?? "" }}
             </span>
             <span :class="DIFF_VIEW_PARTS.prefix">
               {{ row.left ? diffLinePrefix(row.left.type) : " " }}
@@ -75,7 +75,7 @@ const splitRows = computed(() =>
           </div>
           <div :class="DIFF_VIEW_PARTS.splitCell" :data-type="row.right?.type ?? 'empty'">
             <span v-if="showLineNumbers" :class="DIFF_VIEW_PARTS.gutter" aria-hidden="true">
-              {{ row.right?.newNumber ?? "" }}
+              {{ row.right?.newLine ?? "" }}
             </span>
             <span :class="DIFF_VIEW_PARTS.prefix">
               {{ row.right ? diffLinePrefix(row.right.type) : " " }}

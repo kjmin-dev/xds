@@ -1,11 +1,11 @@
 import { Spoiler } from "@acme/ui";
-import { children, type View } from "./helpers.tsx";
+import { children, given, type View } from "./helpers.tsx";
 
 export const view: View<"Spoiler"> = ({ props, buildChild }) => (
   <Spoiler
     label={props.label ?? ""}
     maxLines={props.maxLines}
-    expanded={props.expanded}
+    {...given({ expanded: props.expanded })}
     defaultExpanded={props.defaultExpanded}
     expandLabel={props.expandLabel}
     collapseLabel={props.collapseLabel}

@@ -1,11 +1,12 @@
 import {
   classes,
+  followScrollEdges,
   rootAttributes,
   rootPart,
   SCROLL_AREA_PARTS,
   type ScrollAreaBaseProps,
 } from "@acme/ui-core";
-import type { CSSProperties, ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { RootProps } from "./root.ts";
 
 export type { ScrollOrientation } from "@acme/ui-core";
@@ -15,7 +16,11 @@ export type ScrollAreaProps = ScrollAreaBaseProps &
     children: ReactNode;
   };
 
-/** Scrollable container with token-styled scrollbars and optional overflow edge fade masks. */
+/**
+ * A box that scrolls what it holds, with the design system's scrollbars. With `fadeEdges` the
+ * content fades at each edge that has more beyond it. It takes the focus, so that the keyboard
+ * scrolls it.
+ */
 export function ScrollArea(props: ScrollAreaProps) {
   const {
     label,
@@ -26,23 +31,30 @@ export function ScrollArea(props: ScrollAreaProps) {
     className,
     style,
   } = props;
-
-  const mergedStyle: CSSProperties | undefined =
-    maxHeight !== undefined ? { ...style, maxHeight: `${maxHeight}px` } : style;
+  const viewport = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => (fadeEdges && viewport.current ? followScrollEdges(viewport.current) : undefined),
+    [fadeEdges],
+  );
 
   return (
     <div
       {...rootAttributes(props)}
-      role="region"
-      aria-label={label}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable region must be keyboard focusable per WAI-ARIA.
-      tabIndex={0}
       className={classes(rootPart("ScrollArea"), className)}
-      style={mergedStyle}
+      style={maxHeight === undefined ? style : { maxHeight: `${maxHeight}px`, ...style }}
       data-orientation={orientation}
       data-fade-edges={fadeEdges ? "true" : undefined}
     >
-      <div className={SCROLL_AREA_PARTS.viewport}>{children}</div>
+      <div
+        ref={viewport}
+        role="region"
+        aria-label={label}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a region that scrolls has to take the focus for the keyboard to scroll it
+        tabIndex={0}
+        className={SCROLL_AREA_PARTS.viewport}
+      >
+        <div className={SCROLL_AREA_PARTS.content}>{children}</div>
+      </div>
     </div>
   );
 }

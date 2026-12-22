@@ -97,4 +97,10 @@
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
+  @media (forced-colors: active) {
+    /* An outline and no fill, which the label would be written over. */
+    .acme-bar-list__bar {
+      border: var(--acme-border-width-thin) solid Highlight;
+    }
+  }
 }

@@ -1,23 +1,100 @@
 /*
- * Tour: step-by-step coachmark walkthrough card guiding users through features.
+ * Tour: Zag's dialog machine, rendered into the body only while open or animating out.
+ *
+ * Parts: `.acme-tour__backdrop` (over the page, which takes no press), `__light` in it (the lit
+ * element's box, whose shadow is the scrim around it), `__positioner`, `__place` (where the card
+ * is), `.acme-tour` (the card), and the card's `__header`, `__title`, `__counter`,
+ * `__description`, `__footer`, `__skip`, `__nav`, `__previous`, `__next`, `__finish`.
+ * tour.ts puts the light and the card on their places, with `[data-lit]` on a light that has an
+ * element; without one the backdrop is the scrim.
+ * States: `[data-state="closed"]` on the backdrop and the card while they animate out.
  */
 @layer components {
+  .acme-tour__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+    overflow: hidden;
+    /* Zag turns pointer events off on the body, and the backdrop would inherit that. */
+    pointer-events: auto;
+    animation: acme-tour-fade var(--acme-motion-duration-normal) var(--acme-motion-easing-enter);
+  }
+
+  .acme-tour__backdrop:not(:has(> .acme-tour__light[data-lit])) {
+    background-color: var(--acme-color-scrim);
+  }
+
+  .acme-tour__light {
+    position: absolute;
+    display: none;
+    border-radius: var(--acme-radius-md);
+    /* Past the farthest corner of any window. */
+    box-shadow: 0 0 0 200vmax var(--acme-color-scrim);
+    /* Forced colors draw no shadow, and give a transparent outline the color of the text. */
+    outline: var(--acme-border-width-thick) solid transparent;
+  }
+
+  .acme-tour__light[data-lit] {
+    display: block;
+  }
+
+  .acme-tour__positioner {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+    /* A press beside the card reaches the backdrop. */
+    pointer-events: none;
+  }
+
+  .acme-tour__place {
+    position: absolute;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--acme-space-4));
+    animation: acme-tour-enter var(--acme-motion-duration-normal) var(--acme-motion-easing-enter);
+  }
+
+  .acme-tour__backdrop[data-state="closed"] {
+    animation: acme-fade-out var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  .acme-tour__place:has(> .acme-tour[data-state="closed"]) {
+    animation: acme-overlay-exit var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-tour__backdrop,
+    .acme-tour__place,
+    .acme-tour__backdrop[data-state="closed"],
+    .acme-tour__place:has(> .acme-tour[data-state="closed"]) {
+      animation: none;
+    }
+  }
+
   .acme-tour {
     display: flex;
     flex-direction: column;
     gap: var(--acme-space-3);
-    max-width: 24rem;
+    width: 24rem;
+    max-width: 100%;
     padding: var(--acme-space-4);
     border: var(--acme-border-width-thin) solid var(--acme-color-tour-border);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-tour-background);
     color: var(--acme-color-tour-text);
     box-shadow: var(--acme-shadow-overlay);
+    outline: none;
+    pointer-events: auto;
+  }
+
+  .acme-tour[data-state="closed"] {
+    pointer-events: none;
   }
 
   .acme-tour__header {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--acme-space-2);
   }
@@ -31,7 +108,9 @@
   }
 
   .acme-tour__counter {
+    flex-shrink: 0;
     font-size: var(--acme-typography-footnote-size);
+    font-variant-numeric: tabular-nums;
     color: var(--acme-color-text-secondary);
   }
 
@@ -44,6 +123,7 @@
 
   .acme-tour__footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--acme-space-2);
@@ -53,58 +133,21 @@
     display: inline-flex;
     align-items: center;
     gap: var(--acme-space-2);
+    margin-inline-start: auto;
   }
+}
 
-  .acme-tour__skip,
-  .acme-tour__previous,
-  .acme-tour__next,
-  .acme-tour__finish {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--acme-size-control-sm);
-    padding: 0 var(--acme-space-3);
-    border-radius: var(--acme-radius-sm);
-    font-size: var(--acme-typography-label-size);
-    font-weight: var(--acme-typography-label-weight);
-    line-height: var(--acme-typography-label-line-height);
-    cursor: pointer;
-    outline: none;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
-    background-color: var(--acme-color-background-surface);
-    color: var(--acme-color-text-primary);
+@keyframes acme-tour-fade {
+  from {
+    opacity: 0;
   }
+}
 
-  .acme-tour__skip {
-    border-color: transparent;
-    background-color: transparent;
-    color: var(--acme-color-text-secondary);
-  }
-
-  .acme-tour__next,
-  .acme-tour__finish {
-    border-color: transparent;
-    background-color: var(--acme-color-accent-default);
-    color: var(--acme-color-text-on-accent);
-  }
-
-  .acme-tour__previous:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .acme-tour__skip:focus-visible,
-  .acme-tour__previous:focus-visible,
-  .acme-tour__next:focus-visible,
-  .acme-tour__finish:focus-visible {
-    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
-  }
-
-  @media (forced-colors: active) {
-    .acme-tour__next,
-    .acme-tour__finish {
-      background-color: Highlight;
-      color: HighlightText;
-    }
+/* Literals: a custom property inside a keyframe keeps WebKit from running the animation on the
+   compositor. */
+@keyframes acme-tour-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }

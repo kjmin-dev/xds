@@ -11,6 +11,7 @@ import {
 } from "@acme/ui-core";
 import { useId, useState } from "react";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
@@ -22,6 +23,7 @@ export type ToolCallProps = ToolCallBaseProps &
 
 /** Collapsible execution trace card showing tool name, status, duration, input, and output. */
 export function ToolCall(props: ToolCallProps) {
+  const labels = useLabels();
   const {
     name,
     status,
@@ -62,7 +64,7 @@ export function ToolCall(props: ToolCallProps) {
         onClick={toggle}
       >
         <span className={TOOL_CALL_PARTS.header}>
-          <span className={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(status)}</span>
+          <span className={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(status, labels)}</span>
           <span className={TOOL_CALL_PARTS.name}>{name}</span>
         </span>
         <span className={TOOL_CALL_PARTS.meta}>
@@ -83,13 +85,13 @@ export function ToolCall(props: ToolCallProps) {
         >
           {input && (
             <div className={TOOL_CALL_PARTS.section}>
-              <span className={TOOL_CALL_PARTS.sectionLabel}>Input</span>
+              <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolInput}</span>
               <pre className={TOOL_CALL_PARTS.code}>{input}</pre>
             </div>
           )}
           {output && (
             <div className={TOOL_CALL_PARTS.section}>
-              <span className={TOOL_CALL_PARTS.sectionLabel}>Output</span>
+              <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolOutput}</span>
               <pre className={TOOL_CALL_PARTS.code}>{output}</pre>
             </div>
           )}

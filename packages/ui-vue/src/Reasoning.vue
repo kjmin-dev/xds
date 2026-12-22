@@ -3,10 +3,13 @@ import { chevronDown, sparkles } from "@acme/tokens/icons";
 import {
   REASONING_PARTS,
   type ReasoningBaseProps,
-  formatDurationMs,
+  countSeconds,
+  reasoningDuration,
+  reasoningStatusLabel,
   rootPart,
 } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, watch } from "vue";
+import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 
@@ -24,19 +27,37 @@ const props = withDefaults(defineProps<ReasoningProps>(), {
 });
 const emit = defineEmits<{
   openChange: [open: boolean];
+  "update:open": [open: boolean];
 }>();
 
 const labels = useLabels();
-const uncontrolledOpen = ref(props.defaultOpen);
-const isOpen = computed(() => (props.open !== undefined ? props.open : uncontrolledOpen.value));
+// `v-model:open`, written out rather than with defineModel: see useControllable. `openChange` is
+// the same change for an app that listens with `@open-change`.
+const { value: isOpen, set: setOpen } = useControllable<boolean | undefined>(
+  "open",
+  () => props.open,
+  () => props.defaultOpen,
+  (next) => {
+    emit("update:open", next ?? false);
+    emit("openChange", next ?? false);
+  },
+);
 const triggerId = useId();
 const panelId = useId();
 
-const toggle = () => {
-  const next = !isOpen.value;
-  if (props.open === undefined) uncontrolledOpen.value = next;
-  emit("openChange", next);
-};
+const toggle = () => setOpen(!isOpen.value);
+
+const counts = computed(() => props.streaming && props.durationMs === undefined);
+const seconds = ref<number>();
+watch(
+  counts,
+  (isCounting, _, onCleanup) => {
+    if (isCounting) onCleanup(countSeconds((next) => (seconds.value = next)));
+  },
+  // Only on the page: a server that draws it would count for ever.
+  { flush: "post", immediate: typeof window !== "undefined" },
+);
+const duration = computed(() => reasoningDuration(props.durationMs, seconds.value));
 </script>
 
 <template>
@@ -60,8 +81,13 @@ const toggle = () => {
         <span :class="REASONING_PARTS.title">{{ title ?? labels.reasoning }}</span>
         <span v-if="summary" :class="REASONING_PARTS.summary">{{ summary }}</span>
       </span>
-      <span v-if="durationMs !== undefined" :class="REASONING_PARTS.duration">
-        {{ formatDurationMs(durationMs) }}
+      <!-- While it counts it is no news: the button's name would change every second. -->
+      <span
+        v-if="duration !== undefined"
+        :class="REASONING_PARTS.duration"
+        :aria-hidden="counts || undefined"
+      >
+        {{ duration }}
       </span>
       <span :class="REASONING_PARTS.chevron" aria-hidden="true">
         <Icon :icon="chevronDown" size="sm" />
@@ -82,7 +108,11 @@ const toggle = () => {
           :data-status="step.status ?? 'done'"
         >
           <span :class="REASONING_PARTS.stepDot" aria-hidden="true" />
-          <span :class="REASONING_PARTS.stepText">{{ step.text }}</span>
+          <span :class="REASONING_PARTS.stepText">
+            <span class="sr-only">{{ reasoningStatusLabel(step.status ?? "done", labels) }}</span>
+            {{ step.label }}
+            <span v-if="step.detail" :class="REASONING_PARTS.stepDetail">{{ step.detail }}</span>
+          </span>
         </li>
       </ol>
     </div>

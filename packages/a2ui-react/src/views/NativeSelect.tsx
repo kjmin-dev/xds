@@ -1,5 +1,5 @@
 import { NativeSelect } from "@acme/ui";
-import { items, type View } from "./helpers.tsx";
+import { given, items, type View } from "./helpers.tsx";
 
 export const view: View<"NativeSelect"> = ({ props }) => (
   <NativeSelect
@@ -9,7 +9,7 @@ export const view: View<"NativeSelect"> = ({ props }) => (
       label: option.label ?? "",
       disabled: option.disabled,
     }))}
-    value={props.value}
+    {...given({ value: props.value })}
     placeholder={props.placeholder}
     size={props.size}
     disabled={props.disabled}

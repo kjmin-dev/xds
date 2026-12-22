@@ -7,8 +7,10 @@ import {
   rootPart,
   toolCallStatusLabel,
 } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+import { useId } from "vue";
+import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
 
@@ -23,18 +25,25 @@ const props = withDefaults(defineProps<ToolCallProps>(), {
 });
 const emit = defineEmits<{
   openChange: [open: boolean];
+  "update:open": [open: boolean];
 }>();
 
-const uncontrolledOpen = ref(props.defaultOpen);
-const isOpen = computed(() => (props.open !== undefined ? props.open : uncontrolledOpen.value));
+const labels = useLabels();
+// `v-model:open`, written out rather than with defineModel: see useControllable. `openChange` is
+// the same change for an app that listens with `@open-change`.
+const { value: isOpen, set: setOpen } = useControllable<boolean | undefined>(
+  "open",
+  () => props.open,
+  () => props.defaultOpen,
+  (next) => {
+    emit("update:open", next ?? false);
+    emit("openChange", next ?? false);
+  },
+);
 const triggerId = useId();
 const panelId = useId();
 
-const toggle = () => {
-  const next = !isOpen.value;
-  if (props.open === undefined) uncontrolledOpen.value = next;
-  emit("openChange", next);
-};
+const toggle = () => setOpen(!isOpen.value);
 </script>
 
 <template>
@@ -48,7 +57,7 @@ const toggle = () => {
       @click="toggle"
     >
       <span :class="TOOL_CALL_PARTS.header">
-        <span :class="TOOL_CALL_PARTS.status">{{ toolCallStatusLabel(status) }}</span>
+        <span :class="TOOL_CALL_PARTS.status">{{ toolCallStatusLabel(status, labels) }}</span>
         <span :class="TOOL_CALL_PARTS.name">{{ name }}</span>
       </span>
       <span :class="TOOL_CALL_PARTS.meta">
@@ -68,11 +77,11 @@ const toggle = () => {
       :class="TOOL_CALL_PARTS.panel"
     >
       <div v-if="input" :class="TOOL_CALL_PARTS.section">
-        <span :class="TOOL_CALL_PARTS.sectionLabel">Input</span>
+        <span :class="TOOL_CALL_PARTS.sectionLabel">{{ labels.toolInput }}</span>
         <pre :class="TOOL_CALL_PARTS.code">{{ input }}</pre>
       </div>
       <div v-if="output" :class="TOOL_CALL_PARTS.section">
-        <span :class="TOOL_CALL_PARTS.sectionLabel">Output</span>
+        <span :class="TOOL_CALL_PARTS.sectionLabel">{{ labels.toolOutput }}</span>
         <pre :class="TOOL_CALL_PARTS.code">{{ output }}</pre>
       </div>
     </div>

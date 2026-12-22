@@ -56,11 +56,11 @@ export function AgentApproval(props: AgentApprovalProps) {
       <div className={AGENT_APPROVAL_PARTS.header}>
         <div className={AGENT_APPROVAL_PARTS.titleGroup}>
           <p className={AGENT_APPROVAL_PARTS.title}>{title}</p>
-          <span className={AGENT_APPROVAL_PARTS.risk}>{agentApprovalToneLabel(tone)}</span>
+          <span className={AGENT_APPROVAL_PARTS.risk}>{agentApprovalToneLabel(tone, labels)}</span>
         </div>
         {status !== "pending" && (
           <span role="status" className={AGENT_APPROVAL_PARTS.status}>
-            {agentApprovalStatusLabel(status)}
+            {agentApprovalStatusLabel(status, labels)}
           </span>
         )}
       </div>

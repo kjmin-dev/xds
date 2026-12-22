@@ -7,6 +7,7 @@ export const PromptInputPage: Component = {
     "Transport-agnostic chat composer supporting multiline input, attachments, model selection, mention/slash trigger callbacks, and submit/stop toggle.",
   guidance: [
     "Set `streaming={true}` while a response is generating so the submit action swaps to a stop button.",
+    "The field grows with its text from two lines to eight, then scrolls. Enter submits and Shift+Enter starts a line; on a touch screen Enter starts a line and the button submits.",
     "Use `onTrigger` to detect `@` mentions or `/` commands without coupling to a specific autocomplete backend.",
   ],
   example:
@@ -23,7 +24,7 @@ export const PromptInputPage: Component = {
     {
       name: "attachments",
       type: "PromptAttachment[]",
-      description: "Attached file/context pills.",
+      description: "Attached file or context pills: `id` and `label`.",
     },
     { name: "submitLabel", type: "string", description: "Overrides `Labels.send`." },
     { name: "stopLabel", type: "string", description: "Overrides `Labels.stop`." },
@@ -45,9 +46,10 @@ export const PromptInputPage: Component = {
     {
       name: "onTrigger",
       type: "(trigger: string, query: string) => void",
-      description: "Fires when typing `@` or `/` tokens.",
+      description:
+        "Called as an `@` or `/` word is typed before the caret, with what follows the sign.",
     },
   ],
   demo: "web",
-  preview: "AI & Agentic",
+  preview: "PromptInput",
 };

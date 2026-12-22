@@ -17,7 +17,9 @@ export type Overlay =
   | "tooltip"
   | "drawer"
   | "dialog"
-  | "toast";
+  | "lightbox"
+  | "toast"
+  | "tour";
 
 /**
  * The overlays `?open=` shows as soon as the page loads, so that they can be captured without
@@ -26,7 +28,7 @@ export type Overlay =
  * the top of the page then has the overlay in it, and focusing the control does not scroll the
  * page. The scripted mode works that control the way a person would: `press` clicks the
  * section's first button, or its first element that matches `control`, and `focus` gives it
- * keyboard focus. A dialog and a toast start open instead. The section is named by its title,
+ * keyboard focus. A dialog, a lightbox, a toast and a tour start open instead. The section is named by its title,
  * so renaming a section without changing it here is a type error.
  */
 export const OVERLAYS: {
@@ -54,7 +56,10 @@ export const OVERLAYS: {
   },
   tooltip: { section: "Buttons", press: "focus" },
   dialog: { section: undefined, press: undefined },
+  lightbox: { section: undefined, press: undefined },
   toast: { section: undefined, press: undefined },
+  // It starts open, and points at the first card of its section.
+  tour: { section: "Tour", press: undefined },
 };
 
 /** The overlay `?open=` names in `search`, if any. */

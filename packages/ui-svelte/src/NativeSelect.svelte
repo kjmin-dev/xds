@@ -1,3 +1,8 @@
+<!--
+  @component
+  A labelled native `<select>`: the browser and the system draw its list. Without `value` it keeps
+  its own, from its placeholder or its first option.
+-->
 <script module lang="ts">
   import type { NativeSelectBaseProps } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
@@ -12,14 +17,23 @@
 
 <script lang="ts">
   import { chevronDown } from "@acme/tokens/icons";
-  import { classes, NATIVE_SELECT_PARTS, rootAttributes, rootPart } from "@acme/ui-core";
+  import {
+    classes,
+    NATIVE_SELECT_PARTS,
+    nativeSelectDefault,
+    onFormReset,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
+  import { controllable } from "./controllable.svelte.ts";
+  import { keepValue } from "./controlled.ts";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
 
+  // `value` stays in the rest props, which tell whether the app gives it at all.
   let {
     label,
     options,
-    value,
     placeholder,
     size: ownSize,
     disabled = false,
@@ -33,10 +47,22 @@
   const defaults = useDefaults("NativeSelect");
   const selectId = $props.id();
   const errorId = `${selectId}-error`;
-  let internal = $state<string | undefined>(undefined);
   const size = $derived(ownSize ?? defaults().size ?? "md");
-  const resolvedValue = $derived(
-    value !== undefined ? value : (internal ?? (placeholder ? "" : (options[0]?.value ?? ""))),
+  const initial = () => nativeSelectDefault(options, placeholder);
+  const value = controllable(
+    () => rest,
+    "value",
+    () => rest.value ?? initial(),
+    initial,
+    () => onChange,
+  );
+  let select = $state<HTMLSelectElement>();
+  // Its form puts a select back to the browser's own default, not to what is shown here.
+  $effect(() =>
+    onFormReset(select, () => {
+      value.reset();
+      if (select) keepValue(select, () => value.current);
+    }),
   );
 </script>
 
@@ -50,16 +76,16 @@
   <label for={selectId} class={NATIVE_SELECT_PARTS.label}>{label}</label>
   <div class={NATIVE_SELECT_PARTS.control}>
     <select
+      bind:this={select}
       id={selectId}
       class={NATIVE_SELECT_PARTS.select}
-      value={resolvedValue}
+      value={value.current}
       {disabled}
       aria-invalid={error ? "true" : undefined}
       aria-describedby={error ? errorId : undefined}
       onchange={(event) => {
-        const next = event.currentTarget.value;
-        if (value === undefined) internal = next;
-        onChange?.(next);
+        value.set(event.currentTarget.value);
+        keepValue(event.currentTarget, () => value.current);
       }}
     >
       {#if placeholder}

@@ -1,14 +1,23 @@
 /*
- * AppShell: adaptive application shell composing top bar, sidebar/rail, main, tab bar, and drawer.
+ * AppShell: a bar over the content, and the navigation that suits the shell's width.
+ *
+ * Every navigation the app gives is on the page, with the size classes it is shown in as
+ * `[data-shown]`, and one is shown: by a container query on the shell's own width, or by the
+ * size class the app gives (`[data-size-class]`). The widths are those of app-shell.ts, since a
+ * container query takes no custom property.
  */
 @layer components {
   .acme-app-shell {
-    position: relative;
+    container: acme-app-shell / inline-size;
     display: flex;
     flex-direction: column;
+    /* A size container takes no width from what it holds. */
+    width: 100%;
+    /* As tall as what holds the shell where that has a height; the content then scrolls. */
+    height: 100%;
     min-height: 0;
     border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
-    border-radius: var(--acme-radius-md);
+    border-radius: var(--acme-radius-lg);
     background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-primary);
     overflow: hidden;
@@ -16,6 +25,7 @@
 
   .acme-app-shell__header {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     gap: var(--acme-space-3);
@@ -38,49 +48,82 @@
     min-height: 0;
   }
 
-  .acme-app-shell__sidebar {
+  .acme-app-shell__sidebar,
+  .acme-app-shell__rail {
     flex: 0 0 auto;
+    overflow-y: auto;
     border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     background-color: var(--acme-color-background-surface);
+  }
+
+  .acme-app-shell__sidebar {
     padding: var(--acme-space-3);
   }
 
   .acme-app-shell__rail {
-    flex: 0 0 auto;
-    border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
-    background-color: var(--acme-color-background-surface);
     padding: var(--acme-space-2);
+  }
+
+  /* A Sidebar is a navigation with a surface and an edge of its own. */
+  .acme-app-shell__sidebar:has(> nav),
+  .acme-app-shell__rail:has(> nav) {
+    padding: 0;
+    border-inline-end: 0;
   }
 
   .acme-app-shell__main {
     flex: 1 1 auto;
     min-width: 0;
     padding: var(--acme-space-4);
+    overflow: auto;
   }
 
   .acme-app-shell__tab-bar {
+    flex-shrink: 0;
     border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     background-color: var(--acme-color-background-surface);
-    padding: var(--acme-space-2) var(--acme-space-3);
+    padding: var(--acme-space-2) var(--acme-space-4);
   }
 
-  .acme-app-shell__drawer-backdrop {
-    position: absolute;
-    inset: 0;
-    background-color: var(--acme-color-overlay-background);
-    z-index: 10;
+  @container acme-app-shell (width < 600px) {
+    .acme-app-shell[data-size-class="auto"] > nav:not([data-shown~="compact"]),
+    .acme-app-shell[data-size-class="auto"]
+      > .acme-app-shell__body
+      > nav:not([data-shown~="compact"]) {
+      display: none;
+    }
   }
 
-  .acme-app-shell__drawer {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: 11;
-    width: min(18rem, 85%);
-    padding: var(--acme-space-4);
-    background-color: var(--acme-color-background-surface);
-    border-inline-end: var(--acme-border-width-thin) solid var(--acme-color-border-default);
-    box-shadow: var(--acme-shadow-overlay);
-    overflow-y: auto;
+  @container acme-app-shell (600px <= width < 840px) {
+    .acme-app-shell[data-size-class="auto"] > nav:not([data-shown~="medium"]),
+    .acme-app-shell[data-size-class="auto"]
+      > .acme-app-shell__body
+      > nav:not([data-shown~="medium"]) {
+      display: none;
+    }
+  }
+
+  @container acme-app-shell (width >= 840px) {
+    .acme-app-shell[data-size-class="auto"] > nav:not([data-shown~="expanded"]),
+    .acme-app-shell[data-size-class="auto"]
+      > .acme-app-shell__body
+      > nav:not([data-shown~="expanded"]) {
+      display: none;
+    }
+  }
+
+  .acme-app-shell[data-size-class="compact"] > nav:not([data-shown~="compact"]),
+  .acme-app-shell[data-size-class="compact"]
+    > .acme-app-shell__body
+    > nav:not([data-shown~="compact"]),
+  .acme-app-shell[data-size-class="medium"] > nav:not([data-shown~="medium"]),
+  .acme-app-shell[data-size-class="medium"]
+    > .acme-app-shell__body
+    > nav:not([data-shown~="medium"]),
+  .acme-app-shell[data-size-class="expanded"] > nav:not([data-shown~="expanded"]),
+  .acme-app-shell[data-size-class="expanded"]
+    > .acme-app-shell__body
+    > nav:not([data-shown~="expanded"]) {
+    display: none;
   }
 }

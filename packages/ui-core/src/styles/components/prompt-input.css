@@ -40,7 +40,7 @@
     color: var(--acme-color-text-primary);
   }
 
-  .acme-prompt-input__attachment-name {
+  .acme-prompt-input__attachment-label {
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -66,17 +66,46 @@
     box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
   }
 
+  /*
+   * The field is as tall as its text, from two lines to eight. An invisible copy of the text lies
+   * under the text area and gives the cell they share its height: `field-sizing: content` would do
+   * without it, and is not in every browser an app may be opened in.
+   */
+  .acme-prompt-input__field {
+    --prompt-input-line: calc(
+      var(--acme-typography-body-size) * var(--acme-typography-body-line-height)
+    );
+    display: grid;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-prompt-input__field::after {
+    /* The space gives an empty last line its height. */
+    content: attr(data-text) " ";
+    visibility: hidden;
+  }
+
+  .acme-prompt-input__field::after,
+  .acme-prompt-input__textarea {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: calc(2 * var(--prompt-input-line));
+    max-height: calc(8 * var(--prompt-input-line));
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
   .acme-prompt-input__textarea {
     width: 100%;
-    min-height: 44px;
-    padding: 0;
     border: none;
     background: transparent;
     color: var(--acme-color-text-primary);
-    font-family: inherit;
-    font-size: var(--acme-typography-body-size);
-    line-height: var(--acme-typography-body-line-height);
-    resize: vertical;
+    font: inherit;
+    resize: none;
     outline: none;
   }
 

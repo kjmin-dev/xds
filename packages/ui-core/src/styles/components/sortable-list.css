@@ -1,5 +1,9 @@
 /*
- * SortableList: reorderable list with accessible move-up/move-down controls.
+ * SortableList: a list whose rows are dragged by a handle, or moved with the buttons at their end.
+ *
+ * States: `[data-disabled]` on a row that keeps its place, and while a row is dragged
+ * `[data-sorting]` on the list and `[data-dragging]` on the row. The drag moves the rows with
+ * `translate` (sortable-list.ts), and the rows that make room glide.
  */
 @layer components {
   .acme-sortable-list {
@@ -14,8 +18,7 @@
   .acme-sortable-list__item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--acme-space-3);
+    gap: var(--acme-space-2);
     padding: var(--acme-space-2) var(--acme-space-3);
     border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
@@ -27,10 +30,55 @@
     opacity: 0.5;
   }
 
+  .acme-sortable-list[data-sorting] .acme-sortable-list__item:not([data-dragging]) {
+    transition: translate var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  .acme-sortable-list__item[data-dragging] {
+    position: relative;
+    z-index: 1;
+    border-color: var(--acme-color-border-strong);
+    box-shadow: var(--acme-shadow-raised);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-sortable-list[data-sorting] .acme-sortable-list__item:not([data-dragging]) {
+      transition: none;
+    }
+  }
+
+  /* As large as the smallest pressable size, though the grip in it is small. The finger drags
+     the row and not the page. */
+  .acme-sortable-list__handle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: max(var(--acme-size-icon-lg), var(--acme-size-target-min));
+    height: max(var(--acme-size-control-sm), var(--acme-size-target-min));
+    margin-inline-start: calc(-1 * var(--acme-space-1));
+    color: var(--acme-color-text-secondary);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .acme-sortable-list__item[data-disabled] .acme-sortable-list__handle {
+    cursor: not-allowed;
+    touch-action: auto;
+  }
+
+  .acme-sortable-list[data-sorting] .acme-sortable-list__handle {
+    cursor: grabbing;
+  }
+
   .acme-sortable-list__text {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--acme-space-0-5);
     min-width: 0;
   }
 
@@ -57,8 +105,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--acme-size-control-sm);
-    height: var(--acme-size-control-sm);
+    width: max(var(--acme-size-control-sm), var(--acme-size-target-min));
+    height: max(var(--acme-size-control-sm), var(--acme-size-target-min));
     padding: 0;
     border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-sm);

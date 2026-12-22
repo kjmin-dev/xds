@@ -13,6 +13,13 @@ export function ChartDemo() {
         ]}
         height={180}
       />
+      <Chart
+        label="Change in revenue"
+        variant="bar"
+        categories={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+        series={[{ id: "change", label: "Change", data: [12, 14, -6, 16, 6, -8], colorIndex: 3 }]}
+        height={180}
+      />
     </div>
   );
 }

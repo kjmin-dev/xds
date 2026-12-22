@@ -16,8 +16,9 @@ const defaults = useDefaults("Tracker", () => ({ size: props.size }), { size: "m
       :key="segment.id"
       :class="TRACKER_PARTS.segment"
       :data-tone="segment.tone"
-      :title="segment.label ?? segment.tone"
-      :aria-label="segment.label ?? segment.tone"
+      :title="segment.label"
+      :role="segment.label ? 'img' : undefined"
+      :aria-label="segment.label || undefined"
     />
   </div>
 </template>

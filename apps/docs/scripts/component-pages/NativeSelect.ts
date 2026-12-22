@@ -28,7 +28,11 @@ export const NativeSelectPage: Component = {
       description: "Required. Visible label associated with the select control.",
     },
     { name: "options", type: "NativeSelectOption[]", description: "Required. Available options." },
-    { name: "value", type: "string", description: "Currently selected option value." },
+    {
+      name: "value",
+      type: "string",
+      description: "The selected option. Without it the select keeps its own.",
+    },
     {
       name: "placeholder",
       type: "string",
@@ -48,5 +52,5 @@ export const NativeSelectPage: Component = {
     },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "NativeSelect",
 };

@@ -1,3 +1,7 @@
+<!--
+  @component
+  Multi-step form container pairing step indicators with validation-gated navigation.
+-->
 <script module lang="ts">
   import type { FormWizardBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
@@ -17,10 +21,14 @@
   import {
     clampWizardStep,
     classes,
+    countLabel,
     FORM_WIZARD_PARTS,
+    keepWizardFocus,
     rootAttributes,
     rootPart,
+    wizardStepStatus,
   } from "@acme/ui-core";
+  import Button from "./Button.svelte";
   import { useLabels } from "./labels.svelte.ts";
 
   let {
@@ -43,12 +51,13 @@
   const labels = useLabels();
   const safeStep = $derived(clampWizardStep(currentStep, steps.length));
   const activeStep = $derived(steps[safeStep]);
-  const isFirst = $derived(safeStep <= 0);
-  const isLast = $derived(steps.length === 0 || safeStep >= steps.length - 1);
+  const last = $derived(safeStep >= steps.length - 1);
+  let root = $state<HTMLDivElement>();
 </script>
 
 <div
   {...rootAttributes(rest)}
+  bind:this={root}
   role="region"
   aria-label={label}
   class={classes(rootPart("FormWizard"), className)}
@@ -57,7 +66,7 @@
   <div class={FORM_WIZARD_PARTS.header}>
     {#if steps.length > 0}
       <p class={FORM_WIZARD_PARTS.progress} role="status">
-        Step {safeStep + 1} of {steps.length}
+        {countLabel(labels().stepProgress, safeStep, steps.length)}
       </p>
     {/if}
     <ol class={FORM_WIZARD_PARTS.steps}>
@@ -65,10 +74,13 @@
         <li
           class={FORM_WIZARD_PARTS.step}
           aria-current={index === safeStep ? "step" : undefined}
-          data-status={index < safeStep ? "complete" : index === safeStep ? "current" : "upcoming"}
+          data-status={wizardStepStatus(index, safeStep)}
         >
           <span class={FORM_WIZARD_PARTS.stepIndex}>{index + 1}</span>
           <span class={FORM_WIZARD_PARTS.stepTitle}>{step.title}</span>
+          {#if step.optional}
+            <span class={FORM_WIZARD_PARTS.optional}>{labels().optional}</span>
+          {/if}
         </li>
       {/each}
     </ol>
@@ -90,32 +102,27 @@
     {/if}
   </div>
   <div class={FORM_WIZARD_PARTS.footer}>
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="sm"
       class={FORM_WIZARD_PARTS.previous}
-      disabled={isFirst}
-      onclick={() => onStepChange?.(safeStep - 1)}
+      disabled={safeStep === 0}
+      onPress={() => {
+        keepWizardFocus(root, safeStep - 1);
+        onStepChange?.(safeStep - 1);
+      }}
     >
       {previousLabel ?? labels().back}
-    </button>
-    {#if isLast}
-      <button
-        type="button"
-        class={FORM_WIZARD_PARTS.complete}
-        disabled={!canAdvance}
-        onclick={() => onComplete?.()}
-      >
-        {completeLabel ?? labels().complete}
-      </button>
-    {:else}
-      <button
-        type="button"
-        class={FORM_WIZARD_PARTS.next}
-        disabled={!canAdvance}
-        onclick={() => onStepChange?.(safeStep + 1)}
-      >
-        {nextLabel ?? "Next"}
-      </button>
-    {/if}
+    </Button>
+    <!-- One button through every step, so that it keeps the focus as the last one renames it. -->
+    <Button
+      variant="primary"
+      size="sm"
+      class={last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next}
+      disabled={!canAdvance}
+      onPress={() => (last ? onComplete?.() : onStepChange?.(safeStep + 1))}
+    >
+      {last ? (completeLabel ?? labels().complete) : (nextLabel ?? labels().next)}
+    </Button>
   </div>
 </div>

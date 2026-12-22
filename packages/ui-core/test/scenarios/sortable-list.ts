@@ -1,0 +1,33 @@
+import { builder, type Screen } from "../../src/preview/model.ts";
+import type { SortableListItem } from "../../src/sortable-list.ts";
+
+const ITEMS: readonly SortableListItem[] = [
+  { id: "alpha", label: "Alpha" },
+  { id: "beta", label: "Beta", description: "A row of two lines" },
+  { id: "fixed", label: "Fixed", disabled: true },
+  { id: "gamma", label: "Gamma" },
+  { id: "delta", label: "Delta" },
+];
+
+export function sortableList(): Screen {
+  const { ui, el, screen } = builder<{ order: readonly string[]; reports: number }>();
+  return screen({ order: ITEMS.map((item) => item.id), reports: 0 }, [
+    el(
+      "div",
+      { id: "scroller", style: { height: "400px", "overflow-y": "auto" } },
+      ui.SortableList({
+        label: "Priority",
+        // New objects at each draw, as an app that builds them from its data gives them.
+        items: (state) =>
+          state.order.flatMap((id) => {
+            const item = ITEMS.find((each) => each.id === id);
+            return item ? [{ ...item }] : [];
+          }),
+        onReorder: (state, order) => ({ order, reports: state.reports + 1 }),
+      }),
+    ),
+    ui.SortableList({ label: "Locked", disabled: true, items: ITEMS.slice(0, 2) }),
+    el("output", { "aria-label": "Order" }, (state) => state.order.join(" ")),
+    el("output", { "aria-label": "Reports" }, (state) => String(state.reports)),
+  ]);
+}

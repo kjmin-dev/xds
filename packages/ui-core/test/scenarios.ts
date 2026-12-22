@@ -1,7 +1,9 @@
 import type { Screen } from "../src/preview/model.ts";
 import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
+import { agentApproval } from "./scenarios/agent-approval.ts";
 import { alertDialog } from "./scenarios/alert-dialog.ts";
+import { appShell } from "./scenarios/app-shell.ts";
 import { barList } from "./scenarios/bar-list.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { buttonGroup } from "./scenarios/button-group.ts";
@@ -18,6 +20,11 @@ import { colorPicker } from "./scenarios/color-picker.ts";
 import { comboboxScreen } from "./scenarios/combobox.ts";
 import { commandPalette } from "./scenarios/command-palette.ts";
 import { controlled } from "./scenarios/controlled.ts";
+import {
+  conversation,
+  conversationControlled,
+  conversationLong,
+} from "./scenarios/conversation.ts";
 import { copyButton } from "./scenarios/copy-button.ts";
 import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
@@ -25,44 +32,57 @@ import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
 import { descriptionList } from "./scenarios/description-list.ts";
 import { dialog } from "./scenarios/dialog.ts";
+import { diffView } from "./scenarios/diff-view.ts";
 import { drawer } from "./scenarios/drawer.ts";
 import { fileUpload } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
+import { formWizard } from "./scenarios/form-wizard.ts";
 import { hoverCard } from "./scenarios/hover-card.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
 import { inputGroup } from "./scenarios/input-group.ts";
 import { labels } from "./scenarios/labels.ts";
+import { lightbox } from "./scenarios/lightbox.ts";
 import { link } from "./scenarios/link.ts";
 import { menu } from "./scenarios/menu.ts";
+import { menubar } from "./scenarios/menubar.ts";
+import { message } from "./scenarios/message.ts";
 import { meter } from "./scenarios/meter.ts";
+import { nativeSelect } from "./scenarios/native-select.ts";
 import { numberField } from "./scenarios/number-field.ts";
 import { pagination } from "./scenarios/pagination.ts";
 import { parts } from "./scenarios/parts.ts";
 import { pinInput } from "./scenarios/pin-input.ts";
 import { popover } from "./scenarios/popover.ts";
 import { progressRing } from "./scenarios/progress-ring.ts";
+import { promptInput } from "./scenarios/prompt-input.ts";
 import { radioGroup } from "./scenarios/radio-group.ts";
 import { rating } from "./scenarios/rating.ts";
+import { reasoning } from "./scenarios/reasoning.ts";
+import { scrollArea } from "./scenarios/scroll-area.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
+import { sortableList } from "./scenarios/sortable-list.ts";
+import { sources } from "./scenarios/sources.ts";
 import { sparkline } from "./scenarios/sparkline.ts";
 import { splitButton } from "./scenarios/split-button.ts";
 import { splitter } from "./scenarios/splitter.ts";
+import { spoiler } from "./scenarios/spoiler.ts";
 import { statCard } from "./scenarios/stat-card.ts";
 import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
 import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
-import { tier3 } from "./scenarios/tier3.ts";
-import { tier4 } from "./scenarios/tier4.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
 import { timeline } from "./scenarios/timeline.ts";
 import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
 import { toggleGroup } from "./scenarios/toggle-group.ts";
+import { toolCall } from "./scenarios/tool-call.ts";
+import { toolbar } from "./scenarios/toolbar.ts";
 import { tooltip } from "./scenarios/tooltip.ts";
+import { tour } from "./scenarios/tour.ts";
 import { tracker } from "./scenarios/tracker.ts";
 import { treeView } from "./scenarios/tree-view.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
@@ -76,7 +96,9 @@ export const SCREENS = {
   // keep-sorted start by_regex=['^\s*"?([\w-]+)']
   accessibility: accessibility(),
   accordion: accordion(),
+  "agent-approval": agentApproval(),
   "alert-dialog": alertDialog(),
+  "app-shell": appShell(),
   "bar-list": barList(),
   breadcrumb: breadcrumb(),
   "button-group": buttonGroup(),
@@ -89,6 +111,9 @@ export const SCREENS = {
   combobox: comboboxScreen(),
   "command-palette": commandPalette(),
   controlled: controlled(),
+  conversation: conversation(),
+  "conversation-controlled": conversationControlled(),
+  "conversation-long": conversationLong(),
   "copy-button": copyButton(),
   "custom-variants": customVariants(),
   "date-picker": datePicker(),
@@ -96,44 +121,57 @@ export const SCREENS = {
   defaults: defaults(),
   "description-list": descriptionList(),
   dialog: dialog(),
+  "diff-view": diffView(),
   drawer: drawer(),
   "file-upload": fileUpload(),
   focus: focus(),
+  "form-wizard": formWizard(),
   "hover-card": hoverCard(),
   indeterminate: indeterminate(),
   "input-group": inputGroup(),
   labels: labels(),
+  lightbox: lightbox(),
   link: link(),
   menu: menu(),
+  menubar: menubar(),
+  message: message(),
   meter: meter(),
+  "native-select": nativeSelect(),
   "number-field": numberField(),
   pagination: pagination(),
   parts: parts(),
   "pin-input": pinInput(),
   popover: popover(),
   "progress-ring": progressRing(),
+  "prompt-input": promptInput(),
   "radio-group": radioGroup(),
   rating: rating(),
+  reasoning: reasoning(),
+  "scroll-area": scrollArea(),
   select: select(),
   selection: selection(),
   slider: slider(),
+  "sortable-list": sortableList(),
+  sources: sources(),
   sparkline: sparkline(),
   "split-button": splitButton(),
   splitter: splitter(),
+  spoiler: spoiler(),
   "stat-card": statCard(),
   "status-dot": statusDot(),
   steps: steps(),
   table: table(),
   tabs: tabs(),
   "tag-input": tagInput(),
-  tier3: tier3(),
-  tier4: tier4(),
   "time-picker": timePicker(),
   timeline: timeline(),
   toast: toast(),
   "toast-queue": toastQueue(),
   "toggle-group": toggleGroup(),
+  "tool-call": toolCall(),
+  toolbar: toolbar(),
   tooltip: tooltip(),
+  tour: tour(),
   tracker: tracker(),
   "tree-view": treeView(),
   uncontrolled: uncontrolled(),

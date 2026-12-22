@@ -20,7 +20,7 @@ export {
   type AlertDialogProps,
   type AlertDialogTone,
 } from "./AlertDialog.svelte";
-export { default as AppShell, type AppShellProps } from "./AppShell.svelte";
+export { default as AppShell, type AppShellProps, type AppShellSizeClass } from "./AppShell.svelte";
 export {
   default as AspectRatio,
   type AspectRatioProps,

@@ -8,7 +8,8 @@ export const FormWizardPage: Component = {
   guidance: [
     "Use FormWizard to break long workflows into focused steps with clear progress feedback.",
     "Set `canAdvance={false}` while the active step has validation errors so users cannot skip required fields.",
-    "Navigation labels fall back to localized `Labels` defaults (`back`, `nextPage`, `complete`) unless overridden.",
+    "Navigation labels fall back to localized `Labels` defaults (`back`, `next`, `complete`) unless overridden.",
+    "Mark a step a person may leave empty with `optional`: it says so beside its title.",
   ],
   example: `import { FormWizard, Text } from "@acme/ui";
 
@@ -27,7 +28,12 @@ export const FormWizardPage: Component = {
   exampleLanguage: "tsx",
   props: [
     { name: "label", type: "string", description: "Required. Accessible name for the wizard." },
-    { name: "steps", type: "FormWizardStep[]", description: "Required. Ordered step definitions." },
+    {
+      name: "steps",
+      type: "FormWizardStep[]",
+      description:
+        "Required. The steps in order: `id`, `title`, and optionally `description` and `optional`.",
+    },
     {
       name: "currentStep",
       type: "number",
@@ -67,5 +73,5 @@ export const FormWizardPage: Component = {
     },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "FormWizard",
 };

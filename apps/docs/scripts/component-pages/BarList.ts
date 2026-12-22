@@ -7,7 +7,7 @@ export const BarListPage: Component = {
     "Horizontal proportional ranking bars pairing each item label with a relative bar width and value.",
   guidance: [
     "Use `BarList` for ranked breakdowns such as traffic sources, top pages, or category totals.",
-    "Pass `formattedValue` when values include units or currency symbols.",
+    "A value is written as in the reader's language. Pass `formattedValue` when it includes units or currency symbols.",
   ],
   example:
     'import { BarList } from "@acme/ui";\n\n<BarList label="Traffic sources" items={[{ id: "direct", label: "Direct", value: 456 }]} />',

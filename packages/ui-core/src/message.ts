@@ -1,3 +1,5 @@
+import type { ComponentLabels } from "./labels.ts";
+
 export type MessageRole = "user" | "assistant" | "system";
 
 export type MessageFeedback = "up" | "down";
@@ -29,11 +31,18 @@ export const MESSAGE_PARTS = {
   action: "acme-message__action",
 } as const;
 
-export function messageAuthorLabel(role: MessageRole, author?: string): string {
-  if (author) return author;
-  if (role === "user") return "User";
-  if (role === "assistant") return "Assistant";
-  return "System";
+/** Who a message is from: its author, or what the labels call its role. */
+export function messageAuthorLabel(
+  role: MessageRole,
+  author: string | undefined,
+  labels: Pick<ComponentLabels, MessageRole>,
+): string {
+  return author || labels[role];
+}
+
+/** Says which branch is shown, where the page has `2 / 3`: the `stepProgress` label, filled in. */
+export function messageBranchLabel(template: string, index: number, count: number): string {
+  return template.replace("{index}", String(index + 1)).replace("{length}", String(count));
 }
 
 export function clampBranchIndex(index: number, count: number): number {

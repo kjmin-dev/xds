@@ -8,6 +8,7 @@ const MENUS = [
     items: [
       { id: "new", label: "New File", shortcut: "⌘N" },
       { id: "save", label: "Save", shortcut: "⌘S" },
+      { id: "export", label: "Export", disabled: true },
     ],
   },
   {
@@ -24,7 +25,8 @@ export function MenubarDemo() {
   const [last, setLast] = useState<string | null>(null);
 
   return (
-    <div style={{ display: "grid", gap: 12, maxWidth: 420 }}>
+    // A menu opens inside the frame, which has to be tall enough for it.
+    <div className="flex min-h-48 flex-col items-start gap-3">
       <Menubar label="Application menu" menus={MENUS} onSelect={setLast} />
       {last && (
         <Text variant="detail" tone="secondary">

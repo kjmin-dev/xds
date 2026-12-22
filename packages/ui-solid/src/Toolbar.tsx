@@ -1,5 +1,5 @@
-import { classes, moveToolbarFocus, rootPart, type ToolbarBaseProps } from "@acme/ui-core";
-import type { Element } from "solid-js";
+import { classes, manageToolbar, rootPart, type ToolbarBaseProps } from "@acme/ui-core";
+import { createEffect, createSignal, type Element } from "solid-js";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ToolbarOrientation } from "@acme/ui-core";
@@ -11,24 +11,28 @@ export type ToolbarProps = ToolbarBaseProps &
 
 const ROOT = rootPart("Toolbar");
 
+/**
+ * A row of controls that is one stop of the Tab key, the control focused last. The arrow keys,
+ * Home and End move between the controls, whichever they are.
+ */
 export function Toolbar(props: ToolbarProps) {
   const orientation = () => props.orientation ?? "horizontal";
-  let rootEl: HTMLDivElement | undefined;
+  const [root, setRoot] = createSignal<HTMLDivElement>();
+  createEffect(
+    () => [root(), orientation()] as const,
+    ([element, axis]) => (element ? manageToolbar(element, axis) : undefined),
+  );
 
   return (
     <div
       {...rootAttributes(props)}
-      ref={(el) => {
-        rootEl = el;
-      }}
+      ref={setRoot}
       role="toolbar"
       aria-label={props.label}
       aria-orientation={orientation()}
-      tabindex={-1}
       data-orientation={orientation()}
       class={classes(ROOT, props.class)}
       style={props.style}
-      onKeyDown={(event) => moveToolbarFocus(rootEl ?? null, event, orientation())}
     >
       {props.children}
     </div>

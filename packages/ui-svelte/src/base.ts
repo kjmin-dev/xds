@@ -17,6 +17,7 @@ export { default as Portal } from "./Portal.svelte";
 export { default as TooltipOverlay } from "./TooltipOverlay.svelte";
 export { controllable, followFormReset } from "./controllable.svelte.ts";
 export { keepChecked, keepValue } from "./controlled.ts";
+export { createConversationFeed } from "./conversation-feed.svelte.ts";
 export { useDefaults } from "./defaults.svelte.ts";
 export { useLabels } from "./labels.svelte.ts";
 export { modalPopover } from "./modal-popover.svelte.ts";
@@ -25,7 +26,16 @@ export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
-export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
+export {
+  blackHex,
+  border,
+  type ColorName,
+  type IconName,
+  motion,
+  normalizeHex,
+  space,
+  typography,
+} from "@acme/tokens";
 export {
   arrowDown,
   arrowUp,
@@ -41,6 +51,7 @@ export {
   copy,
   externalLink,
   fileText,
+  gripVertical,
   type IconGlyph,
   image,
   paperclip,
@@ -64,6 +75,7 @@ export {
   captureFocusOrigin,
   type ComponentLabels,
   type ControlSize,
+  countLabel,
   createItemPropsCache,
   DEFAULT_LABELS,
   focusWithoutRing,
@@ -75,6 +87,7 @@ export {
   leaveEscapeToFields,
   moveRovingFocus,
   onFormReset,
+  opensOnPress,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,

@@ -29,6 +29,7 @@
     clampBranchIndex,
     classes,
     messageAuthorLabel,
+    messageBranchLabel,
     rootAttributes,
     rootPart,
   } from "@acme/ui-core";
@@ -55,7 +56,7 @@
   }: MessageProps = $props();
 
   const labels = useLabels();
-  const resolvedAuthor = $derived(messageAuthorLabel(role, author));
+  const resolvedAuthor = $derived(messageAuthorLabel(role, author, labels()));
   const hasBranches = $derived(branchCount !== undefined && branchCount > 1);
   const clampedBranch = $derived(hasBranches ? clampBranchIndex(branchIndex, branchCount ?? 0) : 0);
   const hasActions = $derived(Boolean(onCopy || onRegenerate || onFeedback));
@@ -98,7 +99,12 @@
           >
             <Icon icon={chevronLeft} size="sm" />
           </button>
-          <span class={MESSAGE_PARTS.branchLabel}>{clampedBranch + 1} / {branchCount}</span>
+          <span class={MESSAGE_PARTS.branchLabel}>
+            <span aria-hidden="true">{clampedBranch + 1} / {branchCount}</span>
+            <span class="sr-only">
+              {messageBranchLabel(labels().stepProgress, clampedBranch, branchCount ?? 0)}
+            </span>
+          </span>
           <button
             type="button"
             class={MESSAGE_PARTS.action}

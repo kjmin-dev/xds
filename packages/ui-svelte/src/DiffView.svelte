@@ -58,8 +58,8 @@
       {#each lines as line, index (index)}
         <div class={DIFF_VIEW_PARTS.line} data-type={line.type}>
           {#if showLineNumbers}
-            <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.oldNumber ?? ""}</span>
-            <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.newNumber ?? ""}</span>
+            <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.oldLine ?? ""}</span>
+            <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.newLine ?? ""}</span>
           {/if}
           <span class={DIFF_VIEW_PARTS.prefix}>{diffLinePrefix(line.type)}</span>
           <span class={DIFF_VIEW_PARTS.content}>{line.content}</span>
@@ -71,7 +71,7 @@
           <div class={DIFF_VIEW_PARTS.splitCell} data-type={row.left?.type ?? "empty"}>
             {#if showLineNumbers}
               <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                {row.left?.oldNumber ?? ""}
+                {row.left?.oldLine ?? ""}
               </span>
             {/if}
             <span class={DIFF_VIEW_PARTS.prefix}>
@@ -82,7 +82,7 @@
           <div class={DIFF_VIEW_PARTS.splitCell} data-type={row.right?.type ?? "empty"}>
             {#if showLineNumbers}
               <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                {row.right?.newNumber ?? ""}
+                {row.right?.newLine ?? ""}
               </span>
             {/if}
             <span class={DIFF_VIEW_PARTS.prefix}>

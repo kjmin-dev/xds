@@ -59,6 +59,7 @@
               {
                 "id": "s1",
                 "label": "Inspect tokens",
+                "detail": "approval, diff and message",
                 "status": "done"
               },
               {
@@ -148,6 +149,19 @@
     { "role": "region", "name": "Apply token migration" },
     { "role": "region", "name": "Token diff" }
   ],
-  "steps": [],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Reasoning 2 steps 1.2s"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "region",
+      "name": "Reasoning 2 steps 1.2s"
+    }
+  ],
   "actions": []
 }

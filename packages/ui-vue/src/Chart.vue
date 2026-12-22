@@ -1,182 +1,129 @@
 <script setup lang="ts">
-import {
-  CHART_PARTS,
-  CHART_VIEW_WIDTH,
-  type ChartBaseProps,
-  chartAreaPoints,
-  chartBarRects,
-  chartColorIndex,
-  chartDomain,
-  chartLinePoints,
-  chartPieSlices,
-  rootPart,
-} from "@acme/ui-core";
+import { CHART_PARTS, type ChartBaseProps, layOutChart, rootPart } from "@acme/ui-core";
 import { computed } from "vue";
 import { useDefaults } from "./defaults.ts";
 
 export type { ChartColorIndex, ChartSeries, ChartVariant } from "@acme/ui-core";
 export type ChartProps = ChartBaseProps;
 
+// Values as lines, areas, bars, or the slices of a pie or a donut. Bars and areas start at zero,
+// and a negative value goes down from it.
 const props = withDefaults(defineProps<ChartProps>(), {
-  height: 220,
+  variant: undefined,
+  categories: undefined,
+  height: undefined,
   showGrid: true,
   showLegend: true,
   showAxis: true,
 });
 
-const defaults = useDefaults("Chart", () => ({ variant: props.variant }), { variant: "line" });
-const variant = computed(() => defaults.value.variant);
-const isCircular = computed(() => variant.value === "pie" || variant.value === "donut");
-const viewW = computed(() => (isCircular.value ? props.height : CHART_VIEW_WIDTH));
-const domain = computed(() => chartDomain(props.series));
-const padLeft = computed(() => (props.showAxis ? 36 : 8));
-const padRight = 12;
-const padTop = 12;
-const padBottom = computed(() => (props.showAxis ? 24 : 8));
-const innerW = computed(() => Math.max(1, viewW.value - padLeft.value - padRight));
-const innerH = computed(() => Math.max(1, props.height - padTop - padBottom.value));
-const bars = computed(() =>
-  variant.value === "bar"
-    ? chartBarRects(
-        props.series,
-        domain.value,
-        viewW.value,
-        props.height,
-        padLeft.value,
-        padRight,
-        padTop,
-        padBottom.value,
-      )
-    : [],
-);
-const slices = computed(() => {
-  if (!isCircular.value) return [];
-  const radius = Math.max(20, props.height / 2 - 12);
-  return chartPieSlices(
-    props.series,
-    props.categories,
-    viewW.value / 2,
-    props.height / 2,
-    radius,
-    variant.value === "donut" ? radius * 0.55 : 0,
-  );
-});
+const options = useDefaults("Chart", () => ({ variant: props.variant }), { variant: "line" });
+const variant = computed(() => options.value.variant);
+const chart = computed(() => layOutChart({ ...props, variant: variant.value }));
 </script>
 
 <template>
   <figure :aria-label="label" :data-variant="variant" :class="rootPart('Chart')">
     <svg
       :class="CHART_PARTS.svg"
-      :viewBox="`0 0 ${viewW} ${height}`"
-      :height="height"
+      :viewBox="`0 0 ${chart.width} ${chart.height}`"
+      :height="chart.height"
+      :data-round="chart.round ? '' : undefined"
       aria-hidden="true"
     >
-      <template v-if="!isCircular && showGrid">
-        <line
-          v-for="(_tick, idx) in domain.ticks"
-          :key="`g-${idx}`"
-          :class="CHART_PARTS.grid"
-          :x1="padLeft"
-          :x2="viewW - padRight"
-          :y1="padTop + (1 - idx / Math.max(1, domain.ticks.length - 1)) * innerH"
-          :y2="padTop + (1 - idx / Math.max(1, domain.ticks.length - 1)) * innerH"
-        />
-      </template>
-
-      <template v-if="!isCircular && showAxis">
-        <text
-          v-for="(tick, idx) in domain.ticks"
-          :key="`y-${idx}`"
-          :class="CHART_PARTS.axis"
-          :x="padLeft - 6"
-          :y="padTop + (1 - idx / Math.max(1, domain.ticks.length - 1)) * innerH + 4"
-          text-anchor="end"
-          v-text="tick"
-        />
-        <text
-          v-for="(cat, idx) in categories ?? []"
-          :key="`x-${idx}`"
-          :class="CHART_PARTS.axis"
-          :x="
-            (categories ?? []).length === 1
-              ? padLeft + innerW / 2
-              : padLeft + (idx / ((categories ?? []).length - 1)) * innerW
-          "
-          :y="height - 6"
-          text-anchor="middle"
-          v-text="cat"
-        />
-      </template>
-
-      <template v-if="variant === 'area'">
-        <polygon
-          v-for="(s, idx) in series"
-          :key="`area-${s.id}`"
-          :class="CHART_PARTS.area"
-          :data-color="chartColorIndex(s, idx)"
-          :points="
-            chartAreaPoints(s.data, domain, viewW, height, padLeft, padRight, padTop, padBottom)
-          "
-        />
-      </template>
-
-      <template v-if="variant === 'line' || variant === 'area'">
-        <polyline
-          v-for="(s, idx) in series"
-          :key="`line-${s.id}`"
-          :class="CHART_PARTS.line"
-          :data-color="chartColorIndex(s, idx)"
-          :points="
-            chartLinePoints(s.data, domain, viewW, height, padLeft, padRight, padTop, padBottom)
-          "
-        />
-      </template>
-
-      <template v-if="variant === 'bar'">
-        <rect
-          v-for="bar in bars"
-          :key="`bar-${bar.seriesIndex}-${bar.valueIndex}`"
-          :class="CHART_PARTS.bar"
-          :data-color="bar.colorIndex"
-          :x="bar.x"
-          :y="bar.y"
-          :width="bar.width"
-          :height="bar.height"
-        />
-      </template>
-
-      <template v-if="isCircular">
-        <path
-          v-for="(slice, idx) in slices"
-          :key="`slice-${idx}`"
-          :class="CHART_PARTS.slice"
-          :data-color="slice.colorIndex"
-          :d="slice.path"
-        />
-      </template>
+      <line
+        v-for="y in chart.grid"
+        :key="y"
+        :class="CHART_PARTS.grid"
+        :x1="chart.left"
+        :x2="chart.right"
+        :y1="y"
+        :y2="y"
+      />
+      <text
+        v-for="tick in chart.ticks"
+        :key="tick.y"
+        :class="CHART_PARTS.tick"
+        :x="tick.x"
+        :y="tick.y"
+      >
+        {{ tick.label }}
+      </text>
+      <text
+        v-for="category in chart.categories"
+        :key="category.key"
+        :class="CHART_PARTS.category"
+        :x="category.x"
+        :y="category.y"
+      >
+        {{ category.label }}
+      </text>
+      <path
+        v-for="area in chart.areas"
+        :key="area.key"
+        :class="CHART_PARTS.area"
+        :data-color="area.color"
+        :d="area.d"
+      />
+      <rect
+        v-for="bar in chart.bars"
+        :key="bar.key"
+        :class="CHART_PARTS.bar"
+        :data-color="bar.color"
+        :x="bar.x"
+        :y="bar.y"
+        :width="bar.width"
+        :height="bar.height"
+      />
+      <!-- Over the bars and the areas, which start at it. -->
+      <line
+        v-if="chart.zero !== undefined"
+        :class="CHART_PARTS.zero"
+        :x1="chart.left"
+        :x2="chart.right"
+        :y1="chart.zero"
+        :y2="chart.zero"
+      />
+      <path
+        v-for="line in chart.lines"
+        :key="line.key"
+        :class="CHART_PARTS.line"
+        :data-color="line.color"
+        :d="line.d"
+      />
+      <path
+        v-for="slice in chart.slices"
+        :key="slice.key"
+        :class="CHART_PARTS.slice"
+        :data-color="slice.color"
+        :d="slice.d"
+      />
     </svg>
-
-    <figcaption v-if="showLegend" :class="CHART_PARTS.legend">
-      <template v-if="isCircular">
-        <span v-for="(slice, idx) in slices" :key="idx" :class="CHART_PARTS.legendItem">
-          <span
-            :class="CHART_PARTS.legendSwatch"
-            :data-color="slice.colorIndex"
-            aria-hidden="true"
-          />
-          <span>{{ slice.label }}</span>
-        </span>
-      </template>
-      <template v-else>
-        <span v-for="(s, idx) in series" :key="s.id" :class="CHART_PARTS.legendItem">
-          <span
-            :class="CHART_PARTS.legendSwatch"
-            :data-color="chartColorIndex(s, idx)"
-            aria-hidden="true"
-          />
-          <span>{{ s.label }}</span>
-        </span>
-      </template>
+    <!-- The values, for assistive technology, which cannot read the drawing. -->
+    <div :class="[CHART_PARTS.table, 'sr-only']">
+      <table :aria-label="label">
+        <thead>
+          <tr>
+            <td />
+            <th v-for="column in chart.table.columns" :key="column.key" scope="col">
+              {{ column.label }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in chart.table.rows" :key="row.key">
+            <th scope="row">{{ row.label }}</th>
+            <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- The table names the series too, beside their values. -->
+    <figcaption v-if="showLegend" :class="CHART_PARTS.legend" aria-hidden="true">
+      <span v-for="item in chart.legend" :key="item.key" :class="CHART_PARTS.legendItem">
+        <span :class="CHART_PARTS.legendSwatch" :data-color="item.color" />
+        <span>{{ item.label }}</span>
+      </span>
     </figcaption>
   </figure>
 </template>

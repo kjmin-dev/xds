@@ -3,12 +3,14 @@ import {
   REASONING_PARTS,
   type ReasoningBaseProps,
   classes,
-  formatDurationMs,
+  countSeconds,
   isControlled,
+  reasoningDuration,
+  reasoningStatusLabel,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -41,6 +43,11 @@ export function Reasoning(props: ReasoningProps) {
   const panelId = useId();
   const resolvedTitle = title ?? labels.reasoning;
 
+  const counts = streaming && durationMs === undefined;
+  const [seconds, setSeconds] = useState<number>();
+  useEffect(() => (counts ? countSeconds(setSeconds) : undefined), [counts]);
+  const duration = reasoningDuration(durationMs, seconds);
+
   const toggle = () => {
     const next = !open;
     if (!controlled) setUncontrolledOpen(next);
@@ -70,8 +77,11 @@ export function Reasoning(props: ReasoningProps) {
           <span className={REASONING_PARTS.title}>{resolvedTitle}</span>
           {summary && <span className={REASONING_PARTS.summary}>{summary}</span>}
         </span>
-        {durationMs !== undefined && (
-          <span className={REASONING_PARTS.duration}>{formatDurationMs(durationMs)}</span>
+        {duration !== undefined && (
+          // While it counts it is no news: the button's name would change every second.
+          <span className={REASONING_PARTS.duration} aria-hidden={counts || undefined}>
+            {duration}
+          </span>
         )}
         <span className={REASONING_PARTS.chevron} aria-hidden="true">
           <Icon icon={chevronDown} size="sm" />
@@ -85,14 +95,14 @@ export function Reasoning(props: ReasoningProps) {
           className={REASONING_PARTS.panel}
         >
           <ol className={REASONING_PARTS.list}>
-            {steps.map((step) => (
-              <li
-                key={step.id}
-                className={REASONING_PARTS.step}
-                data-status={step.status ?? "done"}
-              >
+            {steps.map(({ id, label, detail, status = "done" }) => (
+              <li key={id} className={REASONING_PARTS.step} data-status={status}>
                 <span className={REASONING_PARTS.stepDot} aria-hidden="true" />
-                <span className={REASONING_PARTS.stepText}>{step.text}</span>
+                <span className={REASONING_PARTS.stepText}>
+                  <span className="sr-only">{reasoningStatusLabel(status, labels)} </span>
+                  {label}
+                  {detail && <span className={REASONING_PARTS.stepDetail}>{detail}</span>}
+                </span>
               </li>
             ))}
           </ol>

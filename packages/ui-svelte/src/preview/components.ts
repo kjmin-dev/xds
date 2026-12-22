@@ -111,7 +111,9 @@ import {
   // keep-sorted end
 } from "../index.ts";
 
-type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
+type ComponentTable = {
+  readonly [N in ComponentName]: Component<Components<Snippet, Snippet<[number]>>[N]>;
+};
 
 /**
  * Every component the data can name, each taking the props the data gives it, with a snippet

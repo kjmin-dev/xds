@@ -8,7 +8,7 @@ export type BarListItem = {
   label: string;
   /** Numeric value determining the bar's proportional width. */
   value: number;
-  /** Optional formatted string shown instead of `String(value)`. */
+  /** Shown in place of the value, which is otherwise written as the page's language does. */
   formattedValue?: string;
 };
 
@@ -43,6 +43,9 @@ export function barListRows(
   sort = false,
 ): BarListRow[] {
   const ordered = sort ? [...items].sort((a, b) => b.value - a.value) : [...items];
+  // As the date pickers do: in the page's language, and in English on a server.
+  const locale = typeof navigator === "undefined" ? "en-US" : navigator.language;
+  const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const peak =
     max !== undefined && Number.isFinite(max) && max > 0
       ? max
@@ -56,7 +59,7 @@ export function barListRows(
     return {
       item,
       percent: Math.round(percent * 100) / 100,
-      displayValue: item.formattedValue ?? String(item.value),
+      displayValue: item.formattedValue ?? numbers.format(item.value),
     };
   });
 }

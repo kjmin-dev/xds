@@ -5,8 +5,9 @@ export type DiffLineType = "context" | "added" | "removed";
 export type DiffLine = {
   type: DiffLineType;
   content: string;
-  oldNumber?: number;
-  newNumber?: number;
+  /** The line's number before the change, and after it. */
+  oldLine?: number;
+  newLine?: number;
 };
 
 export type DiffSplitRow = {

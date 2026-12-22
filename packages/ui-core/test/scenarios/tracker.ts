@@ -14,6 +14,7 @@ export function tracker() {
           { id: "1", tone: "success", label: "Operational" },
           { id: "2", tone: "warning", label: "Degraded" },
           { id: "3", tone: "danger", label: "Outage" },
+          { id: "4", tone: "empty" },
         ],
       }),
     ),

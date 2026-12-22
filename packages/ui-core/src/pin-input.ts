@@ -1,5 +1,5 @@
 import type * as pinInput from "@zag-js/pin-input";
-import type { ComponentLabels } from "./labels.ts";
+import { type ComponentLabels, countLabel } from "./labels.ts";
 
 export type PinInputBaseProps = {
   label: string;
@@ -42,10 +42,7 @@ export function pinInputMachineProps(
     invalid: props.error !== undefined,
     name: props.name,
     translations: {
-      inputLabel: (index, length) =>
-        (props.digitLabel ?? labels.pinDigit)
-          .replaceAll("{index}", String(index + 1))
-          .replaceAll("{length}", String(length)),
+      inputLabel: (index, length) => countLabel(props.digitLabel ?? labels.pinDigit, index, length),
     },
   };
 }

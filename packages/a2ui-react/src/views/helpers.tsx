@@ -114,6 +114,15 @@ export const items = <Item extends object>(list: readonly Item[] | undefined): r
     ? list.filter((item: unknown): item is Item => typeof item === "object" && item !== null)
     : [];
 
+/**
+ * The props the agent gave a value, to spread on a component. One that keeps its own state, such
+ * as whether it is open, does so only while it is not given the prop at all.
+ */
+export const given = <Props extends object>(props: Props) =>
+  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as {
+    [Key in keyof Props]?: Exclude<Props[Key], undefined>;
+  };
+
 /** An action, called the way a component calls its handler. */
 export const send = (action: (() => Promise<void>) | undefined) =>
   action === undefined ? undefined : () => void action();

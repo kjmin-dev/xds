@@ -41,5 +41,5 @@ export const StackPage: Component = {
     { name: "children", type: "ReactNode", description: "Required. Stacked child elements." },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "Stack",
 };

@@ -1,11 +1,19 @@
 /*
- * Conversation: scrollable agent/user message feed with stick-to-bottom and jump-to-latest control.
+ * Conversation: a feed that scrolls within the height the app or the parent gives it, and the
+ * control that goes back to its end.
+ *
+ * Parts: `.acme-conversation` (the frame), `__feed` (what scrolls), `__messages` (what holds the
+ * messages), `__row` (a message of a long feed), `__empty`, `__jump`.
+ * States: `[data-windowed]` on the root of a feed that draws only the messages near the view.
  */
 @layer components {
   .acme-conversation {
     position: relative;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    /* A feed given no height still scrolls: it is never taller than the window. */
+    max-height: 100svh;
     border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-background-base);
@@ -13,13 +21,37 @@
   }
 
   .acme-conversation__feed {
+    flex: 1;
+    min-height: 0;
+    padding: var(--acme-space-4);
+    overflow-y: auto;
+    outline: none;
+  }
+
+  .acme-conversation__feed:focus-visible {
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-conversation__messages {
     display: flex;
     flex-direction: column;
     gap: var(--acme-space-3);
-    padding: var(--acme-space-4);
-    overflow-y: auto;
-    flex: 1;
-    min-height: 0;
+  }
+
+  /* The feed keeps the reader's place itself, by the messages; the browser would do it again. */
+  .acme-conversation[data-windowed] > .acme-conversation__feed {
+    overflow-anchor: none;
+  }
+
+  .acme-conversation[data-windowed] > .acme-conversation__feed > .acme-conversation__messages {
+    padding-block: var(--acme-feed-before, 0px) var(--acme-feed-after, 0px);
+  }
+
+  .acme-conversation__row {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
   }
 
   .acme-conversation__empty {
@@ -33,9 +65,10 @@
   .acme-conversation__jump {
     position: absolute;
     inset-block-end: var(--acme-space-3);
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    display: inline-flex;
+    inset-inline: 0;
+    display: flex;
+    width: fit-content;
+    margin-inline: auto;
     align-items: center;
     gap: var(--acme-space-1);
     min-height: var(--acme-size-control-sm);

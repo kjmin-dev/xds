@@ -1,11 +1,21 @@
 import {
   classes,
+  isControlled,
   rootAttributes,
   rootPart,
   SPOILER_PARTS,
   type SpoilerBaseProps,
+  watchSpoiler,
 } from "@acme/ui-core";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { useControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -15,35 +25,26 @@ export type SpoilerProps = SpoilerBaseProps &
     onExpandedChange?: (expanded: boolean) => void;
   };
 
-/** Clamps long text or content to a line limit with a Show more / Show less toggle button. */
+/**
+ * Cuts long content off after a number of lines, with a toggle that shows the rest. Content that
+ * fits has no toggle. Without `expanded` it keeps its own state, from `defaultExpanded`.
+ */
 export function Spoiler(props: SpoilerProps) {
   const labels = useLabels();
-  const {
-    label,
-    maxLines = 3,
-    expanded,
-    defaultExpanded = false,
-    expandLabel,
-    collapseLabel,
-    children,
-    onExpandedChange,
-    className,
-    style,
-  } = props;
-
+  const { label, maxLines = 3, expandLabel, collapseLabel, children, className, style } = props;
   const contentId = useId();
-  const [internal, setInternal] = useState(defaultExpanded);
-  const isExpanded = expanded !== undefined ? expanded : internal;
-  const resolvedExpand = expandLabel ?? labels.showMore;
-  const resolvedCollapse = collapseLabel ?? labels.showLess;
-
-  const toggle = () => {
-    const next = !isExpanded;
-    if (expanded === undefined) setInternal(next);
-    onExpandedChange?.(next);
-  };
-
-  const contentStyle = { "--acme-spoiler-max-lines": String(maxLines) } as CSSProperties;
+  const content = useRef<HTMLDivElement>(null);
+  const [clamped, setClamped] = useState(false);
+  const [expanded, setExpanded] = useControllable(
+    isControlled(props, "expanded"),
+    props.expanded ?? false,
+    props.defaultExpanded ?? false,
+    (next) => props.onExpandedChange?.(next),
+  );
+  useLayoutEffect(
+    () => (content.current ? watchSpoiler(content.current, setClamped) : undefined),
+    [],
+  );
 
   return (
     <div
@@ -52,20 +53,27 @@ export function Spoiler(props: SpoilerProps) {
       aria-label={label}
       className={classes(rootPart("Spoiler"), className)}
       style={style}
-      data-expanded={isExpanded ? "true" : "false"}
+      data-expanded={expanded}
     >
-      <div id={contentId} className={SPOILER_PARTS.content} style={contentStyle}>
+      <div
+        ref={content}
+        id={contentId}
+        className={SPOILER_PARTS.content}
+        style={{ "--acme-spoiler-max-lines": String(maxLines) } as CSSProperties}
+      >
         {children}
       </div>
-      <button
-        type="button"
-        className={SPOILER_PARTS.toggle}
-        aria-expanded={isExpanded}
-        aria-controls={contentId}
-        onClick={toggle}
-      >
-        {isExpanded ? resolvedCollapse : resolvedExpand}
-      </button>
+      {clamped && (
+        <button
+          type="button"
+          className={SPOILER_PARTS.toggle}
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? (collapseLabel ?? labels.showLess) : (expandLabel ?? labels.showMore)}
+        </button>
+      )}
     </div>
   );
 }

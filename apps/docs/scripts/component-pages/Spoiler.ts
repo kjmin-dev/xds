@@ -8,6 +8,7 @@ export const SpoilerPage: Component = {
   guidance: [
     "Use Spoiler for long descriptions, release notes, or comments where the first few lines provide enough context before expanding.",
     "Toggle labels fall back to `Labels.showMore` and `Labels.showLess` unless overridden.",
+    "Content that fits in `maxLines` has no toggle.",
   ],
   example: `import { Spoiler, Text } from "@acme/ui";
 
@@ -42,5 +43,5 @@ export const SpoilerPage: Component = {
     { name: "children", type: "ReactNode", description: "Required. Content to clamp or reveal." },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "Spoiler",
 };

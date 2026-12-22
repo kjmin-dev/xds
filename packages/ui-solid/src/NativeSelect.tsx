@@ -1,6 +1,16 @@
 import { chevronDown } from "@acme/tokens/icons";
-import { classes, NATIVE_SELECT_PARTS, type NativeSelectBaseProps, rootPart } from "@acme/ui-core";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import {
+  classes,
+  isControlled,
+  NATIVE_SELECT_PARTS,
+  type NativeSelectBaseProps,
+  nativeSelectDefault,
+  onFormReset,
+  rootPart,
+} from "@acme/ui-core";
+import { createEffect, createSignal, createUniqueId, For, Show, untrack } from "solid-js";
+import { createControllable } from "./controllable.ts";
+import { keepValue } from "./controlled.ts";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -14,15 +24,30 @@ export type NativeSelectProps = NativeSelectBaseProps &
 
 const ROOT = rootPart("NativeSelect");
 
+/**
+ * A labelled native `<select>`: the browser and the system draw its list. Without `value` it keeps
+ * its own, from its placeholder or its first option.
+ */
 export function NativeSelect(props: NativeSelectProps) {
   const defaults = useDefaults("NativeSelect");
   const selectId = createUniqueId();
   const errorId = `${selectId}-error`;
-  const [internal, setInternal] = createSignal(
-    props.placeholder ? "" : (props.options[0]?.value ?? ""),
+  const [select, setSelect] = createSignal<HTMLSelectElement>();
+  const initial = () => nativeSelectDefault(props.options, props.placeholder);
+  const value = createControllable({
+    controlled: () => isControlled(props, "value"),
+    value: () => props.value ?? initial(),
+    defaultValue: initial,
+    onChange: (next) => props.onChange?.(next),
+  });
+  // Its form puts a select back to the browser's own default, not to what is shown here.
+  createEffect(select, (element) =>
+    onFormReset(element, () => {
+      value.reset();
+      if (element) keepValue(element, () => untrack(value.value));
+    }),
   );
   const size = () => props.size ?? defaults().size ?? "md";
-  const resolvedValue = () => (props.value !== undefined ? props.value : internal());
 
   return (
     <div
@@ -37,16 +62,16 @@ export function NativeSelect(props: NativeSelectProps) {
       </label>
       <div class={NATIVE_SELECT_PARTS.control}>
         <select
+          ref={setSelect}
           id={selectId}
           class={NATIVE_SELECT_PARTS.select}
-          value={resolvedValue()}
+          value={value.value()}
           disabled={props.disabled}
           aria-invalid={props.error ? "true" : undefined}
           aria-describedby={props.error ? errorId : undefined}
           onChange={(event) => {
-            const next = event.currentTarget.value;
-            if (props.value === undefined) setInternal(next);
-            props.onChange?.(next);
+            value.set(event.currentTarget.value);
+            keepValue(event.currentTarget, value.value);
           }}
         >
           <Show when={props.placeholder}>

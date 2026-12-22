@@ -1,7 +1,9 @@
-import { arrowDown, arrowUp } from "@acme/tokens/icons";
+import { arrowDown, arrowUp, gripVertical } from "@acme/tokens/icons";
 import {
   classes,
-  reorderSortableIds,
+  dragSortableRow,
+  moveSortableRow,
+  nextSortablePlace,
   rootPart,
   SORTABLE_LIST_PARTS,
   type SortableListBaseProps,
@@ -15,16 +17,18 @@ export type { SortableListItem } from "@acme/ui-core";
 
 export type SortableListProps = SortableListBaseProps &
   RootProps & {
+    /** Called with the ids in their new order, once for each move. */
     onReorder?: (ids: string[]) => void;
   };
 
 const ROOT = rootPart("SortableList");
 
+/**
+ * A list whose rows a person puts in order: by dragging one by its handle, or with the buttons
+ * at its end, which are what the keyboard and a screen reader use. A disabled row keeps its place.
+ */
 export function SortableList(props: SortableListProps) {
   const labels = useLabels();
-  const upLabel = () => props.moveUpLabel ?? labels().moveUp;
-  const downLabel = () => props.moveDownLabel ?? labels().moveDown;
-
   return (
     <ul
       {...rootAttributes(props)}
@@ -32,40 +36,53 @@ export function SortableList(props: SortableListProps) {
       class={classes(ROOT, props.class)}
       style={props.style}
     >
-      <For each={props.items}>
+      {/* By id: an app may give new objects for the same rows, which then keep their elements. */}
+      <For each={props.items} keyed={(item) => item.id}>
         {(item, index) => {
-          const itemDisabled = () => Boolean(props.disabled || item.disabled);
+          const still = () => Boolean(props.disabled || item().disabled);
+          const stuck = (delta: -1 | 1) =>
+            still() || nextSortablePlace(props.items, index(), delta) === undefined;
+          const move = (event: { currentTarget: HTMLElement }, delta: -1 | 1) =>
+            moveSortableRow(event.currentTarget, props.items, index(), delta, props.onReorder);
           return (
             <li
               class={SORTABLE_LIST_PARTS.item}
-              data-disabled={itemDisabled() ? "true" : undefined}
+              data-value={item().id}
+              data-disabled={still() ? "true" : undefined}
             >
+              <span
+                aria-hidden="true"
+                class={SORTABLE_LIST_PARTS.handle}
+                onPointerDown={(event) => {
+                  if (!still()) dragSortableRow(event, props.items, props.onReorder);
+                }}
+              >
+                <Icon icon={gripVertical} size="sm" />
+              </span>
               <div class={SORTABLE_LIST_PARTS.text}>
-                <span class={SORTABLE_LIST_PARTS.label}>{item.label}</span>
-                <Show when={item.description}>
-                  {(desc) => <span class={SORTABLE_LIST_PARTS.description}>{desc()}</span>}
+                <span class={SORTABLE_LIST_PARTS.label}>{item().label}</span>
+                <Show when={item().description}>
+                  {(description) => (
+                    <span class={SORTABLE_LIST_PARTS.description}>{description()}</span>
+                  )}
                 </Show>
               </div>
               <div class={SORTABLE_LIST_PARTS.actions}>
                 <button
                   type="button"
-                  class={SORTABLE_LIST_PARTS.moveButton}
-                  aria-label={`${upLabel()} ${item.label}`}
-                  disabled={itemDisabled() || index() === 0}
-                  onClick={() =>
-                    props.onReorder?.(reorderSortableIds(props.items, index(), index() - 1))
-                  }
+                  class={classes(SORTABLE_LIST_PARTS.moveButton, SORTABLE_LIST_PARTS.moveUp)}
+                  aria-label={`${props.moveUpLabel ?? labels().moveUp} ${item().label}`}
+                  disabled={stuck(-1)}
+                  onClick={(event) => move(event, -1)}
                 >
                   <Icon icon={arrowUp} size="sm" />
                 </button>
                 <button
                   type="button"
-                  class={SORTABLE_LIST_PARTS.moveButton}
-                  aria-label={`${downLabel()} ${item.label}`}
-                  disabled={itemDisabled() || index() === props.items.length - 1}
-                  onClick={() =>
-                    props.onReorder?.(reorderSortableIds(props.items, index(), index() + 1))
-                  }
+                  class={classes(SORTABLE_LIST_PARTS.moveButton, SORTABLE_LIST_PARTS.moveDown)}
+                  aria-label={`${props.moveDownLabel ?? labels().moveDown} ${item().label}`}
+                  disabled={stuck(1)}
+                  onClick={(event) => move(event, 1)}
                 >
                   <Icon icon={arrowDown} size="sm" />
                 </button>

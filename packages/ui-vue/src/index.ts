@@ -27,7 +27,7 @@ export {
   type AlertDialogProps,
   type AlertDialogTone,
 } from "./AlertDialog.vue";
-export { default as AppShell, type AppShellProps } from "./AppShell.vue";
+export { default as AppShell, type AppShellProps, type AppShellSizeClass } from "./AppShell.vue";
 export {
   default as AspectRatio,
   type AspectRatioProps,

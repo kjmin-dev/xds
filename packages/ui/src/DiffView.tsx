@@ -48,10 +48,10 @@ export function DiffView(props: DiffViewProps) {
                 {showLineNumbers && (
                   <>
                     <span className={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                      {line.oldNumber ?? ""}
+                      {line.oldLine ?? ""}
                     </span>
                     <span className={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                      {line.newNumber ?? ""}
+                      {line.newLine ?? ""}
                     </span>
                   </>
                 )}
@@ -64,7 +64,7 @@ export function DiffView(props: DiffViewProps) {
                 <div className={DIFF_VIEW_PARTS.splitCell} data-type={row.left?.type ?? "empty"}>
                   {showLineNumbers && (
                     <span className={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                      {row.left?.oldNumber ?? ""}
+                      {row.left?.oldLine ?? ""}
                     </span>
                   )}
                   <span className={DIFF_VIEW_PARTS.prefix}>
@@ -75,7 +75,7 @@ export function DiffView(props: DiffViewProps) {
                 <div className={DIFF_VIEW_PARTS.splitCell} data-type={row.right?.type ?? "empty"}>
                   {showLineNumbers && (
                     <span className={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
-                      {row.right?.newNumber ?? ""}
+                      {row.right?.newLine ?? ""}
                     </span>
                   )}
                   <span className={DIFF_VIEW_PARTS.prefix}>

@@ -1,36 +1,74 @@
 /*
- * Lightbox: fullscreen media viewer overlay with item navigation, zoom toggle, and captions.
+ * Lightbox: Zag's dialog machine, rendered into the body only while open or animating out.
+ *
+ * Parts: `.acme-lightbox__backdrop` (the scrim), `__positioner` (fills the window and centers the
+ * viewer), `.acme-lightbox` (the viewer), and in it `__header` with `__counter` and `__controls`
+ * (`__zoom`, `__close`), `__stage` with `__prev`, `__media-wrap` (`__image` or `__placeholder`)
+ * and `__next`, and `__caption`.
+ * States: `[data-state="closed"]` on the scrim and the viewer while they animate out,
+ * `[data-zoomed]` on the media wrap, `[aria-disabled]` on a control at its end.
  */
 @layer components {
-  .acme-lightbox {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   .acme-lightbox__backdrop {
     position: fixed;
     inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     background-color: var(--acme-color-overlay-background);
+    /* Zag turns pointer events off on the body, and the backdrop would inherit that. */
+    pointer-events: auto;
+    animation: acme-lightbox-fade var(--acme-motion-duration-normal) var(--acme-motion-easing-enter);
   }
 
-  .acme-lightbox__dialog {
-    position: relative;
-    z-index: 1;
+  .acme-lightbox__positioner {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--acme-space-4);
+    /* A press beside the viewer reaches the scrim, which is outside it. */
+    pointer-events: none;
+    animation: acme-lightbox-enter var(--acme-motion-duration-normal)
+      var(--acme-motion-easing-enter);
+  }
+
+  .acme-lightbox__backdrop[data-state="closed"] {
+    animation: acme-fade-out var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  .acme-lightbox__positioner:has(> .acme-lightbox[data-state="closed"]) {
+    animation: acme-overlay-exit var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-lightbox__backdrop,
+    .acme-lightbox__positioner,
+    .acme-lightbox__backdrop[data-state="closed"],
+    .acme-lightbox__positioner:has(> .acme-lightbox[data-state="closed"]) {
+      animation: none;
+    }
+  }
+
+  .acme-lightbox {
     display: flex;
     flex-direction: column;
     gap: var(--acme-space-3);
-    width: min(56rem, 94vw);
-    max-height: 92vh;
+    width: min(56rem, 100%);
+    max-height: 100%;
     padding: var(--acme-space-4);
     border-radius: var(--acme-radius-lg);
     background-color: var(--acme-color-overlay-background);
     color: var(--acme-color-overlay-text);
     box-shadow: var(--acme-shadow-overlay);
     outline: none;
+    pointer-events: auto;
+  }
+
+  .acme-lightbox[data-state="closed"] {
+    pointer-events: none;
   }
 
   .acme-lightbox__header {
@@ -43,6 +81,7 @@
   .acme-lightbox__counter {
     font-size: var(--acme-typography-detail-size);
     font-weight: var(--acme-typography-label-weight);
+    font-variant-numeric: tabular-nums;
     color: var(--acme-color-overlay-text);
   }
 
@@ -57,9 +96,11 @@
   .acme-lightbox__prev,
   .acme-lightbox__next {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    min-height: var(--acme-size-control-sm);
+    min-width: max(var(--acme-size-control-sm), var(--acme-size-target-min));
+    min-height: max(var(--acme-size-control-sm), var(--acme-size-target-min));
     padding: 0 var(--acme-space-3);
     border-radius: var(--acme-radius-sm);
     border: var(--acme-border-width-thin) solid currentColor;
@@ -75,10 +116,16 @@
     color: var(--acme-color-overlay-accent);
   }
 
-  .acme-lightbox__prev:disabled,
-  .acme-lightbox__next:disabled {
+  .acme-lightbox__prev[aria-disabled="true"],
+  .acme-lightbox__next[aria-disabled="true"] {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+
+  /* The arrows point the way the items run. */
+  .acme-lightbox__prev:dir(rtl) svg,
+  .acme-lightbox__next:dir(rtl) svg {
+    transform: scaleX(-1);
   }
 
   .acme-lightbox__zoom:focus-visible,
@@ -91,37 +138,47 @@
   .acme-lightbox__stage {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--acme-space-3);
-    min-height: 14rem;
-    overflow: auto;
+    min-height: 0;
   }
 
   .acme-lightbox__media-wrap {
-    flex: 1 1 auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 60dvh;
     overflow: hidden;
   }
 
+  /* Automatic margins, not alignment: a picture larger than the stage could otherwise not be
+     scrolled to its start. */
   .acme-lightbox__image {
+    margin: auto;
     max-width: 100%;
-    max-height: 64vh;
+    max-height: 100%;
     border-radius: var(--acme-radius-sm);
     object-fit: contain;
-    transition: transform var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
   }
 
-  .acme-lightbox__image[data-zoomed="true"] {
-    transform: scale(1.5);
+  /* Larger than the stage, which scrolls to the rest of it. */
+  .acme-lightbox__media-wrap[data-zoomed="true"] {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: currentColor transparent;
+  }
+
+  .acme-lightbox__media-wrap[data-zoomed="true"] > .acme-lightbox__image {
+    flex-shrink: 0;
+    width: 200%;
+    max-width: none;
+    max-height: none;
   }
 
   .acme-lightbox__placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 12rem;
     width: 100%;
     padding: var(--acme-space-4);
     border-radius: var(--acme-radius-sm);
@@ -135,5 +192,20 @@
     text-align: center;
     font-size: var(--acme-typography-detail-size);
     color: var(--acme-color-overlay-text);
+  }
+}
+
+@keyframes acme-lightbox-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Literals: a custom property inside a keyframe keeps WebKit from running the animation on the
+   compositor. */
+@keyframes acme-lightbox-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }

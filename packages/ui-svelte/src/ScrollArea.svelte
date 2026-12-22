@@ -1,3 +1,9 @@
+<!--
+  @component
+  A box that scrolls what it holds, with the design system's scrollbars. With `fadeEdges` the
+  content fades at each edge that has more beyond it. It takes the focus, so that the keyboard
+  scrolls it.
+-->
 <script module lang="ts">
   import type { ScrollAreaBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
@@ -12,7 +18,13 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, rootPart, SCROLL_AREA_PARTS } from "@acme/ui-core";
+  import {
+    classes,
+    followScrollEdges,
+    rootAttributes,
+    rootPart,
+    SCROLL_AREA_PARTS,
+  } from "@acme/ui-core";
 
   let {
     label,
@@ -25,6 +37,8 @@
     ...rest
   }: ScrollAreaProps = $props();
 
+  let viewport = $state<HTMLDivElement>();
+  $effect(() => (viewport && fadeEdges ? followScrollEdges(viewport) : undefined));
   const mergedStyle = $derived(
     maxHeight !== undefined
       ? style
@@ -34,18 +48,21 @@
   );
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   {...rootAttributes(rest)}
-  role="region"
-  aria-label={label}
-  tabindex={0}
   class={classes(rootPart("ScrollArea"), className)}
   style={mergedStyle}
   data-orientation={orientation}
   data-fade-edges={fadeEdges ? "true" : undefined}
 >
-  <div class={SCROLL_AREA_PARTS.viewport}>
-    {@render children()}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (a region that scrolls has to take the focus for the keyboard to scroll it) -->
+  <div
+    bind:this={viewport}
+    role="region"
+    aria-label={label}
+    tabindex="0"
+    class={SCROLL_AREA_PARTS.viewport}
+  >
+    <div class={SCROLL_AREA_PARTS.content}>{@render children()}</div>
   </div>
 </div>

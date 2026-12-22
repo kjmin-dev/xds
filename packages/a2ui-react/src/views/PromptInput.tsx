@@ -21,7 +21,7 @@ export const view: View<"PromptInput"> = ({ props }) => (
       props.attachments
         ? items(props.attachments).map((a, i) => ({
             id: a.id ?? String(i),
-            name: a.label ?? "",
+            label: a.label ?? "",
           }))
         : undefined
     }

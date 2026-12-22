@@ -17,7 +17,7 @@ import {
 
 /** After the model's update: puts the owner's value back into a field that did not take it. */
 export function keepValue(
-  element: HTMLInputElement | HTMLTextAreaElement,
+  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: () => string,
 ): void {
   void nextTick(() => {

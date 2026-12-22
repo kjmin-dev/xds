@@ -1,16 +1,26 @@
-import { Button, Toolbar } from "@acme/ui";
+import { Button, Toolbar, ToggleGroup } from "@acme/ui";
+import { useState } from "react";
+
+const STYLES = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
 
 export function ToolbarDemo() {
+  const [styles, setStyles] = useState<readonly string[]>(["bold"]);
   return (
     <Toolbar label="Text formatting">
-      <Button size="sm" variant="secondary">
-        Bold
-      </Button>
-      <Button size="sm" variant="secondary">
-        Italic
-      </Button>
-      <Button size="sm" variant="secondary">
-        Underline
+      <ToggleGroup
+        label="Style"
+        size="sm"
+        options={STYLES}
+        multiple
+        values={styles}
+        onValuesChange={setStyles}
+      />
+      <Button size="sm" variant="ghost" onPress={() => setStyles([])}>
+        Clear
       </Button>
     </Toolbar>
   );

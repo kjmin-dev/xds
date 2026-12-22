@@ -65,6 +65,15 @@
     vertical-align: text-bottom;
     background-color: currentColor;
     border-radius: 1px;
+    /* The duration is none under reduced motion, and the cursor then stays still. */
+    animation: acme-message-pulse var(--acme-motion-duration-pulse)
+      var(--acme-motion-easing-standard) infinite;
+  }
+
+  @keyframes acme-message-pulse {
+    50% {
+      opacity: 0;
+    }
   }
 
   .acme-message__extra {

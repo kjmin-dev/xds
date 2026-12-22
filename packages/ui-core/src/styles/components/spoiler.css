@@ -11,12 +11,15 @@
   }
 
   .acme-spoiler__content {
+    width: 100%;
     font-size: var(--acme-typography-body-size);
     line-height: var(--acme-typography-body-line-height);
     color: var(--acme-color-text-primary);
   }
 
-  .acme-spoiler[data-expanded="false"] .acme-spoiler__content {
+  /* Also for the moment the component measures whether the limit cuts anything off. */
+  .acme-spoiler[data-expanded="false"] .acme-spoiler__content,
+  .acme-spoiler__content[data-measure] {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--acme-spoiler-max-lines, 3);

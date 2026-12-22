@@ -6,7 +6,9 @@ export const MenubarPage: Component = {
   summary: "Desktop application menu bar with keyboard-navigable top-level menus and shortcuts.",
   guidance: [
     "Use Menubar for desktop-style command hierarchies (such as File, Edit, and View) on pointer clients.",
-    "Left and Right arrows move between top-level menus; Escape closes the active menu and returns focus to its trigger.",
+    "The bar is one stop of the Tab key. Left and Right move across the names, and in an open menu they open the neighboring one; Up, Down, Home, End and typing move among its items, past disabled ones.",
+    "Escape and a choice give the focus back to the menu's name. While a menu is open the pointer opens the one whose name it is over.",
+    "A `shortcut` is only shown: the app handles the keys themselves.",
   ],
   example: `import { Menubar } from "@acme/ui";
 
@@ -35,9 +37,9 @@ export const MenubarPage: Component = {
     {
       name: "onSelect",
       type: "(id: string) => void",
-      description: "Called when a menu item is selected.",
+      description: "Called with the id of the item that is chosen.",
     },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "Menubar",
 };

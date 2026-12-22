@@ -1,53 +1,70 @@
 /*
- * ScrollArea: scrollable container with token-styled scrollbars and optional overflow edge fade.
+ * ScrollArea: a box that scrolls what it holds, with token-styled scrollbars.
+ *
+ * Parts: `.acme-scroll-area` (the frame, with the border and the focus ring), `__viewport` (what
+ * scrolls and takes the focus), `__content`. The fades are a mask on the viewport, so that they
+ * leave the frame whole. Each is as deep as the content reaches past its edge, up to a limit:
+ * scroll-area.ts keeps that on the viewport, and at an end it is 0, where nothing fades.
  */
 @layer components {
   .acme-scroll-area {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-background-surface);
-    outline: none;
-    scrollbar-width: thin;
-    scrollbar-color: var(--acme-color-border-strong) transparent;
-    overflow-y: auto;
-    overflow-x: hidden;
   }
 
-  .acme-scroll-area[data-orientation="horizontal"] {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .acme-scroll-area[data-orientation="both"] {
-    overflow: auto;
-  }
-
-  .acme-scroll-area:focus-visible {
+  .acme-scroll-area:has(> .acme-scroll-area__viewport:focus-visible) {
     box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
   }
 
-  .acme-scroll-area[data-fade-edges="true"] {
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0,
-      black var(--acme-space-3),
-      black calc(100% - var(--acme-space-3)),
-      transparent 100%
-    );
-  }
-
-  .acme-scroll-area[data-orientation="horizontal"][data-fade-edges="true"] {
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      black var(--acme-space-3),
-      black calc(100% - var(--acme-space-3)),
-      transparent 100%
-    );
-  }
-
   .acme-scroll-area__viewport {
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: inherit;
+    outline: none;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--acme-color-border-strong) transparent;
+  }
+
+  .acme-scroll-area[data-orientation="horizontal"] > .acme-scroll-area__viewport {
+    overflow: auto hidden;
+  }
+
+  .acme-scroll-area[data-orientation="both"] > .acme-scroll-area__viewport {
+    overflow: auto;
+  }
+
+  .acme-scroll-area__content {
     padding: var(--acme-space-3);
+  }
+
+  /* As wide as what it holds, so that the padding is also at the far end. */
+  .acme-scroll-area:not([data-orientation="vertical"]) .acme-scroll-area__content {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .acme-scroll-area[data-fade-edges] > .acme-scroll-area__viewport {
+    --scroll-area-fade: var(--acme-space-6);
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent,
+        black min(var(--acme-scroll-area-top, 0px), var(--scroll-area-fade)),
+        black calc(100% - min(var(--acme-scroll-area-bottom, 0px), var(--scroll-area-fade))),
+        transparent
+      ),
+      linear-gradient(
+        to right,
+        transparent,
+        black min(var(--acme-scroll-area-left, 0px), var(--scroll-area-fade)),
+        black calc(100% - min(var(--acme-scroll-area-right, 0px), var(--scroll-area-fade))),
+        transparent
+      );
+    mask-composite: intersect;
   }
 }

@@ -47,10 +47,12 @@ const resolvedTone = computed(() => options.value.tone ?? "medium");
     <div :class="AGENT_APPROVAL_PARTS.header">
       <div :class="AGENT_APPROVAL_PARTS.titleGroup">
         <p :class="AGENT_APPROVAL_PARTS.title">{{ title }}</p>
-        <span :class="AGENT_APPROVAL_PARTS.risk">{{ agentApprovalToneLabel(resolvedTone) }}</span>
+        <span :class="AGENT_APPROVAL_PARTS.risk">
+          {{ agentApprovalToneLabel(resolvedTone, labels) }}
+        </span>
       </div>
       <span v-if="status !== 'pending'" role="status" :class="AGENT_APPROVAL_PARTS.status">
-        {{ agentApprovalStatusLabel(status) }}
+        {{ agentApprovalStatusLabel(status, labels) }}
       </span>
     </div>
     <p v-if="description" :class="AGENT_APPROVAL_PARTS.description">{{ description }}</p>

@@ -1,3 +1,5 @@
+import type { ComponentLabels } from "./labels.ts";
+
 export type ToolCallStatus = "pending" | "running" | "success" | "error";
 
 export type ToolCallBaseProps = {
@@ -25,11 +27,19 @@ export const TOOL_CALL_PARTS = {
   code: "acme-tool-call__code",
 } as const;
 
-export function toolCallStatusLabel(status: ToolCallStatus): string {
-  if (status === "running") return "Running";
-  if (status === "success") return "Success";
-  if (status === "error") return "Error";
-  return "Pending";
+const STATUS_LABEL = {
+  pending: "statusPending",
+  running: "statusRunning",
+  success: "statusSuccess",
+  error: "statusError",
+} as const satisfies Record<ToolCallStatus, keyof ComponentLabels>;
+
+/** The name of a status, among the labels. */
+export function toolCallStatusLabel(
+  status: ToolCallStatus,
+  labels: Pick<ComponentLabels, (typeof STATUS_LABEL)[ToolCallStatus]>,
+): string {
+  return labels[STATUS_LABEL[status]];
 }
 
 export function formatToolDurationMs(durationMs: number): string {

@@ -1,3 +1,8 @@
+<!--
+  @component
+  A row of controls that is one stop of the Tab key, the control focused last. The arrow keys,
+  Home and End move between the controls, whichever they are.
+-->
 <script module lang="ts">
   import type { ToolbarBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
@@ -12,7 +17,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, moveToolbarFocus, rootAttributes, rootPart } from "@acme/ui-core";
+  import { classes, manageToolbar, rootAttributes, rootPart } from "@acme/ui-core";
 
   let {
     label,
@@ -23,19 +28,19 @@
     ...rest
   }: ToolbarProps = $props();
 
-  let rootEl = $state<HTMLDivElement | null>(null);
+  let root = $state<HTMLDivElement>();
+  $effect(() => (root ? manageToolbar(root, orientation) : undefined));
 </script>
 
 <div
   {...rootAttributes(rest)}
-  bind:this={rootEl}
+  bind:this={root}
   role="toolbar"
   aria-label={label}
   aria-orientation={orientation}
   data-orientation={orientation}
   class={classes(rootPart("Toolbar"), className)}
   {style}
-  onkeydown={(event) => moveToolbarFocus(rootEl, event, orientation)}
 >
   {@render children()}
 </div>

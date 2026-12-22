@@ -243,7 +243,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->27<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->28<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
 
 <!-- a2ui:cases -->
 | Case | What it shows |
@@ -275,6 +275,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 | `tier3-ai-primitives` | Conversation, Message, Reasoning, ToolCall, AgentApproval, DiffView, Sources, and PromptInput rendered from semantic design tokens. |
 | `tier4-components` | Stack, AspectRatio, NativeSelect, Spoiler, FormWizard, SortableList, Lightbox, Tour, ScrollArea, and Toolbar rendered from semantic design tokens. |
 | `toolbar` | An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model. |
+| `tour` | A walk through a screen, over it. Its step and whether it is open are bound, and finishing it sends its action. |
 <!-- /a2ui -->
 
 <!-- demo: a2ui -->

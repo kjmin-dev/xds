@@ -6,7 +6,8 @@ export const LightboxPage: Component = {
   summary: "Fullscreen media viewer modal with gallery navigation, captions, and zoom support.",
   guidance: [
     "Use Lightbox to inspect high-resolution images or diagrams without leaving the current page.",
-    "Supports Escape to close, Left/Right arrow navigation between items, and localized control labels from `Labels`.",
+    "It is a modal dialog named by the item's `alt`. Escape and a press beside the viewer close it, and the focus goes back to the control that opened it.",
+    "The Left and Right keys go through the items and stop at both ends; from right to left they are mirrored. A zoomed picture scrolls inside the viewer.",
   ],
   example: `import { Lightbox } from "@acme/ui";
 
@@ -29,7 +30,7 @@ export const LightboxPage: Component = {
     {
       name: "items",
       type: "LightboxItem[]",
-      description: "Required. Ordered media items to display.",
+      description: "Required. The items in order: `id`, `alt`, and optionally `src` and `caption`.",
     },
     {
       name: "index",
@@ -55,9 +56,9 @@ export const LightboxPage: Component = {
     {
       name: "onOpenChange",
       type: "(open: boolean) => void",
-      description: "Called when the lightbox closes.",
+      description: "Called with false as the lightbox is dismissed. Set `open` in it.",
     },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "Lightbox",
 };

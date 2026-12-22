@@ -23,6 +23,7 @@ export {
   useControllable,
   useFormReset,
 } from "./controlled.ts";
+export { useConversationFeed } from "./conversation-feed.ts";
 export { useDefaults } from "./defaults.ts";
 export { useLabels } from "./labels.ts";
 export { useModalPopover } from "./modal-popover.ts";
@@ -31,7 +32,16 @@ export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
-export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
+export {
+  blackHex,
+  border,
+  type ColorName,
+  type IconName,
+  motion,
+  normalizeHex,
+  space,
+  typography,
+} from "@acme/tokens";
 export {
   arrowDown,
   arrowUp,
@@ -47,6 +57,7 @@ export {
   copy,
   externalLink,
   fileText,
+  gripVertical,
   type IconGlyph,
   image,
   paperclip,
@@ -70,6 +81,7 @@ export {
   captureFocusOrigin,
   type ComponentLabels,
   type ControlSize,
+  countLabel,
   DEFAULT_LABELS,
   focusWithoutRing,
   type IconSize,
@@ -80,6 +92,7 @@ export {
   leaveEscapeToFields,
   moveRovingFocus,
   onFormReset,
+  opensOnPress,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,

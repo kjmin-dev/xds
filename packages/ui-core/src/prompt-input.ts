@@ -5,7 +5,7 @@ export type PromptOption = {
 
 export type PromptAttachment = {
   id: string;
-  name: string;
+  label: string;
 };
 
 export type PromptTriggerMatch = {
@@ -31,8 +31,9 @@ export const PROMPT_INPUT_PARTS = {
   root: "acme-prompt-input",
   attachments: "acme-prompt-input__attachments",
   attachment: "acme-prompt-input__attachment",
-  attachmentName: "acme-prompt-input__attachment-name",
+  attachmentLabel: "acme-prompt-input__attachment-label",
   attachmentRemove: "acme-prompt-input__attachment-remove",
+  field: "acme-prompt-input__field",
   textarea: "acme-prompt-input__textarea",
   toolbar: "acme-prompt-input__toolbar",
   leading: "acme-prompt-input__leading",
@@ -60,4 +61,23 @@ export function canSubmitPrompt(value: string, disabled?: boolean, streaming?: b
 
 export function formatRemoveAttachmentLabel(template: string, name: string): string {
   return template.replace("{name}", name);
+}
+
+type EnterKey = {
+  readonly key: string;
+  readonly shiftKey: boolean;
+  readonly isComposing: boolean;
+  readonly keyCode: number;
+};
+
+/**
+ * Whether a key pressed in the field submits: Enter, with a mouse or a trackpad at hand. On a
+ * touch screen's keyboard, which has no Shift+Enter, Enter starts a line and the button submits.
+ */
+export function submitsPrompt({ key, shiftKey, isComposing, keyCode }: EnterKey): boolean {
+  if (key !== "Enter" || shiftKey) return false;
+  // Enter that ends an input method's composition is the input method's. Safari ends the
+  // composition before it sends the key, and marks the key with this code alone.
+  if (isComposing || keyCode === 229) return false;
+  return globalThis.matchMedia?.("(any-pointer: fine)").matches !== false;
 }

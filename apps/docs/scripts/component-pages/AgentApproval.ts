@@ -34,5 +34,5 @@ export const AgentApprovalPage: Component = {
     { name: "onEdit", type: "() => void", description: "Called when the user chooses to edit." },
   ],
   demo: "web",
-  preview: "AI & Agentic",
+  preview: "AgentApproval",
 };

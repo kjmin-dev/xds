@@ -58,11 +58,11 @@
   <div class={AGENT_APPROVAL_PARTS.header}>
     <div class={AGENT_APPROVAL_PARTS.titleGroup}>
       <p class={AGENT_APPROVAL_PARTS.title}>{title}</p>
-      <span class={AGENT_APPROVAL_PARTS.risk}>{agentApprovalToneLabel(tone)}</span>
+      <span class={AGENT_APPROVAL_PARTS.risk}>{agentApprovalToneLabel(tone, labels())}</span>
     </div>
     {#if status !== "pending"}
       <span role="status" class={AGENT_APPROVAL_PARTS.status}>
-        {agentApprovalStatusLabel(status)}
+        {agentApprovalStatusLabel(status, labels())}
       </span>
     {/if}
   </div>

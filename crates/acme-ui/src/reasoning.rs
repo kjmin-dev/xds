@@ -2,13 +2,14 @@
 //! elapsed duration.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use acme_tokens as tokens;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    App, Context, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
     Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    StyleRefinement, Styled, Task, Window, div, px,
 };
 
 use crate::DirectionalExt as _;
@@ -18,6 +19,10 @@ use crate::color;
 use crate::controls::IconSize;
 use crate::controls::icon;
 use crate::direction;
+use crate::disclosure::Heading;
+use crate::disclosure::Opening;
+use crate::disclosure::disclosure_row;
+use crate::disclosure::format_duration;
 use crate::labels;
 use crate::palette;
 use crate::spinner;
@@ -27,7 +32,7 @@ use crate::theme::theme;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ReasoningStepStatus {
     Pending,
-    Active,
+    Running,
     #[default]
     Done,
 }
@@ -62,8 +67,6 @@ impl ReasoningStep {
     }
 }
 
-type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
-
 /// Collapsible chain-of-thought disclosure displaying reasoning steps and elapsed duration.
 #[derive(IntoElement)]
 pub struct Reasoning {
@@ -73,9 +76,7 @@ pub struct Reasoning {
     summary: Option<SharedString>,
     streaming: bool,
     duration_ms: Option<u64>,
-    open: bool,
-    default_open: bool,
-    on_open_change: Option<OpenChangeHandler>,
+    opening: Opening,
     style: StyleRefinement,
 }
 
@@ -88,9 +89,7 @@ impl Reasoning {
             summary: None,
             streaming: false,
             duration_ms: None,
-            open: false,
-            default_open: false,
-            on_open_change: None,
+            opening: Opening::default(),
             style: StyleRefinement::default(),
         }
     }
@@ -110,19 +109,22 @@ impl Reasoning {
         self
     }
 
+    /// How long the reasoning took. Without it the component counts the seconds while
+    /// `streaming`, from when it is first drawn so, and keeps the last count.
     pub const fn duration_ms(mut self, duration_ms: u64) -> Self {
         self.duration_ms = Some(duration_ms);
         self
     }
 
+    /// Whether the steps are shown, when the app decides. Without it a press opens and closes
+    /// them.
     pub const fn open(mut self, open: bool) -> Self {
-        self.open = open;
+        self.opening.open = Some(open);
         self
     }
 
     pub const fn default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self.open = default_open;
+        self.opening.default_open = default_open;
         self
     }
 
@@ -130,7 +132,7 @@ impl Reasoning {
         mut self,
         handler: impl Fn(bool, &mut Window, &mut App) + 'static,
     ) -> Self {
-        self.on_open_change = Some(Rc::new(handler));
+        self.opening.on_change = Some(Rc::new(handler));
         self
     }
 }
@@ -141,96 +143,96 @@ impl Styled for Reasoning {
     }
 }
 
-fn format_duration(ms: u64) -> SharedString {
-    if ms < 1000 {
-        format!("{ms}ms").into()
-    } else {
-        format!("{:.1}s", (ms as f64) / 1000.0).into()
+/// The seconds a [`Reasoning`] counts while it streams.
+#[derive(Default)]
+struct Elapsed {
+    seconds: Option<u64>,
+    /// Counts on for as long as it is held.
+    timer: Option<Task<()>>,
+}
+
+impl Elapsed {
+    fn count(&mut self, counts: bool, window: &Window, cx: &mut Context<Self>) {
+        if !counts {
+            self.timer = None;
+            return;
+        }
+        if self.timer.is_some() {
+            return;
+        }
+        self.seconds = Some(0);
+        let began = cx.background_executor().now();
+        self.timer = Some(cx.spawn_in(window, async move |elapsed, cx| {
+            loop {
+                // For the rest of the second by the clock, so a timer that comes late does not
+                // put the count behind.
+                let passed = cx.background_executor().now() - began;
+                let rest = Duration::from_secs(passed.as_secs() + 1).saturating_sub(passed);
+                cx.background_executor().timer(rest).await;
+                let seconds = (cx.background_executor().now() - began).as_secs();
+                let told = elapsed.update(cx, |elapsed, cx| {
+                    elapsed.seconds = Some(seconds);
+                    cx.notify();
+                });
+                if told.is_err() {
+                    return;
+                }
+            }
+        }));
     }
 }
 
 impl RenderOnce for Reasoning {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
         let dir = direction(cx);
-        let lbl = labels(cx);
-        let title = self.title.unwrap_or(lbl.reasoning);
-        let is_open = self.open;
-        let on_open_change = self.on_open_change;
+        let title = self.title.unwrap_or_else(|| labels(cx).reasoning);
 
-        let trigger = div()
-            .id((self.id.clone(), "trigger"))
-            .role(Role::Button)
-            .aria_label(title.clone())
-            .flex()
-            .flex_row_in(dir)
-            .items_center()
-            .justify_between()
-            .gap(px(t.space.s2))
-            .px(px(t.space.s3))
-            .py(px(t.space.s2))
-            .min_h(px(t.pointer.control_md))
-            .cursor_pointer()
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                if let Some(cb) = &on_open_change {
-                    cb(!is_open, window, cx);
-                }
-            })
-            .child(
-                div()
-                    .flex()
-                    .flex_row_in(dir)
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .child(if self.streaming {
-                        div().child(spinner().spinner_size(SpinnerSize::Sm))
-                    } else {
-                        div().child(
-                            icon(tokens::Icon::Sparkles)
-                                .icon_size(IconSize::Sm)
-                                .text_color(color(c.text_secondary)),
-                        )
-                    })
-                    .child(
-                        div()
-                            .typography(t.typography.body_strong)
-                            .text_color(color(c.text_primary))
-                            .child(title),
-                    )
-                    .when_some(self.summary, |el, summary| {
-                        el.child(
-                            div()
-                                .typography(t.typography.detail)
-                                .text_color(color(c.text_secondary))
-                                .child(summary),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_row_in(dir)
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .when_some(self.duration_ms, |el, ms| {
-                        el.child(
-                            div()
-                                .typography(t.typography.footnote)
-                                .text_color(color(c.text_secondary))
-                                .child(format_duration(ms)),
-                        )
-                    })
-                    .child(
-                        icon(if is_open {
-                            tokens::Icon::ChevronUp
-                        } else {
-                            tokens::Icon::ChevronDown
-                        })
-                        .icon_size(IconSize::Sm)
-                        .text_color(color(c.text_secondary)),
-                    ),
-            );
+        let counts = self.streaming && self.duration_ms.is_none();
+        let elapsed =
+            window.use_keyed_state((self.id.clone(), "elapsed"), cx, |_, _| Elapsed::default());
+        elapsed.update(cx, |elapsed, cx| elapsed.count(counts, window, cx));
+        let duration = self.duration_ms.map(format_duration).or_else(|| {
+            let seconds = elapsed.read(cx).seconds?;
+            Some(format!("{seconds}s").into())
+        });
+
+        let mark = if self.streaming {
+            spinner().spinner_size(SpinnerSize::Sm).into_any_element()
+        } else {
+            icon(tokens::Icon::Sparkles)
+                .icon_size(IconSize::Sm)
+                .text_color(color(c.text_secondary))
+                .into_any_element()
+        };
+        let heading = [
+            mark,
+            div()
+                .typography(t.typography.body_strong)
+                .text_color(color(c.text_primary))
+                .child(title.clone())
+                .into_any_element(),
+        ];
+        let summary = self.summary.clone().map(|summary| {
+            div()
+                .typography(t.typography.detail)
+                .text_color(color(c.text_secondary))
+                .child(summary)
+                .into_any_element()
+        });
+        let (trigger, is_open) = disclosure_row(
+            &self.id,
+            Heading {
+                name: title,
+                summary: self.summary,
+                duration,
+                content: heading.into_iter().chain(summary).collect(),
+            },
+            self.opening,
+            window,
+            cx,
+        );
 
         let mut root = div()
             .id(self.id.clone())
@@ -240,7 +242,6 @@ impl RenderOnce for Reasoning {
             .border(px(t.border.width_thin))
             .border_color(color(c.border_default))
             .bg(color(c.background_surface))
-            .overflow_hidden()
             .child(trigger);
 
         if is_open {
@@ -254,38 +255,61 @@ impl RenderOnce for Reasoning {
                 .border_t(px(t.border.width_thin))
                 .border_color(color(c.border_default));
 
+            let lbl = labels(cx);
+            let count = self.steps.len();
             for (index, step) in self.steps.into_iter().enumerate() {
-                let status_el = match step.status {
-                    ReasoningStepStatus::Done => div().child(
+                let (status, mark) = match step.status {
+                    ReasoningStepStatus::Done => (
+                        lbl.status_success.clone(),
                         icon(tokens::Icon::CircleCheck)
                             .icon_size(IconSize::Sm)
-                            .text_color(color(c.status_success)),
+                            .text_color(color(c.status_success))
+                            .into_any_element(),
                     ),
-                    ReasoningStepStatus::Active => {
-                        div().child(spinner().spinner_size(SpinnerSize::Sm))
-                    }
-                    ReasoningStepStatus::Pending => div().child(
+                    ReasoningStepStatus::Running => (
+                        lbl.status_running.clone(),
+                        spinner().spinner_size(SpinnerSize::Sm).into_any_element(),
+                    ),
+                    ReasoningStepStatus::Pending => (
+                        lbl.status_pending.clone(),
                         icon(tokens::Icon::Clock)
                             .icon_size(IconSize::Sm)
-                            .text_color(color(c.text_secondary)),
+                            .text_color(color(c.text_secondary))
+                            .into_any_element(),
                     ),
                 };
-
-                let item_id =
-                    ElementId::NamedInteger(format!("{}-step", self.id).into(), index as u64);
+                // The status is an icon to the eye, and a word to the ear. It is part of the name,
+                // since a description may be left unread.
+                let mut name = format!("{}, {status}", step.label);
+                if let Some(detail) = &step.detail {
+                    name.push_str(", ");
+                    name.push_str(detail);
+                }
                 list = list.child(
                     div()
-                        .id(item_id)
+                        .id((self.id.clone(), format!("step-{}", step.id)))
                         .role(Role::ListItem)
+                        .aria_label(name)
+                        .aria_position_in_set(index + 1)
+                        .aria_size_of_set(count)
                         .flex()
                         .flex_row_in(dir)
                         .items_start()
                         .gap(px(t.space.s2))
-                        .child(status_el)
+                        .child(
+                            // In the middle of the first line.
+                            div()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .h(px(t.typography.body.line_height_px()))
+                                .child(mark),
+                        )
                         .child(
                             div()
                                 .flex()
                                 .flex_col()
+                                .min_w_0()
                                 .gap(px(t.space.s1))
                                 .child(
                                     div()

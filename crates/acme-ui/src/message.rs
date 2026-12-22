@@ -6,22 +6,26 @@ use std::rc::Rc;
 use acme_tokens as tokens;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement,
-    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    Animation, AnimationExt as _, AnyElement, App, ElementId, HighlightStyle,
+    InteractiveElement as _, IntoElement, ParentElement, Refineable as _, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledText, Window,
+    accesskit, div, px,
 };
 
 use crate::ButtonVariant;
 use crate::ControlSize;
 use crate::DirectionalExt as _;
-use crate::SpinnerSize;
 use crate::TypographyExt as _;
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_flags;
+use crate::a11y::readable;
 use crate::color;
 use crate::direction;
+use crate::direction::along_line;
 use crate::icon_button;
 use crate::labels;
 use crate::palette;
-use crate::spinner;
+use crate::reduced_motion;
 use crate::theme::theme;
 
 /// Author role of a [`Message`].
@@ -167,16 +171,16 @@ impl RenderOnce for Message {
         let lbl = labels(cx);
 
         let (bg, fg, default_author) = match self.role {
-            MessageRole::User => (c.message_user_bg, c.message_user_text, "You"),
+            MessageRole::User => (c.message_user_bg, c.message_user_text, lbl.user),
             MessageRole::Assistant => (
                 c.message_assistant_bg,
                 c.message_assistant_text,
-                "Assistant",
+                lbl.assistant,
             ),
-            MessageRole::System => (c.background_surface, c.text_secondary, "System"),
+            MessageRole::System => (c.background_surface, c.text_secondary, lbl.system),
         };
 
-        let author = self.author.unwrap_or_else(|| default_author.into());
+        let author = self.author.unwrap_or(default_author);
 
         let header = div()
             .flex()
@@ -186,27 +190,22 @@ impl RenderOnce for Message {
             .gap(px(t.space.s2))
             .child(
                 div()
-                    .flex()
-                    .flex_row_in(dir)
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .child(
-                        div()
-                            .typography(t.typography.label)
-                            .text_color(color(fg))
-                            .child(author.clone()),
-                    )
-                    .when(self.streaming, |el| {
-                        el.child(spinner().spinner_size(SpinnerSize::Sm))
-                    }),
+                    .id((self.id.clone(), "author"))
+                    .role(Role::Heading)
+                    .aria_level(3)
+                    .aria_label(author.clone())
+                    .typography(t.typography.label)
+                    .text_color(color(fg))
+                    .child(author.clone()),
             )
             .when_some(self.timestamp, |el, ts| {
-                el.child(
+                el.child(readable(
+                    (self.id.clone(), "timestamp"),
+                    ts,
                     div()
                         .typography(t.typography.footnote)
-                        .text_color(color(c.text_secondary))
-                        .child(ts),
-                )
+                        .text_color(color(c.text_secondary)),
+                ))
             });
 
         let has_branches = self.branch_count.is_some_and(|count| count > 1);
@@ -215,12 +214,34 @@ impl RenderOnce for Message {
             || self.on_regenerate.is_some()
             || self.on_feedback.is_some();
 
+        // While it streams the text is no news to a live region around the message: it is said
+        // once, when it is whole. What macOS says of a live region is its value.
+        let content = a11y_flags(
+            div()
+                .id((self.id.clone(), "content"))
+                .role(Role::Paragraph)
+                .aria_value(self.content.clone())
+                .typography(t.typography.body)
+                .text_color(color(fg))
+                .child(if self.streaming {
+                    streaming_text((self.id.clone(), "cursor").into(), &self.content, cx)
+                } else {
+                    self.content.into_any_element()
+                }),
+            NodeFlags {
+                live: self.streaming.then_some(accesskit::Live::Off),
+                busy: self.streaming,
+                ..NodeFlags::default()
+            },
+        );
+
         let mut root = div()
             .id(self.id.clone())
             .role(Role::Article)
             .aria_label(author)
             .flex()
             .flex_col()
+            .text_start_in(dir)
             .gap(px(t.space.s2))
             .p(px(t.space.s4))
             .rounded(px(t.radius.md))
@@ -229,12 +250,7 @@ impl RenderOnce for Message {
             .bg(color(bg))
             .text_color(color(fg))
             .child(header)
-            .child(
-                div()
-                    .typography(t.typography.body)
-                    .text_color(color(fg))
-                    .child(self.content),
-            )
+            .child(content)
             .when(!self.children.is_empty(), |el| {
                 el.child(
                     div()
@@ -262,7 +278,7 @@ impl RenderOnce for Message {
 
                 let mut prev_btn = icon_button(
                     (self.id.clone(), "prev-branch"),
-                    tokens::Icon::ChevronLeft,
+                    along_line(tokens::Icon::ChevronLeft, dir),
                     lbl.previous_branch,
                 )
                 .variant(ButtonVariant::Ghost)
@@ -276,7 +292,7 @@ impl RenderOnce for Message {
 
                 let mut next_btn = icon_button(
                     (self.id.clone(), "next-branch"),
-                    tokens::Icon::ChevronRight,
+                    along_line(tokens::Icon::ChevronRight, dir),
                     lbl.next_branch,
                 )
                 .variant(ButtonVariant::Ghost)
@@ -290,12 +306,13 @@ impl RenderOnce for Message {
 
                 footer = footer
                     .child(prev_btn)
-                    .child(
+                    .child(readable(
+                        (self.id.clone(), "branch"),
+                        format!("{}/{count}", index + 1),
                         div()
                             .typography(t.typography.footnote)
-                            .text_color(color(c.text_secondary))
-                            .child(format!("{}/{}", index + 1, count)),
-                    )
+                            .text_color(color(c.text_secondary)),
+                    ))
                     .child(next_btn);
             }
 
@@ -331,11 +348,8 @@ impl RenderOnce for Message {
                             tokens::Icon::ThumbsUp,
                             lbl.helpful,
                         )
-                        .variant(if self.feedback == Some(MessageFeedback::Up) {
-                            ButtonVariant::Secondary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
+                        .variant(ButtonVariant::Ghost)
+                        .selected(self.feedback == Some(MessageFeedback::Up))
                         .control_size(ControlSize::Sm)
                         .on_click(move |_, window, cx| up_cb(MessageFeedback::Up, window, cx)),
                     )
@@ -345,11 +359,8 @@ impl RenderOnce for Message {
                             tokens::Icon::ThumbsDown,
                             lbl.not_helpful,
                         )
-                        .variant(if self.feedback == Some(MessageFeedback::Down) {
-                            ButtonVariant::Secondary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
+                        .variant(ButtonVariant::Ghost)
+                        .selected(self.feedback == Some(MessageFeedback::Down))
                         .control_size(ControlSize::Sm)
                         .on_click(move |_, window, cx| down_cb(MessageFeedback::Down, window, cx)),
                     );
@@ -359,6 +370,46 @@ impl RenderOnce for Message {
         }
 
         root.style().refine(&self.style);
-        root
+        a11y_flags(
+            root,
+            NodeFlags {
+                busy: self.streaming,
+                ..NodeFlags::default()
+            },
+        )
     }
+}
+
+/// The mark after the last word of a message that is still being written.
+const CURSOR: char = '\u{258d}';
+
+/// How much of the cursor's color is gone, `phase` of the way through one beat: none at both
+/// ends and nearly all in the middle.
+fn cursor_fade(phase: f32) -> f32 {
+    0.8 * (1.0 - (phase * std::f32::consts::TAU).cos()) / 2.0
+}
+
+/// `content` with the cursor after it. The cursor is a character of the text, so it wraps and
+/// follows the direction of the text with it.
+fn streaming_text(id: ElementId, content: &SharedString, cx: &App) -> AnyElement {
+    let text: SharedString = format!("{content}{CURSOR}").into();
+    // GPUI holds a repeating animation still under reduced motion; asking here as well keeps
+    // the cursor from registering one at all.
+    if cx.reduce_motion() || reduced_motion(cx) {
+        return text.into_any_element();
+    }
+    let cursor = content.len()..text.len();
+    div()
+        .with_animation(
+            id,
+            Animation::new(theme(cx).motion.duration_pulse).repeat(),
+            move |line, phase| {
+                let fade = HighlightStyle {
+                    fade_out: Some(cursor_fade(phase)),
+                    ..HighlightStyle::default()
+                };
+                line.child(StyledText::new(text.clone()).with_highlights([(cursor.clone(), fade)]))
+            },
+        )
+        .into_any_element()
 }

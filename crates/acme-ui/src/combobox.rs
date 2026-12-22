@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use gpui_kit::base::ElementExt as _;
-use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::input::{
     Backspace, Enter, Escape, Input, InputEvent, InputState, MoveDown, MoveUp,
 };
@@ -21,7 +20,6 @@ use gpui_kit::{
 };
 
 use crate::a11y::NodeFlags;
-use crate::a11y::a11y_disabled;
 use crate::a11y::a11y_flags;
 use crate::a11y::a11y_live;
 use crate::components::ControlSize;
@@ -34,9 +32,9 @@ use crate::components::shadow;
 use crate::controls::IconSize;
 use crate::controls::Step;
 use crate::controls::ValueHandler;
-use crate::controls::focus_handle;
 use crate::controls::icon;
 use crate::controls::move_index;
+use crate::controls::removable_tag;
 use crate::direction::DirectionalExt as _;
 use crate::direction::direction;
 use crate::labels::labels;
@@ -677,73 +675,27 @@ impl RenderOnce for Combobox {
                 .iter()
                 .filter(|option| selected_values.contains(&option.value))
                 .map(|option| {
-                    let remove_id: ElementId =
-                        (self.id.clone(), format!("remove-{}", option.value)).into();
-                    let remove_focus = focus_handle(&remove_id, window, cx);
-                    let remove_focused = !disabled && remove_focus.is_focused(window);
-                    let remove_label: SharedString = current_labels
+                    let name: SharedString = current_labels
                         .remove_item
                         .replace("{name}", option.label.as_ref())
                         .into();
-                    let options_for_remove = options.clone();
-                    let values_for_remove = selected_values.clone();
-                    let value_to_remove = option.value.clone();
+                    let options = options.clone();
+                    let values = selected_values.clone();
+                    let value = option.value.clone();
                     let handler = on_values_change.clone();
-                    let remove_btn = div()
-                        .id(remove_id)
-                        .role(Role::Button)
-                        .aria_label(remove_label)
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .size(px(t.pointer.target_min))
-                        .rounded_full()
-                        .when(!disabled, |btn| {
-                            btn.cursor_pointer()
-                                .track_focus(&remove_focus.tab_index(0).tab_stop(true))
-                                .hover(|btn| btn.bg(color(c.chip_background_hover)))
-                                .active(|btn| btn.bg(color(c.chip_background_pressed)))
-                                .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                                    window.prevent_default();
-                                    cx.stop_propagation();
-                                })
-                                .on_click(move |_, window, cx| {
-                                    let next = toggle_value(
-                                        &options_for_remove,
-                                        &values_for_remove,
-                                        &value_to_remove,
-                                    );
-                                    if let Some(handler) = &handler {
-                                        handler(&next, window, cx);
-                                    }
-                                })
-                        })
-                        .when(remove_focused, |btn| btn.focus_ring_style(window, cx))
-                        .child(icon(tokens::Icon::X).icon_size(IconSize::Sm));
-                    div()
-                        .flex()
-                        .flex_row_in(dir)
-                        .flex_none()
-                        .items_center()
-                        .gap(px(t.space.s1))
-                        .ps_in(dir, px(t.space.s2))
-                        .pe_in(dir, px(t.space.s1))
-                        .py(px(t.space.s0_5))
-                        .rounded_full()
-                        .bg(color(if disabled {
-                            c.chip_disabled_background
-                        } else {
-                            c.chip_background
-                        }))
-                        .text_color(color(if disabled {
-                            c.chip_disabled_text
-                        } else {
-                            c.chip_text
-                        }))
-                        .typography(t.typography.footnote)
-                        .child(option.label.clone())
-                        .child(a11y_disabled(remove_btn, disabled))
+                    removable_tag(
+                        (self.id.clone(), format!("remove-{}", option.value)).into(),
+                        option.label.clone(),
+                        name,
+                        disabled,
+                        move |window, cx| {
+                            if let Some(handler) = &handler {
+                                handler(&toggle_value(&options, &values, &value), window, cx);
+                            }
+                        },
+                        window,
+                        cx,
+                    )
                 })
                 .collect::<Vec<_>>();
             let input_control = Input::new(&input)

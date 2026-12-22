@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -40,6 +41,13 @@ use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
 
+#[path = "accesskit/ai.rs"]
+mod ai;
+#[path = "accesskit/charts.rs"]
+mod charts;
+#[path = "accesskit/layout.rs"]
+mod layout;
+
 const WIDTH: f32 = 960.0;
 const HEIGHT: f32 = 820.0;
 const FRAME: Duration = Duration::from_millis(128);
@@ -47,6 +55,8 @@ const FRAMES: usize = 6;
 
 type CapturedUpdates = Arc<Mutex<HashMap<AnyWindowHandle, Vec<accesskit::TreeUpdate>>>>;
 type CapturedCallbacks = Arc<Mutex<HashMap<AnyWindowHandle, A11yCallbacks>>>;
+/// What the platform types into: the focused field of each window, as an input method has it.
+type CapturedInputs = Rc<RefCell<HashMap<AnyWindowHandle, PlatformInputHandler>>>;
 
 /// Wraps the host platform so every opened window activates AccessKit immediately and records
 /// each `TreeUpdate` emitted by GPUI's draw pass.
@@ -54,21 +64,17 @@ struct A11yCapturePlatform {
     inner: Rc<dyn Platform>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
+    inputs: CapturedInputs,
 }
 
 impl A11yCapturePlatform {
-    fn new(inner: Rc<dyn Platform>) -> (Self, CapturedUpdates, CapturedCallbacks) {
-        let updates: CapturedUpdates = Arc::new(Mutex::new(HashMap::new()));
-        let callbacks: CapturedCallbacks = Arc::new(Mutex::new(HashMap::new()));
-        (
-            Self {
-                inner,
-                updates: Arc::clone(&updates),
-                callbacks: Arc::clone(&callbacks),
-            },
-            updates,
-            callbacks,
-        )
+    fn new(inner: Rc<dyn Platform>) -> Self {
+        Self {
+            inner,
+            updates: CapturedUpdates::default(),
+            callbacks: CapturedCallbacks::default(),
+            inputs: CapturedInputs::default(),
+        }
     }
 }
 
@@ -77,6 +83,7 @@ struct A11yCaptureWindow {
     inner: Box<dyn PlatformWindow>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
+    inputs: CapturedInputs,
 }
 
 impl HasWindowHandle for A11yCaptureWindow {
@@ -137,11 +144,11 @@ impl PlatformWindow for A11yCaptureWindow {
     }
 
     fn set_input_handler(&mut self, input_handler: PlatformInputHandler) {
-        self.inner.set_input_handler(input_handler);
+        self.inputs.borrow_mut().insert(self.handle, input_handler);
     }
 
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler> {
-        self.inner.take_input_handler()
+        self.inputs.borrow_mut().remove(&self.handle)
     }
 
     fn prompt(
@@ -251,6 +258,10 @@ impl PlatformWindow for A11yCaptureWindow {
 
     fn draw(&self, scene: &Scene) {
         self.inner.draw(scene);
+    }
+
+    fn render_to_image(&self, scene: &Scene) -> Result<image::RgbaImage> {
+        self.inner.render_to_image(scene)
     }
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
@@ -371,6 +382,7 @@ impl Platform for A11yCapturePlatform {
             inner,
             updates: Arc::clone(&self.updates),
             callbacks: Arc::clone(&self.callbacks),
+            inputs: Rc::clone(&self.inputs),
         }))
     }
 
@@ -543,12 +555,17 @@ struct Harness {
     cx: VisualTestAppContext,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
+    inputs: CapturedInputs,
 }
 
 impl Harness {
     fn new() -> Self {
-        let (platform, updates, callbacks) =
-            A11yCapturePlatform::new(gpui_kit::platform::current_platform(false));
+        let platform = A11yCapturePlatform::new(gpui_kit::platform::current_platform(false));
+        let (updates, callbacks, inputs) = (
+            Arc::clone(&platform.updates),
+            Arc::clone(&platform.callbacks),
+            Rc::clone(&platform.inputs),
+        );
         let mut cx = VisualTestAppContext::with_asset_source(
             Rc::new(platform),
             Arc::new(gpui_kit::assets::Assets),
@@ -562,6 +579,7 @@ impl Harness {
             cx,
             updates,
             callbacks,
+            inputs,
         }
     }
 
@@ -652,6 +670,24 @@ impl Harness {
             })
             .expect("window is open");
         self.settle(window, 2);
+    }
+
+    /// Does what the platform does with the focused field, for text or an input method.
+    fn with_input<R>(
+        &mut self,
+        window: AnyWindowHandle,
+        act: impl FnOnce(&mut PlatformInputHandler) -> R,
+    ) -> R {
+        let mut field = self
+            .inputs
+            .borrow_mut()
+            .remove(&window)
+            .expect("a field has the focus");
+        let done = act(&mut field);
+        self.inputs.borrow_mut().entry(window).or_insert(field);
+        self.cx.run_until_parked();
+        self.settle(window, 1);
+        done
     }
 
     fn dispatch_input(&mut self, window: AnyWindowHandle, input: PlatformInput) {
@@ -3084,5 +3120,8 @@ fn main() {
     check_three_panes(&mut harness);
     check_color_picker(&mut harness);
     check_long_lists(&mut harness);
+    ai::check(&mut harness);
+    charts::check(&mut harness);
+    layout::check(&mut harness);
     println!("GPUI AccessKit tree verification passed.");
 }

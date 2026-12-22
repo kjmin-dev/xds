@@ -114,7 +114,7 @@ impl RenderOnce for Spoiler {
             self.expand_label.unwrap_or(lbl.show_more)
         };
 
-        let clamped_height = (self.max_lines.max(1) as f32) * t.typography.body.line_height;
+        let clamped_height = (self.max_lines.max(1) as f32) * t.typography.body.line_height_px();
         let on_change = self.on_expanded_change;
 
         let toggle = button((self.id.clone(), "toggle"), toggle_label)

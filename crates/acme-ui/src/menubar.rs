@@ -1,18 +1,29 @@
 //! Desktop application menu bar with dropdown menus and keyboard shortcut hints.
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use gpui_kit::base::actions::Cancel;
+use gpui_kit::base::{Align, ElementExt as _, Placement, Positioner};
+use gpui_kit::component::ThemeStyled as _;
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    App, Bounds, ClickEvent, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Pixels, Refineable as _, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, deferred, div, px,
 };
 
 use crate::DirectionalExt as _;
+use crate::MenuItem;
 use crate::TypographyExt as _;
+use crate::a11y::{NodeFlags, a11y_flags};
 use crate::color;
+use crate::controls::{Step, focus_handles, move_index};
 use crate::direction;
+use crate::direction::along_line_key;
+use crate::hover_card::{ahead, seek};
+use crate::overlays::{MenuEntry, short_menu};
 use crate::palette;
 use crate::theme;
 
@@ -84,7 +95,11 @@ impl MenubarMenu {
 
 type SelectHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
-/// Horizontal bar of top-level menus that open command lists on click.
+/// Horizontal bar of top-level menus. It is one stop of the tab order, on the name focused
+/// last: Left and Right move across the names, and Down, Enter, Space or a press opens the menu
+/// under one. An open menu is drawn over the page. The keys of a [`Menu`](crate::Menu) move in
+/// it, Left and Right open the menu beside it, and choosing an item, Escape and a press outside
+/// close it.
 #[derive(IntoElement)]
 pub struct Menubar {
     id: ElementId,
@@ -124,17 +139,97 @@ impl Styled for Menubar {
     }
 }
 
+/// What the bar keeps from frame to frame.
+struct BarState {
+    /// The name that takes the focus when it enters the bar.
+    current: usize,
+    /// Whether the menu under the current name is open.
+    open: bool,
+    /// The keyboard opened the menu, and its first item has yet to take the focus: the rows are
+    /// only there in the frame that draws them.
+    enters: bool,
+}
+
+/// The bar's state and the names' focus, for the handlers that open and close its menus.
+#[derive(Clone)]
+struct Bar {
+    state: Entity<BarState>,
+    names: Rc<[FocusHandle]>,
+}
+
+impl Bar {
+    fn open(&self, index: usize, enters: bool, window: &mut Window, cx: &mut App) {
+        // The name has the focus until an item takes it, and where no item can.
+        self.names[index].focus(window, cx);
+        self.state.update(cx, |state, cx| {
+            state.current = index;
+            state.open = true;
+            state.enters = enters;
+            cx.notify();
+        });
+    }
+
+    /// Closes the menu and gives the focus to its name.
+    fn close(&self, window: &mut Window, cx: &mut App) {
+        self.state.update(cx, |state, cx| {
+            state.open = false;
+            state.enters = false;
+            cx.notify();
+        });
+        let current = self.state.read(cx).current;
+        if let Some(name) = self.names.get(current) {
+            name.focus(window, cx);
+        }
+    }
+
+    fn go(&self, index: usize, window: &mut Window, cx: &mut App) {
+        self.names[index].focus(window, cx);
+        self.state.update(cx, |state, cx| {
+            state.current = index;
+            cx.notify();
+        });
+    }
+}
+
 impl RenderOnce for Menubar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
         let dir = direction(cx);
+        let count = self.menus.len();
 
-        let open_menu =
-            window.use_keyed_state((self.id.clone(), "open"), cx, |_, _| Option::<usize>::None);
-        let active_index = *open_menu.read(cx);
+        let names = focus_handles((self.id.clone(), "names"), count, window, cx);
+        let state = window.use_keyed_state((self.id.clone(), "open"), cx, |_, _| BarState {
+            current: 0,
+            open: false,
+            enters: false,
+        });
+        let bounds = window
+            .use_keyed_state((self.id.clone(), "bounds"), cx, |_, _| {
+                (
+                    Rc::new(Cell::new(Bounds::<Pixels>::default())),
+                    Rc::new(RefCell::new(Vec::<Bounds<Pixels>>::new())),
+                )
+            })
+            .read(cx)
+            .clone();
+        let (bar_bounds, name_bounds) = bounds;
+        name_bounds.borrow_mut().resize(count, Bounds::default());
+        let focused = names.iter().position(|name| name.is_focused(window));
+        let (current, open, enters) = state.update(cx, |state, _| {
+            state.current = focused
+                .unwrap_or(state.current)
+                .min(count.saturating_sub(1));
+            state.open &= count > 0;
+            (state.current, state.open, std::mem::take(&mut state.enters))
+        });
+        let bar = Bar { state, names };
+        let keyboard = window.last_input_was_keyboard();
 
-        let mut bar = div()
+        let mut root = div()
+            .id(self.id.clone())
+            .role(Role::MenuBar)
+            .aria_label(self.label)
             .flex()
             .flex_row_in(dir)
             .items_center()
@@ -147,135 +242,209 @@ impl RenderOnce for Menubar {
             .bg(color(c.background_surface));
 
         for (index, menu) in self.menus.iter().enumerate() {
-            let is_open = active_index == Some(index);
-            let open_state = open_menu.clone();
-            let trigger_id =
-                ElementId::NamedInteger(format!("{}-trigger", self.id).into(), index as u64);
-
-            bar = bar.child(
-                div()
-                    .id(trigger_id)
-                    .role(Role::MenuItem)
-                    .aria_label(menu.label.clone())
-                    .px(px(t.space.s2))
-                    .py(px(t.space.s1))
-                    .rounded(px(t.radius.sm))
-                    .typography(t.typography.body)
-                    .text_color(color(c.text_primary))
-                    .when(is_open, |el| el.bg(color(c.accent_subtle)))
-                    .cursor_pointer()
-                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                        open_state.update(cx, |current, cx| {
-                            *current = if *current == Some(index) {
-                                None
-                            } else {
-                                Some(index)
-                            };
-                            cx.notify();
-                        });
+            let is_open = open && current == index;
+            let ring = keyboard && focused == Some(index);
+            let name = div()
+                .id((self.id.clone(), format!("name-{index}")))
+                .role(Role::MenuItem)
+                .aria_label(menu.label.clone())
+                .track_focus(
+                    &bar.names[index]
+                        .clone()
+                        .tab_index(0)
+                        .tab_stop(index == current),
+                )
+                .flex_none()
+                .px(px(t.space.s2))
+                .py(px(t.space.s1))
+                .rounded(px(t.radius.sm))
+                .typography(t.typography.body)
+                .text_color(color(c.menu_text))
+                .hover(|name| name.bg(color(c.menu_item_background_hover)))
+                .when(is_open, |name| {
+                    name.bg(color(c.menu_item_background_pressed))
+                })
+                .when(ring, |name| name.focus_ring_style(window, cx))
+                .cursor_pointer()
+                .on_click({
+                    let bar = bar.clone();
+                    move |event: &ClickEvent, window, cx| {
+                        if is_open {
+                            bar.close(window, cx);
+                        } else {
+                            // A pointer leaves the focus on the name, so that no item looks
+                            // chosen before it is pointed at.
+                            let pointed = matches!(event, ClickEvent::Mouse(_));
+                            bar.open(index, !pointed, window, cx);
+                        }
+                    }
+                })
+                // With a menu open, the pointer opens the menu under each name it comes to.
+                .when(open && !is_open, |name| {
+                    let bar = bar.clone();
+                    name.on_hover(move |hovered, window, cx| {
+                        if *hovered {
+                            bar.open(index, false, window, cx);
+                        }
                     })
-                    .child(menu.label.clone()),
-            );
+                })
+                .child(menu.label.clone())
+                .on_prepaint({
+                    let name_bounds = name_bounds.clone();
+                    move |rect, window, _| {
+                        if std::mem::replace(&mut name_bounds.borrow_mut()[index], rect) != rect
+                            && is_open
+                        {
+                            window.request_animation_frame();
+                        }
+                    }
+                });
+            root = root.child(a11y_flags(
+                name,
+                NodeFlags {
+                    has_popup: Some(accesskit::HasPopup::Menu),
+                    expanded: Some(is_open),
+                    ..NodeFlags::default()
+                },
+            ));
         }
 
-        let popup = active_index
-            .and_then(|idx| self.menus.get(idx))
-            .map(|menu| {
-                let mut list = div()
-                    .id((self.id.clone(), "popup"))
-                    .role(Role::Menu)
-                    .aria_label(menu.label.clone())
-                    .flex()
-                    .flex_col()
-                    .min_w(px(200.0))
-                    .p(px(t.space.s1))
-                    .rounded(px(t.radius.md))
-                    .border(px(t.border.width_thin))
-                    .border_color(color(c.border_default))
-                    .bg(color(c.background_surface));
-
-                for (item_idx, item) in menu.items.iter().enumerate() {
-                    if item.separator {
-                        list = list.child(
-                            div()
-                                .my(px(t.space.s1))
-                                .h(px(t.border.width_thin))
-                                .bg(color(c.border_default)),
-                        );
-                        continue;
+        let root = root
+            .on_key_down({
+                let bar = bar.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    let key = &event.keystroke;
+                    if key.modifiers.modified() {
+                        return;
                     }
-
-                    let item_id = item.id.clone();
-                    let on_select = self.on_select.clone();
-                    let open_state = open_menu.clone();
-                    let disabled = item.disabled;
-                    let text_color = if disabled {
-                        c.text_disabled
-                    } else if item.danger {
-                        c.status_danger
-                    } else {
-                        c.text_primary
+                    let on_name = bar.names.iter().any(|name| name.is_focused(window));
+                    let step = match along_line_key(&key.key, dir) {
+                        "left" => Step::Previous,
+                        "right" => Step::Next,
+                        // In a menu these keys move between its items.
+                        "home" if on_name => Step::First,
+                        "end" if on_name => Step::Last,
+                        "down" if on_name => {
+                            cx.stop_propagation();
+                            bar.open(current, true, window, cx);
+                            return;
+                        }
+                        _ => return,
                     };
-
-                    let row_id = ElementId::NamedInteger(
-                        format!("{}-item", self.id).into(),
-                        item_idx as u64,
-                    );
-
-                    list = list.child(
-                        div()
-                            .id(row_id)
-                            .role(Role::MenuItem)
-                            .aria_label(item.label.clone())
-                            .flex()
-                            .flex_row_in(dir)
-                            .items_center()
-                            .justify_between()
-                            .gap(px(t.space.s4))
-                            .px(px(t.space.s2))
-                            .py(px(t.space.s1))
-                            .rounded(px(t.radius.sm))
-                            .typography(t.typography.body)
-                            .text_color(color(text_color))
-                            .when(!disabled, |el| {
-                                el.cursor_pointer().on_mouse_down(
-                                    MouseButton::Left,
-                                    move |_, window, cx| {
-                                        open_state.update(cx, |current, cx| {
-                                            *current = None;
-                                            cx.notify();
-                                        });
-                                        if let Some(cb) = &on_select {
-                                            cb(&item_id, window, cx);
-                                        }
-                                    },
-                                )
-                            })
-                            .child(item.label.clone())
-                            .when_some(item.shortcut.clone(), |el, shortcut| {
-                                el.child(
-                                    div()
-                                        .typography(t.typography.footnote)
-                                        .text_color(color(c.text_secondary))
-                                        .child(shortcut),
-                                )
-                            }),
-                    );
+                    let Some(next) = move_index(Some(current), bar.names.len(), step) else {
+                        return;
+                    };
+                    cx.stop_propagation();
+                    if open {
+                        bar.open(next, true, window, cx);
+                    } else {
+                        bar.go(next, window, cx);
+                    }
                 }
-
-                list
+            })
+            .when(open, |root| {
+                let bar = bar.clone();
+                // The context in which GPUI Base binds Escape to `Cancel`, so that a dialog
+                // holding the bar does not take the key first.
+                root.key_context("Dialog")
+                    .on_action(move |_: &Cancel, window, cx| {
+                        bar.close(window, cx);
+                    })
+            })
+            .on_prepaint({
+                let bar_bounds = bar_bounds.clone();
+                move |rect, _, _| bar_bounds.set(rect)
             });
 
-        let mut root = div()
-            .id(self.id)
-            .role(Role::MenuBar)
-            .aria_label(self.label)
-            .flex()
-            .flex_col()
-            .gap(px(t.space.s1))
-            .child(bar)
-            .when_some(popup, |el, p| el.child(p));
+        let popup = self.menus.get(current).filter(|_| open).map(|menu| {
+            let id: ElementId = (self.id.clone(), format!("menu-{}", menu.id)).into();
+            let entries: Vec<MenuEntry> = menu
+                .items
+                .iter()
+                .map(|item| {
+                    if item.separator {
+                        return MenuEntry::Separator;
+                    }
+                    let (bar, on_select, chosen) =
+                        (bar.clone(), self.on_select.clone(), item.id.clone());
+                    let entry = MenuItem::new(item.label.clone())
+                        .disabled(item.disabled)
+                        .danger(item.danger)
+                        .on_select(move |_, window, cx| {
+                            // Before the app hears of it, which may open a dialog that gives
+                            // the focus back to where it was.
+                            bar.close(window, cx);
+                            if let Some(on_select) = &on_select {
+                                on_select(&chosen, window, cx);
+                            }
+                        });
+                    MenuEntry::Item(match &item.shortcut {
+                        Some(shortcut) => entry.shortcut(shortcut.clone()),
+                        None => entry,
+                    })
+                })
+                .collect();
+            let name = name_bounds.borrow()[current];
+            let margin = px(t.space.s1);
+            // As high as the longer of the two sides of the name has room for: over the names
+            // there would be no telling whose menu it is.
+            let room =
+                (window.viewport_size().height - name.bottom()).max(name.top()) - margin * 2.0;
+            let menu = short_menu(&id, menu.label.clone(), &entries, None, room, window, cx);
+            if enters && let Some(first) = &menu.first {
+                first.focus(window, cx);
+            }
+            let inner = window
+                .use_keyed_state((id, "focus"), cx, |_, cx| cx.focus_handle())
+                .read(cx)
+                .clone();
+            let surface = div()
+                .relative()
+                .track_focus(&inner)
+                .on_mouse_down_out({
+                    let bar = bar.clone();
+                    move |event, window, cx| {
+                        // A press on a name is that name's to answer.
+                        if !bar_bounds.get().contains(&event.position) {
+                            bar.close(window, cx);
+                        }
+                    }
+                })
+                // The menu is drawn after the page, and so are its rows in the tab order: Tab
+                // closes it and goes on from its name instead.
+                .map(|surface| {
+                    let mut surface = surface;
+                    for (action, back) in [("root::Tab", false), ("root::TabPrev", true)] {
+                        let Ok(action) = cx.build_action(action, None) else {
+                            continue;
+                        };
+                        let (bar, inner) = (bar.clone(), inner.clone());
+                        surface = surface.on_boxed_action(&*action, move |_, window, cx| {
+                            bar.close(window, cx);
+                            let outside =
+                                |window: &Window, cx: &App| !inner.contains_focused(window, cx);
+                            seek(&bar.names[current], ahead(back), outside, window, cx);
+                        });
+                    }
+                    surface
+                })
+                .child(menu.surface)
+                .vertical_scrollbar(&menu.scroll);
+            let placed = Positioner::side(name)
+                .placement(Placement::Bottom)
+                .align(if dir.is_rtl() {
+                    Align::End
+                } else {
+                    Align::Start
+                })
+                .offset(margin)
+                .margin(margin)
+                .occlude()
+                .child(surface);
+            deferred(placed).with_priority(100)
+        });
 
+        let mut root = root.children(popup);
         root.style().refine(&self.style);
         root
     }

@@ -132,10 +132,6 @@ impl Styled for DiffView {
     }
 }
 
-fn format_line_number(number: Option<usize>) -> SharedString {
-    number.map_or_else(String::new, |n| n.to_string()).into()
-}
-
 impl RenderOnce for DiffView {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
@@ -171,7 +167,9 @@ impl RenderOnce for DiffView {
                     .py(px(t.space.s2))
                     .border_b(px(t.border.width_thin))
                     .border_color(color(c.border_default))
-                    .bg(color(c.diff_gutter))
+                    // GPUI clips to rectangles only, so the header has the frame's corners.
+                    .rounded_t(px(t.radius.md - t.border.width_thin))
+                    .bg(color(c.background_base))
                     .child(
                         div()
                             .typography(t.typography.detail)
@@ -182,172 +180,105 @@ impl RenderOnce for DiffView {
             );
         }
 
-        let mut body = div()
+        // Room for the longest number. A digit of the monospaced font is under two thirds of
+        // the font's size wide.
+        let digits = self
+            .lines
+            .iter()
+            .flat_map(|line| [line.old_line, line.new_line])
+            .flatten()
+            .max()
+            .map_or(1, |number| number.ilog10() + 1);
+        let gutter = px((digits as f32)
+            .mul_add(t.typography.detail.size / 1.5, t.space.s2 * 2.0)
+            .ceil());
+        let number = |number: Option<usize>| {
+            div()
+                .flex_none()
+                .w(gutter)
+                .px(px(t.space.s2))
+                .bg(color(c.background_surface))
+                .text_color(color(c.diff_gutter))
+                .text_end_in(dir)
+                .child(number.map_or_else(String::new, |number| number.to_string()))
+        };
+        // One side of a line, or the whole of it in the unified layout.
+        let cell = |index: usize, side: DiffLineKind, line: Option<&DiffLine>| {
+            let kind = line.map_or(DiffLineKind::Context, |line| line.kind);
+            let (bg, fg, prefix) = match kind {
+                DiffLineKind::Context => (c.background_surface, c.text_primary, " "),
+                DiffLineKind::Added => (c.diff_added_bg, c.diff_added_text, "+"),
+                DiffLineKind::Removed => (c.diff_removed_bg, c.diff_removed_text, "-"),
+            };
+            let content = line.map_or_default(|line| line.content.clone());
+            let cell = div()
+                .flex()
+                .flex_row_in(dir)
+                .flex_1()
+                .min_w_0()
+                .items_start()
+                .bg(color(bg))
+                .text_color(color(fg))
+                .when(show_nums && side != DiffLineKind::Added, |cell| {
+                    cell.child(number(line.and_then(|line| line.old_line)))
+                })
+                .when(show_nums && side != DiffLineKind::Removed, |cell| {
+                    cell.child(number(line.and_then(|line| line.new_line)))
+                })
+                .child(
+                    div()
+                        .flex_none()
+                        .w(px(t.space.s5))
+                        .px(px(t.space.s1))
+                        .child(prefix),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .px(px(t.space.s2))
+                        .child(content.clone()),
+                );
+            // Read with its mark, so what changed is heard and not only seen.
+            let named = cell.id((SharedString::from(format!("{side:?}")), index));
+            if content.is_empty() {
+                named
+            } else {
+                let read: SharedString =
+                    format!("{prefix} {content}").trim_start().to_owned().into();
+                named
+                    .role(Role::Label)
+                    .aria_label(read.clone())
+                    .aria_value(read)
+            }
+        };
+
+        let row = || div().flex().flex_row_in(dir);
+        let lines = self.lines.iter().enumerate().map(|(index, line)| {
+            let on = |side: DiffLineKind| {
+                let shown = line.kind == DiffLineKind::Context || line.kind == side;
+                cell(index, side, shown.then_some(line))
+            };
+            match layout {
+                DiffViewLayout::Unified => {
+                    row().child(cell(index, DiffLineKind::Context, Some(line)))
+                }
+                DiffViewLayout::Split => row()
+                    .child(
+                        on(DiffLineKind::Removed)
+                            .border_end_in(dir, px(t.border.width_thin))
+                            .border_color(color(c.border_default)),
+                    )
+                    .child(on(DiffLineKind::Added)),
+            }
+        });
+        let body = div()
             .flex()
             .flex_col()
+            .text_start_in(dir)
             .typography(t.typography.detail)
-            .font_family(mono);
-
-        match layout {
-            DiffViewLayout::Unified => {
-                for line in self.lines {
-                    let (bg, fg, prefix) = match line.kind {
-                        DiffLineKind::Context => (c.background_surface, c.text_primary, " "),
-                        DiffLineKind::Added => (c.diff_added_bg, c.diff_added_text, "+"),
-                        DiffLineKind::Removed => (c.diff_removed_bg, c.diff_removed_text, "-"),
-                    };
-                    body = body.child(
-                        div()
-                            .flex()
-                            .flex_row_in(dir)
-                            .items_start()
-                            .bg(color(bg))
-                            .text_color(color(fg))
-                            .when(show_nums, |el| {
-                                el.child(
-                                    div()
-                                        .flex_none()
-                                        .w(px(36.0))
-                                        .px(px(t.space.s2))
-                                        .bg(color(c.diff_gutter))
-                                        .text_color(color(c.text_secondary))
-                                        .child(format_line_number(line.old_line)),
-                                )
-                                .child(
-                                    div()
-                                        .flex_none()
-                                        .w(px(36.0))
-                                        .px(px(t.space.s2))
-                                        .bg(color(c.diff_gutter))
-                                        .text_color(color(c.text_secondary))
-                                        .child(format_line_number(line.new_line)),
-                                )
-                            })
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .w(px(20.0))
-                                    .px(px(t.space.s1))
-                                    .child(prefix),
-                            )
-                            .child(div().flex_1().px(px(t.space.s2)).child(line.content)),
-                    );
-                }
-            }
-            DiffViewLayout::Split => {
-                for line in self.lines {
-                    let (left_bg, left_fg, left_prefix, left_num, left_text) = match line.kind {
-                        DiffLineKind::Context => (
-                            c.background_surface,
-                            c.text_primary,
-                            " ",
-                            line.old_line,
-                            line.content.clone(),
-                        ),
-                        DiffLineKind::Removed => (
-                            c.diff_removed_bg,
-                            c.diff_removed_text,
-                            "-",
-                            line.old_line,
-                            line.content.clone(),
-                        ),
-                        DiffLineKind::Added => (
-                            c.background_surface,
-                            c.text_secondary,
-                            " ",
-                            None,
-                            SharedString::default(),
-                        ),
-                    };
-                    let (right_bg, right_fg, right_prefix, right_num, right_text) = match line.kind
-                    {
-                        DiffLineKind::Context => (
-                            c.background_surface,
-                            c.text_primary,
-                            " ",
-                            line.new_line,
-                            line.content,
-                        ),
-                        DiffLineKind::Added => (
-                            c.diff_added_bg,
-                            c.diff_added_text,
-                            "+",
-                            line.new_line,
-                            line.content,
-                        ),
-                        DiffLineKind::Removed => (
-                            c.background_surface,
-                            c.text_secondary,
-                            " ",
-                            None,
-                            SharedString::default(),
-                        ),
-                    };
-
-                    body = body.child(
-                        div()
-                            .flex()
-                            .flex_row_in(dir)
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .flex()
-                                    .flex_row_in(dir)
-                                    .bg(color(left_bg))
-                                    .text_color(color(left_fg))
-                                    .border_r(px(t.border.width_thin))
-                                    .border_color(color(c.border_default))
-                                    .when(show_nums, |el| {
-                                        el.child(
-                                            div()
-                                                .flex_none()
-                                                .w(px(36.0))
-                                                .px(px(t.space.s2))
-                                                .bg(color(c.diff_gutter))
-                                                .text_color(color(c.text_secondary))
-                                                .child(format_line_number(left_num)),
-                                        )
-                                    })
-                                    .child(
-                                        div()
-                                            .flex_none()
-                                            .w(px(20.0))
-                                            .px(px(t.space.s1))
-                                            .child(left_prefix),
-                                    )
-                                    .child(div().flex_1().px(px(t.space.s2)).child(left_text)),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .flex()
-                                    .flex_row_in(dir)
-                                    .bg(color(right_bg))
-                                    .text_color(color(right_fg))
-                                    .when(show_nums, |el| {
-                                        el.child(
-                                            div()
-                                                .flex_none()
-                                                .w(px(36.0))
-                                                .px(px(t.space.s2))
-                                                .bg(color(c.diff_gutter))
-                                                .text_color(color(c.text_secondary))
-                                                .child(format_line_number(right_num)),
-                                        )
-                                    })
-                                    .child(
-                                        div()
-                                            .flex_none()
-                                            .w(px(20.0))
-                                            .px(px(t.space.s1))
-                                            .child(right_prefix),
-                                    )
-                                    .child(div().flex_1().px(px(t.space.s2)).child(right_text)),
-                            ),
-                    );
-                }
-            }
-        }
+            .font_family(mono)
+            .children(lines);
 
         root = root.child(body);
         root.style().refine(&self.style);

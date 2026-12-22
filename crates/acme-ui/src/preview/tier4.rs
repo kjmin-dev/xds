@@ -1,24 +1,15 @@
-use gpui_kit::{App, Div, ParentElement as _};
+use gpui_kit::{Context, Div, ParentElement as _, Styled as _};
 
-use crate::AppShell;
 use crate::AspectRatio;
 use crate::AspectRatioValue;
+use crate::Badge;
 use crate::ButtonVariant;
 use crate::ControlSize;
-use crate::FormWizard;
-use crate::FormWizardStep;
-use crate::Lightbox;
-use crate::LightboxItem;
-use crate::Menubar;
-use crate::MenubarItem;
-use crate::MenubarMenu;
 use crate::NativeSelect;
 use crate::NativeSelectOption;
 use crate::NativeSelectSize;
 use crate::ScrollArea;
 use crate::ScrollOrientation;
-use crate::SortableList;
-use crate::SortableListItem;
 use crate::Spoiler;
 use crate::Stack;
 use crate::StackAlign;
@@ -28,14 +19,27 @@ use crate::StackLayout;
 use crate::TextTone;
 use crate::Toolbar;
 use crate::ToolbarOrientation;
-use crate::Tour;
-use crate::TourStep;
 use crate::button;
 use crate::text;
+use crate::tour_target;
 
-use super::{Look, section};
+use super::{
+    DesignPreview, Look, app_shell, form_wizard, lightbox, menubar, row, section, sortable_list,
+    tour,
+};
 
-pub fn render(look: Look, _cx: &App) -> Div {
+const NOTES: [&str; 8] = [
+    "Unified tokens across all eleven clients.",
+    "Added Tier 4 layout, media, and utility components.",
+    "Verified WCAG AA contrast pairs in light and dark modes.",
+    "Updated localized labels for all built-in locales.",
+    "Menus open over the page, and their keys move between them.",
+    "Toolbars are one stop of the tab order.",
+    "Scroll areas fade at an edge with more beyond it.",
+    "Rows are dragged into order by their handles.",
+];
+
+pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<DesignPreview>) -> Div {
     section("Tier 4 Layout, Media & Utilities", look.t)
         .child(
             Stack::new()
@@ -53,59 +57,55 @@ pub fn render(look: Look, _cx: &App) -> Div {
                 .ratio(AspectRatioValue::Ratio16x9)
                 .child(text("16:9 AspectRatio frame")),
         )
+        .child(app_shell::render(preview, look, cx))
+        .child(menubar::render(preview, look, cx))
         .child(
-            AppShell::new("preview-tier4-app-shell")
-                .title("Acme Workspace")
-                .sidebar(text("Sidebar navigation"))
-                .child(text("Main workspace content")),
-        )
-        .child(Menubar::new(
-            "preview-tier4-menubar",
-            "Application menu",
-            [
-                MenubarMenu::new(
-                    "file",
-                    "File",
-                    [
-                        MenubarItem::new("new", "New File").shortcut("⌘N"),
-                        MenubarItem::new("save", "Save").shortcut("⌘S"),
-                    ],
-                ),
-                MenubarMenu::new(
-                    "edit",
-                    "Edit",
-                    [
-                        MenubarItem::new("undo", "Undo").shortcut("⌘Z"),
-                        MenubarItem::new("redo", "Redo").shortcut("⇧⌘Z"),
-                    ],
-                ),
-            ],
-        ))
-        .child(
-            Toolbar::new("preview-tier4-toolbar", "Formatting")
-                .orientation(ToolbarOrientation::Horizontal)
-                .child(
-                    button("preview-tier4-tb-bold", "Bold")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Sm),
-                )
-                .child(
-                    button("preview-tier4-tb-italic", "Italic")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Sm),
-                ),
+            tour_target(
+                tour::TOOLBAR,
+                Toolbar::new("preview-tier4-toolbar", "Formatting")
+                    .orientation(ToolbarOrientation::Horizontal)
+                    .children(
+                        [
+                            ("bold", "Bold", false),
+                            ("italic", "Italic", false),
+                            ("strike", "Strikethrough", true),
+                            ("code", "Code", false),
+                        ]
+                        .map(|(id, label, disabled)| {
+                            button(format!("preview-tier4-tb-{id}"), label)
+                                .variant(ButtonVariant::Ghost)
+                                .control_size(ControlSize::Sm)
+                                .disabled(disabled)
+                        }),
+                    ),
+            )
+            .scrolled_by(&preview.scroll),
         )
         .child(
             ScrollArea::new("preview-tier4-scroll", "Release notes")
                 .orientation(ScrollOrientation::Vertical)
                 .fade_edges(true)
                 .max_height(120.0)
-                .child(text(
-                    "Line 1: Unified tokens across all eleven clients.\n\
-                     Line 2: Added Tier 4 layout, media, and utility components.\n\
-                     Line 3: Verified WCAG AA contrast pairs in light and dark modes.\n\
-                     Line 4: Updated localized labels for all built-in locales.",
-                )),
+                .children(NOTES.map(text))
+                .child(
+                    tour_target(tour::NOTES, text("The last note, at the end."))
+                        .scrolled_by(&preview.scroll),
+                ),
+        )
+        .child(
+            ScrollArea::new("preview-tier4-scroll-line", "Release branches")
+                .orientation(ScrollOrientation::Horizontal)
+                .fade_edges(true)
+                .child(
+                    row(look.t, look.dir)
+                        .flex_none()
+                        .flex_nowrap()
+                        .w_auto()
+                        .children(
+                            (1..=24)
+                                .map(|number| Badge::new(format!("release-{number}")).flex_none()),
+                        ),
+                ),
         )
         .child(
             NativeSelect::new(
@@ -120,17 +120,10 @@ pub fn render(look: Look, _cx: &App) -> Div {
             .value("us-west")
             .size(NativeSelectSize::Md),
         )
-        .child(SortableList::new(
-            "preview-tier4-sortable",
-            "Deployment order",
-            [
-                SortableListItem::new("tokens", "Build design tokens")
-                    .description("Generates platform token files"),
-                SortableListItem::new("checks", "Run contract tests")
-                    .description("Validates component APIs"),
-                SortableListItem::new("publish", "Publish release artifacts"),
-            ],
-        ))
+        .child(
+            tour_target(tour::ORDER, sortable_list::render(preview, cx))
+                .scrolled_by(&preview.scroll),
+        )
         .child(
             Spoiler::new("preview-tier4-spoiler", "Additional details")
                 .max_lines(2)
@@ -139,50 +132,7 @@ pub fn render(look: Look, _cx: &App) -> Div {
                      then expanded on demand with the Show more toggle.",
                 )),
         )
-        .child(
-            FormWizard::new(
-                "preview-tier4-wizard",
-                "Project setup",
-                [
-                    FormWizardStep::new("basics", "Basics").description("Name your workspace."),
-                    FormWizardStep::new("clients", "Clients").description("Pick target platforms."),
-                    FormWizardStep::new("review", "Review").optional(true),
-                ],
-                1,
-            )
-            .summary("2 of 3 steps configured")
-            .child(text("Select which client frameworks to scaffold.")),
-        )
-        .child(
-            Lightbox::new(
-                "preview-tier4-lightbox",
-                false,
-                [
-                    LightboxItem::new("img-1", "Token architecture diagram")
-                        .src("docs/assets/tokens.png")
-                        .caption("Single DTCG token source compiled for every client."),
-                    LightboxItem::new("img-2", "Contrast matrix").src("docs/assets/contrast.png"),
-                ],
-            )
-            .index(0),
-        )
-        .child(
-            Tour::new(
-                "preview-tier4-tour",
-                false,
-                [
-                    TourStep::new(
-                        "welcome",
-                        "Welcome to Acme",
-                        "Explore components across light, dark, and high-contrast modes.",
-                    ),
-                    TourStep::new(
-                        "tokens",
-                        "Token-driven styling",
-                        "Every color, radius, and spacing value flows from design/tokens.",
-                    ),
-                ],
-            )
-            .current_step(0),
-        )
+        .child(form_wizard::render(preview, cx))
+        .child(lightbox::render(preview, look, cx))
+        .child(tour::render(preview, look, cx))
 }

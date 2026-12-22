@@ -5,9 +5,10 @@ use std::collections::{HashMap, HashSet};
 use std::panic::Location;
 
 use gpui_kit::{
-    AnyElement, AnyWindowHandle, App, Bounds, Element, ElementId, Global, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, Pixels, Role, SharedString, StyleRefinement, Styled,
-    Window, accesskit,
+    AnyElement, AnyWindowHandle, App, Bounds, Div, Element, ElementId, Global, GlobalElementId,
+    InspectorElementId, InteractiveElement as _, IntoElement, LayoutId, ParentElement as _, Pixels,
+    Role, SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, Window,
+    accesskit,
 };
 
 /// AccessKit properties written onto an element's accessibility node when GPUI's own element
@@ -181,6 +182,21 @@ impl<E: Element> Element for Flagged<E> {
     ) {
         self.inner.a11y_synthetic_children(prepaint, builder);
     }
+}
+
+/// `line` holding `text`, which assistive technology reads: GPUI keeps the text of a plain `div`
+/// to itself. The text is the node's value too, which is what macOS says of a live region.
+pub(crate) fn readable(
+    id: impl Into<ElementId>,
+    text: impl Into<SharedString>,
+    line: Div,
+) -> Stateful<Div> {
+    let text = text.into();
+    line.id(id)
+        .role(Role::Label)
+        .aria_label(text.clone())
+        .aria_value(text.clone())
+        .child(text)
 }
 
 /// Counts occurrences of each caller source location within the current draw pass of a window so

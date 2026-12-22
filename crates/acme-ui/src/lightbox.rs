@@ -3,25 +3,36 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::base::ElementExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Refineable as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Window, div, px,
+    AnimationExt as _, App, Bounds, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ObjectFit, ParentElement as _, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
+    Window, div, img, point, px,
 };
 
 use crate::ButtonVariant;
 use crate::ControlSize;
 use crate::DirectionalExt as _;
 use crate::IconSize;
-use crate::TypographyExt as _;
+use crate::TextTone;
+use crate::TextVariant;
 use crate::color;
 use crate::direction;
+use crate::direction::{along_line, along_line_key};
 use crate::icon;
 use crate::icon_button;
 use crate::labels;
+use crate::modal::{ModalLayer, modal_focus};
+use crate::overlays::{CloseHandler, entrance};
 use crate::palette;
+use crate::step_count::step_count;
+use crate::text;
 use crate::theme;
+
+/// How much larger than the stage a zoomed image is drawn.
+const ZOOM: f32 = 2.0;
 
 /// One media item shown in a [`Lightbox`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,7 +67,12 @@ impl LightboxItem {
 type IndexChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
-/// Modal media viewer for inspecting a sequence of images or visual items.
+/// Modal media viewer for inspecting a sequence of images or visual items. It covers the window
+/// and keeps the focus; the arrow keys and the controls at its sides move between the items and
+/// stop at the first and the last. It does not close itself: `open` decides, and
+/// `on_open_change` says when Escape, the close button or a press outside asks for it.
+///
+/// An item's `src` is a URL, or the path of one of the app's assets.
 #[derive(IntoElement)]
 pub struct Lightbox {
     id: ElementId,
@@ -136,8 +152,10 @@ impl Styled for Lightbox {
 
 impl RenderOnce for Lightbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if !self.open || self.items.is_empty() {
-            return div().id(self.id);
+        let open = self.open && !self.items.is_empty();
+        let focus = modal_focus(&self.id, open, window, cx);
+        if !open {
+            return div().into_any_element();
         }
 
         let t = theme(cx);
@@ -145,160 +163,244 @@ impl RenderOnce for Lightbox {
         let dir = direction(cx);
         let lbl = labels(cx);
 
-        let zoomed_state = window.use_keyed_state((self.id.clone(), "zoomed"), cx, |_, _| false);
-        let zoomed = *zoomed_state.read(cx);
-
         let total = self.items.len();
         let active = self.index.min(total - 1);
         let item = &self.items[active];
 
-        let close_text = self.close_label.unwrap_or(lbl.close);
-        let prev_text = self.previous_label.unwrap_or(lbl.previous_slide);
-        let next_text = self.next_label.unwrap_or(lbl.next_slide);
-        let zoom_text = lbl.zoom;
+        // Each item opens at its own size: its number is part of the name this is kept under.
+        let zoom =
+            window.use_keyed_state((self.id.clone(), format!("zoom-{active}")), cx, |_, _| {
+                (false, ScrollHandle::new())
+            });
+        let (zoomed, scroll) = zoom.read(cx).clone();
 
-        let on_prev = self.on_index_change.clone();
-        let on_next = self.on_index_change;
-        let on_close = self.on_open_change;
+        let go = {
+            let (on_change, focus) = (self.on_index_change, focus.clone());
+            move |to: usize, window: &mut Window, cx: &mut App| {
+                let Some(on_change) = &on_change else {
+                    return;
+                };
+                // The control that leads past an end is disabled there, and a disabled control
+                // would lose the focus and with it the keys.
+                if to == 0 || to + 1 == total {
+                    focus.focus(window, cx);
+                }
+                on_change(to, window, cx);
+            }
+        };
+        let on_close: Option<CloseHandler> = self.on_open_change.map(|on_open_change| {
+            let handler: CloseHandler =
+                Rc::new(move |(): &(), window: &mut Window, cx: &mut App| {
+                    on_open_change(false, window, cx);
+                });
+            handler
+        });
 
-        let zoom_btn = icon_button((self.id.clone(), "zoom"), tokens::Icon::Maximize, zoom_text)
+        let close = icon_button(
+            (self.id.clone(), "close"),
+            tokens::Icon::X,
+            self.close_label.unwrap_or(lbl.close),
+        )
+        .variant(ButtonVariant::Ghost)
+        .control_size(ControlSize::Md)
+        .when_some(on_close.clone(), |close, on_close| {
+            close.on_click(move |_, window, cx| on_close(&(), window, cx))
+        });
+        // A picture of nothing has nothing to look closer at.
+        let zoom_in = item.src.is_some().then(|| {
+            icon_button(
+                (self.id.clone(), "zoom"),
+                tokens::Icon::Maximize,
+                lbl.zoom.clone(),
+            )
             .variant(ButtonVariant::Ghost)
-            .control_size(ControlSize::Sm)
+            .control_size(ControlSize::Md)
+            .selected(zoomed)
             .on_click(move |_, _, cx| {
-                zoomed_state.update(cx, |value, cx| {
-                    *value = !*value;
+                zoom.update(cx, |(zoomed, _), cx| {
+                    *zoomed = !*zoomed;
                     cx.notify();
                 });
-            });
-
-        let mut close_btn = icon_button((self.id.clone(), "close"), tokens::Icon::X, close_text)
-            .variant(ButtonVariant::Ghost)
-            .control_size(ControlSize::Sm);
-        if let Some(cb) = on_close {
-            close_btn = close_btn.on_click(move |_, window, cx| {
-                cb(false, window, cx);
-            });
-        }
-
-        let mut prev_btn = icon_button(
-            (self.id.clone(), "prev"),
+            })
+        });
+        let step = |part: &'static str, mark, label: SharedString, to: Option<usize>| {
+            let go = go.clone();
+            icon_button((self.id.clone(), part), along_line(mark, dir), label)
+                .variant(ButtonVariant::Secondary)
+                .control_size(ControlSize::Md)
+                .disabled(to.is_none())
+                .when_some(to, |button, to| {
+                    button.on_click(move |_, window, cx| go(to, window, cx))
+                })
+        };
+        let before = active.checked_sub(1);
+        let after = Some(active + 1).filter(|&next| next < total);
+        let previous = step(
+            "prev",
             tokens::Icon::ChevronLeft,
-            prev_text,
-        )
-        .variant(ButtonVariant::Secondary)
-        .control_size(ControlSize::Sm)
-        .disabled(active == 0);
-        if active > 0
-            && let Some(cb) = on_prev
-        {
-            prev_btn = prev_btn.on_click(move |_, window, cx| {
-                cb(active - 1, window, cx);
-            });
-        }
-
-        let mut next_btn = icon_button(
-            (self.id.clone(), "next"),
+            self.previous_label.unwrap_or(lbl.previous_slide),
+            before,
+        );
+        let next = step(
+            "next",
             tokens::Icon::ChevronRight,
-            next_text,
-        )
-        .variant(ButtonVariant::Secondary)
-        .control_size(ControlSize::Sm)
-        .disabled(active + 1 >= total);
-        if active + 1 < total
-            && let Some(cb) = on_next
-        {
-            next_btn = next_btn.on_click(move |_, window, cx| {
-                cb(active + 1, window, cx);
-            });
-        }
+            self.next_label.unwrap_or(lbl.next_slide),
+            after,
+        );
 
-        let stage_height = if zoomed { 300.0 } else { 200.0 };
+        let stage = div()
+            .id((self.id.clone(), "stage"))
+            .flex_1()
+            .h_full()
+            .min_w_0()
+            .relative()
+            .rounded(px(t.radius.md))
+            .bg(color(c.background_base))
+            .overflow_hidden()
+            // Under the image, and what shows until it has loaded and when it fails.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(t.space.s2))
+                    .p(px(t.space.s4))
+                    .child(
+                        icon(tokens::Icon::Image)
+                            .icon_size(IconSize::Lg)
+                            .text_color(color(c.text_secondary)),
+                    )
+                    .when(item.src.is_none(), |stage| {
+                        stage.child(text(item.alt.clone()).tone(TextTone::Secondary))
+                    }),
+            )
+            .children(item.src.clone().map(|src| {
+                let picture = img(src)
+                    .id((self.id.clone(), "image"))
+                    .role(Role::Image)
+                    .aria_label(item.alt.clone())
+                    .object_fit(ObjectFit::Contain);
+                let frame = div()
+                    .id((self.id.clone(), format!("frame-{active}")))
+                    .absolute()
+                    .inset_0();
+                if !zoomed {
+                    return frame.child(picture.size_full());
+                }
+                let state = window.use_keyed_state(
+                    (self.id.clone(), format!("middle-{active}")),
+                    cx,
+                    |_, _| false,
+                );
+                frame
+                    .overflow_scroll()
+                    .track_scroll(&scroll)
+                    .child(
+                        div()
+                            .flex_none()
+                            .w(gpui_kit::relative(ZOOM))
+                            .h(gpui_kit::relative(ZOOM))
+                            .child(picture.size_full()),
+                    )
+                    // It opens on the middle of the image, as it is seen before.
+                    .on_prepaint(move |_: Bounds<Pixels>, window, cx| {
+                        let max = scroll.max_offset();
+                        if !*state.read(cx) && max.y > px(0.0) {
+                            state.update(cx, |placed, _| *placed = true);
+                            scroll.set_offset(point(-max.x / 2.0, -max.y / 2.0));
+                            window.request_animation_frame();
+                        }
+                    })
+            }));
 
-        let mut root = div()
-            .id(self.id)
-            .role(Role::Dialog)
-            .aria_label(item.alt.clone())
+        let mut surface = div()
+            .id((self.id.clone(), "surface"))
+            .occlude()
+            .size_full()
             .flex()
             .flex_col()
             .gap(px(t.space.s3))
             .p(px(t.space.s4))
             .rounded(px(t.radius.lg))
             .border(px(t.border.width_thin))
-            .border_color(color(c.border_default))
-            .bg(color(c.background_surface))
+            .border_color(color(c.dialog_border))
+            .bg(color(c.dialog_background))
             .child(
                 div()
                     .flex()
+                    .flex_none()
                     .flex_row_in(dir)
                     .items_center()
                     .justify_between()
-                    .child(
-                        div()
-                            .typography(t.typography.footnote)
-                            .text_color(color(c.text_secondary))
-                            .child(format!("{} / {total}", active + 1)),
-                    )
+                    .child(step_count((self.id.clone(), "count"), active, total, cx))
                     .child(
                         div()
                             .flex()
                             .flex_row_in(dir)
                             .items_center()
                             .gap(px(t.space.s1))
-                            .child(zoom_btn)
-                            .child(close_btn),
+                            .children(zoom_in)
+                            .child(close),
                     ),
             )
             .child(
                 div()
                     .flex()
+                    .flex_1()
+                    .min_h_0()
                     .flex_row_in(dir)
                     .items_center()
                     .gap(px(t.space.s3))
-                    .child(prev_btn)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_h(px(stage_height))
-                            .rounded(px(t.radius.md))
-                            .bg(color(c.background_base))
-                            .p(px(t.space.s4))
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .justify_center()
-                            .gap(px(t.space.s2))
-                            .child(
-                                icon(tokens::Icon::Image)
-                                    .icon_size(IconSize::Lg)
-                                    .text_color(color(c.text_secondary)),
-                            )
-                            .child(
-                                div()
-                                    .typography(t.typography.body_strong)
-                                    .text_color(color(c.text_primary))
-                                    .child(item.alt.clone()),
-                            )
-                            .when_some(item.src.clone(), |el, src| {
-                                el.child(
-                                    div()
-                                        .typography(t.typography.footnote)
-                                        .text_color(color(c.text_secondary))
-                                        .child(src),
-                                )
-                            }),
-                    )
-                    .child(next_btn),
+                    .child(previous)
+                    .child(stage)
+                    .child(next),
             )
-            .when_some(item.caption.clone(), |el, caption| {
-                el.child(
-                    div()
-                        .typography(t.typography.detail)
-                        .text_color(color(c.text_secondary))
-                        .child(caption),
+            .children(item.caption.clone().map(|caption| {
+                div().flex_none().text_start_in(dir).child(
+                    text(caption)
+                        .variant(TextVariant::Detail)
+                        .tone(TextTone::Secondary),
                 )
-            });
-
-        root.style().refine(&self.style);
-        root
+            }));
+        surface.style().refine(&self.style);
+        let surface = surface.with_animation(
+            (self.id.clone(), "surface"),
+            entrance(t),
+            |surface, fade| surface.opacity(fade),
+        );
+        let scrim = div().size_full().bg(color(c.scrim)).with_animation(
+            (self.id.clone(), "scrim"),
+            entrance(t),
+            |scrim, fade| scrim.opacity(fade),
+        );
+        ModalLayer {
+            id: self.id,
+            label: item.alt.clone(),
+            focus,
+            scrim: scrim.into_any_element(),
+            on_press_outside: on_close.clone(),
+            on_escape: on_close,
+        }
+        .draw(window, |layer| {
+            layer.p(px(t.space.s8)).child(surface).on_key_down(
+                move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.modifiers.modified() {
+                        return;
+                    }
+                    let to = match along_line_key(&event.keystroke.key, dir) {
+                        "left" => before,
+                        "right" => after,
+                        _ => return,
+                    };
+                    cx.stop_propagation();
+                    if let Some(to) = to {
+                        go(to, window, cx);
+                    }
+                },
+            )
+        })
     }
 }

@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
@@ -14,9 +15,12 @@ use gpui_kit::{
 use crate::Chip;
 use crate::ChipVariant;
 use crate::DirectionalExt as _;
+use crate::HoverCard;
 use crate::TypographyExt as _;
+use crate::a11y::readable;
 use crate::color;
 use crate::controls::IconSize;
+use crate::controls::focus_handle;
 use crate::controls::icon;
 use crate::defaults;
 use crate::direction;
@@ -118,28 +122,55 @@ impl Styled for Sources {
     }
 }
 
+/// What assistive technology says of a citation: its number, title and domain.
+fn citation_name(number: usize, item: &SourceItem) -> SharedString {
+    match &item.domain {
+        Some(domain) => format!("[{number}] {}, {domain}", item.title).into(),
+        None => format!("[{number}] {}", item.title).into(),
+    }
+}
+
 impl RenderOnce for Sources {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
         let dir = direction(cx);
-        let lbl = labels(cx);
         let variant = self
             .variant
             .or_else(|| defaults(cx).sources.variant)
             .unwrap_or_default();
         let heading = if self.label.is_empty() {
-            lbl.sources
+            labels(cx).sources
         } else {
             self.label
         };
+        let title = || {
+            div()
+                .typography(t.typography.body_strong)
+                .text_color(color(c.text_primary))
+        };
+        let domain = || {
+            div()
+                .typography(t.typography.footnote)
+                .text_color(color(c.text_secondary))
+        };
+        let snippet = || {
+            div()
+                .typography(t.typography.detail)
+                .text_color(color(c.text_secondary))
+        };
+        let id = self.id;
+        let part = |part: &str, item: &SourceItem| -> ElementId {
+            (id.clone(), format!("{part}-{}", item.id)).into()
+        };
 
         let mut root = div()
-            .id(self.id.clone())
+            .id(id.clone())
             .role(Role::List)
             .aria_label(heading.clone())
             .flex()
             .flex_col()
+            .text_start_in(dir)
             .gap(px(t.space.s2));
 
         match variant {
@@ -152,21 +183,38 @@ impl RenderOnce for Sources {
                     .gap(px(t.space.s1));
 
                 for (index, item) in self.items.into_iter().enumerate() {
-                    let pill_label: SharedString =
-                        format!("[{}] {}", index + 1, item.domain.unwrap_or(item.title)).into();
-                    let on_select = self.on_select.clone();
-                    let item_id = item.id;
-                    let chip_id =
-                        ElementId::NamedInteger(format!("{}-pill", self.id).into(), index as u64);
-                    let row_id = ElementId::NamedInteger(
-                        format!("{}-pill-item", self.id).into(),
-                        index as u64,
-                    );
-                    let mut chip = Chip::new(chip_id, pill_label).variant(ChipVariant::Standard);
-                    if let Some(cb) = on_select {
-                        chip = chip.on_click(move |_, window, cx| cb(&item_id, window, cx));
-                    }
-                    pills = pills.child(div().id(row_id).role(Role::ListItem).child(chip));
+                    let number = index + 1;
+                    let shown = item.domain.as_ref().unwrap_or(&item.title);
+                    let chip = Chip::new(part("pill", &item), format!("[{number}] {shown}"))
+                        .named(citation_name(number, &item))
+                        .variant(ChipVariant::Standard)
+                        .when_some(self.on_select.clone(), |chip, on_select| {
+                            let id = item.id.clone();
+                            chip.on_click(move |_, window, cx| on_select(&id, window, cx))
+                        });
+                    let entry = div().id(part("item", &item)).role(Role::ListItem);
+                    // With neither, the preview would only say the title again.
+                    let entry = if item.domain.is_none() && item.snippet.is_none() {
+                        entry.child(chip)
+                    } else {
+                        entry.child(
+                            HoverCard::new(part("preview", &item)).trigger(chip).child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(t.space.s1))
+                                    .text_start_in(dir)
+                                    .child(readable(part("title", &item), &item.title, title()))
+                                    .children(item.domain.as_ref().map(|text| {
+                                        readable(part("domain", &item), text, domain())
+                                    }))
+                                    .children(item.snippet.as_ref().map(|text| {
+                                        readable(part("snippet", &item), text, snippet())
+                                    })),
+                            ),
+                        )
+                    };
+                    pills = pills.child(entry);
                 }
                 root = root.child(pills);
             }
@@ -177,18 +225,22 @@ impl RenderOnce for Sources {
                         .text_color(color(c.text_secondary))
                         .child(heading),
                 );
-                let mut list = div().flex().flex_col().gap(px(t.space.s2));
 
                 for (index, item) in self.items.into_iter().enumerate() {
-                    let on_select = self.on_select.clone();
-                    let item_id = item.id;
-                    let secondary = item.domain.or(item.url);
-                    let row_id =
-                        ElementId::NamedInteger(format!("{}-row", self.id).into(), index as u64);
-
+                    let number = index + 1;
+                    let row_id = part("row", &item);
+                    let focus = focus_handle(&row_id, window, cx);
+                    let focused = focus.is_focused(window);
+                    let name = citation_name(number, &item);
+                    let entry = div()
+                        .id(part("item", &item))
+                        .role(Role::ListItem)
+                        .aria_label(name.clone())
+                        .when_some(item.snippet.clone(), |entry, snippet| {
+                            entry.aria_description(snippet)
+                        });
                     let row = div()
                         .id(row_id)
-                        .role(Role::ListItem)
                         .flex()
                         .flex_row_in(dir)
                         .items_start()
@@ -199,18 +251,27 @@ impl RenderOnce for Sources {
                         .border(px(t.border.width_thin))
                         .border_color(color(c.border_default))
                         .bg(color(c.background_surface))
-                        .when_some(on_select, |el, cb| {
-                            el.cursor_pointer().on_mouse_down(
-                                MouseButton::Left,
-                                move |_, window, cx| {
-                                    cb(&item_id, window, cx);
-                                },
-                            )
+                        .when_some(self.on_select.clone(), |row, on_select| {
+                            let id = item.id.clone();
+                            row.role(Role::Button)
+                                .aria_label(name)
+                                .track_focus(&focus.tab_index(0).tab_stop(true))
+                                .cursor_pointer()
+                                .hover(|row| row.bg(color(c.list_row_background_hover)))
+                                .active(|row| row.bg(color(c.list_row_background_pressed)))
+                                // A click does not move the focus here, as on a button, so
+                                // the ring shows only when the keyboard got there.
+                                .on_mouse_down(MouseButton::Left, |_, window, _| {
+                                    window.prevent_default();
+                                })
+                                .on_click(move |_, window, cx| on_select(&id, window, cx))
+                                .when(focused, |row| row.focus_ring_style(window, cx))
                         })
                         .child(
                             div()
                                 .flex()
                                 .flex_col()
+                                .min_w_0()
                                 .gap(px(t.space.s1))
                                 .child(
                                     div()
@@ -218,45 +279,19 @@ impl RenderOnce for Sources {
                                         .flex_row_in(dir)
                                         .items_center()
                                         .gap(px(t.space.s2))
-                                        .child(
-                                            div()
-                                                .typography(t.typography.footnote)
-                                                .text_color(color(c.text_secondary))
-                                                .child(format!("[{}]", index + 1)),
-                                        )
-                                        .child(
-                                            div()
-                                                .typography(t.typography.body_strong)
-                                                .text_color(color(c.text_primary))
-                                                .child(item.title),
-                                        ),
+                                        .child(domain().child(format!("[{number}]")))
+                                        .child(title().child(item.title)),
                                 )
-                                .when_some(secondary, |el, host| {
-                                    el.child(
-                                        div()
-                                            .typography(t.typography.footnote)
-                                            .text_color(color(c.text_secondary))
-                                            .child(host),
-                                    )
-                                })
-                                .when_some(item.snippet, |el, snippet| {
-                                    el.child(
-                                        div()
-                                            .typography(t.typography.detail)
-                                            .text_color(color(c.text_secondary))
-                                            .child(snippet),
-                                    )
-                                }),
+                                .children(item.domain.or(item.url).map(|host| domain().child(host)))
+                                .children(item.snippet.map(|text| snippet().child(text))),
                         )
                         .child(
                             icon(tokens::Icon::ExternalLink)
                                 .icon_size(IconSize::Sm)
                                 .text_color(color(c.text_secondary)),
                         );
-
-                    list = list.child(row);
+                    root = root.child(entry.child(row));
                 }
-                root = root.child(list);
             }
         }
 

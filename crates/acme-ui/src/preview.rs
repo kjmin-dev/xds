@@ -37,6 +37,7 @@ use crate::text;
 use crate::theme;
 
 mod accordion;
+mod app_shell;
 mod badges;
 mod banners;
 mod buttons;
@@ -47,26 +48,32 @@ mod chips;
 mod color_picker;
 mod colors;
 mod controls;
+mod conversation;
 mod dialog;
 mod drawer;
 mod empty_state;
 mod extended_components;
 mod file_upload;
+mod form_wizard;
 mod hover_card;
 mod icons;
 mod kbd;
+mod lightbox;
 mod list;
 mod media;
 mod menu;
+mod menubar;
 mod navigation;
 mod number_field;
 mod pictures;
 mod pin_input;
 mod progress_ring;
+mod prompt_input;
 mod rating;
 mod selection;
 mod sidebar;
 mod skeleton;
+mod sortable_list;
 mod space;
 mod splitter;
 mod steps;
@@ -78,6 +85,7 @@ mod tier3;
 mod tier4;
 mod toast;
 mod toggle_group;
+mod tour;
 mod tree_view;
 mod typography;
 
@@ -153,29 +161,37 @@ pub struct DesignPreview {
     // keep-sorted start
     accent: SharedString,
     accordion: accordion::State,
+    app_shell: app_shell::State,
     banners: banners::State,
     buttons: buttons::State,
     card: card::State,
     checkbox_group: checkbox_group::State,
     chips: chips::State,
     controls: controls::State,
+    conversation: conversation::State,
     dialog: dialog::State,
     drawer: drawer::State,
     file_upload: file_upload::State,
+    form_wizard: form_wizard::State,
+    lightbox: lightbox::State,
     list: list::State,
     media: media::State,
     menu: menu::State,
+    menubar: menubar::State,
     navigation: navigation::State,
     number_field: number_field::State,
     pin_input: pin_input::State,
+    prompt_input: prompt_input::State,
     selection: selection::State,
     sidebar: sidebar::State,
+    sortable_list: sortable_list::State,
     splitter: splitter::State,
     steps: steps::State,
     tabs: tabs::State,
     text_fields: text_fields::State,
     toast: toast::State,
     toggle_group: toggle_group::State,
+    tour: tour::State,
     tree_view: tree_view::State,
     // keep-sorted end
     pictures: pictures::Pictures,
@@ -203,29 +219,37 @@ impl DesignPreview {
             // keep-sorted start
             accent: "#3366CC".into(),
             accordion: accordion::State::default(),
+            app_shell: app_shell::State::default(),
             banners: banners::State::default(),
             buttons: buttons::State::default(),
             card: card::State::default(),
             checkbox_group: checkbox_group::State::default(),
             chips: chips::State::default(),
             controls: controls::State::default(),
+            conversation: conversation::State::default(),
             dialog: dialog::State::new(window, cx),
             drawer: drawer::State::default(),
             file_upload: file_upload::State::default(),
+            form_wizard: form_wizard::State::default(),
+            lightbox: lightbox::State::default(),
             list: list::State::default(),
             media: media::State::default(),
             menu: menu::State::default(),
+            menubar: menubar::State::default(),
             navigation: navigation::State::default(),
             number_field: number_field::State::default(),
             pin_input: pin_input::State::default(),
+            prompt_input: prompt_input::State::default(),
             selection: selection::State::default(),
             sidebar: sidebar::State::default(),
+            sortable_list: sortable_list::State::default(),
             splitter: splitter::State::default(),
             steps: steps::State::default(),
             tabs: tabs::State::default(),
             text_fields: text_fields::State::new(window, cx),
             toast: toast::State::default(),
             toggle_group: toggle_group::State::default(),
+            tour: tour::State::default(),
             tree_view: tree_view::State::default(),
             // keep-sorted end
             pictures: pictures::Pictures::new(theme(cx)),
@@ -404,6 +428,10 @@ fn row(t: &tokens::Theme, dir: Direction) -> Div {
         .gap(px(t.space.s3))
 }
 
+fn column(t: &tokens::Theme) -> Div {
+    div().flex().flex_col().gap(px(t.space.s2))
+}
+
 fn section(title: &'static str, t: &tokens::Theme) -> Div {
     div()
         .flex()
@@ -534,8 +562,8 @@ impl Render for DesignPreview {
             .child(this.mark_section("extended-components", extended_components::render(cx)))
             .child(this.mark_section("tier1", tier1::render(look, cx)))
             .child(this.mark_section("tier2", tier2::render(look, cx)))
-            .child(this.mark_section("tier3", tier3::render(look, cx)))
-            .child(this.mark_section("tier4", tier4::render(look, cx)))
+            .child(this.mark_section("tier3", tier3::render(this, look, cx)))
+            .child(this.mark_section("tier4", tier4::render(this, look, cx)))
             .child(this.mark_section("toast", toast::render(this, look, cx)))
             .child(this.mark_section("skeleton", skeleton::render(look, cx)))
             .child(this.mark_section("media", media::render(this, look, cx)))

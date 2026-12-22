@@ -86,6 +86,29 @@ The frame takes the place of the scrolling element in the layout. As a flex item
 
 When scrollbars show is GPUI Component's setting, which `init` takes from the system: while scrolling where the system hides scrollbars, and under the pointer otherwise. `Theme::set_scrollbar_mode(ScrollbarMode::Always, cx)`, with `xds_ui::gpui_kit::component::{Theme, scroll::ScrollbarMode}`, keeps them in view, and `set_mode` and `set_theme` leave the choice alone.
 
+A `ScrollArea` has all of this: it is a stop of the Tab key that the arrow keys scroll, and with `.fade_edges(true)` its content fades at each edge that has more beyond it. A `SortableList` in one scrolls it while a row is dragged to its edge.
+
+## Tours
+
+A `Tour` lights the part of the window each step is about and puts its card beside it. The app names a part with `tour_target`, which does not change how the part is laid out, and the step gives the name:
+
+```rust
+use xds_ui::{Tour, TourStep, tour_target};
+
+div()
+    .child(tour_target("filters", filters))
+    .child(
+        Tour::new(
+            "tour",
+            self.tour_open,
+            [TourStep::new("filters", "Filters", "Narrow the list down.").target("filters")],
+        )
+        .on_open_change(set_tour_open),
+    )
+```
+
+The part is scrolled into view first where it is in a `ScrollArea` or a GPUI `list`. GPUI does not tell a part what scrolls it, so in a scrolling `div` of the app's own, name its handle too: `tour_target("filters", filters).scrolled_by(&self.scroll)`. A step whose part is not in the window has its card in the middle.
+
 ## Long lists and tables
 
 A component that draws every row pays for each one in every frame, and GPUI draws a view again whenever it is notified: a pointer that moves over a row, a scroll, a key. So the components that take a list draw only the rows in view once the list is long, with nothing for an app to set:
@@ -99,6 +122,24 @@ A component that draws every row pays for each one in every frame, and GPUI draw
 | `FileUpload` | 200 files | The files in view |
 
 The room of the rows that are not drawn is kept, so the list scrolls as far and its scrollbar is the same, whether the list scrolls by itself (a select's options) or the page scrolls it (a table). The arrow keys, Home, End and a search by typing work on the rows of the list, not on those drawn, and reach every one; the row with the focus stays drawn wherever the list is scrolled, with the row on each side of it, so the Tab key goes on from it; and each row tells assistive technology where it is among them all. A list under its limit draws every row, as before, so a screen reader's cursor can walk all of it. A row is as high as the others of its kind, measured from the first drawn; a table's rows, whose text wraps, are measured one by one, so a table may move by the difference in height when a wrapped row is first scrolled to from below.
+
+A `Conversation` is windowed by how it is given its messages. A short feed takes them as children and draws them all; a long one takes `count`, `render_item` and `item_key`, and draws those near the view, whatever their heights. With keys, earlier messages put before those it has do not move what is read. Either scrolls within the height the app gives it, with `.h(…)` or `.flex_1()`:
+
+```rust
+use xds_ui::{Conversation, Message, MessageRole};
+
+Conversation::new("feed", "Agent")
+    .flex_1()
+    .count(messages.len())
+    .item_key({
+        let messages = messages.clone();
+        move |index| messages[index].id.clone()
+    })
+    .render_item(move |index, _, _| {
+        let message = &messages[index];
+        Message::new("message", MessageRole::Assistant, message.text.clone())
+    })
+```
 
 A list of `ListRow`s that an app lays out itself is the app's to window: no component holds it.
 
@@ -248,7 +289,7 @@ set_labels(
 
 Built-in presets for `ar` (`LocaleDirection::Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, `Labels::from_preset(...)`, `Labels::for_locale(...)`, `direction_for_locale(...)`, `set_locale(...)`, and `set_locale_tag(...)` (optionally updating `set_direction`). Project-defined visual variants exported by `xds export-variants --format gpui` also include `CustomTextVariant`, `CustomCardVariant`, `CustomChipVariant`, and `CustomTooltipVariant` for `text(...)`, `Card`, `Chip`, `tooltip(...)`, and their `Defaults`.
 
-`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload prompts and remove buttons, Combobox tag removal, the date pickers' month buttons, Slider range and DateRangePicker ends, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`, `browse_files`, `drop_files`, `remove_item`, `step_completed`).
+`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are. A label passed to a component wins. `labels` in [`design/components.json`](../design/components.json) lists every key, its English default and the components that use it, the same on every client; the fields of `Labels` are those keys in snake case (`previous_month`).
 
 ### Right to left
 

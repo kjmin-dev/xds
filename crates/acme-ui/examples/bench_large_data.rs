@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! cargo run --release --package acme-ui --example bench_large_data -- \
-//!     [--sizes 50,1000,10000] [--cases table,list,tree,sidebar,select,combobox,files] [--shots <dir>]
+//!     [--sizes 50,1000,10000] [--cases table,list,tree,sidebar,select,combobox,files,conversation] [--shots <dir>]
 //! ```
 //!
 //! A frame is `Window::draw` after `Window::refresh`: every view rendered again, laid out and
@@ -25,9 +25,9 @@ use std::time::{Duration, Instant};
 
 use acme_ui::tokens::Icon;
 use acme_ui::{
-    Combobox, Direction, FileUpload, ListRow, Select, SelectOption, Sidebar, SidebarItem,
-    SidebarSection, SortDirection, Table, TableColumn, TableData, TableRow, TableRows, TableSort,
-    TreeNode, TreeView, UploadFile,
+    Combobox, Conversation, Direction, FileUpload, ListRow, Message, MessageRole, Select,
+    SelectOption, Sidebar, SidebarItem, SidebarSection, SortDirection, Table, TableColumn,
+    TableData, TableRow, TableRows, TableSort, TreeNode, TreeView, UploadFile,
 };
 use gpui_kit::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, InteractiveElement as _,
@@ -840,10 +840,45 @@ fn bench_files(bench: &mut Bench, n: usize) {
     );
 }
 
+// ------------------------------------------------------------------------ conversation
+
+fn bench_conversation(bench: &mut Bench, n: usize) {
+    println!("\n== Conversation, {n} messages of one to four paragraphs");
+    let window = bench.open(Rc::new(move |_, _| {
+        Conversation::new("conversation", "Agent")
+            .h(px(HEIGHT - 32.0))
+            .count(n)
+            .item_key(|index| index.to_string())
+            .render_item(|index, _, _| {
+                let text = format!("{index} {}", WORDS.join(" ")).repeat(index % 4 + 1);
+                Message::new("message", MessageRole::Assistant, text)
+            })
+            .into_any_element()
+    }));
+    let all = bench.frames(window, || {});
+    if n <= 100 || n == 10_000 {
+        bench.shot(window, &format!("conversation-{n}"));
+    }
+    bench.close(window);
+    println!(
+        "  the end in view:    first {}   then {}   ({} frames)",
+        ms(all.first),
+        ms(all.median),
+        all.count
+    );
+}
+
 fn main() {
     let mut sizes = vec![50, 1_000, 10_000];
     let mut cases: Vec<String> = [
-        "table", "list", "tree", "sidebar", "select", "combobox", "files",
+        "table",
+        "list",
+        "tree",
+        "sidebar",
+        "select",
+        "combobox",
+        "files",
+        "conversation",
     ]
     .map(String::from)
     .to_vec();
@@ -877,6 +912,7 @@ fn main() {
                 "select" => bench_select(&mut bench, n),
                 "combobox" => bench_combobox(&mut bench, n),
                 "files" => bench_files(&mut bench, n),
+                "conversation" => bench_conversation(&mut bench, n),
                 other => panic!("unknown case {other}"),
             }
         }

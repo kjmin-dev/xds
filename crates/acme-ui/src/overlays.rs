@@ -20,7 +20,6 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use acme_tokens as tokens;
-use gpui_kit::base::actions::Cancel;
 use gpui_kit::base::animation::cubic_bezier;
 use gpui_kit::base::{
     ElementExt as _, FocusTrapElement as _, Placement, Positioner, Tooltip as TooltipPopup,
@@ -32,8 +31,8 @@ use gpui_kit::{
     ClickEvent, DispatchPhase, Div, Element, ElementId, Entity, FocusHandle, Global,
     GlobalElementId, InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
     LayoutId, MouseButton, ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle,
-    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, Task,
-    WeakFocusHandle, Window, accesskit, anchored, canvas, deferred, div, point, px, size,
+    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window,
+    accesskit, anchored, canvas, deferred, div, point, px, size,
 };
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
@@ -42,13 +41,14 @@ use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
 };
 use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::modal::{ModalLayer, modal_focus};
 use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows, virtual_list};
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
 /// Component, so `cx.listener` fits.
-type CloseHandler = Rc<dyn Fn(&(), &mut Window, &mut App)>;
+pub(crate) type CloseHandler = Rc<dyn Fn(&(), &mut Window, &mut App)>;
 
 /// Above a dialog, which GPUI Base draws from priority 10, and its popups, at 100; under a
 /// tooltip, at 200.
@@ -56,7 +56,7 @@ const TOAST_PRIORITY: usize = 150;
 const TOOLTIP_PRIORITY: usize = 200;
 
 /// How an overlay comes in: over `motion.duration.normal`, slowing into place.
-fn entrance(t: &tokens::Theme) -> Animation {
+pub(crate) fn entrance(t: &tokens::Theme) -> Animation {
     let [x1, y1, x2, y2] = t.motion.easing_enter;
     Animation::new(t.motion.duration_normal).with_easing(cubic_bezier(x1, y1, x2, y2))
 }
@@ -65,7 +65,7 @@ fn entrance(t: &tokens::Theme) -> Animation {
 /// a shadow is painted whole under its surface, so it would show through a surface that is
 /// still translucent. Its ink follows the cube of the fade: out of sight until the surface
 /// covers it.
-fn fading_shadow(token: tokens::Shadow, fade: f32) -> Vec<BoxShadow> {
+pub(crate) fn fading_shadow(token: tokens::Shadow, fade: f32) -> Vec<BoxShadow> {
     let mut shadows = shadow(token);
     for shadow in &mut shadows {
         shadow.color.a *= fade * fade * fade;
@@ -177,7 +177,7 @@ impl MenuItem {
     }
 }
 
-enum MenuEntry {
+pub(crate) enum MenuEntry {
     Item(MenuItem),
     Separator,
 }
@@ -373,7 +373,7 @@ fn menu_row(
             ),
         })
         .when_some(item.shortcut.clone(), |row, shortcut| {
-            row.child(
+            row.aria_keyshortcuts(shortcut.clone()).child(
                 div()
                     .typography(t.typography.footnote)
                     .font_family(crate::theme::mono_family(cx))
@@ -589,6 +589,85 @@ fn long_menu(
     div().relative().child(surface).vertical_scrollbar(&scroll)
 }
 
+/// The id of the row at `index` of a menu whose rows are all drawn, under which its focus is
+/// kept.
+fn menu_row_id(id: &ElementId, index: usize) -> ElementId {
+    (id.clone(), index.to_string()).into()
+}
+
+/// An open menu whose rows are all drawn, before it is placed.
+pub(crate) struct ShortMenu {
+    /// It scrolls, so its scrollbar is drawn by a frame around it that does not.
+    pub(crate) surface: Stateful<Div>,
+    pub(crate) scroll: ScrollHandle,
+    /// The focus of the first item that can be chosen.
+    pub(crate) first: Option<FocusHandle>,
+}
+
+/// The surface of an open menu of `entries`, all of them drawn, which scrolls where it would be
+/// higher than `room`. Choosing an item closes the popover in `held`, if one holds the menu; with
+/// it is the focus the popover gives to the first item that can be chosen.
+pub(crate) fn short_menu(
+    id: &ElementId,
+    label: SharedString,
+    entries: &[MenuEntry],
+    held: Option<(Entity<AnchoredPopoverState>, Option<FocusHandle>)>,
+    room: Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) -> ShortMenu {
+    let (popover, opening) = held.unzip();
+    let opening = opening.flatten();
+    let mut stops: Vec<(usize, FocusHandle, SharedString)> = Vec::new();
+    let rows = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| match entry {
+            MenuEntry::Item(item) => {
+                let row_id = menu_row_id(id, index);
+                let focus = opening
+                    .clone()
+                    .filter(|_| !item.disabled && stops.is_empty())
+                    .unwrap_or_else(|| focus_handle(&row_id, window, cx));
+                if !item.disabled {
+                    stops.push((index, focus.clone(), item.label.clone()));
+                }
+                menu_row(
+                    row_id,
+                    item,
+                    Role::MenuItem,
+                    focus,
+                    popover.clone(),
+                    window,
+                    cx,
+                )
+            }
+            MenuEntry::Separator => menu_separator(cx),
+        })
+        .collect();
+    let first = stops.first().map(|(_, focus, _)| focus.clone());
+    let scroll = window
+        .use_keyed_state((id.clone(), "scroll"), cx, |_, _| ScrollHandle::new())
+        .read(cx)
+        .clone();
+    let surface = menu_surface(
+        (id.clone(), "surface").into(),
+        Role::Menu,
+        label,
+        rows,
+        Stops::Drawn(stops),
+        Some(scroll.clone()),
+        window,
+        cx,
+    )
+    .max_h(room.max(px(0.0)));
+    ShortMenu {
+        surface,
+        scroll,
+        first,
+    }
+}
+
 impl Menu {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
@@ -600,10 +679,7 @@ impl Menu {
         let first_enabled = self.entries.iter().enumerate().find_map(|(index, entry)| {
             matches!(entry, MenuEntry::Item(item) if !item.disabled).then_some(index)
         });
-        let opening = first_enabled.map(|index| {
-            let row_id: ElementId = (id.clone(), index.to_string()).into();
-            (index, focus_handle(&row_id, window, cx))
-        });
+        let opening = first_enabled.map(|index| focus_handle(&menu_row_id(&id, index), window, cx));
         let opening_row = opening.clone();
         // The popover builds its content whenever it draws, so the entries are shared with it.
         let entries: Rc<[MenuEntry]> = self.entries.into();
@@ -624,7 +700,7 @@ impl Menu {
             })
             .offset(px(t.space.s1))
             .default_open(self.default_open)
-            .when_some(opening, |popover, (_, focus)| popover.track_focus(&focus))
+            .when_some(opening, |popover, focus| popover.track_focus(&focus))
             .trigger(MenuTrigger {
                 id: (id.clone(), "trigger").into(),
                 label: self.label,
@@ -639,7 +715,7 @@ impl Menu {
                         cx.entity(),
                         label.clone(),
                         &entries,
-                        opening_row.as_ref().map(|(_, focus)| focus),
+                        opening_row.as_ref(),
                         window,
                         cx,
                     )
@@ -647,52 +723,24 @@ impl Menu {
                 }
                 let popover = cx.entity();
                 let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
-                let row_focus =
-                    |index: usize, row_id: &ElementId, window: &mut Window, cx: &mut App| {
-                        if let Some((first_idx, focus)) = &opening_row
-                            && *first_idx == index
-                        {
-                            focus.clone()
-                        } else {
-                            focus_handle(row_id, window, cx)
-                        }
-                    };
-                let mut stops = Vec::new();
-                let rows = entries
-                    .iter()
-                    .enumerate()
-                    .map(|(index, entry)| match entry {
-                        MenuEntry::Item(item) => {
-                            let row_id: ElementId = (id.clone(), index.to_string()).into();
-                            let focus = row_focus(index, &row_id, window, cx);
-                            if !item.disabled {
-                                stops.push((index, focus.clone(), item.label.clone()));
-                            }
-                            menu_row(
-                                row_id,
-                                item,
-                                Role::MenuItem,
-                                focus,
-                                Some(popover.clone()),
-                                window,
-                                cx,
-                            )
-                        }
-                        MenuEntry::Separator => menu_separator(cx),
-                    })
-                    .collect::<Vec<_>>();
-                menu_surface(
-                    (id.clone(), "surface").into(),
-                    Role::Menu,
+                // A menu longer than the window scrolls: what the window has no room for could
+                // not be reached.
+                let room = window.viewport_size().height - px(theme(cx).space.s3 * 2.0);
+                let menu = short_menu(
+                    &id,
                     label.clone(),
-                    rows,
-                    Stops::Drawn(stops),
-                    None,
+                    &entries,
+                    Some((popover, opening_row.clone())),
+                    room,
                     window,
                     cx,
-                )
-                .focus_trap((id, "trap"), &trap)
-                .into_any_element()
+                );
+                let surface = menu.surface.focus_trap((id, "trap"), &trap);
+                div()
+                    .relative()
+                    .child(surface)
+                    .vertical_scrollbar(&menu.scroll)
+                    .into_any_element()
             })
     }
 }
@@ -1473,14 +1521,6 @@ impl RenderOnce for Select {
 
 // ---------------------------------------------------------------- dialog
 
-/// Where the focus was before a dialog took it, kept from frame to frame. A dialog that leaves
-/// the view while open gives the focus back as one that closes does.
-struct DialogFocus {
-    handle: FocusHandle,
-    previous: Option<WeakFocusHandle>,
-    open: bool,
-}
-
 /// A window that interrupts the view for a confirmation or a short task. It does not close
 /// itself: `open` decides, and `on_close` says when Escape or a press outside asks for it.
 /// Add the body as children.
@@ -1572,37 +1612,8 @@ impl Dialog {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
-        let focus = window.use_keyed_state(self.id.clone(), cx, |window, cx| {
-            cx.on_release_in(window, |focus: &mut DialogFocus, window, cx| {
-                if focus.open
-                    && let Some(previous) =
-                        focus.previous.take().and_then(|handle| handle.upgrade())
-                {
-                    previous.focus(window, cx);
-                }
-            })
-            .detach();
-            DialogFocus {
-                handle: cx.focus_handle(),
-                previous: None,
-                open: false,
-            }
-        });
         let open = self.open;
-        let handle = focus.update(cx, |focus, cx| {
-            if open && !focus.open {
-                focus.previous = window.focused(cx).map(|handle| handle.downgrade());
-                focus.handle.focus(window, cx);
-            } else if !open && focus.open {
-                // Back to where it was; and off the dialog in any case, which is gone.
-                match focus.previous.take().and_then(|handle| handle.upgrade()) {
-                    Some(previous) => previous.focus(window, cx),
-                    None => window.blur(cx),
-                }
-            }
-            focus.open = open;
-            focus.handle.clone()
-        });
+        let handle = modal_focus(&self.id, open, window, cx);
         if !open {
             return closed();
         }
@@ -1732,75 +1743,37 @@ impl Dialog {
                     .opacity(fade)
                     .shadow(fading_shadow(t.shadow.overlay, fade))
             });
-        let dismissible = self.dismissible;
-        let on_close_escape = self.on_close.clone();
-        let on_close_backdrop = self.on_close;
-        let scrim = div()
-            .absolute()
-            .inset_0()
-            .on_any_mouse_down(move |event, window, cx| {
-                cx.stop_propagation();
-                if event.button == MouseButton::Left
-                    && dismissible
-                    && let Some(on_close) = &on_close_backdrop
-                {
-                    on_close(&(), window, cx);
-                }
-            })
-            .child(div().size_full().bg(color(c.scrim)).with_animation(
-                (self.id.clone(), "scrim"),
-                entrance(t),
-                |scrim, fade| scrim.opacity(fade),
-            ));
-        let viewport = window.viewport_size();
-        let host = div()
-            .id((self.id.clone(), "host"))
-            .absolute()
-            .top_0()
-            .left_0()
-            .w(viewport.width)
-            .h(viewport.height)
-            .flex()
-            .items_center()
-            .justify_center()
-            // Never closer than this to an edge of the window.
-            .p(margin)
-            .when_some(side, |host, side| {
-                host.flex_row_in(dir).items_stretch().map(|host| {
-                    if side == crate::drawer::DrawerSide::Start {
-                        host.justify_start()
-                    } else {
-                        host.justify_end()
-                    }
-                })
-            })
-            .role(Role::Dialog)
-            .aria_label(self.title)
-            .track_focus(&handle)
-            .focus_trap((self.id, "trap"), &handle)
-            .when(dismissible, |host| {
-                host.key_context("Dialog")
-                    .on_action(move |_: &Cancel, window, cx| {
-                        if let Some(on_close) = &on_close_escape {
-                            on_close(&(), window, cx);
+        let on_close = self.on_close.filter(|_| self.dismissible);
+        let scrim = div().size_full().bg(color(c.scrim)).with_animation(
+            (self.id.clone(), "scrim"),
+            entrance(t),
+            |scrim, fade| scrim.opacity(fade),
+        );
+        ModalLayer {
+            id: self.id,
+            label: self.title,
+            focus: handle,
+            scrim: scrim.into_any_element(),
+            on_press_outside: on_close.clone(),
+            on_escape: on_close,
+        }
+        .draw(window, |host| {
+            host.flex()
+                .items_center()
+                .justify_center()
+                // Never closer than this to an edge of the window.
+                .p(margin)
+                .when_some(side, |host, side| {
+                    host.flex_row_in(dir).items_stretch().map(|host| {
+                        if side == crate::drawer::DrawerSide::Start {
+                            host.justify_start()
+                        } else {
+                            host.justify_end()
                         }
                     })
-            })
-            .child(scrim)
-            .child(popup);
-        deferred(
-            anchored()
-                .position(point(px(0.0), px(0.0)))
-                .child(a11y_flags(
-                    host,
-                    NodeFlags {
-                        modal: true,
-                        ..NodeFlags::default()
-                    },
-                )),
-        )
-        .with_priority(10)
-        .into_any_element()
+                })
+                .child(popup)
+        })
     }
 }
 

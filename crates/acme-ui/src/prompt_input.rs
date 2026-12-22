@@ -4,25 +4,32 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::component::input::{Enter, InputEvent, Textarea, TextareaState};
+use gpui_kit::component::{Sizable as _, Size};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Refineable as _,
+    App, AppContext as _, Context, ElementId, Entity, EntityInputHandler as _, Focusable as _,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Refineable as _,
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Window, div, px,
+    Subscription, Window, div, px,
 };
 
 use crate::ButtonVariant;
-use crate::Chip;
-use crate::ChipVariant;
 use crate::ControlSize;
 use crate::DirectionalExt as _;
+use crate::Menu;
+use crate::MenuItem;
 use crate::TypographyExt as _;
 use crate::button;
-use crate::color;
+use crate::components::field_frame;
+use crate::controls::removable_tag;
 use crate::direction;
 use crate::icon_button;
 use crate::labels;
-use crate::palette;
 use crate::theme::theme;
+
+/// The lines the field shows with little text in it, and the most it grows to before it scrolls.
+const ROWS: (usize, usize) = (2, 8);
 
 /// A selectable model entry in [`PromptInput`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,14 +51,14 @@ impl PromptOption {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PromptAttachment {
     pub id: SharedString,
-    pub name: SharedString,
+    pub label: SharedString,
 }
 
 impl PromptAttachment {
-    pub fn new(id: impl Into<SharedString>, name: impl Into<SharedString>) -> Self {
+    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            name: name.into(),
+            label: label.into(),
         }
     }
 }
@@ -61,6 +68,9 @@ type ActionHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 type TriggerHandler = Rc<dyn Fn(&SharedString, &SharedString, &mut Window, &mut App)>;
 
 /// Transport-agnostic chat composer with attachments, model selector, and submit/stop control.
+///
+/// The app holds the text: the field shows `value`, and reports what is typed through
+/// `on_change`. An app that does not give the new text back takes the change away again.
 #[derive(IntoElement)]
 pub struct PromptInput {
     id: ElementId,
@@ -160,6 +170,7 @@ impl PromptInput {
         self
     }
 
+    /// Called with the whole text each time it changes.
     pub fn on_change(
         mut self,
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -168,6 +179,7 @@ impl PromptInput {
         self
     }
 
+    /// Called with the text by the submit button and by Enter, unless there is none.
     pub fn on_submit(
         mut self,
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -202,6 +214,8 @@ impl PromptInput {
         self
     }
 
+    /// Called as the text changes while the caret is in a word that begins with `@` or `/`, with
+    /// that character and what of the word is before the caret.
     pub fn on_trigger(
         mut self,
         handler: impl Fn(&SharedString, &SharedString, &mut Window, &mut App) + 'static,
@@ -217,159 +231,342 @@ impl Styled for PromptInput {
     }
 }
 
+/// The `@` or `/` that begins the word before the caret, and the rest of that word.
+fn trigger_before(text: &str) -> Option<(SharedString, SharedString)> {
+    let word = text.rsplit(char::is_whitespace).next()?;
+    let (trigger, query) = word.split_at_checked(1)?;
+    matches!(trigger, "@" | "/").then(|| (trigger.to_owned().into(), query.to_owned().into()))
+}
+
+/// Where the caret goes when the app changes the text: before the text it was before, as when a
+/// mention was completed, or at the end if it was there; else where it was.
+fn caret_after(old: &str, caret: usize, new: &str) -> usize {
+    match old.get(caret..) {
+        Some(rest) if new.ends_with(rest) => new.len() - rest.len(),
+        _ => new.floor_char_boundary(caret),
+    }
+}
+
+fn can_submit(text: &str, disabled: bool, streaming: bool) -> bool {
+    !disabled && !streaming && !text.trim().is_empty()
+}
+
+/// What a composer keeps from frame to frame: its field, and what the app gave for it last.
+struct Composer {
+    field: Entity<TextareaState>,
+    placeholder: SharedString,
+    disabled: bool,
+    streaming: bool,
+    on_change: Option<StringHandler>,
+    on_submit: Option<StringHandler>,
+    on_trigger: Option<TriggerHandler>,
+    _events: Subscription,
+}
+
+impl Composer {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let field = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(ROWS.0, ROWS.1)
+                .submit_on_enter(true)
+        });
+        let events = cx.subscribe_in(&field, window, Self::on_field_event);
+        Self {
+            field,
+            placeholder: SharedString::default(),
+            disabled: false,
+            streaming: false,
+            on_change: None,
+            on_submit: None,
+            on_trigger: None,
+            _events: events,
+        }
+    }
+
+    fn on_field_event(
+        &mut self,
+        field: &Entity<TextareaState>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let text = field.read(cx).value();
+        match event {
+            InputEvent::Change => {
+                let caret = field.read(cx).cursor();
+                if let Some(on_change) = &self.on_change {
+                    on_change(&text, window, cx);
+                }
+                if let Some(on_trigger) = &self.on_trigger
+                    && let Some((trigger, query)) = text.get(..caret).and_then(trigger_before)
+                {
+                    on_trigger(&trigger, &query, window, cx);
+                }
+            }
+            InputEvent::PressEnter { shift: false, .. } => {
+                if can_submit(&text, self.disabled, self.streaming)
+                    && let Some(on_submit) = &self.on_submit
+                {
+                    on_submit(&text, window, cx);
+                }
+            }
+            InputEvent::PressEnter { .. } | InputEvent::Focus | InputEvent::Blur => {}
+        }
+    }
+
+    /// Shows the app's text, and leaves the caret alone when that is what the field has.
+    fn show(
+        &mut self,
+        value: &SharedString,
+        placeholder: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let given = (self.placeholder != placeholder).then(|| placeholder.clone());
+        self.placeholder = placeholder;
+        self.field.update(cx, |field, cx| {
+            if let Some(placeholder) = given {
+                field.set_placeholder(placeholder, window, cx);
+            }
+            // The field reports a word of an input method when it is chosen. Before that the app
+            // does not have it, and its text would take the word away from the person who composes it.
+            if field.marked_text_range(window, cx).is_some() {
+                return;
+            }
+            let shown = field.value();
+            if shown != *value {
+                let caret = caret_after(&shown, field.cursor(), value);
+                field.set_value(value.clone(), window, cx);
+                field.set_selected_range(caret..caret, cx);
+            }
+        });
+    }
+}
+
 impl RenderOnce for PromptInput {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
-        let c = palette(cx);
         let dir = direction(cx);
         let lbl = labels(cx);
+        let id = self.id;
+        let disabled = self.disabled;
 
-        let submit_label = self.submit_label.unwrap_or(lbl.send);
-        let stop_label = self.stop_label.unwrap_or(lbl.stop);
-        let attach_label = self.attach_label.unwrap_or(lbl.attach);
-        let remove_template = lbl.remove_item;
+        let composer = window.use_keyed_state((id.clone(), "composer"), cx, Composer::new);
+        let field = composer.update(cx, |composer, cx| {
+            composer.disabled = disabled;
+            composer.streaming = self.streaming;
+            composer.on_change = self.on_change;
+            composer.on_submit = self.on_submit.clone();
+            composer.on_trigger = self.on_trigger;
+            composer.show(
+                &self.value,
+                self.placeholder.unwrap_or_default(),
+                window,
+                cx,
+            );
+            composer.field.clone()
+        });
+        let focused = !disabled && field.focus_handle(cx).is_focused(window);
 
-        let is_empty = self.value.trim().is_empty();
-        let display_text = if self.value.is_empty() {
-            self.placeholder.unwrap_or_default()
-        } else {
-            self.value.clone()
-        };
-        let text_color = if self.value.is_empty() {
-            c.text_secondary
-        } else {
-            c.text_primary
-        };
-
-        let mut root = div()
-            .id(self.id.clone())
-            .role(Role::Group)
-            .aria_label(self.label.clone())
-            .flex()
-            .flex_col()
-            .gap(px(t.space.s2))
-            .p(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .border(px(t.border.width_thin))
-            .border_color(color(c.field_border))
-            .bg(color(c.field_background));
-
-        if !self.attachments.is_empty() {
-            let mut row = div()
-                .flex()
-                .flex_row_in(dir)
-                .flex_wrap()
-                .items_center()
-                .gap(px(t.space.s1));
-            for (idx, attachment) in self.attachments.into_iter().enumerate() {
+        let attachments = self
+            .attachments
+            .into_iter()
+            .map(|attachment| {
+                let name = lbl.remove_item.replace("{name}", &attachment.label).into();
                 let on_remove = self.on_remove_attachment.clone();
-                let att_id = attachment.id.clone();
-                let remove_aria: SharedString = remove_template
-                    .replace("{name}", attachment.name.as_ref())
-                    .into();
-                let chip_id =
-                    ElementId::NamedInteger(format!("{}-att", self.id).into(), idx as u64);
-                let wrap_id =
-                    ElementId::NamedInteger(format!("{}-att-wrap", self.id).into(), idx as u64);
-                let mut chip = Chip::new(chip_id, attachment.name)
-                    .variant(ChipVariant::Standard)
-                    .disabled(self.disabled);
-                if let Some(cb) = on_remove {
-                    chip = chip.on_click(move |_, window, cx| cb(&att_id, window, cx));
+                removable_tag(
+                    (id.clone(), format!("remove-{}", attachment.id)).into(),
+                    attachment.label,
+                    name,
+                    disabled || on_remove.is_none(),
+                    move |window, cx| {
+                        if let Some(on_remove) = &on_remove {
+                            on_remove(&attachment.id, window, cx);
+                        }
+                    },
+                    window,
+                    cx,
+                )
+            })
+            .collect::<Vec<_>>();
+
+        let input = div()
+            .id((id.clone(), "input"))
+            .capture_action({
+                let field = field.clone();
+                move |_: &Enter, window, cx| {
+                    // Enter takes the word an input method offers: it neither sends the text
+                    // nor starts a line.
+                    let composes = field.update(cx, |field, cx| {
+                        field.marked_text_range(window, cx).is_some()
+                    });
+                    if composes {
+                        cx.stop_propagation();
+                    }
                 }
-                row = row.child(div().id(wrap_id).aria_label(remove_aria).child(chip));
-            }
-            root = root.child(row);
-        }
+            })
+            // The field lets an Enter that submits go on to what holds it. It was answered here.
+            .on_action(|_: &Enter, _, _| {})
+            .child(
+                Textarea::new(&field)
+                    .appearance(false)
+                    // The size whose inset around the text is `space.2`.
+                    .with_size(Size::Small)
+                    .aria_label(self.label.clone())
+                    .disabled(disabled)
+                    .w_full()
+                    .typography(t.typography.body),
+            );
 
-        let input_area = div()
-            .id((self.id.clone(), "input"))
-            .role(Role::MultilineTextInput)
-            .aria_label(self.label)
-            .min_h(px(t.space.s12))
-            .typography(t.typography.body)
-            .text_color(color(text_color))
-            .child(display_text);
-
-        let mut left_controls = div()
+        let model = (!self.models.is_empty()).then(|| {
+            let chosen = self.model.as_ref();
+            let shown = self
+                .models
+                .iter()
+                .find(|option| Some(&option.value) == chosen)
+                .map_or_else(|| lbl.model.clone(), |option| option.label.clone());
+            let menu = Menu::new((id.clone(), "model"), lbl.model.clone()).trigger(
+                button((id.clone(), "model-button"), shown)
+                    .named(lbl.model)
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm)
+                    .icon_end(tokens::Icon::ChevronsUpDown)
+                    .disabled(disabled),
+            );
+            self.models.iter().fold(menu, |menu, option| {
+                let on_model_change = self.on_model_change.clone();
+                let value = option.value.clone();
+                menu.item(
+                    MenuItem::new(option.label.clone())
+                        .selected(Some(&option.value) == chosen)
+                        .on_select(move |_, window, cx| {
+                            if let Some(on_model_change) = &on_model_change {
+                                on_model_change(&value, window, cx);
+                            }
+                        }),
+                )
+            })
+        });
+        let leading = div()
             .flex()
             .flex_row_in(dir)
             .flex_wrap()
             .items_center()
-            .gap(px(t.space.s2));
-
-        if let Some(on_attach) = self.on_attach {
-            left_controls = left_controls.child(
-                icon_button(
-                    (self.id.clone(), "attach"),
-                    tokens::Icon::Paperclip,
-                    attach_label,
+            .gap(px(t.space.s2))
+            .when_some(self.on_attach, |leading, on_attach| {
+                leading.child(
+                    icon_button(
+                        (id.clone(), "attach"),
+                        tokens::Icon::Paperclip,
+                        self.attach_label.unwrap_or(lbl.attach),
+                    )
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm)
+                    .disabled(disabled)
+                    .on_click(move |_, window, cx| on_attach(window, cx)),
                 )
-                .variant(ButtonVariant::Ghost)
-                .control_size(ControlSize::Sm)
-                .disabled(self.disabled)
-                .on_click(move |_, window, cx| on_attach(window, cx)),
-            );
-        }
-
-        if !self.models.is_empty() {
-            let current_model = self.model.as_deref();
-            for (idx, option) in self.models.into_iter().enumerate() {
-                let selected = current_model == Some(option.value.as_ref());
-                let on_model_change = self.on_model_change.clone();
-                let val = option.value.clone();
-                let chip_id =
-                    ElementId::NamedInteger(format!("{}-model", self.id).into(), idx as u64);
-                let mut chip = Chip::new(chip_id, option.label)
-                    .variant(ChipVariant::Standard)
-                    .selected(selected)
-                    .disabled(self.disabled);
-                if let Some(cb) = on_model_change {
-                    chip = chip.on_click(move |_, window, cx| cb(&val, window, cx));
-                }
-                left_controls = left_controls.child(chip);
-            }
-        }
-
-        let action_control = if self.streaming {
-            let on_stop = self.on_stop;
-            let mut stop_btn = button((self.id, "stop"), stop_label)
+            })
+            .children(model);
+        let action = if self.streaming {
+            button((id.clone(), "stop"), self.stop_label.unwrap_or(lbl.stop))
                 .variant(ButtonVariant::Secondary)
                 .control_size(ControlSize::Sm)
-                .icon_start(tokens::Icon::Square);
-            if let Some(cb) = on_stop {
-                stop_btn = stop_btn.on_click(move |_, window, cx| cb(window, cx));
-            }
-            stop_btn
+                .icon_start(tokens::Icon::Square)
+                .when_some(self.on_stop, |stop, on_stop| {
+                    stop.on_click(move |_, window, cx| on_stop(window, cx))
+                })
         } else {
-            let on_submit = self.on_submit;
             let value = self.value;
-            let mut submit_btn = button((self.id, "submit"), submit_label)
-                .variant(ButtonVariant::Primary)
-                .control_size(ControlSize::Sm)
-                .icon_start(tokens::Icon::Send)
-                .disabled(self.disabled || is_empty);
-            if let Some(cb) = on_submit {
-                submit_btn = submit_btn.on_click(move |_, window, cx| cb(&value, window, cx));
-            }
-            submit_btn
+            button(
+                (id.clone(), "submit"),
+                self.submit_label.unwrap_or(lbl.send),
+            )
+            .variant(ButtonVariant::Primary)
+            .control_size(ControlSize::Sm)
+            .icon_start(tokens::Icon::Send)
+            .disabled(!can_submit(&value, disabled, false))
+            .when_some(self.on_submit, |submit, on_submit| {
+                submit.on_click(move |_, window, cx| on_submit(&value, window, cx))
+            })
         };
-
-        let toolbar = div()
-            .flex()
-            .flex_row_in(dir)
-            .items_center()
-            .justify_between()
-            .gap(px(t.space.s2))
-            .pt(px(t.space.s2))
-            .border_t(px(t.border.width_thin))
-            .border_color(color(c.border_default))
-            .child(left_controls)
-            .child(action_control);
-
-        let _ = (&self.on_change, &self.on_trigger);
-        root = root.child(input_area).child(toolbar);
+        // The field keeps `space.2` of its own around the text, and the frame lines what is
+        // above and under it up with the text.
+        let aligned = || {
+            div()
+                .flex()
+                .flex_row_in(dir)
+                .items_center()
+                .gap(px(t.space.s2))
+                .px(px(t.space.s2))
+        };
+        let mut root = field_frame(false, disabled, focused, px(t.radius.md), window, cx)
+            .id(id)
+            .role(Role::Group)
+            .aria_label(self.label)
+            .flex_col()
+            .gap(px(t.space.s1))
+            .p(px(t.space.s1))
+            .when(!disabled, |frame| {
+                frame.on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    // A button in the composer keeps the press for itself.
+                    if window.default_prevented() {
+                        return;
+                    }
+                    field.update(cx, |field, cx| field.focus(window, cx));
+                    window.prevent_default();
+                })
+            })
+            .when(!attachments.is_empty(), |frame| {
+                frame.child(
+                    aligned()
+                        .flex_wrap()
+                        .pt(px(t.space.s1))
+                        .children(attachments),
+                )
+            })
+            .child(input)
+            .child(
+                aligned()
+                    .justify_between()
+                    .pb(px(t.space.s1))
+                    .child(leading)
+                    .child(action),
+            );
         root.style().refine(&self.style);
         root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{caret_after, trigger_before};
+
+    fn trigger(text: &str) -> Option<(String, String)> {
+        trigger_before(text).map(|(trigger, query)| (trigger.to_string(), query.to_string()))
+    }
+
+    #[test]
+    fn a_trigger_begins_the_word_before_the_caret() {
+        let found = |trigger: &str, query: &str| Some((trigger.to_owned(), query.to_owned()));
+        assert_eq!(trigger("/"), found("/", ""));
+        assert_eq!(trigger("ask @ada"), found("@", "ada"));
+        assert_eq!(trigger("one\n/fix"), found("/", "fix"));
+        assert_eq!(trigger("ada@example"), None);
+        assert_eq!(trigger("either/or"), None);
+        assert_eq!(trigger("@ada "), None);
+        assert_eq!(trigger("ü"), None);
+        assert_eq!(trigger(""), None);
+    }
+
+    #[test]
+    fn the_caret_stays_by_the_text_it_was_before() {
+        // The app cleared the text, or added to its end.
+        assert_eq!(caret_after("sent", 4, ""), 0);
+        assert_eq!(caret_after("ask", 3, "ask Ada"), 7);
+        // It completed a mention in the middle.
+        assert_eq!(caret_after("ask @a now", 6, "ask @ada now"), 8);
+        // It wrote the text in another way.
+        assert_eq!(caret_after("abc", 1, "ABC"), 1);
+        assert_eq!(caret_after("abc", 1, "é"), 0);
     }
 }

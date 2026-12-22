@@ -610,6 +610,8 @@ pub struct Chip {
     style: StyleRefinement,
     id: ElementId,
     label: SharedString,
+    /// What assistive technology calls the chip, where the label does not say enough.
+    name: Option<SharedString>,
     variant: Option<ChipVariantStyle>,
     selected: bool,
     icon_start: Option<tokens::Icon>,
@@ -623,12 +625,18 @@ impl Chip {
             style: StyleRefinement::default(),
             id: id.into(),
             label: label.into(),
+            name: None,
             variant: None,
             selected: false,
             icon_start: None,
             disabled: false,
             on_click: None,
         }
+    }
+
+    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
     }
 
     /// Sets the chip's visual variant (built-in [`ChipVariant`] or a
@@ -717,12 +725,15 @@ impl Chip {
         div()
             .id(self.id)
             .role(Role::Button)
-            .aria_label(self.label.clone())
-            .aria_toggled(if self.selected {
-                Toggled::True
-            } else {
-                Toggled::False
+            // A chip with a name of its own is pressed, not chosen.
+            .when(self.name.is_none(), |chip| {
+                chip.aria_toggled(if self.selected {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                })
             })
+            .aria_label(self.name.unwrap_or_else(|| self.label.clone()))
             .flex()
             .flex_row_in(dir)
             .flex_none()
@@ -772,6 +783,71 @@ impl RenderOnce for Chip {
         // pressed.
         described(a11y_disabled(root, disabled), cx)
     }
+}
+
+/// A chosen thing with a button that takes it away, which `name` names for assistive technology:
+/// a value of a combobox, a file attached to a prompt.
+pub(crate) fn removable_tag(
+    remove_id: ElementId,
+    label: SharedString,
+    name: SharedString,
+    disabled: bool,
+    on_remove: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
+    let t = theme(cx);
+    let dir = direction(cx);
+    let c = palette(cx);
+    let focus = focus_handle(&remove_id, window, cx);
+    let focused = !disabled && focus.is_focused(window);
+    let remove = div()
+        .id(remove_id)
+        .role(Role::Button)
+        .aria_label(name)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(t.pointer.target_min))
+        .rounded_full()
+        .when(!disabled, |button| {
+            button
+                .cursor_pointer()
+                .track_focus(&focus.tab_index(0).tab_stop(true))
+                .hover(|button| button.bg(color(c.chip_background_hover)))
+                .active(|button| button.bg(color(c.chip_background_pressed)))
+                .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                })
+                .on_click(move |_, window, cx| on_remove(window, cx))
+        })
+        .when(focused, |button| button.focus_ring_style(window, cx))
+        .child(icon(tokens::Icon::X).icon_size(IconSize::Sm));
+    div()
+        .flex()
+        .flex_row_in(dir)
+        .flex_none()
+        .items_center()
+        .gap(px(t.space.s1))
+        .ps_in(dir, px(t.space.s2))
+        .pe_in(dir, px(t.space.s1))
+        .py(px(t.space.s0_5))
+        .rounded_full()
+        .bg(color(if disabled {
+            c.chip_disabled_background
+        } else {
+            c.chip_background
+        }))
+        .text_color(color(if disabled {
+            c.chip_disabled_text
+        } else {
+            c.chip_text
+        }))
+        .typography(t.typography.footnote)
+        .child(label)
+        .child(a11y_disabled(remove, disabled))
 }
 
 /// A row of chips. It scrolls sideways when the chips do not fit, and never wraps. Which chips

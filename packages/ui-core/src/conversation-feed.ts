@@ -235,20 +235,40 @@ export function createConversationFeed(): ConversationFeed {
   const left = (element: HTMLElement) =>
     element.scrollHeight - element.clientHeight - element.scrollTop;
 
+  /**
+   * In a feed of another width the messages have other heights. Those drawn are about to be measured
+   * again; kept for the others, a height of the old width would put the reader, who scrolls into
+   * that message, far from there: even back at the end.
+   */
+  const forgetHeights = () => {
+    const drawn = new Set([...rows].map(keyOf));
+    for (const key of heights.keys()) if (!drawn.has(key)) heights.delete(key);
+    estimated = false;
+  };
+
   const measureView = () => {
-    if (!scroller || !content) return;
+    // Hidden, it has no size, and comes back with the one it had.
+    if (!scroller || !content || scroller.clientHeight === 0) return;
     view.viewport = scroller.clientHeight;
+    if (scroller.clientWidth !== width) forgetHeights();
     width = scroller.clientWidth;
     view.gap = Number.parseFloat(getComputedStyle(content).rowGap) || 0;
     lead = Number.parseFloat(getComputedStyle(scroller).paddingTop) || 0;
   };
 
+  /**
+   * Once for a width, from its first messages: an estimate that followed every message would move
+   * the scroll bar, and all the messages above, with each one drawn.
+   */
+  const estimateFrom = (measured: readonly number[]) => {
+    if (estimated || measured.length === 0) return;
+    estimated = true;
+    view.estimate = measured.reduce((sum, height) => sum + height, 0) / measured.length;
+  };
+
   const keyOf = (row: Element) => draw.layout?.keys[Number(row.getAttribute("data-index"))];
 
-  /**
-   * Watches the rows drawn, and measures the new ones: also those drawn before, which may have been
-   * in a feed of another width.
-   */
+  /** Watches the rows drawn, and measures those whose height is not known. */
   const measureRows = () => {
     if (!scroller || !content || !observer || !draw.layout) return;
     for (const row of rows) {
@@ -261,22 +281,18 @@ export function createConversationFeed(): ConversationFeed {
     const added: number[] = [];
     for (const row of content.children) {
       if (!(row instanceof HTMLElement)) continue;
-      if (rows.has(row)) continue;
-      rows.add(row);
-      observer.observe(row);
+      if (!rows.has(row)) {
+        rows.add(row);
+        observer.observe(row);
+      }
       const key = keyOf(row);
-      if (key === undefined) continue;
+      if (key === undefined || heights.has(key)) continue;
       scale ??= scroller.getBoundingClientRect().height / scroller.offsetHeight || 1;
       const height = row.getBoundingClientRect().height / scale;
       heights.set(key, height);
       added.push(height);
     }
-    if (!estimated && added.length > 0) {
-      // Once, from the first messages: an estimate that followed every message would move the
-      // scroll bar, and all the messages above, with each one drawn.
-      estimated = true;
-      view.estimate = added.reduce((sum, height) => sum + height, 0) / added.length;
-    }
+    estimateFrom(added);
   };
 
   /** Whether the rows drawn are where they belong, and reach well past both edges of the view. */
@@ -291,12 +307,16 @@ export function createConversationFeed(): ConversationFeed {
     );
   };
 
-  const keepPlace = ({ keys }: FeedLayout, top: number) => {
+  const keepPlace = ({ keys, start, end }: FeedLayout, top: number) => {
     if (keys.length === 0) {
       view.place = undefined;
       return;
     }
-    const index = rowAt(offsets, top);
+    let index = rowAt(offsets, top);
+    // A scroll just past the rows drawn, as by a page, is kept from the nearest of them: the height
+    // of the message it reached is a guess, and what the reader still sees would move with it.
+    const edge = Math.max(start, Math.min(index, end - 1));
+    if (top > 0 && end > start && Math.abs(top - at(offsets, edge)) < view.viewport) index = edge;
     view.place = { key: keys[index] ?? "", index, into: top - at(offsets, index) };
   };
 
@@ -321,7 +341,8 @@ export function createConversationFeed(): ConversationFeed {
     else if (layout && view.place) {
       const top = feedTop(layout.keys, offsets, view, false);
       if (Math.abs(scroller.scrollTop - lead - top) > SLACK / 2) scroller.scrollTop = lead + top;
-      view.place = { ...view.place, index: placeIndex(layout.keys, view.place) };
+      // From the message now there, whose height is known.
+      keepPlace(layout, top);
     }
     offset = scroller.scrollTop;
     if (layout && (follows || !view.place)) keepPlace(layout, offset - lead);
@@ -346,17 +367,36 @@ export function createConversationFeed(): ConversationFeed {
     if (layout && !isDrawn(layout)) redraw();
   };
 
+  /** Until the next draw, puts the rows that are on the page where the reader had them. */
+  const holdPlace = () => {
+    if (!scroller || !draw.layout) return;
+    const { keys, start, end, before } = draw.layout;
+    if (following()) scroller.scrollTop = scroller.scrollHeight;
+    else if (view.place) {
+      const index = placeIndex(keys, view.place);
+      if (index < start || index >= end) return;
+      const above = at(offsets, index) - at(offsets, start);
+      scroller.scrollTop = lead + before + above + view.place.into;
+    }
+    offset = scroller.scrollTop;
+  };
+
   const onResize = (entries: readonly ResizeObserverEntry[]) => {
+    const measured: number[] = [];
+    if (entries.some(({ target }) => target === scroller)) measureView();
     for (const { target, borderBoxSize } of entries) {
-      if (target === scroller) measureView();
       const key = rows.has(target as HTMLElement) ? keyOf(target) : undefined;
       const height = borderBoxSize[0]?.blockSize ?? 0;
       // A row taken off the page, or hidden with the feed, has none.
-      if (key !== undefined && height > 0) heights.set(key, height);
+      if (key === undefined || height <= 0) continue;
+      heights.set(key, height);
+      measured.push(height);
     }
+    estimateFrom(measured);
     // In the next frame: rows added while the observer reports would be reported in it again. The
     // rows drawn reach far enough past the view for one frame.
     settle(() => {
+      holdPlace();
       frame ??= requestAnimationFrame(() => {
         frame = undefined;
         redraw();

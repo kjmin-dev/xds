@@ -103,7 +103,9 @@ export function describeConversation(mount: Mount) {
       await painted();
       const feed = log("Chat log").element();
       await scrollBy(feed, -200);
-      await jump().click();
+      // With the keyboard: a click gives a button no focus in Safari.
+      (jump().element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
       await expect.element(jump()).not.toBeInTheDocument();
       expect(left(feed)).toBeLessThanOrEqual(1);
       await expect.element(page.getByRole("status", { name: "Jumps" })).toHaveTextContent("1");
@@ -174,20 +176,30 @@ export function describeConversation(mount: Mount) {
       expect(Math.abs(under(feed, read.name) - read.under)).toBeLessThanOrEqual(1);
     });
 
+    test("a scroll by more than the messages drawn above moves by just that much", async () => {
+      await mount("conversation-long");
+      await painted();
+      const feed = log("Long chat").element();
+      for (let step = 1; step <= 10; step += 1) {
+        await scrollBy(feed, -430);
+        // What is under the view has been measured, so its height says how far the feed went.
+        expect(Math.abs(left(feed) - 430 * step)).toBeLessThanOrEqual(2);
+        expect(isFilled(feed)).toBe(true);
+      }
+    });
+
     test("a feed that was narrow for a while still shows the message being read", async () => {
       await mount("conversation-long");
       await painted();
       const feed = log("Long chat").element();
-      await scrollBy(feed, -500);
+      await scrollBy(feed, -120);
       const read = firstInView(feed);
       const box = feed.parentElement?.parentElement;
       if (!box) throw new Error("the feed has no box");
       // Its messages wrap into far more lines, and then lose them all at once.
-      box.style.width = "32px";
-      box.style.height = "32px";
+      box.style.width = "80px";
       await painted();
       box.style.width = "";
-      box.style.height = "240px";
       // The browser moves the scroll to where the content now ends, and may tell of that before the
       // feed hears of its size.
       expect(left(feed)).toBeLessThanOrEqual(1);
@@ -196,6 +208,48 @@ export function describeConversation(mount: Mount) {
       expect(firstInView(feed).name).toBe(read.name);
       expect(isFilled(feed)).toBe(true);
       await expect.element(jump()).toBeVisible();
+    });
+
+    test("a feed of another width forgets how tall its messages were", async () => {
+      await mount("conversation-long");
+      await painted();
+      const feed = log("Long chat").element();
+      const box = feed.parentElement?.parentElement;
+      if (!box) throw new Error("the feed has no box");
+      // Narrow, the messages above are measured many times as tall as they are when it is wide.
+      box.style.width = "80px";
+      await painted();
+      for (let step = 0; step < 25; step += 1) await scrollBy(feed, -200);
+      await jump().click();
+      await painted();
+      box.style.width = "";
+      await painted();
+      expect(left(feed)).toBeLessThanOrEqual(1);
+      // Far past the messages drawn, into those above.
+      await scrollBy(feed, -1000);
+      expect(left(feed)).toBeGreaterThan(500);
+      expect(isFilled(feed)).toBe(true);
+      await expect.element(jump()).toBeVisible();
+    });
+
+    test("the message being read stays in view in every frame of a change of width", async () => {
+      await mount("conversation-long");
+      await painted();
+      const feed = log("Long chat").element();
+      await scrollBy(feed, -500);
+      const read = firstInView(feed);
+      const box = feed.parentElement?.parentElement;
+      if (!box) throw new Error("the feed has no box");
+      const seen = new Set<string>();
+      for (const width of ["80px", ""]) {
+        box.style.width = width;
+        for (let frame = 0; frame < 4; frame += 1) {
+          // A frame starts with what the one before it painted.
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (frame > 0) seen.add(firstInView(feed).name);
+        }
+      }
+      expect([...seen]).toEqual([read.name]);
     });
 
     test("earlier messages come in above the one being read, which stays", async () => {
@@ -234,6 +288,7 @@ export function describeConversation(mount: Mount) {
       feed.scrollTop = 0;
       await painted();
       await wait(50);
+      await expect.element(open).not.toBeInTheDocument();
       expect(document.activeElement).toBe(feed);
     });
 

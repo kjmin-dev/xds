@@ -84,7 +84,7 @@ fun StatCard(
                 if (!sparkline.isNullOrEmpty()) {
                     Sparkline(
                         data = sparkline,
-                        label = "$label trend",
+                        label = formatNameLabel(LocalLabels.current.trend, label),
                         variant = SparklineVariant.Line,
                         tone = sparklineTone,
                     )

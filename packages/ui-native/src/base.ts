@@ -125,6 +125,7 @@ export { GlassMaterial, type Surface } from "./Glass";
 export { PreviewGlassTier } from "./glassPreview.ts";
 export { triggerHaptic } from "./haptics.ts";
 export { type ComponentLabels, useLabels } from "./labels.ts";
+export { nameLabel } from "./labels-core.ts";
 export { MenuList, MenuRow } from "./Menu.tsx";
 export {
   type Scroller,

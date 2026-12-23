@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'calendars.dart';
-import 'defaults.dart';
+import 'labels.dart';
 import 'menus.dart';
 import 'theme.dart';
 
@@ -105,10 +105,7 @@ class _DateTimePickerState extends State<DateTimePicker> {
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
     final c = theme.colors;
-    final resolvedSize =
-        widget.size ??
-        Defaults.of(context).dateTimePicker.size ??
-        DateTimePickerSize.md;
+    final labels = Labels.of(context);
     final parts = _current.split('T');
     final datePart = parts.isNotEmpty ? parts[0] : '';
     final timePart = parts.length > 1 && parts[1].length >= 5
@@ -132,15 +129,11 @@ class _DateTimePickerState extends State<DateTimePicker> {
             Expanded(
               flex: 13,
               child: DatePicker(
-                label: '${widget.label} date',
+                label: labels.dateField.replaceAll('{name}', widget.label),
                 value: _parseIsoDate(datePart),
                 min: firstDate,
                 max: lastDate,
-                placeholder:
-                    widget.placeholder ??
-                    (resolvedSize == DateTimePickerSize.sm
-                        ? 'Date'
-                        : 'Select date'),
+                placeholder: widget.placeholder ?? labels.choose,
                 disabled: widget.disabled,
                 onChanged: (nextDate) => _update(
                   _formatIsoDate(nextDate),
@@ -153,7 +146,7 @@ class _DateTimePickerState extends State<DateTimePicker> {
               child: Clock24(
                 on: widget.use24Hour,
                 child: TimePicker(
-                  label: '${widget.label} time',
+                  label: labels.timeField.replaceAll('{name}', widget.label),
                   value: timePart.isEmpty ? null : timePart,
                   min: _timeOn(datePart, widget.min),
                   max: _timeOn(datePart, widget.max),

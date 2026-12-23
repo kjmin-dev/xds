@@ -274,7 +274,7 @@ public struct AcmeSlider: View {
             .frame(height: Swift.max(theme.sizes.targetMin, thumb))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "Slider")
+        .accessibilityLabel(label ?? "")
         .accessibilityValue(formatted)
         .modifier(
             ConditionalAdjustableAction(enabled: !inactive) { direction in

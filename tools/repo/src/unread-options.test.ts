@@ -17,6 +17,7 @@ const CLIENTS: { dir: string; files: RegExp }[] = [
 ];
 
 const NO_LEVELS = "the platform's accessibility has headings without levels";
+const ONE_SIZE = "its fields have one size for a finger: a difference of the contract";
 const SHEET = "it opens as a sheet, which has one place: a difference of the contract";
 const SCROLLS = "the sheet's months scroll, so it has no buttons to step through them";
 
@@ -26,12 +27,14 @@ const UNREAD: Record<string, string> = {
   "kotlin/ui/src/commonMain/kotlin/acme/ui/SectionHeader.kt SectionHeader.level": NO_LEVELS,
   "packages/ui-native/src/DateRangePicker.tsx DateRangePicker.nextLabel": SCROLLS,
   "packages/ui-native/src/DateRangePicker.tsx DateRangePicker.previousLabel": SCROLLS,
+  "packages/ui-native/src/DateTimePicker.tsx DateTimePicker.size": ONE_SIZE,
   "packages/ui-native/src/Menu.tsx Menu.align": SHEET,
   "packages/ui-native/src/Popover.tsx Popover.placement": SHEET,
   "packages/ui-native/src/SectionHeader.tsx SectionHeader.level": NO_LEVELS,
   "swift/ui/Sources/AcmeUI/Components/DateRangePicker.swift AcmeDateRangePicker.nextLabel": SCROLLS,
   "swift/ui/Sources/AcmeUI/Components/DateRangePicker.swift AcmeDateRangePicker.previousLabel":
     SCROLLS,
+  "swift/ui/Sources/AcmeUI/Components/DateTimePicker.swift AcmeDateTimePicker.size": ONE_SIZE,
   "swift/ui/Sources/AcmeUI/Components/Menu.swift AcmeMenu.align": SHEET,
   "swift/ui/Sources/AcmeUI/Components/Popover.swift AcmePopover.placement": SHEET,
 };

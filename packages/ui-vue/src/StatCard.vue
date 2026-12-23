@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { rootPart, STAT_CARD_PARTS, type StatCardBaseProps } from "@acme/ui-core";
+import { nameLabel, rootPart, STAT_CARD_PARTS, type StatCardBaseProps } from "@acme/ui-core";
 import { computed } from "vue";
+import { useLabels } from "./labels.ts";
 import Sparkline from "./Sparkline.vue";
 
 export type { StatDeltaTone } from "@acme/ui-core";
@@ -10,6 +11,8 @@ export type StatCardProps = StatCardBaseProps;
 const props = withDefaults(defineProps<StatCardProps>(), {
   deltaTone: "neutral",
 });
+
+const labels = useLabels();
 
 const sparkTone = computed(() =>
   props.deltaTone === "success" ? "success" : props.deltaTone === "danger" ? "danger" : "accent",
@@ -34,7 +37,7 @@ const sparkTone = computed(() =>
       <Sparkline
         v-if="sparkline && sparkline.length > 0"
         :data="sparkline"
-        :label="`${label} trend`"
+        :label="nameLabel(labels.trend, label)"
         :tone="sparkTone"
         :class="STAT_CARD_PARTS.sparkline"
       />

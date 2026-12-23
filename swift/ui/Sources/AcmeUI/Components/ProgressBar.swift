@@ -42,8 +42,9 @@ public struct AcmeProgressBar: View {
             }
         }
         .frame(height: height)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "Progress")
-        .accessibilityValue(fraction.map { "\(Int(($0 * 100).rounded()))%" } ?? "In progress")
+        // The system's own progress view, which it reads in its language.
+        .accessibilityRepresentation {
+            ProgressView(value: fraction) { Text(label ?? "") }
+        }
     }
 }

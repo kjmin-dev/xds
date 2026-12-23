@@ -872,7 +872,7 @@ private fun <T> ComboboxTags(
                             onClick = { onRemove(option) },
                         )
                         .semantics {
-                            contentDescription = formatRemoveItemLabel(labels.removeItem, option.label)
+                            contentDescription = formatNameLabel(labels.removeItem, option.label)
                         },
                     contentAlignment = Alignment.Center,
                 ) {

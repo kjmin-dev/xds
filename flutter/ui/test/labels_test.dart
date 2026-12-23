@@ -83,4 +83,40 @@ void main() {
     expect(Directionality.of(bannerCtx), TextDirection.rtl);
     expect(Labels.of(bannerCtx).dismiss, 'تجاهل');
   });
+
+  testWidgets(
+    'the parts of a field, a button and a card are named in the app language',
+    (tester) async {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          builder: (_, _) => AcmeTheme(
+            motion: MotionPreference.reduced,
+            child: Labels(
+              locale: 'ko-KR',
+              child: Column(
+                children: [
+                  const DateTimePicker(label: '출시'),
+                  Button(label: '저장', loading: true, onPressed: () {}),
+                  const StatCard(
+                    label: '방문',
+                    value: '120',
+                    sparkline: [1, 3, 2],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel(RegExp('출시 날짜')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('출시 시간')), findsWidgets);
+      expect(find.text('선택…'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('방문 추이')), findsWidgets);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('저장').first).value,
+        '불러오는 중',
+      );
+    },
+  );
 }

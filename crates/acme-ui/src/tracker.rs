@@ -2,6 +2,7 @@
 
 use std::panic::Location;
 
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, InteractiveElement as _, IntoElement, ParentElement as _, Refineable as _, RenderOnce,
     Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
@@ -23,18 +24,6 @@ pub enum TrackerTone {
     Info,
     #[default]
     Empty,
-}
-
-impl TrackerTone {
-    const fn default_label(self) -> &'static str {
-        match self {
-            Self::Success => "Operational",
-            Self::Warning => "Degraded",
-            Self::Danger => "Outage",
-            Self::Info => "Maintenance",
-            Self::Empty => "No data",
-        }
-    }
 }
 
 /// Height size of a [`Tracker`].
@@ -140,13 +129,12 @@ impl RenderOnce for Tracker {
                 TrackerTone::Info => c.tracker_info,
                 TrackerTone::Empty => c.tracker_empty,
             });
-            let seg_label = segment
-                .label
-                .unwrap_or_else(|| SharedString::from(segment.tone.default_label()));
             root = root.child(
                 div()
                     .id((tracker_id.clone(), format!("seg-{index}")))
-                    .aria_label(seg_label)
+                    .when_some(segment.label, |el, label| {
+                        el.role(Role::Image).aria_label(label)
+                    })
                     .flex_1()
                     .h_full()
                     .rounded(px(t.radius.sm))

@@ -2,6 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/widgets.dart' as w;
 
+import 'labels.dart';
 import 'sparkline.dart';
 import 'text.dart';
 import 'theme.dart';
@@ -95,7 +96,7 @@ class StatCard extends w.StatelessWidget {
               if (sparkline case final points? when points.isNotEmpty)
                 Sparkline(
                   data: points,
-                  label: '$label trend',
+                  label: Labels.of(context).trend.replaceAll('{name}', label),
                   variant: SparklineVariant.line,
                   tone: sparkTone,
                 ),

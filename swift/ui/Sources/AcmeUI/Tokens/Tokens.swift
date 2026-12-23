@@ -4411,6 +4411,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let breadcrumb: String
     public let browseFiles: String
     public let cancel: String
+    public let choose: String
     public let clear: String
     public let close: String
     public let collapse: String
@@ -4421,6 +4422,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let confirm: String
     public let copied: String
     public let copy: String
+    public let dateField: String
     public let decrement: String
     public let dismiss: String
     public let done: String
@@ -4479,6 +4481,10 @@ public struct LabelPreset: Sendable, Equatable {
     public let sortedDescending: String
     public let sources: String
     public let start: String
+    public let stateCollapsed: String
+    public let stateExpanded: String
+    public let stateLoading: String
+    public let stateSelected: String
     public let statusError: String
     public let statusPending: String
     public let statusRunning: String
@@ -4487,8 +4493,10 @@ public struct LabelPreset: Sendable, Equatable {
     public let stepProgress: String
     public let stop: String
     public let system: String
+    public let timeField: String
     public let toolInput: String
     public let toolOutput: String
+    public let trend: String
     public let user: String
     public let zoom: String
 
@@ -4501,6 +4509,7 @@ public struct LabelPreset: Sendable, Equatable {
         breadcrumb: String,
         browseFiles: String,
         cancel: String,
+        choose: String,
         clear: String,
         close: String,
         collapse: String,
@@ -4511,6 +4520,7 @@ public struct LabelPreset: Sendable, Equatable {
         confirm: String,
         copied: String,
         copy: String,
+        dateField: String,
         decrement: String,
         dismiss: String,
         done: String,
@@ -4569,6 +4579,10 @@ public struct LabelPreset: Sendable, Equatable {
         sortedDescending: String,
         sources: String,
         start: String,
+        stateCollapsed: String,
+        stateExpanded: String,
+        stateLoading: String,
+        stateSelected: String,
         statusError: String,
         statusPending: String,
         statusRunning: String,
@@ -4577,8 +4591,10 @@ public struct LabelPreset: Sendable, Equatable {
         stepProgress: String,
         stop: String,
         system: String,
+        timeField: String,
         toolInput: String,
         toolOutput: String,
+        trend: String,
         user: String,
         zoom: String
     ) {
@@ -4590,6 +4606,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.breadcrumb = breadcrumb
         self.browseFiles = browseFiles
         self.cancel = cancel
+        self.choose = choose
         self.clear = clear
         self.close = close
         self.collapse = collapse
@@ -4600,6 +4617,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
+        self.dateField = dateField
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -4658,6 +4676,10 @@ public struct LabelPreset: Sendable, Equatable {
         self.sortedDescending = sortedDescending
         self.sources = sources
         self.start = start
+        self.stateCollapsed = stateCollapsed
+        self.stateExpanded = stateExpanded
+        self.stateLoading = stateLoading
+        self.stateSelected = stateSelected
         self.statusError = statusError
         self.statusPending = statusPending
         self.statusRunning = statusRunning
@@ -4666,8 +4688,10 @@ public struct LabelPreset: Sendable, Equatable {
         self.stepProgress = stepProgress
         self.stop = stop
         self.system = system
+        self.timeField = timeField
         self.toolInput = toolInput
         self.toolOutput = toolOutput
+        self.trend = trend
         self.user = user
         self.zoom = zoom
     }
@@ -4711,6 +4735,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "مسار التنقل",
                 browseFiles: "اختيار ملفات",
                 cancel: "إلغاء",
+                choose: "اختر…",
                 clear: "مسح",
                 close: "إغلاق",
                 collapse: "طي",
@@ -4721,6 +4746,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "تأكيد",
                 copied: "تم النسخ",
                 copy: "نسخ",
+                dateField: "{name}: التاريخ",
                 decrement: "تقليل",
                 dismiss: "تجاهل",
                 done: "تم",
@@ -4779,6 +4805,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "مرتب تنازلياً",
                 sources: "المصادر",
                 start: "البداية",
+                stateCollapsed: "مطوي",
+                stateExpanded: "موسّع",
+                stateLoading: "جارٍ التحميل",
+                stateSelected: "محدد",
                 statusError: "خطأ",
                 statusPending: "قيد الانتظار",
                 statusRunning: "قيد التشغيل",
@@ -4787,8 +4817,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "الخطوة {index} من {length}",
                 stop: "إيقاف",
                 system: "النظام",
+                timeField: "{name}: الوقت",
                 toolInput: "المدخلات",
                 toolOutput: "المخرجات",
+                trend: "{name}: الاتجاه",
                 user: "المستخدم",
                 zoom: "تكبير"
             )
@@ -4802,6 +4834,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "Brotkrümelnavigation",
                 browseFiles: "Dateien auswählen",
                 cancel: "Abbrechen",
+                choose: "Auswählen…",
                 clear: "Leeren",
                 close: "Schließen",
                 collapse: "Einklappen",
@@ -4812,6 +4845,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Bestätigen",
                 copied: "Kopiert",
                 copy: "Kopieren",
+                dateField: "{name}: Datum",
                 decrement: "Verringern",
                 dismiss: "Verwerfen",
                 done: "Fertig",
@@ -4870,6 +4904,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Absteigend sortiert",
                 sources: "Quellen",
                 start: "Start",
+                stateCollapsed: "Eingeklappt",
+                stateExpanded: "Ausgeklappt",
+                stateLoading: "Wird geladen",
+                stateSelected: "Ausgewählt",
                 statusError: "Fehler",
                 statusPending: "Ausstehend",
                 statusRunning: "Wird ausgeführt",
@@ -4878,8 +4916,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "Schritt {index} von {length}",
                 stop: "Stoppen",
                 system: "System",
+                timeField: "{name}: Uhrzeit",
                 toolInput: "Eingabe",
                 toolOutput: "Ausgabe",
+                trend: "{name}: Trend",
                 user: "Nutzer",
                 zoom: "Zoom"
             )
@@ -4893,6 +4933,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "Breadcrumb",
                 browseFiles: "Choose files",
                 cancel: "Cancel",
+                choose: "Select…",
                 clear: "Clear",
                 close: "Close",
                 collapse: "Collapse",
@@ -4903,6 +4944,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirm",
                 copied: "Copied",
                 copy: "Copy",
+                dateField: "{name} date",
                 decrement: "Decrease",
                 dismiss: "Dismiss",
                 done: "Done",
@@ -4961,6 +5003,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Sorted descending",
                 sources: "Sources",
                 start: "Start",
+                stateCollapsed: "Collapsed",
+                stateExpanded: "Expanded",
+                stateLoading: "Loading",
+                stateSelected: "Selected",
                 statusError: "Error",
                 statusPending: "Pending",
                 statusRunning: "Running",
@@ -4969,8 +5015,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "Step {index} of {length}",
                 stop: "Stop",
                 system: "System",
+                timeField: "{name} time",
                 toolInput: "Input",
                 toolOutput: "Output",
+                trend: "{name} trend",
                 user: "User",
                 zoom: "Zoom"
             )
@@ -4984,6 +5032,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "Ruta de navegación",
                 browseFiles: "Elegir archivos",
                 cancel: "Cancelar",
+                choose: "Seleccionar…",
                 clear: "Borrar",
                 close: "Cerrar",
                 collapse: "Contraer",
@@ -4994,6 +5043,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirmar",
                 copied: "Copiado",
                 copy: "Copiar",
+                dateField: "{name}: fecha",
                 decrement: "Disminuir",
                 dismiss: "Descartar",
                 done: "Listo",
@@ -5052,6 +5102,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Orden descendente",
                 sources: "Fuentes",
                 start: "Inicio",
+                stateCollapsed: "Contraído",
+                stateExpanded: "Expandido",
+                stateLoading: "Cargando",
+                stateSelected: "Seleccionado",
                 statusError: "Error",
                 statusPending: "Pendiente",
                 statusRunning: "En ejecución",
@@ -5060,8 +5114,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "Paso {index} de {length}",
                 stop: "Detener",
                 system: "Sistema",
+                timeField: "{name}: hora",
                 toolInput: "Entrada",
                 toolOutput: "Salida",
+                trend: "{name}: tendencia",
                 user: "Usuario",
                 zoom: "Zoom"
             )
@@ -5075,6 +5131,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "Fil d'Ariane",
                 browseFiles: "Choisir des fichiers",
                 cancel: "Annuler",
+                choose: "Sélectionner…",
                 clear: "Effacer",
                 close: "Fermer",
                 collapse: "Réduire",
@@ -5085,6 +5142,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirmer",
                 copied: "Copié",
                 copy: "Copier",
+                dateField: "{name} : date",
                 decrement: "Diminuer",
                 dismiss: "Ignorer",
                 done: "Terminé",
@@ -5143,6 +5201,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "Tri décroissant",
                 sources: "Sources",
                 start: "Début",
+                stateCollapsed: "Réduit",
+                stateExpanded: "Développé",
+                stateLoading: "Chargement",
+                stateSelected: "Sélectionné",
                 statusError: "Erreur",
                 statusPending: "En attente",
                 statusRunning: "En cours",
@@ -5151,8 +5213,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "Étape {index} sur {length}",
                 stop: "Arrêter",
                 system: "Système",
+                timeField: "{name} : heure",
                 toolInput: "Entrée",
                 toolOutput: "Sortie",
+                trend: "{name} : tendance",
                 user: "Utilisateur",
                 zoom: "Zoom"
             )
@@ -5166,6 +5230,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "パンくずリスト",
                 browseFiles: "ファイルを選択",
                 cancel: "キャンセル",
+                choose: "選択…",
                 clear: "クリア",
                 close: "閉じる",
                 collapse: "折りたたむ",
@@ -5176,6 +5241,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "確認",
                 copied: "コピーしました",
                 copy: "コピー",
+                dateField: "{name}の日付",
                 decrement: "減らす",
                 dismiss: "閉じる",
                 done: "完了",
@@ -5234,6 +5300,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "降順で並べ替え済み",
                 sources: "出典",
                 start: "開始",
+                stateCollapsed: "折りたたみ済み",
+                stateExpanded: "展開済み",
+                stateLoading: "読み込み中",
+                stateSelected: "選択済み",
                 statusError: "エラー",
                 statusPending: "保留中",
                 statusRunning: "実行中",
@@ -5242,8 +5312,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "ステップ {index}/{length}",
                 stop: "停止",
                 system: "システム",
+                timeField: "{name}の時刻",
                 toolInput: "入力",
                 toolOutput: "出力",
+                trend: "{name}の推移",
                 user: "ユーザー",
                 zoom: "ズーム"
             )
@@ -5257,6 +5329,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "이동 경로",
                 browseFiles: "파일 선택",
                 cancel: "취소",
+                choose: "선택…",
                 clear: "지우기",
                 close: "닫기",
                 collapse: "접기",
@@ -5267,6 +5340,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "확인",
                 copied: "복사됨",
                 copy: "복사",
+                dateField: "{name} 날짜",
                 decrement: "감소",
                 dismiss: "닫기",
                 done: "완료",
@@ -5325,6 +5399,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "내림차순 정렬됨",
                 sources: "출처",
                 start: "시작",
+                stateCollapsed: "접힘",
+                stateExpanded: "펼쳐짐",
+                stateLoading: "불러오는 중",
+                stateSelected: "선택됨",
                 statusError: "오류",
                 statusPending: "대기 중",
                 statusRunning: "실행 중",
@@ -5333,8 +5411,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "{length}단계 중 {index}단계",
                 stop: "중단",
                 system: "시스템",
+                timeField: "{name} 시간",
                 toolInput: "입력",
                 toolOutput: "출력",
+                trend: "{name} 추이",
                 user: "사용자",
                 zoom: "확대/축소"
             )
@@ -5348,6 +5428,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 breadcrumb: "面包屑导航",
                 browseFiles: "选择文件",
                 cancel: "取消",
+                choose: "请选择…",
                 clear: "清除",
                 close: "关闭",
                 collapse: "折叠",
@@ -5358,6 +5439,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "确认",
                 copied: "已复制",
                 copy: "复制",
+                dateField: "{name}日期",
                 decrement: "减少",
                 dismiss: "关闭",
                 done: "完成",
@@ -5416,6 +5498,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 sortedDescending: "已降序排列",
                 sources: "来源",
                 start: "开始",
+                stateCollapsed: "已折叠",
+                stateExpanded: "已展开",
+                stateLoading: "正在加载",
+                stateSelected: "已选择",
                 statusError: "错误",
                 statusPending: "待处理",
                 statusRunning: "运行中",
@@ -5424,8 +5510,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 stepProgress: "第 {index} 步，共 {length} 步",
                 stop: "停止",
                 system: "系统",
+                timeField: "{name}时间",
                 toolInput: "输入",
                 toolOutput: "输出",
+                trend: "{name}趋势",
                 user: "用户",
                 zoom: "缩放"
             )

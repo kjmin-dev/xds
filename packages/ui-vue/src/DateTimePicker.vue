@@ -7,12 +7,14 @@ import {
   dateTimeLimits,
   type IsoDate,
   type IsoTime,
+  nameLabel,
   parseDateTimeValue,
   rootPart,
 } from "@acme/ui-core";
 import { computed, ref, useId } from "vue";
 import DatePicker from "./DatePicker.vue";
 import { useDefaults } from "./defaults.ts";
+import { useLabels } from "./labels.ts";
 import TimePicker from "./TimePicker.vue";
 
 export type { DateTimePickerSize } from "@acme/ui-core";
@@ -29,6 +31,7 @@ const emit = defineEmits<{
 }>();
 
 const defaults = useDefaults("DateTimePicker", () => ({ size: props.size }));
+const labels = useLabels();
 const uncontrolled = ref(props.defaultValue);
 const labelId = useId();
 const descriptionId = useId();
@@ -65,7 +68,7 @@ const update = (chosen: Partial<DateTimeParts>) => {
     <div :class="DATE_TIME_PICKER_PARTS.controls">
       <div :class="DATE_TIME_PICKER_PARTS.slot">
         <DatePicker
-          :label="`${label} date`"
+          :label="nameLabel(labels.dateField, label)"
           :value="(parts.date || undefined) as IsoDate | undefined"
           :min="(minParts.date || undefined) as IsoDate | undefined"
           :max="(maxParts.date || undefined) as IsoDate | undefined"
@@ -76,7 +79,7 @@ const update = (chosen: Partial<DateTimeParts>) => {
       </div>
       <div :class="DATE_TIME_PICKER_PARTS.slot">
         <TimePicker
-          :label="`${label} time`"
+          :label="nameLabel(labels.timeField, label)"
           :value="(parts.time || undefined) as IsoTime | undefined"
           :min="limits.min as IsoTime | undefined"
           :max="limits.max as IsoTime | undefined"

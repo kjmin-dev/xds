@@ -73,18 +73,19 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
     private let title: String
     private let description: String?
     private let dismissible: Bool
-    private let closeLabel: String
+    private let closeLabel: String?
     private let onClose: () -> Void
     private let content: () -> Content
     private let actions: () -> Actions
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
 
     public init(
         title: String,
         description: String? = nil,
         dismissible: Bool = true,
-        closeLabel: String = "Close",
+        closeLabel: String? = nil,
         onClose: @escaping () -> Void,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder actions: @escaping () -> Actions
@@ -109,7 +110,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
                     if dismissible { onClose() }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(dismissible ? closeLabel : "")
+                .accessibilityLabel(dismissible ? closeLabel ?? labels.close : "")
                 .accessibilityHidden(!dismissible)
 
             VStack(alignment: .leading, spacing: theme.space.s3) {
@@ -120,7 +121,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
                     if dismissible {
                         AcmeIconButton(
                             icon: .x,
-                            label: closeLabel,
+                            label: closeLabel ?? labels.close,
                             variant: .ghost,
                             size: .sm,
                             action: onClose

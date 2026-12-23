@@ -16,6 +16,7 @@ public struct AcmeStatCard: View {
     private let sparkline: [Double]?
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
 
     public init(
         label: String,
@@ -72,7 +73,7 @@ public struct AcmeStatCard: View {
                 if let sparkline, !sparkline.isEmpty {
                     AcmeSparkline(
                         data: sparkline,
-                        label: "\(label) trend",
+                        label: labels.trend.replacingOccurrences(of: "{name}", with: label),
                         variant: .line,
                         tone: sparklineTone
                     )

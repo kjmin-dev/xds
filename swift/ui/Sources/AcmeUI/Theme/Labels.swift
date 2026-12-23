@@ -15,6 +15,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var breadcrumb: String?
     public var browseFiles: String?
     public var cancel: String?
+    public var choose: String?
     public var clear: String?
     public var close: String?
     public var collapse: String?
@@ -25,6 +26,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var confirm: String?
     public var copied: String?
     public var copy: String?
+    public var dateField: String?
     public var decrement: String?
     public var dismiss: String?
     public var done: String?
@@ -83,6 +85,10 @@ public struct ComponentLabels: Sendable, Equatable {
     public var sortedDescending: String?
     public var sources: String?
     public var start: String?
+    public var stateCollapsed: String?
+    public var stateExpanded: String?
+    public var stateLoading: String?
+    public var stateSelected: String?
     public var statusError: String?
     public var statusPending: String?
     public var statusRunning: String?
@@ -91,8 +97,10 @@ public struct ComponentLabels: Sendable, Equatable {
     public var stepProgress: String?
     public var stop: String?
     public var system: String?
+    public var timeField: String?
     public var toolInput: String?
     public var toolOutput: String?
+    public var trend: String?
     public var user: String?
     public var zoom: String?
     // keep-sorted end
@@ -107,6 +115,7 @@ public struct ComponentLabels: Sendable, Equatable {
         breadcrumb: String? = nil,
         browseFiles: String? = nil,
         cancel: String? = nil,
+        choose: String? = nil,
         clear: String? = nil,
         close: String? = nil,
         collapse: String? = nil,
@@ -117,6 +126,7 @@ public struct ComponentLabels: Sendable, Equatable {
         confirm: String? = nil,
         copied: String? = nil,
         copy: String? = nil,
+        dateField: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
         done: String? = nil,
@@ -175,6 +185,10 @@ public struct ComponentLabels: Sendable, Equatable {
         sortedDescending: String? = nil,
         sources: String? = nil,
         start: String? = nil,
+        stateCollapsed: String? = nil,
+        stateExpanded: String? = nil,
+        stateLoading: String? = nil,
+        stateSelected: String? = nil,
         statusError: String? = nil,
         statusPending: String? = nil,
         statusRunning: String? = nil,
@@ -183,8 +197,10 @@ public struct ComponentLabels: Sendable, Equatable {
         stepProgress: String? = nil,
         stop: String? = nil,
         system: String? = nil,
+        timeField: String? = nil,
         toolInput: String? = nil,
         toolOutput: String? = nil,
+        trend: String? = nil,
         user: String? = nil,
         zoom: String? = nil
         // keep-sorted end
@@ -233,6 +249,14 @@ public struct ComponentLabels: Sendable, Equatable {
         self.finish = finish
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.choose = choose
+        self.stateCollapsed = stateCollapsed
+        self.dateField = dateField
+        self.stateExpanded = stateExpanded
+        self.stateLoading = stateLoading
+        self.stateSelected = stateSelected
+        self.timeField = timeField
+        self.trend = trend
         self.riskHigh = riskHigh
         self.riskLow = riskLow
         self.riskMedium = riskMedium
@@ -291,6 +315,7 @@ public struct ComponentLabels: Sendable, Equatable {
             breadcrumb: preset.breadcrumb,
             browseFiles: preset.browseFiles,
             cancel: preset.cancel,
+            choose: preset.choose,
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
@@ -301,6 +326,7 @@ public struct ComponentLabels: Sendable, Equatable {
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
+            dateField: preset.dateField,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
             done: preset.done,
@@ -359,6 +385,10 @@ public struct ComponentLabels: Sendable, Equatable {
             sortedDescending: preset.sortedDescending,
             sources: preset.sources,
             start: preset.start,
+            stateCollapsed: preset.stateCollapsed,
+            stateExpanded: preset.stateExpanded,
+            stateLoading: preset.stateLoading,
+            stateSelected: preset.stateSelected,
             statusError: preset.statusError,
             statusPending: preset.statusPending,
             statusRunning: preset.statusRunning,
@@ -367,8 +397,10 @@ public struct ComponentLabels: Sendable, Equatable {
             stepProgress: preset.stepProgress,
             stop: preset.stop,
             system: preset.system,
+            timeField: preset.timeField,
             toolInput: preset.toolInput,
             toolOutput: preset.toolOutput,
+            trend: preset.trend,
             user: preset.user,
             zoom: preset.zoom
             // keep-sorted end
@@ -402,6 +434,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let breadcrumb: String
     public let browseFiles: String
     public let cancel: String
+    public let choose: String
     public let clear: String
     public let close: String
     public let collapse: String
@@ -412,6 +445,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let confirm: String
     public let copied: String
     public let copy: String
+    public let dateField: String
     public let decrement: String
     public let dismiss: String
     public let done: String
@@ -470,6 +504,10 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let sortedDescending: String
     public let sources: String
     public let start: String
+    public let stateCollapsed: String
+    public let stateExpanded: String
+    public let stateLoading: String
+    public let stateSelected: String
     public let statusError: String
     public let statusPending: String
     public let statusRunning: String
@@ -478,8 +516,10 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let stepProgress: String
     public let stop: String
     public let system: String
+    public let timeField: String
     public let toolInput: String
     public let toolOutput: String
+    public let trend: String
     public let user: String
     public let zoom: String
     // keep-sorted end
@@ -494,6 +534,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         breadcrumb: String,
         browseFiles: String,
         cancel: String,
+        choose: String,
         clear: String,
         close: String,
         collapse: String,
@@ -504,6 +545,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         confirm: String,
         copied: String,
         copy: String,
+        dateField: String,
         decrement: String,
         dismiss: String,
         done: String,
@@ -562,6 +604,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         sortedDescending: String,
         sources: String,
         start: String,
+        stateCollapsed: String,
+        stateExpanded: String,
+        stateLoading: String,
+        stateSelected: String,
         statusError: String,
         statusPending: String,
         statusRunning: String,
@@ -570,8 +616,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         stepProgress: String,
         stop: String,
         system: String,
+        timeField: String,
         toolInput: String,
         toolOutput: String,
+        trend: String,
         user: String,
         zoom: String
         // keep-sorted end
@@ -620,6 +668,14 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.finish = finish
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.choose = choose
+        self.stateCollapsed = stateCollapsed
+        self.dateField = dateField
+        self.stateExpanded = stateExpanded
+        self.stateLoading = stateLoading
+        self.stateSelected = stateSelected
+        self.timeField = timeField
+        self.trend = trend
         self.riskHigh = riskHigh
         self.riskLow = riskLow
         self.riskMedium = riskMedium
@@ -676,6 +732,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         breadcrumb: "Breadcrumb",
         browseFiles: "Choose files",
         cancel: "Cancel",
+        choose: "Select…",
         clear: "Clear",
         close: "Close",
         collapse: "Collapse",
@@ -686,6 +743,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         confirm: "Confirm",
         copied: "Copied",
         copy: "Copy",
+        dateField: "{name} date",
         decrement: "Decrease",
         dismiss: "Dismiss",
         done: "Done",
@@ -744,6 +802,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         sortedDescending: "Sorted descending",
         sources: "Sources",
         start: "Start",
+        stateCollapsed: "Collapsed",
+        stateExpanded: "Expanded",
+        stateLoading: "Loading",
+        stateSelected: "Selected",
         statusError: "Error",
         statusPending: "Pending",
         statusRunning: "Running",
@@ -752,8 +814,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         stepProgress: "Step {index} of {length}",
         stop: "Stop",
         system: "System",
+        timeField: "{name} time",
         toolInput: "Input",
         toolOutput: "Output",
+        trend: "{name} trend",
         user: "User",
         zoom: "Zoom"
         // keep-sorted end
@@ -771,6 +835,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             breadcrumb: preset.breadcrumb,
             browseFiles: preset.browseFiles,
             cancel: preset.cancel,
+            choose: preset.choose,
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
@@ -781,6 +846,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
+            dateField: preset.dateField,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
             done: preset.done,
@@ -839,6 +905,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             sortedDescending: preset.sortedDescending,
             sources: preset.sources,
             start: preset.start,
+            stateCollapsed: preset.stateCollapsed,
+            stateExpanded: preset.stateExpanded,
+            stateLoading: preset.stateLoading,
+            stateSelected: preset.stateSelected,
             statusError: preset.statusError,
             statusPending: preset.statusPending,
             statusRunning: preset.statusRunning,
@@ -847,8 +917,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             stepProgress: preset.stepProgress,
             stop: preset.stop,
             system: preset.system,
+            timeField: preset.timeField,
             toolInput: preset.toolInput,
             toolOutput: preset.toolOutput,
+            trend: preset.trend,
             user: preset.user,
             zoom: preset.zoom
             // keep-sorted end
@@ -894,6 +966,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "breadcrumb": breadcrumb,
             "browseFiles": browseFiles,
             "cancel": cancel,
+            "choose": choose,
             "clear": clear,
             "close": close,
             "collapse": collapse,
@@ -904,6 +977,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "confirm": confirm,
             "copied": copied,
             "copy": copy,
+            "dateField": dateField,
             "decrement": decrement,
             "dismiss": dismiss,
             "done": done,
@@ -962,6 +1036,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             "sortedDescending": sortedDescending,
             "sources": sources,
             "start": start,
+            "stateCollapsed": stateCollapsed,
+            "stateExpanded": stateExpanded,
+            "stateLoading": stateLoading,
+            "stateSelected": stateSelected,
             "statusError": statusError,
             "statusPending": statusPending,
             "statusRunning": statusRunning,
@@ -970,8 +1048,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             "stepProgress": stepProgress,
             "stop": stop,
             "system": system,
+            "timeField": timeField,
             "toolInput": toolInput,
             "toolOutput": toolOutput,
+            "trend": trend,
             "user": user,
             "zoom": zoom,
             // keep-sorted end
@@ -989,6 +1069,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             breadcrumb: inner.breadcrumb ?? breadcrumb,
             browseFiles: inner.browseFiles ?? browseFiles,
             cancel: inner.cancel ?? cancel,
+            choose: inner.choose ?? choose,
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
             collapse: inner.collapse ?? collapse,
@@ -999,6 +1080,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             confirm: inner.confirm ?? confirm,
             copied: inner.copied ?? copied,
             copy: inner.copy ?? copy,
+            dateField: inner.dateField ?? dateField,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
@@ -1057,6 +1139,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             sortedDescending: inner.sortedDescending ?? sortedDescending,
             sources: inner.sources ?? sources,
             start: inner.start ?? start,
+            stateCollapsed: inner.stateCollapsed ?? stateCollapsed,
+            stateExpanded: inner.stateExpanded ?? stateExpanded,
+            stateLoading: inner.stateLoading ?? stateLoading,
+            stateSelected: inner.stateSelected ?? stateSelected,
             statusError: inner.statusError ?? statusError,
             statusPending: inner.statusPending ?? statusPending,
             statusRunning: inner.statusRunning ?? statusRunning,
@@ -1065,8 +1151,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             stepProgress: inner.stepProgress ?? stepProgress,
             stop: inner.stop ?? stop,
             system: inner.system ?? system,
+            timeField: inner.timeField ?? timeField,
             toolInput: inner.toolInput ?? toolInput,
             toolOutput: inner.toolOutput ?? toolOutput,
+            trend: inner.trend ?? trend,
             user: inner.user ?? user,
             zoom: inner.zoom ?? zoom
             // keep-sorted end

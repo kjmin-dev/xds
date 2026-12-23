@@ -18,6 +18,7 @@ import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -44,6 +45,7 @@ export type MenuProps = MenuBaseProps &
  * Its `class` and `style` are the menu's surface's, which is in the page only while it is open.
  */
 export function Menu(props: MenuProps) {
+  const labels = useLabels();
   const id = createUniqueId();
   const service = useMachine(menu.machine, () => ({
     id,
@@ -196,7 +198,7 @@ export function Menu(props: MenuProps) {
                         </Show>
                         {/* Named, so a screen reader hears the state that the check shows. */}
                         <Show when={item.selected}>
-                          <Icon icon={check} size="sm" label="Selected" />
+                          <Icon icon={check} size="sm" label={labels().stateSelected} />
                         </Show>
                       </div>
                     );

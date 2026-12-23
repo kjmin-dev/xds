@@ -86,6 +86,7 @@ export {
   keepListKeys,
   leaveEscapeToFields,
   moveRovingFocus,
+  nameLabel,
   onFormReset,
   opensOnPress,
   PEER_FOCUS,

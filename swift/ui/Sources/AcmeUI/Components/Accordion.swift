@@ -28,6 +28,7 @@ public struct AcmeAccordion<ItemBody: View>: View {
     private let multiple: Bool
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
 
     public init(
         items: [AccordionItem<ItemBody>],
@@ -80,7 +81,7 @@ public struct AcmeAccordion<ItemBody: View>: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(AccordionHeaderButtonStyle(theme: theme))
-                    .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+                    .accessibilityValue(isOpen ? labels.stateExpanded : labels.stateCollapsed)
 
                     if isOpen {
                         item.content()

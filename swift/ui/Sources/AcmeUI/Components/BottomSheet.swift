@@ -69,17 +69,18 @@ public struct AcmeBottomSheet<SheetContent: View>: View {
 public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
     private let title: String?
     private let surface: Surface
-    private let closeLabel: String
+    private let closeLabel: String?
     private let onDismiss: () -> Void
     private let content: () -> SheetContent
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.acmeGlassSheetCoordinator) private var sheetCoordinator
 
     public init(
         title: String? = nil,
         surface: Surface = .solid,
-        closeLabel: String = "Close",
+        closeLabel: String? = nil,
         onDismiss: @escaping () -> Void,
         @ViewBuilder content: @escaping () -> SheetContent
     ) {
@@ -98,7 +99,7 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
                 .ignoresSafeArea()
                 .onTapGesture(perform: onDismiss)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(closeLabel)
+                .accessibilityLabel(closeLabel ?? labels.close)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onDismiss() }
                 // After the content, and not at all beside the close button that a title comes with.
@@ -109,7 +110,7 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
             DraggableSheetContainer(
                 title: title,
                 surface: surface,
-                closeLabel: closeLabel,
+                closeLabel: closeLabel ?? labels.close,
                 onDismiss: onDismiss,
                 sheetContent: content()
             )

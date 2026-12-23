@@ -20,7 +20,20 @@ export function labels(): Screen {
         ui.Banner({ onDismiss: keep, dismissLabel: "Own" }, "Own"),
       ),
     ),
-    ui.Labels({ locale: "ko-KR" }, ui.Banner({ onDismiss: keep }, "Korean preset")),
+    ui.Labels(
+      { locale: "ko-KR" },
+      ui.Banner({ onDismiss: keep }, "Korean preset"),
+      ui.DateTimePicker({ label: "출시", value: "2026-03-12T14:30" }),
+      ui.StatCard({ label: "방문", value: "120", sparkline: [1, 3, 2] }),
+      ui.Menu({
+        label: "보기",
+        trigger: ui.Button({}, "보기"),
+        items: [
+          { label: "목록", onSelect: keep, selected: true },
+          { label: "표", onSelect: keep },
+        ],
+      }),
+    ),
     ui.Labels(
       { locale: "ar-SA", value: { dismiss: "إخفاء" } },
       ui.Banner({ onDismiss: keep }, "Arabic override"),

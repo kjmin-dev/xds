@@ -1,10 +1,12 @@
 import {
   classes,
+  nameLabel,
   rootAttributes,
   rootPart,
   STAT_CARD_PARTS,
   type StatCardBaseProps,
 } from "@acme/ui-core";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 import { Sparkline } from "./Sparkline.tsx";
 
@@ -24,6 +26,7 @@ export function StatCard(props: StatCardProps) {
     className,
     style,
   } = props;
+  const labels = useLabels();
   const sparkTone =
     deltaTone === "success" ? "success" : deltaTone === "danger" ? "danger" : "accent";
 
@@ -48,7 +51,7 @@ export function StatCard(props: StatCardProps) {
         {sparkline && sparkline.length > 0 && (
           <Sparkline
             data={sparkline}
-            label={`${label} trend`}
+            label={nameLabel(labels.trend, label)}
             tone={sparkTone}
             className={STAT_CARD_PARTS.sparkline}
           />

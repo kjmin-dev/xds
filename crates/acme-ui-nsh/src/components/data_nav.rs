@@ -1536,6 +1536,19 @@ fn nsh_upsert_filter(
     next
 }
 
+/// What a table says while it has no rows, if the app gave it words for that.
+fn no_rows(empty: Option<SharedString>) -> AnyElement {
+    let mut place = view().p(px(theme().space.s6)).items_center();
+    if let Some(empty) = empty {
+        place = place.child(
+            text(empty)
+                .typography(theme().typography.body)
+                .text_color(token_color(|c| c.text_secondary)),
+        );
+    }
+    place.into_element()
+}
+
 impl IntoElement for Table {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -1605,7 +1618,7 @@ impl IntoElement for Table {
         let filter_column_label = self.filter_column_label.unwrap_or(l.filter_column);
         let columns_label = self.columns_label.unwrap_or(l.columns);
         let edit_cell_label = self.edit_cell_label.unwrap_or(l.edit_cell);
-        let empty_text = self.empty.unwrap_or_else(|| SharedString::from("No rows"));
+        let empty = self.empty;
 
         let select_row_label = self.select_row_label.unwrap_or(l.select_row);
         // The first cell says which row it is.
@@ -1975,15 +1988,7 @@ impl IntoElement for Table {
                 let filtered: Vec<&TableRow> = shown_now.iter().map(|&at| &rows_ref[at]).collect();
 
                 if filtered.is_empty() {
-                    return view()
-                        .p(px(t.space.s6))
-                        .items_center()
-                        .child(
-                            text(empty_text.clone())
-                                .typography(t.typography.body)
-                                .text_color(token_color(|c| c.text_secondary)),
-                        )
-                        .into_element();
+                    return no_rows(empty.clone());
                 }
 
                 let render_row = |row: &TableRow| -> AnyElement {
@@ -2267,15 +2272,7 @@ impl IntoElement for Table {
             })
             .into_element()
         } else if row_count == 0 {
-            view()
-                .p(px(t.space.s6))
-                .items_center()
-                .child(
-                    text(empty_text)
-                        .typography(t.typography.body)
-                        .text_color(token_color(|c| c.text_secondary)),
-                )
-                .into_element()
+            no_rows(empty)
         } else {
             let row_h = s.list_row;
             // A header that scrolls with the rows takes the room of one.

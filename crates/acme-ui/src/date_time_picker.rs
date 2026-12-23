@@ -17,6 +17,7 @@ use crate::date_picker::DatePicker;
 use crate::defaults::defaults;
 use crate::direction::DirectionalExt as _;
 use crate::direction::direction;
+use crate::labels;
 use crate::theme::palette;
 use crate::theme::theme;
 use crate::time_picker::TimePicker;
@@ -228,13 +229,17 @@ impl RenderOnce for DateTimePicker {
             }
         });
 
-        let mut date = DatePicker::new((self.id.clone(), "date"), format!("{} date", self.label))
-            .field_size(size)
-            .disabled(self.disabled)
-            .on_change({
-                let choose = choose.clone();
-                move |day, window, cx| choose((*day, time.unwrap_or(DEFAULT_TIME)), window, cx)
-            });
+        let lbl = labels(cx);
+        let mut date = DatePicker::new(
+            (self.id.clone(), "date"),
+            lbl.date_field.replace("{name}", &self.label),
+        )
+        .field_size(size)
+        .disabled(self.disabled)
+        .on_change({
+            let choose = choose.clone();
+            move |day, window, cx| choose((*day, time.unwrap_or(DEFAULT_TIME)), window, cx)
+        });
         if let Some(day) = day {
             date = date.value(day);
         }
@@ -249,16 +254,19 @@ impl RenderOnce for DateTimePicker {
         }
 
         let (first, last) = time_ends(day, min, max);
-        let mut clock = TimePicker::new((self.id.clone(), "time"), format!("{} time", self.label))
-            .field_size(size)
-            .step(self.step)
-            .disabled(self.disabled)
-            .on_change(move |time, window, cx| {
-                if let Some(time) = parse_time(time) {
-                    let day = day.unwrap_or_else(|| Local::now().date_naive());
-                    choose((day, time), window, cx);
-                }
-            });
+        let mut clock = TimePicker::new(
+            (self.id.clone(), "time"),
+            lbl.time_field.replace("{name}", &self.label),
+        )
+        .field_size(size)
+        .step(self.step)
+        .disabled(self.disabled)
+        .on_change(move |time, window, cx| {
+            if let Some(time) = parse_time(time) {
+                let day = day.unwrap_or_else(|| Local::now().date_naive());
+                choose((day, time), window, cx);
+            }
+        });
         if let Some(time) = time {
             clock = clock.value(iso_time(time));
         }

@@ -1,7 +1,13 @@
 package acme.ui
 
+import acme.tokens.Input
+import acme.tokens.Mode
+import acme.tokens.MotionPreference
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import java.io.File
@@ -86,5 +92,24 @@ class LabelsContractTest {
         waitForIdle()
         assertEquals(LayoutDirection.Rtl, observedDir)
         assertEquals("تجاهل", observedDismiss)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theFieldsAndTheTrendAreNamedInTheAppsLanguage() = runComposeUiTest {
+        setContent {
+            AcmeTheme(Mode.Light, Input.Touch, motion = MotionPreference.Reduced) {
+                Labels(locale = "ko-KR") {
+                    Column {
+                        DateTimePicker("출시")
+                        StatCard("방문", "120", sparkline = listOf(1f, 3f, 2f))
+                    }
+                }
+            }
+        }
+        onNodeWithContentDescription("출시 날짜", substring = true).assertExists()
+        onNodeWithContentDescription("출시 시간", substring = true).assertExists()
+        onNodeWithText("선택…", useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription("방문 추이", substring = true, useUnmergedTree = true).assertExists()
     }
 }

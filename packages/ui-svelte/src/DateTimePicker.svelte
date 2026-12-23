@@ -19,6 +19,7 @@
     dateTimeLimits,
     type IsoDate,
     type IsoTime,
+    nameLabel,
     parseDateTimeValue,
     rootAttributes,
     rootPart,
@@ -26,6 +27,7 @@
   import { untrack } from "svelte";
   import DatePicker from "./DatePicker.svelte";
   import { useDefaults } from "./defaults.svelte.ts";
+  import { useLabels } from "./labels.svelte.ts";
   import TimePicker from "./TimePicker.svelte";
 
   let {
@@ -48,6 +50,7 @@
   }: DateTimePickerProps = $props();
 
   const defaults = useDefaults("DateTimePicker");
+  const labels = useLabels();
   let uncontrolled = $state(untrack(() => defaultValue));
   const baseId = $props.id();
   const labelId = `${baseId}-label`;
@@ -84,7 +87,7 @@
   <div class={DATE_TIME_PICKER_PARTS.controls}>
     <div class={DATE_TIME_PICKER_PARTS.slot}>
       <DatePicker
-        label={`${label} date`}
+        label={nameLabel(labels().dateField, label)}
         value={(parts.date || undefined) as IsoDate | undefined}
         min={(minParts.date || undefined) as IsoDate | undefined}
         max={(maxParts.date || undefined) as IsoDate | undefined}
@@ -95,7 +98,7 @@
     </div>
     <div class={DATE_TIME_PICKER_PARTS.slot}>
       <TimePicker
-        label={`${label} time`}
+        label={nameLabel(labels().timeField, label)}
         value={(parts.time || undefined) as IsoTime | undefined}
         min={limits.min as IsoTime | undefined}
         max={limits.max as IsoTime | undefined}

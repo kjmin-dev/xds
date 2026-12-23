@@ -8,6 +8,7 @@ import {
   isControlled,
   type IsoDate,
   type IsoTime,
+  nameLabel,
   parseDateTimeValue,
   rootAttributes,
   rootPart,
@@ -15,6 +16,7 @@ import {
 import { useId, useState } from "react";
 import { DatePicker } from "./DatePicker.tsx";
 import { useDefaults } from "./Defaults.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 import { TimePicker } from "./TimePicker.tsx";
 
@@ -28,6 +30,7 @@ export type DateTimePickerProps = DateTimePickerBaseProps &
 /** Combined date and time picker producing a local ISO datetime (`YYYY-MM-DDTHH:mm`). */
 export function DateTimePicker(props: DateTimePickerProps) {
   const defaults = useDefaults("DateTimePicker");
+  const labels = useLabels();
   const {
     label,
     defaultValue = "",
@@ -82,7 +85,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       <div className={DATE_TIME_PICKER_PARTS.controls}>
         <div className={DATE_TIME_PICKER_PARTS.slot}>
           <DatePicker
-            label={`${label} date`}
+            label={nameLabel(labels.dateField, label)}
             value={(parts.date || undefined) as IsoDate | undefined}
             min={(minParts.date || undefined) as IsoDate | undefined}
             max={(maxParts.date || undefined) as IsoDate | undefined}
@@ -93,7 +96,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         </div>
         <div className={DATE_TIME_PICKER_PARTS.slot}>
           <TimePicker
-            label={`${label} time`}
+            label={nameLabel(labels.timeField, label)}
             value={(parts.time || undefined) as IsoTime | undefined}
             min={limits.min as IsoTime | undefined}
             max={limits.max as IsoTime | undefined}

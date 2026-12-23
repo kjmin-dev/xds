@@ -235,6 +235,20 @@ public struct TimeOfDay: Sendable, Equatable, Hashable, Comparable, Identifiable
         return String(format: "%d:%02d %@", displayHour, minute, period)
     }
 
+    /// The time on the clock of the locale: "9:30 AM", "09:30".
+    public func formatted(locale: Locale) -> String {
+        switch locale.hourCycle {
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            return formatted24
+        default:
+            guard locale.language.languageCode != .english else { return formatted12 }
+            // The hours and minutes of a day without a change of clocks, in its own time zone.
+            var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+            style.timeZone = .gmt
+            return Date(timeIntervalSinceReferenceDate: Double(totalMinutes) * 60).formatted(style)
+        }
+    }
+
     /// Generates selectable times from `min` through `max` separated by `step` minutes.
     public static func steps(
         min: TimeOfDay = TimeOfDay(hour: 0, minute: 0),

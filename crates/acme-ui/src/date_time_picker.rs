@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use chrono::{Local, NaiveDate};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Refineable as _,
@@ -9,8 +10,18 @@ use gpui_kit::{
     Window, div, px,
 };
 
+use crate::components::ControlSize;
+use crate::components::field_label;
+use crate::components::field_note;
+use crate::date_picker::DatePicker;
 use crate::defaults::defaults;
-use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::direction::DirectionalExt as _;
+use crate::direction::direction;
+use crate::theme::palette;
+use crate::theme::theme;
+use crate::time_picker::TimePicker;
+use crate::time_picker::iso_time;
+use crate::time_picker::parse_time;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum DateTimePickerSize {
@@ -21,6 +32,53 @@ pub enum DateTimePickerSize {
 
 type ValueChangeHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
+/// The time a day is given that is chosen before any time is: nine in the morning.
+const DEFAULT_TIME: u32 = 9 * 60;
+
+/// A day and the minutes after its midnight.
+type Moment = (NaiveDate, u32);
+
+/// The day and the time of `YYYY-MM-DDTHH:mm`, each where it is one.
+fn parts(value: &str) -> (Option<NaiveDate>, Option<u32>) {
+    let (day, time) = value.split_once('T').unwrap_or((value, ""));
+    (
+        NaiveDate::parse_from_str(day, "%Y-%m-%d").ok(),
+        time.get(..5).and_then(parse_time),
+    )
+}
+
+/// An end of the range: a day without a time begins at midnight, or ends a minute before it.
+fn bound(value: Option<&SharedString>, without_time: u32) -> Option<Moment> {
+    let (day, time) = parts(value?);
+    Some((day?, time.unwrap_or(without_time)))
+}
+
+/// `moment` held inside `min`..`max`, written as `YYYY-MM-DDTHH:mm`.
+fn held(moment: Moment, min: Option<Moment>, max: Option<Moment>) -> SharedString {
+    let moment = min.map_or(moment, |min| moment.max(min));
+    let (day, time) = max.map_or(moment, |max| moment.min(max));
+    format!("{}T{}", day.format("%Y-%m-%d"), iso_time(time)).into()
+}
+
+/// The times that `day` ends at, where it is the first or the last day of the range. On the days
+/// between, and without a day, any time is in it.
+fn time_ends(
+    day: Option<NaiveDate>,
+    min: Option<Moment>,
+    max: Option<Moment>,
+) -> (Option<u32>, Option<u32>) {
+    let on = |end: Option<Moment>| {
+        end.filter(|(edge, _)| day == Some(*edge))
+            .map(|(_, time)| time)
+    };
+    (on(min), on(max))
+}
+
+/// A day and a time of it, in a field each: a [`DatePicker`]'s calendar and a [`TimePicker`]'s
+/// times `step` minutes apart. Choosing either reports both as `YYYY-MM-DDTHH:mm`, held inside
+/// `min`..`max`: a day chosen first takes nine in the morning, and a time chosen first today.
+///
+/// It keeps what is chosen by itself, from `default_value`, unless it is given a `value`.
 #[derive(IntoElement)]
 pub struct DateTimePicker {
     id: ElementId,
@@ -137,75 +195,177 @@ impl Styled for DateTimePicker {
 }
 
 impl RenderOnce for DateTimePicker {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
-        let size = self
+        let size = match self
             .size
             .or_else(|| defaults(cx).date_time_picker.size)
-            .unwrap_or_default();
-        let height = match size {
-            DateTimePickerSize::Sm => t.pointer.control_sm,
-            DateTimePickerSize::Md => t.pointer.control_md,
+            .unwrap_or_default()
+        {
+            DateTimePickerSize::Sm => ControlSize::Sm,
+            DateTimePickerSize::Md => ControlSize::Md,
         };
-        let shown = self
-            .value
-            .or(self.default_value)
-            .or(self.placeholder)
-            .unwrap_or_else(|| "YYYY-MM-DD HH:mm".into());
-        let border_col = if self.error.is_some() {
-            c.field_border_invalid
-        } else {
-            c.field_border
-        };
+        let initial = self.default_value.clone();
+        let own = window.use_keyed_state((self.id.clone(), "value"), cx, |_, _| initial);
+        let controlled = self.value.is_some();
+        let current = self.value.or_else(|| own.read(cx).clone());
+        let (day, time) = current.as_deref().map_or((None, None), parts);
+        let min = bound(self.min.as_ref(), 0);
+        let max = bound(self.max.as_ref(), 24 * 60 - 1);
 
+        let on_value_change = self.on_value_change;
+        let choose = Rc::new(move |moment: Moment, window: &mut Window, cx: &mut App| {
+            let value = held(moment, min, max);
+            if !controlled {
+                own.update(cx, |own, cx| {
+                    *own = Some(value.clone());
+                    cx.notify();
+                });
+            }
+            if let Some(on_value_change) = &on_value_change {
+                on_value_change(&value, window, cx);
+            }
+        });
+
+        let mut date = DatePicker::new((self.id.clone(), "date"), format!("{} date", self.label))
+            .field_size(size)
+            .disabled(self.disabled)
+            .on_change({
+                let choose = choose.clone();
+                move |day, window, cx| choose((*day, time.unwrap_or(DEFAULT_TIME)), window, cx)
+            });
+        if let Some(day) = day {
+            date = date.value(day);
+        }
+        if let Some((day, _)) = min {
+            date = date.min(day);
+        }
+        if let Some((day, _)) = max {
+            date = date.max(day);
+        }
+        if let Some(placeholder) = self.placeholder {
+            date = date.placeholder(placeholder);
+        }
+
+        let (first, last) = time_ends(day, min, max);
+        let mut clock = TimePicker::new((self.id.clone(), "time"), format!("{} time", self.label))
+            .field_size(size)
+            .step(self.step)
+            .disabled(self.disabled)
+            .on_change(move |time, window, cx| {
+                if let Some(time) = parse_time(time) {
+                    let day = day.unwrap_or_else(|| Local::now().date_naive());
+                    choose((day, time), window, cx);
+                }
+            });
+        if let Some(time) = time {
+            clock = clock.value(iso_time(time));
+        }
+        if let Some(first) = first {
+            clock = clock.min(iso_time(first));
+        }
+        if let Some(last) = last {
+            clock = clock.max(iso_time(last));
+        }
+        if self.use_24_hour {
+            clock = clock.locale("en-GB");
+        }
+
+        let help = self.error.clone().or_else(|| self.description.clone());
         let mut root = div()
-            .id(self.id)
+            .id(self.id.clone())
             .role(Role::Group)
             .aria_label(self.label.clone())
+            .when_some(help, |group, help| group.aria_description(help))
             .flex()
             .flex_col()
             .gap(px(t.space.s1))
-            .child(
-                div()
-                    .typography(t.typography.label)
-                    .text_color(color(c.text_primary))
-                    .child(self.label),
-            )
+            .child(field_label(self.label, self.disabled, t, c))
             .child(
                 div()
                     .flex()
-                    .items_center()
-                    .min_h(px(height))
-                    .px(px(t.space.s3))
-                    .rounded(px(t.radius.md))
-                    .border(px(t.border.width_thin))
-                    .border_color(color(border_col))
-                    .bg(color(c.field_background))
-                    .text_color(color(c.field_text))
-                    .typography(t.typography.body)
-                    .child(shown),
-            )
-            .when_some(
-                self.description.filter(|_| self.error.is_none()),
-                |el, desc| {
-                    el.child(
+                    .flex_row_in(direction(cx))
+                    .items_start()
+                    .gap(px(t.space.s2))
+                    // The day takes more words than the time.
+                    .child(
                         div()
-                            .typography(t.typography.detail)
-                            .text_color(color(c.text_secondary))
-                            .child(desc),
+                            .flex_grow(1.3)
+                            .flex_basis(px(0.0))
+                            .min_w_0()
+                            .child(date),
                     )
-                },
+                    .child(
+                        div()
+                            .flex_grow(1.0)
+                            .flex_basis(px(0.0))
+                            .min_w_0()
+                            .child(clock),
+                    ),
             )
-            .when_some(self.error, |el, err| {
-                el.child(
-                    div()
-                        .typography(t.typography.detail)
-                        .text_color(color(c.status_danger))
-                        .child(err),
-                )
-            });
+            .children(field_note(
+                (self.id, "note").into(),
+                self.error,
+                self.description,
+                t,
+                c,
+            ));
         root.style().refine(&self.style);
         root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn moment(text: &str) -> Moment {
+        let (day, time) = parts(text);
+        (day.unwrap(), time.unwrap())
+    }
+
+    #[test]
+    fn a_value_is_read_a_part_at_a_time() {
+        assert_eq!(parts("2026-03-10T09:30").1, Some(570));
+        // As a server writes it, with seconds.
+        assert_eq!(parts("2026-03-10T09:30:00").1, Some(570));
+        assert_eq!(
+            parts("2026-03-10"),
+            (NaiveDate::from_ymd_opt(2026, 3, 10), None)
+        );
+        assert_eq!(parts(""), (None, None));
+        assert_eq!(parts("tomorrow"), (None, None));
+    }
+
+    #[test]
+    fn what_is_reported_is_inside_the_range() {
+        let (min, max) = (
+            Some(moment("2026-03-10T10:00")),
+            Some(moment("2026-03-12T17:30")),
+        );
+        let held = |text: &str| held(moment(text), min, max).to_string();
+        assert_eq!(held("2026-03-10T09:00"), "2026-03-10T10:00");
+        assert_eq!(held("2026-03-11T09:00"), "2026-03-11T09:00");
+        assert_eq!(held("2026-03-12T18:00"), "2026-03-12T17:30");
+        assert_eq!(held("2027-01-01T00:00"), "2026-03-12T17:30");
+    }
+
+    #[test]
+    fn only_the_first_and_the_last_day_end_early() {
+        let day = |text: &str| parts(text).0;
+        let (min, max) = (
+            Some(moment("2026-03-10T10:00")),
+            Some(moment("2026-03-12T17:30")),
+        );
+        assert_eq!(time_ends(day("2026-03-10"), min, max), (Some(600), None));
+        assert_eq!(time_ends(day("2026-03-11"), min, max), (None, None));
+        assert_eq!(time_ends(day("2026-03-12"), min, max), (None, Some(1050)));
+        assert_eq!(time_ends(None, min, max), (None, None));
+        // A range of days alone takes in all of its last one.
+        assert_eq!(
+            bound(Some(&"2026-03-12".into()), 24 * 60 - 1).map(|(_, time)| time),
+            Some(1439)
+        );
     }
 }

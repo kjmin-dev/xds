@@ -63,3 +63,97 @@ export function filterTagSuggestions(
 export function formatRemoveTagLabel(template: string, name: string): string {
   return template.includes("{name}") ? template.replace("{name}", name) : `${template} ${name}`;
 }
+
+/** What a TagInput keeps of its suggestions while it has the focus. */
+export type TagSuggestionState = {
+  /** Escape closes the list, and typing or an arrow key opens it again. */
+  open: boolean;
+  /** The suggestion the arrow keys reached, by its place, or -1. */
+  active: number;
+};
+
+export type TagInputAction =
+  | { type: "add"; tag: string }
+  | { type: "remove-last" }
+  | { type: "suggestions"; state: TagSuggestionState };
+
+/**
+ * What a key does in the field of a TagInput, or `undefined` where the key is the field's own.
+ * `shown` are the suggestions listed now, and `matches` those there would be with the list open.
+ */
+export function tagInputKey(
+  event: { key: string; isComposing?: boolean },
+  {
+    draft,
+    tags,
+    matches,
+    state,
+  }: {
+    draft: string;
+    tags: number;
+    matches: readonly string[];
+    state: TagSuggestionState;
+  },
+): TagInputAction | undefined {
+  // The key ends a syllable that an input method is still composing, not the tag.
+  if (event.isComposing) return undefined;
+  const shown = state.open ? matches : [];
+  switch (event.key) {
+    case "ArrowDown":
+    case "ArrowUp": {
+      if (matches.length === 0) return undefined;
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const from = shown.length > 0 ? Math.min(state.active, shown.length - 1) : -1;
+      const next = from < 0 && step < 0 ? matches.length - 1 : from + step;
+      return {
+        type: "suggestions",
+        state: { open: true, active: (next + matches.length) % matches.length },
+      };
+    }
+    case "Escape":
+      if (shown.length === 0) return undefined;
+      return { type: "suggestions", state: { open: false, active: -1 } };
+    case "Enter": {
+      const tag = shown[state.active] ?? draft;
+      return tag.trim() ? { type: "add", tag } : undefined;
+    }
+    case ",":
+      return draft.trim() ? { type: "add", tag: draft } : undefined;
+    case "Backspace":
+      return !draft && tags > 0 ? { type: "remove-last" } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** The id of a suggestion, for the field to point at. */
+export const tagSuggestionId = (listId: string, index: number) => `${listId}-${index}`;
+
+/**
+ * What the field of a TagInput with suggestions says of them: a combobox, whose list is open or
+ * not, and the suggestion the arrow keys reached. Without any it is a plain text field.
+ */
+export function tagInputAttributes(
+  listId: string,
+  suggestions: readonly string[] | undefined,
+  shown: readonly string[],
+  active: number,
+) {
+  if (!suggestions || suggestions.length === 0) return {};
+  const open = shown.length > 0;
+  return {
+    role: "combobox",
+    "aria-autocomplete": "list",
+    "aria-expanded": open ? "true" : "false",
+    "aria-controls": open ? listId : undefined,
+    "aria-activedescendant":
+      shown[active] === undefined ? undefined : tagSuggestionId(listId, active),
+  } as const;
+}
+
+/** Scrolls the list to the suggestion the arrow keys reached, once it is drawn. */
+export function revealTagSuggestion(listId: string, index: number): void {
+  requestAnimationFrame(() => {
+    document.getElementById(tagSuggestionId(listId, index))?.scrollIntoView({ block: "nearest" });
+  });
+}

@@ -165,6 +165,7 @@ public struct AcmeTable: View {
     @State private var internalExpandedRows: [String] = []
     @State private var internalFilters: [AcmeTableFilter] = []
     @State private var internalHiddenColumns: [String] = []
+    @State private var ownPage = 1
     @State private var showColumnPicker = false
     @State private var editingCell: EditingCell?
     @State private var draftValue = ""
@@ -255,6 +256,21 @@ public struct AcmeTable: View {
         self.editCellLabel = editCellLabel
     }
 
+    /// The selection after a press on the checkbox of a row.
+    static func toggling(_ id: String, in selected: [String]) -> [String] {
+        selected.contains(id) ? selected.filter { $0 != id } : selected + [id]
+    }
+
+    /// The selection after a press on the checkbox of all rows: with every row shown, or without
+    /// them once they all are in it. What is selected on other pages stays.
+    static func togglingAll(_ shown: [String], in selected: [String]) -> [String] {
+        let known = Set(selected)
+        let missing = shown.filter { !known.contains($0) }
+        guard missing.isEmpty else { return selected + missing }
+        let left = Set(shown)
+        return selected.filter { !left.contains($0) }
+    }
+
     private func toggleSort(for column: TableColumn) {
         guard column.sortable, let onSortChange else { return }
         if sort?.column == column.key {
@@ -334,7 +350,7 @@ public struct AcmeTable: View {
         let selectedSet = Set(selectedRows)
         let total = totalRows ?? filteredRows.count
         let pageCount = (pageSize ?? 0) > 0 ? (total + pageSize! - 1) / pageSize! : 0
-        let currentPage = page ?? 1
+        let currentPage = max(1, min(max(1, pageCount), page ?? ownPage))
         let visibleRows: [TableRow] = {
             guard let pageSize, pageSize > 0, filteredRows.count > pageSize else { return filteredRows }
             let start = max(0, (currentPage - 1) * pageSize)
@@ -429,18 +445,9 @@ public struct AcmeTable: View {
                                     "",
                                     checked: Binding(
                                         get: { allSelected },
-                                        set: { checked in
-                                            guard let onSelectedRowsChange else { return }
-                                            if checked {
-                                                var next = selectedRows
-                                                for r in visibleRows where !selectedSet.contains(r.id) {
-                                                    next.append(r.id)
-                                                }
-                                                onSelectedRowsChange(next)
-                                            } else {
-                                                let visibleIds = Set(visibleRows.map(\.id))
-                                                onSelectedRowsChange(selectedRows.filter { !visibleIds.contains($0) })
-                                            }
+                                        set: { _ in
+                                            onSelectedRowsChange?(
+                                                Self.togglingAll(visibleRows.map(\.id), in: selectedRows))
                                         }
                                     ),
                                     indeterminate: someSelected
@@ -556,12 +563,15 @@ public struct AcmeTable: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
 
-            if pageCount > 1, let onPageChange {
+            if pageCount > 1 {
                 AcmePagination(
                     count: pageCount,
                     value: Binding(
                         get: { currentPage },
-                        set: { onPageChange($0) }
+                        set: {
+                            if page == nil { ownPage = $0 }
+                            onPageChange?($0)
+                        }
                     )
                 )
             }
@@ -756,15 +766,8 @@ public struct AcmeTable: View {
                         "",
                         checked: Binding(
                             get: { isSelected },
-                            set: { checked in
-                                guard let onSelectedRowsChange else { return }
-                                if checked {
-                                    if !isSelected {
-                                        onSelectedRowsChange(selectedRows + [row.id])
-                                    }
-                                } else {
-                                    onSelectedRowsChange(selectedRows.filter { $0 != row.id })
-                                }
+                            set: { _ in
+                                onSelectedRowsChange?(Self.toggling(row.id, in: selectedRows))
                             }
                         )
                     )

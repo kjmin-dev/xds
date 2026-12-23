@@ -13,12 +13,54 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 private fun parseDateOrNull(raw: String?): LocalDate? =
     raw?.takeIf { it.length == 10 }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
+/** A bound as `YYYY-MM-DDTHH:mm`: a day alone is its first minute, or its last for `max`. */
+private fun bound(raw: String?, time: String): String? {
+    val day = parseDateOrNull(raw?.substringBefore('T')) ?: return null
+    return "${day}T${isoTime(parseTime(raw?.substringAfter('T', "")?.take(5)) ?: parseTime(time) ?: 0)}"
+}
+
+/**
+ * What a choice makes of the value, held between `min` and `max`. Written so, times compare as
+ * their texts do. Without a day it is `today`, and without a time nine in the morning.
+ */
+internal fun dateTimeOf(day: LocalDate?, time: String?, today: LocalDate, min: String?, max: String?): String {
+    val chosen = "${day ?: today}T${time ?: "09:00"}"
+    val first = bound(min, "00:00")
+    val last = bound(max, "23:59")
+    return when {
+        first != null && chosen < first -> first
+        last != null && chosen > last -> last
+        else -> chosen
+    }
+}
+
+/** The first and the last time offered on `day`: a bound's own, on the bound's day only. */
+internal fun timesOn(day: LocalDate?, min: String?, max: String?): Pair<String?, String?> {
+    fun on(bound: String?) = bound?.takeIf { day != null && it.startsWith("${day}T") }?.substringAfter('T')
+    return on(bound(min, "00:00")) to on(bound(max, "23:59"))
+}
+
 enum class DateTimePickerSize { Sm, Md }
+
+/**
+ * A day and a time of day, chosen in a [DatePicker] and a [TimePicker] side by side, as one local
+ * value: `YYYY-MM-DDTHH:mm`. Choosing a day keeps the time, or takes nine in the morning while
+ * there is none; choosing a time first takes today.
+ *
+ * @param value The value, where the app keeps it. Without it the picker keeps its own, from `defaultValue`.
+ * @param min The first moment that can be chosen, as `YYYY-MM-DDTHH:mm`. Its time limits the times of its own day only.
+ * @param max The last moment that can be chosen, in the same way.
+ * @param step Minutes from one time offered to the next.
+ * @param use24Hour Writes the times on a 24-hour clock, whatever the platform's locale does.
+ */
 
 @Composable
 fun DateTimePicker(
@@ -41,14 +83,13 @@ fun DateTimePicker(
     var uncontrolled by remember { mutableStateOf(defaultValue) }
     val current = value ?: uncontrolled
     val parts = current.split("T")
-    val datePart = parts.getOrNull(0).orEmpty()
-    val timePart = parts.getOrNull(1).orEmpty().take(5)
-    val minParts = min?.split("T")
-    val maxParts = max?.split("T")
-    val resolvedSize = size
+    val day = parseDateOrNull(parts[0])
+    val time = parseTime(parts.getOrNull(1)?.take(5))?.let(::isoTime)
+    val (firstTime, lastTime) = timesOn(day, min, max)
 
-    fun update(nextDate: String, nextTime: String) {
-        val next = if (nextDate.isNotEmpty()) "${nextDate}T${nextTime.ifEmpty { "00:00" }}" else ""
+    fun update(nextDay: LocalDate?, nextTime: String?) {
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val next = dateTimeOf(nextDay, nextTime, today, min, max)
         if (value == null) uncontrolled = next
         onValueChange?.invoke(next)
     }
@@ -67,22 +108,27 @@ fun DateTimePicker(
         ) {
             DatePicker(
                 label = "$label date",
-                value = parseDateOrNull(datePart),
-                onValueChange = { nextDate -> update(nextDate.toString(), timePart.ifEmpty { "09:00" }) },
-                min = parseDateOrNull(minParts?.getOrNull(0)),
-                max = parseDateOrNull(maxParts?.getOrNull(0)),
-                placeholder = placeholder ?: if (resolvedSize == DateTimePickerSize.Sm) "Date" else "Select date",
+                value = day,
+                onValueChange = { update(it, time) },
+                min = parseDateOrNull(min?.substringBefore('T')),
+                max = parseDateOrNull(max?.substringBefore('T')),
+                placeholder = placeholder ?: if (size == DateTimePickerSize.Sm) "Date" else "Select date",
                 enabled = enabled,
                 modifier = Modifier.weight(1.3f),
             )
             TimePicker(
                 label = "$label time",
-                value = timePart.ifEmpty { null },
-                onValueChange = { nextTime -> update(datePart.ifEmpty { "2026-01-01" }, nextTime) },
-                min = minParts?.getOrNull(1)?.take(5)?.ifEmpty { null },
-                max = maxParts?.getOrNull(1)?.take(5)?.ifEmpty { null },
+                value = time,
+                onValueChange = { update(day, it) },
+                min = firstTime,
+                max = lastTime,
                 step = step,
+                placeholder = null,
+                description = null,
+                error = null,
                 enabled = enabled,
+                initiallyOpen = false,
+                use24Hour = use24Hour,
                 modifier = Modifier.weight(1f),
             )
         }

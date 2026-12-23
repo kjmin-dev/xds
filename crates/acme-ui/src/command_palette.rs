@@ -1,20 +1,49 @@
 //! Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::component::input::Enter;
+use gpui_kit::component::input::Escape;
+use gpui_kit::component::input::Input;
+use gpui_kit::component::input::InputEvent;
+use gpui_kit::component::input::InputState;
+use gpui_kit::component::input::MoveDown;
+use gpui_kit::component::input::MoveEnd;
+use gpui_kit::component::input::MoveHome;
+use gpui_kit::component::input::MoveUp;
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    App, AppContext as _, Context, ElementId, Entity, InteractiveElement as _, IntoElement,
+    Keystroke, MouseButton, ParentElement as _, Point, Refineable as _, RenderOnce, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Subscription, Window, div, px,
 };
 
-use crate::controls::{IconSize, icon};
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_flags;
+use crate::combobox::fold_text;
+use crate::components::shadow;
+use crate::controls::IconSize;
+use crate::controls::Step;
+use crate::controls::icon;
+use crate::controls::move_index;
+use crate::direction::DirectionalExt as _;
+use crate::direction::direction;
 use crate::kbd::Kbd;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, color, palette, theme};
-use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualRows, virtual_list};
+use crate::modal::ModalLayer;
+use crate::modal::modal_focus;
+use crate::overlays::CloseHandler;
+use crate::theme::TypographyExt as _;
+use crate::theme::color;
+use crate::theme::palette;
+use crate::theme::theme;
+use crate::virtual_rows::VIRTUAL_ROWS_FROM;
+use crate::virtual_rows::VirtualList;
+use crate::virtual_rows::VirtualRows;
 
 #[derive(Debug, Clone)]
 pub struct CommandPaletteItem {
@@ -45,6 +74,7 @@ impl CommandPaletteItem {
         self
     }
 
+    /// The name this command and those of the same group are listed under.
     pub fn group(mut self, group: impl Into<SharedString>) -> Self {
         self.group = Some(group.into());
         self
@@ -64,6 +94,9 @@ impl CommandPaletteItem {
 type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 type SelectHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
+/// Commands to search and run, over the whole window. What is typed narrows them, by their labels,
+/// descriptions, groups and keywords; the arrow keys, Home and End go through those that can be
+/// chosen, and Enter chooses. The app opens and closes it: `on_open_change` asks for both.
 #[derive(IntoElement)]
 pub struct CommandPalette {
     id: ElementId,
@@ -124,6 +157,8 @@ impl CommandPalette {
         self
     }
 
+    /// Whether Command and K (Control and K off macOS) asks to open and to close it, while it is
+    /// drawn, open or not. It does unless this is `false`.
     pub const fn shortcut(mut self, shortcut: bool) -> Self {
         self.shortcut = shortcut;
         self
@@ -152,178 +187,569 @@ impl Styled for CommandPalette {
     }
 }
 
-impl RenderOnce for CommandPalette {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if !self.open {
-            return div().id(self.id);
+/// How wide the palette is in a window that has the room.
+const WIDTH: f32 = 520.0;
+
+/// How high the list of commands gets before it scrolls.
+const LIST_HEIGHT: f32 = 320.0;
+
+/// How far down the window the palette is, as a share of its height.
+const FROM_TOP: f32 = 0.12;
+
+/// A line of the list: the name of a group, or a command by its place among those given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Line {
+    Heading(SharedString),
+    Command(usize),
+}
+
+/// Everything a command is found by, as the search compares it.
+fn haystack(item: &CommandPaletteItem) -> String {
+    let texts = [
+        Some(&item.label),
+        item.description.as_ref(),
+        item.group.as_ref(),
+    ];
+    let texts: Vec<&str> = texts
+        .into_iter()
+        .flatten()
+        .chain(&item.keywords)
+        .map(AsRef::as_ref)
+        .collect();
+    texts.join("\n")
+}
+
+/// The commands at `found`, group by group: the groups and the commands of each in the order they
+/// were given, and those without a group together, where the first of them is. The same as the
+/// web's `groupCommands`.
+fn group_commands(
+    commands: &[CommandPaletteItem],
+    found: &[usize],
+) -> Vec<(Option<SharedString>, Vec<usize>)> {
+    let mut groups: Vec<(Option<SharedString>, Vec<usize>)> = Vec::new();
+    let mut places: HashMap<Option<SharedString>, usize> = HashMap::new();
+    for &index in found {
+        let group = &commands[index].group;
+        let place = *places.entry(group.clone()).or_insert_with(|| {
+            groups.push((group.clone(), Vec::new()));
+            groups.len() - 1
+        });
+        groups[place].1.push(index);
+    }
+    groups
+}
+
+/// The place among `shown` that a step leads to, past the commands that cannot be chosen.
+fn step_to(
+    commands: &[CommandPaletteItem],
+    shown: &[usize],
+    from: Option<usize>,
+    step: Step,
+) -> Option<usize> {
+    let enabled: Vec<usize> = (0..shown.len())
+        .filter(|&place| !commands[shown[place]].disabled)
+        .collect();
+    let current = from.and_then(|from| enabled.iter().position(|&place| place == from));
+    move_index(current, enabled.len(), step).map(|place| enabled[place])
+}
+
+/// What the palette keeps from frame to frame, and what it was last given.
+struct PaletteState {
+    input: Entity<InputState>,
+    placeholder: SharedString,
+    open: bool,
+    commands: Rc<[CommandPaletteItem]>,
+    /// What each command is found by, and the same folded, from when it was last searched.
+    folded: Vec<(String, String)>,
+    /// The commands that hold what was typed, in the order they are listed.
+    shown: Rc<[usize]>,
+    /// The command the arrow keys or the pointer reached.
+    reached: Option<SharedString>,
+    shortcut: bool,
+    on_open_change: Option<OpenChangeHandler>,
+    on_select: Option<SelectHandler>,
+    scroll: ScrollHandle,
+    rows: VirtualList,
+    _changes: Subscription,
+    _keys: Subscription,
+}
+
+impl PaletteState {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx));
+        let changes = cx.subscribe_in(&input, window, |state: &mut Self, _, event, _, cx| {
+            if matches!(event, InputEvent::Change) {
+                state.reached = None;
+                state.scroll.set_offset(Point::default());
+                cx.notify();
+            }
+        });
+        // Before the focused field takes the key, wherever in the window that is.
+        let (state, home) = (cx.weak_entity(), window.window_handle());
+        let keys = cx.intercept_keystrokes(move |event, window, cx| {
+            let Keystroke { key, modifiers, .. } = &event.keystroke;
+            let ours =
+                key == "k" && modifiers.secondary(cx) && modifiers.number_of_modifiers() == 1;
+            if !ours || window.window_handle() != home {
+                return;
+            }
+            let asked = state.upgrade().and_then(|state| {
+                let state = state.read(cx);
+                let ask = state.on_open_change.clone().filter(|_| state.shortcut);
+                ask.map(|ask| (ask, !state.open))
+            });
+            if let Some((ask, open)) = asked {
+                cx.stop_propagation();
+                ask(open, window, cx);
+            }
+        });
+        Self {
+            input,
+            placeholder: SharedString::default(),
+            open: false,
+            commands: Rc::from([]),
+            folded: Vec::new(),
+            shown: Rc::from([]),
+            reached: None,
+            shortcut: false,
+            on_open_change: None,
+            on_select: None,
+            scroll: ScrollHandle::new(),
+            rows: VirtualList::default(),
+            _changes: changes,
+            _keys: keys,
         }
+    }
+
+    /// The commands that hold `query`, by their places.
+    fn matching(&mut self, query: &str) -> Vec<usize> {
+        let query = fold_text(query);
+        if query.is_empty() {
+            return (0..self.commands.len()).collect();
+        }
+        self.folded
+            .resize_with(self.commands.len(), Default::default);
+        self.commands
+            .iter()
+            .zip(&mut self.folded)
+            .enumerate()
+            .filter_map(|(index, (item, kept))| {
+                let source = haystack(item);
+                if kept.0 != source {
+                    *kept = (source.clone(), fold_text(&source));
+                }
+                kept.1.contains(&query).then_some(index)
+            })
+            .collect()
+    }
+
+    /// The place among those shown of the command Enter chooses: the one reached, or the first
+    /// that can be chosen.
+    fn active(&self) -> Option<usize> {
+        let reached = self.reached.as_ref().and_then(|id| {
+            self.shown.iter().position(|&index| {
+                let item = &self.commands[index];
+                item.id == *id && !item.disabled
+            })
+        });
+        reached.or_else(|| step_to(&self.commands, &self.shown, None, Step::First))
+    }
+
+    fn step(&mut self, step: Step, cx: &mut Context<Self>) {
+        if let Some(place) = step_to(&self.commands, &self.shown, self.active(), step) {
+            self.reached = Some(self.commands[self.shown[place]].id.clone());
+            if self.shown.len() >= VIRTUAL_ROWS_FROM {
+                let line = self.line_of(place);
+                self.rows.reveal(line, &self.scroll, px(theme(cx).space.s2));
+            } else {
+                self.scroll.scroll_to_item(self.line_of(place));
+            }
+            cx.notify();
+        }
+    }
+
+    /// The line a command is on, below the names of the groups before it.
+    fn line_of(&self, place: usize) -> usize {
+        let mut headings = 0;
+        let mut last = None;
+        for &index in &self.shown[..=place] {
+            let group = &self.commands[index].group;
+            if last != Some(group) {
+                headings += usize::from(group.is_some());
+                last = Some(group);
+            }
+        }
+        place + headings
+    }
+}
+
+/// Tells the app what was chosen, and asks it to close the palette.
+fn choose(state: &Entity<PaletteState>, id: &SharedString, window: &mut Window, cx: &mut App) {
+    let kept = state.read(cx);
+    let (on_select, on_open_change) = (kept.on_select.clone(), kept.on_open_change.clone());
+    if let Some(on_select) = on_select {
+        on_select(id, window, cx);
+    }
+    if let Some(on_open_change) = on_open_change {
+        on_open_change(false, window, cx);
+    }
+}
+
+impl RenderOnce for CommandPalette {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the field, its keys and its list share the state read at the top"
+    )]
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = self.id;
+        let state = window.use_keyed_state((id.clone(), "palette"), cx, PaletteState::new);
+        let focus = modal_focus(&(id.clone(), "layer").into(), self.open, window, cx);
+        let placeholder = self.placeholder.unwrap_or_default();
+        state.update(cx, |state, cx| {
+            let opening = self.open && !state.open;
+            state.open = self.open;
+            state.shortcut = self.shortcut;
+            state.on_open_change = self.on_open_change;
+            state.on_select = self.on_select;
+            state.commands = self.commands.into();
+            let input = state.input.clone();
+            if opening {
+                state.reached = None;
+                state.scroll.set_offset(Point::default());
+                input.update(cx, |input, cx| {
+                    input.set_value("", window, cx);
+                    input.focus(window, cx);
+                });
+            }
+            if state.placeholder != placeholder {
+                state.placeholder = placeholder.clone();
+                input.update(cx, |input, cx| {
+                    input.set_placeholder(placeholder, window, cx);
+                });
+            }
+            let typed = input.read(cx).value();
+            let found = state.matching(&typed);
+            let groups = group_commands(&state.commands, &found);
+            state.shown = groups.into_iter().flat_map(|(_, items)| items).collect();
+        });
+        if !self.open {
+            return div().into_any_element();
+        }
+
         let t = theme(cx);
         let c = palette(cx);
-        let l = labels(cx);
-        let empty_text = self.empty.unwrap_or(l.no_matches);
+        let dir = direction(cx);
+        let kept = state.read(cx);
+        let (commands, shown) = (kept.commands.clone(), kept.shown.clone());
+        let active = kept.active().map(|place| shown[place]);
+        let (input, scroll, rows) = (kept.input.clone(), kept.scroll.clone(), kept.rows.clone());
+        let on_close = kept.on_open_change.clone().map(|ask| -> CloseHandler {
+            Rc::new(move |(): &(), window, cx| ask(false, window, cx))
+        });
 
-        let mut list = div()
+        let heading = move |label: SharedString| {
+            div()
+                .flex()
+                .flex_row_in(dir)
+                .flex_none()
+                .px(px(t.space.s2))
+                .py(px(t.space.s1))
+                .typography(t.typography.footnote)
+                .text_color(color(c.text_secondary))
+                .child(label)
+                .into_any_element()
+        };
+        let count = shown.len();
+        let command = {
+            let (id, state, commands) = (id.clone(), state.clone(), commands.clone());
+            move |index: usize, place: usize| {
+                let item = &commands[index];
+                let chosen = item.id.clone();
+                let state = state.clone();
+                let option = div()
+                    .id((id.clone(), item.id.clone()))
+                    .role(Role::ListBoxOption)
+                    .aria_label(item.label.clone())
+                    .when_some(item.description.clone(), |option, description| {
+                        option.aria_description(description)
+                    })
+                    .aria_selected(active == Some(index))
+                    .aria_position_in_set(place + 1)
+                    .aria_size_of_set(count)
+                    .flex()
+                    .flex_row_in(dir)
+                    .flex_none()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(t.space.s3))
+                    .min_h(px(t.pointer.control_md))
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s2))
+                    .rounded(px(t.radius.md))
+                    .text_color(color(c.menu_text))
+                    .when(active == Some(index), |option| {
+                        option.bg(color(c.menu_item_background_hover))
+                    })
+                    // The focus stays in the field.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .map(|option| {
+                        if item.disabled {
+                            return option.opacity(0.5).cursor_not_allowed();
+                        }
+                        let reached = item.id.clone();
+                        option
+                            .cursor_pointer()
+                            .active(|option| option.bg(color(c.menu_item_background_pressed)))
+                            .on_mouse_move({
+                                let state = state.clone();
+                                move |_, _, cx| {
+                                    if active != Some(index) {
+                                        state.update(cx, |state, cx| {
+                                            state.reached = Some(reached.clone());
+                                            cx.notify();
+                                        });
+                                    }
+                                }
+                            })
+                            .on_click(move |_, window, cx| choose(&state, &chosen, window, cx))
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w_0()
+                            .items_start_in(dir)
+                            .child(
+                                div()
+                                    .typography(t.typography.label)
+                                    .child(item.label.clone()),
+                            )
+                            .children(item.description.clone().map(|description| {
+                                div()
+                                    .typography(t.typography.detail)
+                                    .text_color(color(c.text_secondary))
+                                    .child(description)
+                            })),
+                    )
+                    .children(item.shortcut.clone().map(Kbd::new));
+                a11y_flags(
+                    option,
+                    NodeFlags {
+                        disabled: item.disabled,
+                        ..NodeFlags::default()
+                    },
+                )
+                .into_any_element()
+            }
+        };
+
+        let mut lines = Vec::with_capacity(count);
+        for (group, items) in group_commands(&commands, &shown) {
+            lines.extend(group.map(Line::Heading));
+            lines.extend(items.into_iter().map(Line::Command));
+        }
+        let list = div()
+            .id((id.clone(), "commands"))
+            .role(Role::ListBox)
+            .aria_label(self.label.clone())
             .flex()
             .flex_col()
             .gap(px(t.space.s1))
-            .p(px(t.space.s2));
-
-        if self.commands.is_empty() {
-            list = list.child(
+            .p(px(t.space.s2))
+            .max_h(px(LIST_HEIGHT))
+            .overflow_y_scroll()
+            .track_scroll(&scroll);
+        let list = if count == 0 {
+            list.child(
                 div()
-                    .p(px(t.space.s4))
-                    .text_color(color(c.text_secondary))
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s5))
+                    .text_center()
                     .typography(t.typography.body)
-                    .child(empty_text),
-            );
-        } else if self.commands.len() >= VIRTUAL_ROWS_FROM {
-            let rows = virtual_list((self.id.clone(), "rows"), window, cx);
-            let commands = Rc::new(self.commands);
-            let count = commands.len();
-            let id = self.id.clone();
-            let on_select = self.on_select.clone();
-            let on_open_change = self.on_open_change.clone();
-            list = list.child(
-                VirtualRows::new(&rows, count, px(t.pointer.list_row), move |index, _, _| {
-                    let item = &commands[index];
-                    let item_id = item.id.clone();
-                    let on_select = on_select.clone();
-                    let on_open_change = on_open_change.clone();
-                    let disabled = item.disabled;
-                    div()
-                        .id((id.clone(), item.id.clone()))
-                        .role(Role::ListBoxOption)
-                        .aria_label(item.label.clone())
-                        .aria_position_in_set(index + 1)
-                        .aria_size_of_set(count)
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(t.space.s3))
-                        .px(px(t.space.s3))
-                        .py(px(t.space.s2))
-                        .rounded(px(t.radius.md))
-                        .text_color(color(c.menu_text))
-                        .when(!disabled, |el| {
-                            el.cursor_pointer()
-                                .hover(|s| s.bg(color(c.menu_item_background_hover)))
-                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                                    if let Some(cb) = &on_select {
-                                        cb(&item_id, window, cx);
-                                    }
-                                    if let Some(cb) = &on_open_change {
-                                        cb(false, window, cx);
-                                    }
-                                })
-                        })
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .child(
-                                    div()
-                                        .typography(t.typography.label)
-                                        .child(item.label.clone()),
-                                )
-                                .when_some(item.description.clone(), |el, desc| {
-                                    el.child(
-                                        div()
-                                            .typography(t.typography.detail)
-                                            .text_color(color(c.text_secondary))
-                                            .child(desc),
-                                    )
-                                }),
-                        )
-                        .when_some(item.shortcut.clone(), |el, sc| el.child(Kbd::new(sc)))
-                        .into_any_element()
-                })
-                .gap(px(t.space.s1)),
-            );
+                    .text_color(color(c.text_secondary))
+                    .child(self.empty.unwrap_or_else(|| labels(cx).no_matches)),
+            )
         } else {
-            for item in self.commands {
-                let item_id = item.id.clone();
-                let on_select = self.on_select.clone();
-                let on_open_change = self.on_open_change.clone();
-                let disabled = item.disabled;
-                list = list.child(
-                    div()
-                        .id((self.id.clone(), item.id.clone()))
-                        .role(Role::ListBoxOption)
-                        .aria_label(item.label.clone())
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(t.space.s3))
-                        .px(px(t.space.s3))
-                        .py(px(t.space.s2))
-                        .rounded(px(t.radius.md))
-                        .text_color(color(c.menu_text))
-                        .when(!disabled, |el| {
-                            el.cursor_pointer()
-                                .hover(|s| s.bg(color(c.menu_item_background_hover)))
-                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                                    if let Some(cb) = &on_select {
-                                        cb(&item_id, window, cx);
-                                    }
-                                    if let Some(cb) = &on_open_change {
-                                        cb(false, window, cx);
-                                    }
-                                })
+            // Where each command is among those shown, by its line.
+            let mut next = 0;
+            let lines: Rc<[(Line, usize)]> = lines
+                .into_iter()
+                .map(|line| {
+                    let place = next;
+                    next += usize::from(matches!(line, Line::Command(_)));
+                    (line, place)
+                })
+                .collect();
+            let draw = {
+                let lines = lines.clone();
+                move |row: usize| match &lines[row] {
+                    (Line::Heading(label), _) => heading(label.clone()),
+                    (Line::Command(index), place) => command(*index, *place),
+                }
+            };
+            if count >= VIRTUAL_ROWS_FROM {
+                let of_heading = t.typography.footnote.line_height_px() + t.space.s1 * 2.0;
+                let of_command = t.pointer.control_md;
+                let described = t.typography.label.line_height_px()
+                    + t.typography.detail.line_height_px()
+                    + t.space.s2 * 2.0;
+                let total = lines.len();
+                list.child(
+                    VirtualRows::new(&rows, total, px(of_command), move |row, _, _| draw(row))
+                        .kinds(move |row| match &lines[row].0 {
+                            Line::Heading(_) => (1, of_heading),
+                            Line::Command(index) if commands[*index].description.is_some() => {
+                                (2, described)
+                            }
+                            Line::Command(_) => (0, of_command),
                         })
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .child(div().typography(t.typography.label).child(item.label))
-                                .when_some(item.description, |el, desc| {
-                                    el.child(
-                                        div()
-                                            .typography(t.typography.detail)
-                                            .text_color(color(c.text_secondary))
-                                            .child(desc),
-                                    )
-                                }),
-                        )
-                        .when_some(item.shortcut, |el, sc| el.child(Kbd::new(sc))),
-                );
+                        .gap(px(t.space.s1)),
+                )
+            } else {
+                list.children((0..lines.len()).map(draw))
             }
-        }
+        };
 
+        let control = Input::new(&input)
+            .text_start_in(dir)
+            .appearance(false)
+            .aria_label(self.label.clone())
+            .flex_1()
+            .min_w_0()
+            .px(px(0.0))
+            .py(px(0.0))
+            .typography(t.typography.body);
+        let field = div()
+            .id((id.clone(), "field"))
+            .role(Role::ComboBox)
+            .aria_label(self.label.clone())
+            .aria_expanded(true)
+            .flex()
+            .flex_row_in(dir)
+            .items_center()
+            .gap(px(t.space.s2))
+            .min_h(px(t.pointer.control_md))
+            .px(px(t.space.s3))
+            .py(px(t.space.s2))
+            .border_b(px(t.border.width_thin))
+            .border_color(color(c.border_default))
+            .child(
+                icon(tokens::Icon::Search)
+                    .icon_size(IconSize::Sm)
+                    .text_color(color(c.text_secondary)),
+            )
+            .child(control);
+        let stepping = |step: Step| {
+            let state = state.clone();
+            move |cx: &mut App| state.update(cx, |state, cx| state.step(step, cx))
+        };
+        let (down, up) = (stepping(Step::Next), stepping(Step::Previous));
+        let (first, last) = (stepping(Step::First), stepping(Step::Last));
         let mut surface = div()
-            .id(self.id)
-            .role(Role::Dialog)
-            .aria_label(self.label)
             .flex()
             .flex_col()
-            .w(px(520.0))
+            .w(px(WIDTH))
+            .max_w_full()
             .rounded(px(t.radius.lg))
             .border(px(t.border.width_thin))
             .border_color(color(c.dialog_border))
             .bg(color(c.dialog_background))
+            .shadow(shadow(t.shadow.overlay))
             .overflow_hidden()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .px(px(t.space.s3))
-                    .py(px(t.space.s2))
-                    .border_b(px(t.border.width_thin))
-                    .border_color(color(c.border_default))
-                    .child(
-                        icon(tokens::Icon::Search)
-                            .icon_size(IconSize::Sm)
-                            .text_color(color(c.text_secondary)),
-                    )
-                    .child(
-                        div()
-                            .typography(t.typography.body)
-                            .text_color(color(c.field_placeholder))
-                            .child(self.placeholder.unwrap_or_else(|| "Search...".into())),
-                    ),
-            )
-            .child(list);
+            .occlude()
+            // Ahead of the input's own bindings, while the caret stays where it is.
+            .capture_action(move |_: &MoveDown, _, cx| down(cx))
+            .capture_action(move |_: &MoveUp, _, cx| up(cx))
+            .capture_action(move |_: &MoveHome, _, cx| first(cx))
+            .capture_action(move |_: &MoveEnd, _, cx| last(cx))
+            .capture_action({
+                let on_close = on_close.clone();
+                move |_: &Escape, window, cx| {
+                    if let Some(on_close) = &on_close {
+                        on_close(&(), window, cx);
+                    }
+                }
+            })
+            .capture_action(move |_: &Enter, window, cx| {
+                let kept = state.read(cx);
+                let reached = kept.active().map(|place| kept.shown[place]);
+                if let Some(id) = reached.map(|index| kept.commands[index].id.clone()) {
+                    choose(&state, &id, window, cx);
+                }
+            })
+            .child(field)
+            .child(div().relative().child(list).vertical_scrollbar(&scroll));
         surface.style().refine(&self.style);
-        surface
+        let from_top = window.viewport_size().height * FROM_TOP;
+        ModalLayer {
+            id: (id, "layer").into(),
+            label: self.label,
+            focus,
+            scrim: div().size_full().bg(color(c.scrim)).into_any_element(),
+            on_press_outside: on_close.clone(),
+            on_escape: on_close,
+        }
+        .draw(window, |layer| {
+            layer
+                .flex()
+                .items_start()
+                .justify_center()
+                .px(px(t.space.s4))
+                .pt(from_top)
+                .child(surface)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn command(
+        id: &'static str,
+        group: Option<&'static str>,
+        disabled: bool,
+    ) -> CommandPaletteItem {
+        let item = CommandPaletteItem::new(id, id).disabled(disabled);
+        match group {
+            Some(group) => item.group(group),
+            None => item,
+        }
+    }
+
+    #[test]
+    fn commands_are_grouped_in_the_order_their_groups_were_first_given() {
+        let commands = [
+            command("new", Some("Files"), false),
+            command("deploy", Some("Ops"), false),
+            command("help", None, false),
+            command("open", Some("Files"), false),
+        ];
+        assert_eq!(
+            group_commands(&commands, &[0, 1, 2, 3]),
+            [
+                (Some("Files".into()), vec![0, 3]),
+                (Some("Ops".into()), vec![1]),
+                (None, vec![2]),
+            ]
+        );
+        assert_eq!(group_commands(&commands, &[]), []);
+    }
+
+    #[test]
+    fn a_step_goes_round_past_what_cannot_be_chosen() {
+        let commands = [
+            command("a", None, true),
+            command("b", None, false),
+            command("c", None, true),
+            command("d", None, false),
+        ];
+        let shown = [0, 1, 2, 3];
+        let step = |from, step| step_to(&commands, &shown, from, step);
+        assert_eq!(step(None, Step::First), Some(1));
+        assert_eq!(step(Some(1), Step::Next), Some(3));
+        assert_eq!(step(Some(3), Step::Next), Some(1));
+        assert_eq!(step(Some(1), Step::Previous), Some(3));
+        assert_eq!(step_to(&commands, &[0, 2], None, Step::Next), None);
     }
 }

@@ -45,6 +45,8 @@ use raw_window_handle::{
 mod ai;
 #[path = "accesskit/charts.rs"]
 mod charts;
+#[path = "accesskit/fields.rs"]
+mod fields;
 #[path = "accesskit/layout.rs"]
 mod layout;
 #[path = "accesskit/table.rs"]
@@ -1243,6 +1245,20 @@ fn check_preview_overlays(harness: &mut Harness) {
                 assert!(!items.is_empty(), "Menu overlay must contain MenuItems");
                 assert!(items.iter().all(|item| item.label().is_some()));
                 assert!(items.iter().any(|item| item.is_disabled()));
+            }
+            PreviewOverlay::Palette => {
+                assert!(
+                    nodes.iter().any(|n| n.role() == accesskit::Role::Dialog
+                        && n.label().as_deref() == Some("Command palette")
+                        && n.data().is_modal()),
+                    "CommandPalette overlay must expose named modal Role::Dialog"
+                );
+                let options: Vec<_> = nodes
+                    .iter()
+                    .filter(|n| n.role() == accesskit::Role::ListBoxOption)
+                    .collect();
+                assert!(options.iter().any(|o| o.is_selected() == Some(true)));
+                assert!(options.iter().any(|o| o.is_selected() == Some(false)));
             }
             PreviewOverlay::Popover => {
                 let dialogs: Vec<_> = nodes
@@ -3116,7 +3132,7 @@ fn check_a11y_button_click_action(harness: &mut Harness) {
 type Part = (&'static str, fn(&mut Harness));
 
 /// The parts of the check, in the order they run.
-const PARTS: [Part; 13] = [
+const PARTS: [Part; 14] = [
     ("preview", check_full_preview),
     ("overlays", check_preview_overlays),
     ("keyboard", check_keyboard_and_live_behaviors),
@@ -3128,6 +3144,7 @@ const PARTS: [Part; 13] = [
     ("long-lists", check_long_lists),
     ("ai", ai::check),
     ("charts", charts::check),
+    ("fields", fields::check),
     ("layout", layout::check),
     ("table", table::check),
 ];

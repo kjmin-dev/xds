@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Button } from "./Button.tsx";
+import { copyConfirmation, copyFace } from "./copyConfirmation.ts";
 import { useDefaults } from "./defaults.ts";
 import { useLabels } from "./labels.ts";
 
@@ -54,16 +55,14 @@ export function CopyButton(props: CopyButtonProps) {
   const size = props.size ?? defaults.size ?? "md";
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), copiedDuration);
-    return () => clearTimeout(timer);
-  }, [copied, copiedDuration]);
+  const [confirmation] = useState(() => copyConfirmation(setCopied));
+  useEffect(() => confirmation.stop, [confirmation]);
+  const face = copyFace(copied, { label, icon: copy }, { label: copiedLabel, icon: check });
 
   const handlePress = () => {
     if (disabled) return;
     writeClipboard(value);
-    setCopied(true);
+    confirmation.copied(copiedDuration);
     AccessibilityInfo.announceForAccessibility(copiedLabel);
     onCopy?.(value);
   };
@@ -74,8 +73,8 @@ export function CopyButton(props: CopyButtonProps) {
         variant={variant}
         size={size}
         disabled={disabled}
-        iconStart={copied ? check : copy}
-        label={copied ? copiedLabel : label}
+        iconStart={face.icon}
+        label={face.label}
         onPress={handlePress}
       />
     </View>

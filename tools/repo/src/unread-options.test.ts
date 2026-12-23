@@ -19,44 +19,11 @@ const CLIENTS: { dir: string; files: RegExp }[] = [
 const NO_LEVELS = "the platform's accessibility has headings without levels";
 const SHEET = "it opens as a sheet, which has one place: a difference of the contract";
 const SCROLLS = "the sheet's months scroll, so it has no buttons to step through them";
-const TODO = "https://github.com/kjmin-dev/xds/issues/216";
 
 /** Options that nothing reads, each with why. One that is read again has to leave the list. */
 const UNREAD: Record<string, string> = {
-  "crates/acme-ui-nsh/src/components/data_nav.rs SplitterPanel.min_size": TODO,
-  "crates/acme-ui-nsh/src/components/data_nav.rs TableColumn.numeric": TODO,
-  "crates/acme-ui-nsh/src/components/overlays.rs CommandPaletteItem.group": TODO,
-  "crates/acme-ui/src/collapsible.rs Collapsible.default_open": TODO,
-  "crates/acme-ui/src/command_palette.rs CommandPalette.shortcut": TODO,
-  "crates/acme-ui/src/command_palette.rs CommandPaletteItem.group": TODO,
-  "crates/acme-ui/src/copy_button.rs CopyButton.copied_duration": TODO,
-  "crates/acme-ui/src/copy_button.rs CopyButton.copied_label": TODO,
-  "crates/acme-ui/src/date_time_picker.rs DateTimePicker.disabled": TODO,
-  "crates/acme-ui/src/date_time_picker.rs DateTimePicker.max": TODO,
-  "crates/acme-ui/src/date_time_picker.rs DateTimePicker.min": TODO,
-  "crates/acme-ui/src/date_time_picker.rs DateTimePicker.on_value_change": TODO,
-  "crates/acme-ui/src/date_time_picker.rs DateTimePicker.step": TODO,
   "crates/acme-ui/src/file_upload.rs UploadFile.uri": "kept for the app, which reads it",
-  "crates/acme-ui/src/table.rs Table.on_page_change": TODO,
-  "crates/acme-ui/src/table.rs Table.on_selected_rows_change": TODO,
-  "crates/acme-ui/src/table.rs Table.page": TODO,
-  "crates/acme-ui/src/table.rs Table.page_size": TODO,
-  "crates/acme-ui/src/table.rs Table.resizable_columns": TODO,
-  "crates/acme-ui/src/table.rs Table.resize_column_label": TODO,
-  "crates/acme-ui/src/table.rs Table.select_all_label": TODO,
-  "crates/acme-ui/src/table.rs Table.select_row_label": TODO,
-  "crates/acme-ui/src/table.rs Table.selectable": TODO,
-  "crates/acme-ui/src/table.rs Table.selected_rows": TODO,
-  "crates/acme-ui/src/table.rs Table.total_rows": TODO,
-  "crates/acme-ui/src/tag_input.rs TagInput.allow_duplicates": TODO,
-  "crates/acme-ui/src/tag_input.rs TagInput.max_tags": TODO,
-  "crates/acme-ui/src/tag_input.rs TagInput.remove_label": TODO,
-  "crates/acme-ui/src/tag_input.rs TagInput.suggestions": TODO,
-  "flutter/ui/lib/src/date_time_picker.dart DateTimePicker.use24Hour": TODO,
-  "flutter/ui/lib/src/tag_input.dart TagInput.suggestions": TODO,
-  "kotlin/ui/src/commonMain/kotlin/acme/ui/DateTimePicker.kt DateTimePicker.use24Hour": TODO,
   "kotlin/ui/src/commonMain/kotlin/acme/ui/SectionHeader.kt SectionHeader.level": NO_LEVELS,
-  "kotlin/ui/src/commonMain/kotlin/acme/ui/TagInput.kt TagInput.suggestions": TODO,
   "packages/ui-native/src/DateRangePicker.tsx DateRangePicker.nextLabel": SCROLLS,
   "packages/ui-native/src/DateRangePicker.tsx DateRangePicker.previousLabel": SCROLLS,
   "packages/ui-native/src/Menu.tsx Menu.align": SHEET,
@@ -65,10 +32,8 @@ const UNREAD: Record<string, string> = {
   "swift/ui/Sources/AcmeUI/Components/DateRangePicker.swift AcmeDateRangePicker.nextLabel": SCROLLS,
   "swift/ui/Sources/AcmeUI/Components/DateRangePicker.swift AcmeDateRangePicker.previousLabel":
     SCROLLS,
-  "swift/ui/Sources/AcmeUI/Components/DateTimePicker.swift AcmeDateTimePicker.use24Hour": TODO,
   "swift/ui/Sources/AcmeUI/Components/Menu.swift AcmeMenu.align": SHEET,
   "swift/ui/Sources/AcmeUI/Components/Popover.swift AcmePopover.placement": SHEET,
-  "swift/ui/Sources/AcmeUI/Components/TagInput.swift AcmeTagInput.suggestions": TODO,
 };
 
 async function sourcesOf({ dir, files }: { dir: string; files: RegExp }): Promise<Source[]> {

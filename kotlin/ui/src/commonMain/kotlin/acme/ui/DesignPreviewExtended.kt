@@ -65,6 +65,7 @@ internal fun ExtendedComponentsSection() {
                 label = "Reviewers",
                 values = tags,
                 placeholder = "Add a tag...",
+                suggestions = listOf("design-systems", "accessibility", "ios", "android", "web"),
                 onValuesChange = { tags = it },
             )
         }

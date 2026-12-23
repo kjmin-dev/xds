@@ -29,6 +29,7 @@ import { copyButton } from "./scenarios/copy-button.ts";
 import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
+import { dateTimePicker } from "./scenarios/date-time-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
 import { descriptionList } from "./scenarios/description-list.ts";
 import { dialog } from "./scenarios/dialog.ts";
@@ -71,7 +72,7 @@ import { spoiler } from "./scenarios/spoiler.ts";
 import { statCard } from "./scenarios/stat-card.ts";
 import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
-import { table, tableSticky } from "./scenarios/table.ts";
+import { table, tableRows, tableSticky } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
@@ -118,6 +119,7 @@ export const SCREENS = {
   "custom-variants": customVariants(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
+  "date-time-picker": dateTimePicker(),
   defaults: defaults(),
   "description-list": descriptionList(),
   dialog: dialog(),
@@ -161,6 +163,7 @@ export const SCREENS = {
   "status-dot": statusDot(),
   steps: steps(),
   table: table(),
+  "table-rows": tableRows(),
   "table-sticky": tableSticky(),
   tabs: tabs(),
   "tag-input": tagInput(),

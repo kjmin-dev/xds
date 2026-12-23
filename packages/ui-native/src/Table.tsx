@@ -28,10 +28,13 @@ import {
   filterTableRows,
   groupTableRows,
   type IndexedColumn,
+  selectionState,
   type TableCellEditSpec,
   type TableColumnSpec,
   type TableFilterSpec,
   type TableRowSpec,
+  tablePage,
+  toggleAllRows,
   toggleStringItem,
   upsertTableFilter,
   visibleTableColumns,
@@ -280,13 +283,14 @@ export function Table({
     [columns, rows, activeFilters, totalRows],
   );
 
-  const total = totalRows ?? filteredRows.length;
-  const pageCount = pageSize && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1;
-  const activePage = Math.max(1, Math.min(pageCount, page ?? internalPage));
-  const visibleRows =
-    pageSize && pageSize > 0 && totalRows === undefined
-      ? filteredRows.slice((activePage - 1) * pageSize, activePage * pageSize)
-      : filteredRows;
+  const {
+    pageCount,
+    page: activePage,
+    rows: visibleRows,
+  } = useMemo(
+    () => tablePage(filteredRows, { page: page ?? internalPage, pageSize, totalRows }),
+    [filteredRows, page, internalPage, pageSize, totalRows],
+  );
 
   const groupedRows = useMemo(
     () => groupTableRows(columns, visibleRows, groupBy),
@@ -302,9 +306,7 @@ export function Table({
     return map;
   }, [activeFilters]);
 
-  const selectedVisibleCount = visibleRows.filter((row) => selectedSet.has(row.id)).length;
-  const allChecked = visibleRows.length > 0 && selectedVisibleCount === visibleRows.length;
-  const someChecked = selectedVisibleCount > 0 && selectedVisibleCount < visibleRows.length;
+  const { all: allChecked, some: someChecked } = selectionState(visibleRows, selectedSet);
 
   const resolvedSelectAll = selectAllLabel ?? labels.selectAll;
   const resolvedSelectRow = selectRowLabel ?? labels.selectRow;
@@ -323,13 +325,7 @@ export function Table({
   const editRef = useLatest({ editingCell, onCellEdit });
 
   const toggleAll = () => {
-    const next = new Set(selectedRows ?? []);
-    if (allChecked) {
-      for (const row of visibleRows) next.delete(row.id);
-    } else {
-      for (const row of visibleRows) next.add(row.id);
-    }
-    onSelectedRowsChange?.([...next]);
+    onSelectedRowsChange?.(toggleAllRows(visibleRows, selectedRows));
   };
 
   const toggleRow = (id: string) => {

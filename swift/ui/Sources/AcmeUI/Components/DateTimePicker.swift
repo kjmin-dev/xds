@@ -5,34 +5,80 @@ public enum DateTimePickerSize: String, Sendable, Equatable, Hashable, CaseItera
     case md
 }
 
-private func parseCalendarDate(_ raw: String) -> CalendarDate? {
-    let parts = raw.split(separator: "-")
-    guard parts.count == 3,
-          let year = Int(parts[0]),
-          let month = Int(parts[1]),
-          let day = Int(parts[2])
-    else { return nil }
-    return CalendarDate(year: year, month: month, day: day)
+/// A day and a time of a local `YYYY-MM-DDTHH:mm`, and how a choice changes them.
+struct DateTimeValue: Equatable, Comparable {
+    var day: CalendarDate
+    var time: TimeOfDay
+
+    /// The day and the time in `raw`, each `nil` where it is not one.
+    static func parts(_ raw: String?) -> (day: CalendarDate?, time: TimeOfDay?) {
+        let halves = (raw ?? "").split(separator: "T", maxSplits: 1, omittingEmptySubsequences: false)
+        let day = halves.first.flatMap { half -> CalendarDate? in
+            let numbers = half.split(separator: "-").compactMap { Int($0) }
+            guard numbers.count == 3, half.count == 10,
+                (1...12).contains(numbers[1]), (1...31).contains(numbers[2])
+            else { return nil }
+            return CalendarDate(year: numbers[0], month: numbers[1], day: numbers[2])
+        }
+        let time = halves.dropFirst().first.flatMap { half -> TimeOfDay? in
+            let numbers = half.prefix(5).split(separator: ":").compactMap { Int($0) }
+            guard numbers.count == 2, (0...23).contains(numbers[0]), (0...59).contains(numbers[1])
+            else { return nil }
+            return TimeOfDay(hour: numbers[0], minute: numbers[1])
+        }
+        return (day, time)
+    }
+
+    var raw: String {
+        String(format: "%04d-%02d-%02dT", day.year, day.month, day.day) + time.formatted24
+    }
+
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.day == rhs.day ? lhs.time < rhs.time : lhs.day < rhs.day
+    }
+
+    /// Moved to the nearest moment `min` and `max` allow. A limit without a time takes its day
+    /// whole.
+    func within(min: String?, max: String?) -> Self {
+        let (first, last) = (Self.parts(min), Self.parts(max))
+        if let day = first.day {
+            let start = Self(day: day, time: first.time ?? TimeOfDay(hour: 0, minute: 0))
+            if self < start { return start }
+        }
+        if let day = last.day {
+            let end = Self(day: day, time: last.time ?? TimeOfDay(hour: 23, minute: 59))
+            if self > end { return end }
+        }
+        return self
+    }
+
+    /// The value once a day is chosen, which keeps the time there is, or takes nine o'clock.
+    static func choosing(day: CalendarDate, in raw: String, min: String?, max: String?) -> String {
+        Self(day: day, time: parts(raw).time ?? TimeOfDay(hour: 9, minute: 0))
+            .within(min: min, max: max).raw
+    }
+
+    /// The value once a time is chosen, of the day there is, or of today.
+    static func choosing(
+        time: TimeOfDay, in raw: String, today: CalendarDate = .today, min: String?, max: String?
+    ) -> String {
+        Self(day: parts(raw).day ?? today, time: time).within(min: min, max: max).raw
+    }
+
+    /// The first and the last time to offer on `day`: those of `min` and `max` on their own days
+    /// alone, and the whole of any other.
+    static func times(on day: CalendarDate?, min: String?, max: String?) -> (first: TimeOfDay, last: TimeOfDay) {
+        let (first, last) = (parts(min), parts(max))
+        return (
+            (day != nil && day == first.day ? first.time : nil) ?? TimeOfDay(hour: 0, minute: 0),
+            (day != nil && day == last.day ? last.time : nil) ?? TimeOfDay(hour: 23, minute: 59)
+        )
+    }
 }
 
-private func formatCalendarDate(_ date: CalendarDate) -> String {
-    String(format: "%04d-%02d-%02d", date.year, date.month, date.day)
-}
-
-private func parseTimeOfDay(_ raw: String) -> TimeOfDay? {
-    let parts = raw.prefix(5).split(separator: ":")
-    guard parts.count == 2,
-          let hour = Int(parts[0]),
-          let minute = Int(parts[1])
-    else { return nil }
-    return TimeOfDay(hour: hour, minute: minute)
-}
-
-private func formatTimeOfDay(_ time: TimeOfDay) -> String {
-    String(format: "%02d:%02d", time.hour, time.minute)
-}
-
-/// Composes `AcmeDatePicker` and `AcmeTimePicker` to select an ISO `YYYY-MM-DDTHH:MM` value.
+/// Composes `AcmeDatePicker` and `AcmeTimePicker` to select an ISO `YYYY-MM-DDTHH:MM` value. On
+/// the first and the last day the times end where `min` and `max` do, and what is reported is
+/// never outside them. `use24Hour` shows the times on a 24-hour clock in any locale.
 public struct AcmeDateTimePicker: View {
     private let label: String
     private let value: String?
@@ -51,6 +97,7 @@ public struct AcmeDateTimePicker: View {
     @State private var uncontrolled: String
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeDefaults) private var defaults
+    @Environment(\.locale) private var locale
 
     public init(
         label: String,
@@ -87,36 +134,38 @@ public struct AcmeDateTimePicker: View {
         value ?? uncontrolled
     }
 
-    private func update(date: String, time: String) {
-        let next = date.isEmpty ? "" : "\(date)T\(time.isEmpty ? "00:00" : time)"
+    private func update(_ next: String) {
         if value == nil {
             uncontrolled = next
         }
         onValueChange?(next)
     }
 
+    /// The locale of the times.
+    private var clock: Locale {
+        guard use24Hour else { return locale }
+        var components = Locale.Components(locale: locale)
+        components.hourCycle = .zeroToTwentyThree
+        return Locale(components: components)
+    }
+
     public var body: some View {
         let resolvedSize = size ?? defaults.dateTimePicker.size ?? .md
-        let parts = current.split(separator: "T", maxSplits: 1).map(String.init)
-        let datePart = parts.first ?? ""
-        let timePart = parts.count > 1 ? String(parts[1].prefix(5)) : ""
-        let minParts = min?.split(separator: "T", maxSplits: 1).map(String.init)
-        let maxParts = max?.split(separator: "T", maxSplits: 1).map(String.init)
+        let chosen = DateTimeValue.parts(current)
+        let times = DateTimeValue.times(on: chosen.day, min: min, max: max)
 
         let dateBinding = Binding<CalendarDate?>(
-            get: { parseCalendarDate(datePart) },
+            get: { chosen.day },
             set: { next in
-                if let next {
-                    update(date: formatCalendarDate(next), time: timePart.isEmpty ? "09:00" : timePart)
-                }
+                guard let next else { return }
+                update(DateTimeValue.choosing(day: next, in: current, min: min, max: max))
             }
         )
         let timeBinding = Binding<TimeOfDay?>(
-            get: { parseTimeOfDay(timePart) },
+            get: { chosen.time },
             set: { next in
-                if let next {
-                    update(date: datePart.isEmpty ? "2026-01-01" : datePart, time: formatTimeOfDay(next))
-                }
+                guard let next else { return }
+                update(DateTimeValue.choosing(time: next, in: current, min: min, max: max))
             }
         )
 
@@ -126,19 +175,20 @@ public struct AcmeDateTimePicker: View {
                 AcmeDatePicker(
                     label: "\(label) date",
                     value: dateBinding,
-                    min: minParts.flatMap { $0.first.flatMap(parseCalendarDate) },
-                    max: maxParts.flatMap { $0.first.flatMap(parseCalendarDate) },
+                    min: DateTimeValue.parts(min).day,
+                    max: DateTimeValue.parts(max).day,
                     placeholder: placeholder ?? (resolvedSize == .sm ? "Date" : "Select date"),
                     disabled: disabled
                 )
                 AcmeTimePicker(
                     label: "\(label) time",
                     value: timeBinding,
-                    min: minParts.flatMap { $0.count > 1 ? parseTimeOfDay($0[1]) : nil } ?? TimeOfDay(hour: 0, minute: 0),
-                    max: maxParts.flatMap { $0.count > 1 ? parseTimeOfDay($0[1]) : nil } ?? TimeOfDay(hour: 23, minute: 59),
+                    min: times.first,
+                    max: times.last,
                     step: step,
                     disabled: disabled
                 )
+                .environment(\.locale, clock)
             }
             if let description, error == nil {
                 AcmeText(description, variant: .detail, tone: .secondary)

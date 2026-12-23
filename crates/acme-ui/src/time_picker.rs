@@ -8,6 +8,7 @@ use gpui_kit::{
     Styled, Window,
 };
 
+use crate::components::ControlSize;
 use crate::date_picker::CalendarLocale;
 use crate::overlays::{Select, SelectOption};
 
@@ -81,6 +82,7 @@ pub struct TimePicker {
     disabled: bool,
     on_change: Option<TimeHandler>,
     locale: Option<CalendarLocale>,
+    size: ControlSize,
 }
 
 impl TimePicker {
@@ -100,6 +102,7 @@ impl TimePicker {
             disabled: false,
             on_change: None,
             locale: None,
+            size: ControlSize::Md,
         }
     }
 
@@ -164,6 +167,12 @@ impl TimePicker {
         self.locale = Some(CalendarLocale::from_tag(tag));
         self
     }
+
+    /// How high the field is, where another component draws it.
+    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
 }
 
 impl Styled for TimePicker {
@@ -185,6 +194,7 @@ impl RenderOnce for TimePicker {
         .map(|minutes| SelectOption::new(iso_time(minutes), locale.time(minutes)));
         let mut select = Select::new(self.id, self.label, options)
             .field_icon(tokens::Icon::Clock)
+            .field_size(self.size)
             .disabled(self.disabled)
             .error(self.error);
         if let Some(value) = self.value {

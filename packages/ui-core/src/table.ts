@@ -115,6 +115,11 @@ export type TableBaseProps = {
 export const TABLE_MIN_COLUMN_WIDTH = 72;
 export const TABLE_MAX_COLUMN_WIDTH = 640;
 
+/** 1 where a header gets wider toward the right, and -1 where it does toward the left. */
+export function columnGrowth(header: Element): 1 | -1 {
+  return getComputedStyle(header).direction === "rtl" ? -1 : 1;
+}
+
 export function clampColumnWidth(width: number): number {
   return Math.max(TABLE_MIN_COLUMN_WIDTH, Math.min(TABLE_MAX_COLUMN_WIDTH, Math.round(width)));
 }

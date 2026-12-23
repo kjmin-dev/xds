@@ -26,6 +26,12 @@
     min-width: 0;
   }
 
+  /* What opens the calendar and the times, without the names of the two pickers' own parts:
+     sharing them would eject the three together. */
+  .acme-date-time-picker[data-size="sm"] .acme-date-time-picker__slot [aria-haspopup] {
+    min-height: var(--acme-size-control-sm);
+  }
+
   .acme-date-time-picker__description {
     margin: 0;
     color: var(--acme-color-text-secondary);

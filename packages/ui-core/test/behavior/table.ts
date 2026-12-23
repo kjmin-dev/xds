@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
@@ -247,5 +247,76 @@ export function describeTable(mount: Mount) {
       }
       expect(broken).toEqual([]);
     });
+
+    const people = () => page.getByRole("table", { name: "People" });
+    const names = () => cells(people()).map((row) => row[1]);
+    const check = (name: string) => people().getByRole("checkbox", { name, exact: true });
+
+    // The input itself is under the box a person sees, which its label holds.
+    const press = async (check: Locator) => {
+      const label = check.element().closest("label");
+      if (!label) throw new Error("a check box is in its label");
+      await userEvent.click(label);
+    };
+
+    test("the box in the header chooses the rows shown, and leaves those of other pages", async () => {
+      // behavior: Table.selectsRows
+      await mount("table-rows");
+      const all = check("Select all");
+      const chosen = async (ids: string) => {
+        await expect.element(page.getByText(`Chosen: ${ids}`)).toBeVisible();
+      };
+      await expect.element(check("Select row Ada")).toBeChecked();
+      await expect.element(all).toBePartiallyChecked();
+      await press(all);
+      await chosen("ada elsewhere alan");
+      await expect.element(all).toBeChecked();
+      await press(check("Select row Ada"));
+      await chosen("elsewhere alan");
+      await press(all);
+      await press(all);
+      await chosen("elsewhere");
+    });
+
+    test("a table keeps its page, shows the rows of it, and says which it went to", async () => {
+      // behavior: Table.paginates
+      await mount("table-rows");
+      expect(names()).toEqual(["Ada", "Alan"]);
+      const next = page.getByRole("button", { name: "Next page" });
+      await next.click();
+      await expect.element(page.getByText("Page: 2")).toBeVisible();
+      expect(names()).toEqual(["Edsger", "Grace"]);
+      await next.click();
+      await expect.poll(names).toEqual(["Katherine"]);
+    });
+
+    test.each(["ltr", "rtl"] as const)(
+      "the end of a header is dragged, and stepped with the arrow keys: %s",
+      async (direction) => {
+        // behavior: Table.resizesColumns
+        document.documentElement.dir = direction;
+        onTestFinished(() => document.documentElement.removeAttribute("dir"));
+        await mount("table-rows");
+        const toEnd = direction === "ltr" ? 1 : -1;
+        const handle = people().getByRole("separator", { name: "Resize column: Name" });
+        const header = people().getByRole("columnheader", { name: "Name", exact: false });
+        const width = () => header.element().getBoundingClientRect().width;
+        const before = width();
+        const { left, top } = handle.element().getBoundingClientRect();
+        const pointer = (type: string, by: number, target: EventTarget) =>
+          target.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, clientX: left + by * toEnd, clientY: top }),
+          );
+        pointer("pointerdown", 0, handle.element());
+        pointer("pointermove", -60, window);
+        pointer("pointerup", -60, window);
+        // A column is given a whole number of pixels, which the first width need not be.
+        const dragged = Math.round(before - 60);
+        await expect.poll(width).toBeCloseTo(dragged, 0);
+        (handle.element() as HTMLElement).focus();
+        await userEvent.keyboard(direction === "ltr" ? "{ArrowRight}" : "{ArrowLeft}");
+        await expect.poll(width).toBeCloseTo(dragged + 16, 0);
+      },
+    );
   });
 }

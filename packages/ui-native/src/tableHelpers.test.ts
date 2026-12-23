@@ -3,6 +3,9 @@ import { test } from "node:test";
 import {
   filterTableRows,
   groupTableRows,
+  selectionState,
+  tablePage,
+  toggleAllRows,
   toggleStringItem,
   upsertTableFilter,
   visibleTableColumns,
@@ -70,4 +73,36 @@ test("groupTableRows groups rows in first-seen order", () => {
   );
   assert.equal(groupTableRows(COLUMNS, ROWS, undefined), null);
   assert.equal(groupTableRows(COLUMNS, ROWS, "missing"), null);
+});
+
+// behavior: Table.selectsRows
+test("a row and all the rows shown are selected and let go, and other pages keep theirs", () => {
+  assert.deepEqual(toggleStringItem(["9"], "1"), ["9", "1"]);
+  assert.deepEqual(toggleStringItem(["9", "1"], "1"), ["9"]);
+
+  assert.deepEqual(toggleAllRows(ROWS, ["9", "2"]), ["9", "2", "1", "3"]);
+  assert.deepEqual(toggleAllRows(ROWS, ["9", "2", "1", "3"]), ["9"]);
+  assert.deepEqual(toggleAllRows(ROWS, undefined), ["1", "2", "3"]);
+
+  const state = (...ids: string[]) => selectionState(ROWS, new Set(ids));
+  assert.deepEqual(state("9"), { all: false, some: false });
+  assert.deepEqual(state("9", "2"), { all: false, some: true });
+  assert.deepEqual(state("1", "2", "3"), { all: true, some: false });
+  assert.deepEqual(selectionState([], new Set(["1"])), { all: false, some: false });
+});
+
+// behavior: Table.paginates
+test("a page holds its rows, and with totalRows the app brings each page itself", () => {
+  const page = (given: number, totalRows?: number) => {
+    const { rows, ...rest } = tablePage(ROWS, { page: given, pageSize: 2, totalRows });
+    return { ids: rows.map((row) => row.id), ...rest };
+  };
+  assert.deepEqual(page(1), { ids: ["1", "2"], page: 1, pageCount: 2 });
+  assert.deepEqual(page(2), { ids: ["3"], page: 2, pageCount: 2 });
+  assert.deepEqual(page(7), { ids: ["3"], page: 2, pageCount: 2 }, "past the last page");
+  assert.deepEqual(page(4, 9), { ids: ["1", "2", "3"], page: 4, pageCount: 5 });
+  assert.equal(
+    tablePage(ROWS, { page: 2, pageSize: undefined, totalRows: undefined }).pageCount,
+    1,
+  );
 });

@@ -74,7 +74,10 @@ fun TimePicker(
     TimePicker(label, value, onValueChange, modifier, min, max, step, placeholder, description, error, enabled, initiallyOpen = false)
 }
 
-/** @param initiallyOpen Starts with the list open, for drawing it into an image. */
+/**
+ * @param initiallyOpen Starts with the list open, for drawing it into an image.
+ * @param use24Hour Writes the times on a 24-hour clock, for a [DateTimePicker] that asks for it.
+ */
 @Composable
 internal fun TimePicker(
     label: String,
@@ -89,11 +92,12 @@ internal fun TimePicker(
     error: String?,
     enabled: Boolean,
     initiallyOpen: Boolean,
+    use24Hour: Boolean = false,
 ) {
     val locale = remember { calendarLocale() }
-    val options = remember(min, max, step, value, locale) {
+    val options = remember(min, max, step, value, locale, use24Hour) {
         timeMinutes(min, max, step, value).map { minutes ->
-            SelectOption(isoTime(minutes), locale.shortTime(minutes / 60, minutes % 60))
+            SelectOption(isoTime(minutes), if (use24Hour) isoTime(minutes) else locale.shortTime(minutes / 60, minutes % 60))
         }
     }
     Select(

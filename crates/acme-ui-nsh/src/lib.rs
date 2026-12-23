@@ -21,6 +21,7 @@ mod formats;
 mod labels;
 pub mod native;
 pub mod preview;
+mod rows;
 mod theme;
 mod variants;
 

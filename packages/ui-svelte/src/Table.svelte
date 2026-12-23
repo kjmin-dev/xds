@@ -33,6 +33,7 @@
 <script lang="ts">
   import {
     clampColumnWidth,
+    columnGrowth,
     classes,
     columnSort,
     createRowScroller,
@@ -208,11 +209,12 @@
     if (!header) return;
     event.preventDefault();
     const startX = event.clientX;
+    const growth = columnGrowth(header);
     const startWidth = columnWidths[key] ?? header.getBoundingClientRect().width;
     const onMove = (moveEvent: PointerEvent) => {
       columnWidths = {
         ...columnWidths,
-        [key]: clampColumnWidth(startWidth + (moveEvent.clientX - startX)),
+        [key]: clampColumnWidth(startWidth + growth * (moveEvent.clientX - startX)),
       };
     };
     const onUp = () => {
@@ -228,7 +230,8 @@
     event.preventDefault();
     const header = (event.currentTarget as HTMLElement | null)?.parentElement;
     const current = columnWidths[key] ?? header?.getBoundingClientRect().width ?? 160;
-    const delta = event.key === "ArrowRight" ? 16 : -16;
+    const step = event.key === "ArrowRight" ? 16 : -16;
+    const delta = header ? step * columnGrowth(header) : step;
     columnWidths = { ...columnWidths, [key]: clampColumnWidth(current + delta) };
   }
 </script>

@@ -5,6 +5,11 @@ import {
   filterTagSuggestions,
   formatRemoveTagLabel,
   removeTagAt,
+  revealTagSuggestion,
+  tagInputAttributes,
+  tagInputKey,
+  tagSuggestionId,
+  type TagSuggestionState,
   rootPart,
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
@@ -31,8 +36,11 @@ const defaults = useDefaults("TagInput", () => ({ size: props.size }));
 const labels = useLabels();
 const uncontrolled = ref<string[]>([...props.defaultValues]);
 const draft = ref("");
-const focused = ref(false);
+const CLOSED: TagSuggestionState = { open: false, active: -1 };
+const OPEN: TagSuggestionState = { open: true, active: -1 };
+const list = ref<TagSuggestionState>(CLOSED);
 const inputId = useId();
+const listId = useId();
 const descriptionId = useId();
 const errorId = useId();
 
@@ -58,6 +66,7 @@ const commit = (raw: string) => {
   if (props.values === undefined) uncontrolled.value = next;
   emit("valuesChange", next);
   draft.value = "";
+  list.value = OPEN;
 };
 
 const remove = (index: number) => {
@@ -67,16 +76,29 @@ const remove = (index: number) => {
   emit("valuesChange", next);
 };
 
+const shown = computed(() =>
+  list.value.open && !props.disabled && !atLimit.value ? filteredSuggestions.value : [],
+);
+
+const onInput = (event: Event) => {
+  draft.value = (event.target as HTMLInputElement).value;
+  list.value = OPEN;
+};
+
 const onKeyDown = (event: KeyboardEvent) => {
-  if (props.disabled) return;
-  if (event.key === "Enter" || event.key === ",") {
-    if (draft.value.trim()) {
-      event.preventDefault();
-      commit(draft.value);
-    }
-  } else if (event.key === "Backspace" && !draft.value && current.value.length > 0) {
-    event.preventDefault();
-    remove(current.value.length - 1);
+  const action = tagInputKey(event, {
+    draft: draft.value,
+    tags: current.value.length,
+    matches: filteredSuggestions.value,
+    state: list.value,
+  });
+  if (!action || props.disabled) return;
+  event.preventDefault();
+  if (action.type === "add") commit(action.tag);
+  else if (action.type === "remove-last") remove(current.value.length - 1);
+  else {
+    list.value = action.state;
+    revealTagSuggestion(listId, action.state.active);
   }
 };
 </script>
@@ -114,26 +136,32 @@ const onKeyDown = (event: KeyboardEvent) => {
         :disabled="disabled || atLimit"
         :aria-invalid="error ? true : undefined"
         :aria-describedby="describedBy"
-        @focus="focused = true"
-        @blur="focused = false"
-        @input="draft = ($event.target as HTMLInputElement).value"
+        v-bind="tagInputAttributes(listId, suggestions, shown, list.active)"
+        @focus="list = OPEN"
+        @blur="list = CLOSED"
+        @input="onInput"
         @keydown="onKeyDown"
       />
     </div>
     <div
-      v-if="focused && !disabled && !atLimit && filteredSuggestions.length > 0"
+      v-if="shown.length > 0"
+      :id="listId"
       role="listbox"
       :aria-label="label"
       :class="TAG_INPUT_PARTS.suggestions"
     >
       <button
-        v-for="item in filteredSuggestions"
+        v-for="(item, index) in shown"
+        :id="tagSuggestionId(listId, index)"
         :key="item"
         type="button"
         role="option"
-        aria-selected="false"
+        tabindex="-1"
+        :aria-selected="index === list.active"
+        :data-active="index === list.active ? 'true' : undefined"
         :class="TAG_INPUT_PARTS.suggestion"
-        @mousedown.prevent="commit(item)"
+        @mousedown.prevent
+        @click="commit(item)"
       >
         {{ item }}
       </button>

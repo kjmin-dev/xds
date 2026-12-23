@@ -116,7 +116,7 @@ pub fn focused(harness: &Harness, window: AnyWindowHandle) -> String {
 }
 
 /// Presses each key and says what has the focus after it.
-fn walk(harness: &mut Harness, window: AnyWindowHandle, keys: &[&'static str]) -> Vec<String> {
+pub fn walk(harness: &mut Harness, window: AnyWindowHandle, keys: &[&'static str]) -> Vec<String> {
     keys.iter()
         .map(|key| {
             harness.dispatch_key_press(window, key);

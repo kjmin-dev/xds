@@ -317,7 +317,9 @@ export {
   shownRange,
 } from "./date-range-picker.ts";
 export {
+  chooseDateTime,
   DATE_TIME_PICKER_PARTS,
+  dateTimeLimits,
   type DateTimeParts,
   type DateTimePickerBaseProps,
   type DateTimePickerSize,
@@ -702,6 +704,7 @@ export {
 } from "./switch.ts";
 export {
   clampColumnWidth,
+  columnGrowth,
   columnSort,
   expandIcon,
   filterTableRows,
@@ -744,9 +747,14 @@ export {
   filterTagSuggestions,
   formatRemoveTagLabel,
   removeTagAt,
+  revealTagSuggestion,
   TAG_INPUT_PARTS,
+  tagInputAttributes,
   type TagInputBaseProps,
+  tagInputKey,
   type TagInputSize,
+  tagSuggestionId,
+  type TagSuggestionState,
 } from "./tag-input.ts";
 export {
   type SearchFieldBaseProps,

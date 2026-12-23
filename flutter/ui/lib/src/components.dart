@@ -69,7 +69,7 @@ export 'table.dart'
         TableFilter,
         TableRow,
         TableSort;
-export 'tag_input.dart';
+export 'tag_input.dart' hide matchingSuggestions;
 export 'text.dart';
 export 'theme.dart';
 export 'timeline.dart';

@@ -27,6 +27,8 @@ public struct AcmeCopyButton: View {
     private let onCopy: ((String) -> Void)?
 
     @State private var copied = false
+    /// Counts the copies, so that each one starts the time it is shown for over.
+    @State private var copies = 0
     @Environment(\.acmeLabels) private var labels
     @Environment(\.acmeDefaults) private var defaults
 
@@ -59,12 +61,8 @@ public struct AcmeCopyButton: View {
         NSPasteboard.general.setString(value, forType: .string)
         #endif
         copied = true
+        copies += 1
         onCopy?(value)
-        let delayNs = UInt64(max(0, copiedDuration)) * 1_000_000
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: delayNs)
-            copied = false
-        }
     }
 
     public var body: some View {
@@ -79,5 +77,14 @@ public struct AcmeCopyButton: View {
             iconStart: copied ? .check : .copy,
             action: handleCopy
         )
+        .task(id: copies) {
+            guard copied else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(max(0, copiedDuration)))
+                copied = false
+            } catch {
+                // Another copy took over, or the button is gone.
+            }
+        }
     }
 }

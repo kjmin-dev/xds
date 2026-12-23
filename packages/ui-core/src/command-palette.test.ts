@@ -16,6 +16,17 @@ test("a query matches a command's texts, whatever their case and accents", () =>
   assert.deepEqual(found("nothing"), []);
 });
 
+test("commands are in the order they are listed, group by group, as the arrow keys go", () => {
+  const commands: CommandPaletteItem[] = [
+    { id: "new", label: "New", group: "Files" },
+    { id: "deploy", label: "Deploy", group: "Ops" },
+    { id: "open", label: "Open", group: "Files" },
+  ];
+  const ids = (query: string) => filterCommands(commands, query).map(({ id }) => id);
+  assert.deepEqual(ids(""), ["new", "open", "deploy"]);
+  assert.deepEqual(ids("e"), ["new", "open", "deploy"]);
+});
+
 test("a command edited in place is found by what it says now", () => {
   const keywords = ["ship"];
   const command: CommandPaletteItem = { id: "a", label: "Deploy", keywords };

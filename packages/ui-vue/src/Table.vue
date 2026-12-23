@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   clampColumnWidth,
+  columnGrowth,
   columnSort,
   createRowScroller,
   expandIcon,
@@ -208,11 +209,12 @@ const startResize = (key: string, event: PointerEvent) => {
   if (!header) return;
   event.preventDefault();
   const startX = event.clientX;
+  const growth = columnGrowth(header);
   const startWidth = columnWidths.value[key] ?? header.getBoundingClientRect().width;
   const onMove = (moveEvent: PointerEvent) => {
     columnWidths.value = {
       ...columnWidths.value,
-      [key]: clampColumnWidth(startWidth + (moveEvent.clientX - startX)),
+      [key]: clampColumnWidth(startWidth + growth * (moveEvent.clientX - startX)),
     };
   };
   const onUp = () => {
@@ -228,7 +230,8 @@ const keyResize = (key: string, event: KeyboardEvent) => {
   event.preventDefault();
   const header = (event.currentTarget as HTMLButtonElement | null)?.parentElement;
   const current = columnWidths.value[key] ?? header?.getBoundingClientRect().width ?? 160;
-  const delta = event.key === "ArrowRight" ? 16 : -16;
+  const step = event.key === "ArrowRight" ? 16 : -16;
+  const delta = header ? step * columnGrowth(header) : step;
   columnWidths.value = { ...columnWidths.value, [key]: clampColumnWidth(current + delta) };
 };
 </script>

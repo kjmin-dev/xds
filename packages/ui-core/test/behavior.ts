@@ -26,6 +26,7 @@ import { describeCopyButton } from "./behavior/copy-button.ts";
 import { describeCustomVariants } from "./behavior/custom-variants.ts";
 import { describeDatePicker } from "./behavior/date-picker.ts";
 import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
+import { describeDateTimePicker } from "./behavior/date-time-picker.ts";
 import { describeDefaults } from "./behavior/defaults.ts";
 import { describeDescriptionList } from "./behavior/description-list.ts";
 import { describeDialog } from "./behavior/dialog.ts";
@@ -117,6 +118,7 @@ export function describeBehavior(mount: Mount) {
   describeCustomVariants(mount);
   describeDatePicker(mount);
   describeDateRangePicker(mount);
+  describeDateTimePicker(mount);
   describeDefaults(mount);
   describeDescriptionList(mount);
   describeDialog(mount);

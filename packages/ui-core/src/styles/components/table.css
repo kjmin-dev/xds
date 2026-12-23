@@ -17,6 +17,8 @@
   .acme-table__table {
     width: 100%;
     border-collapse: collapse;
+    /* No word breaks, whatever the page says: columns too narrow for theirs scroll sideways. */
+    overflow-wrap: normal;
     color: var(--acme-color-table-text);
     font-size: var(--acme-typography-body-size);
     font-weight: var(--acme-typography-body-weight);
@@ -120,23 +122,59 @@
     overflow-y: auto;
   }
 
-  .acme-table--sticky-header .acme-table__header {
+  /* The whole head, so that the filters stay under the headers. */
+  .acme-table--sticky-header .acme-table__table > thead {
     position: sticky;
     top: 0;
     z-index: 2;
   }
 
-  .acme-table--sticky-first-column .acme-table__header:first-child,
-  .acme-table--sticky-first-column .acme-table__cell:first-child {
+  /*
+   * The first column, with the cells of controls before it: those that expand and select a row.
+   * Each stays where the ones before it end, so theirs are as wide as they say.
+   */
+  .acme-table--sticky-first-column {
+    --acme-table-control: 2.75rem;
+    --acme-table-row: var(--acme-color-table-background);
+  }
+
+  .acme-table--sticky-first-column thead,
+  .acme-table--sticky-first-column .acme-table__row--selected {
+    --acme-table-row: var(--acme-color-table-header-background);
+  }
+
+  .acme-table--sticky-first-column .acme-table__expand,
+  .acme-table--sticky-first-column .acme-table__select {
+    width: var(--acme-table-control);
+    min-width: var(--acme-table-control);
+    padding-inline: 0;
+  }
+
+  .acme-table--sticky-first-column
+    :is(.acme-table__row, .acme-table__filter-row)
+    > :is(:first-child, .acme-table__expand + *, .acme-table__select + *):where(
+      :not(.acme-table__empty)
+    ) {
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    background-color: var(--acme-color-table-background);
+    /* Opaque, in the color of its row: the others go under it. */
+    background-color: var(--acme-table-row);
   }
 
-  .acme-table--sticky-first-column .acme-table__header:first-child {
-    z-index: 3;
-    background-color: var(--acme-color-table-header-background);
+  .acme-table--sticky-first-column
+    :is(.acme-table__row, .acme-table__filter-row)
+    > :is(.acme-table__expand, .acme-table__select)
+    + * {
+    inset-inline-start: var(--acme-table-control);
+  }
+
+  .acme-table--sticky-first-column
+    :is(.acme-table__row, .acme-table__filter-row)
+    > .acme-table__expand
+    + .acme-table__select
+    + * {
+    inset-inline-start: calc(2 * var(--acme-table-control));
   }
 
   .acme-table__header {

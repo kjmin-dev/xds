@@ -1,5 +1,54 @@
-import 'package:acme_ui/src/table.dart';
+import 'package:acme_ui/acme_ui.dart';
+import 'package:acme_ui/src/table.dart' show nextSort;
+import 'package:acme_ui/src/table_layout.dart' show columnWidths;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/semantics.dart' show SemanticsNode;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_test/flutter_test.dart';
+
+w.Widget _host(
+  w.Widget child, {
+  w.TextDirection direction = w.TextDirection.ltr,
+  Input input = Input.pointer,
+}) => w.WidgetsApp(
+  color: defaultTheme.light.backgroundBase,
+  pageRouteBuilder: <T>(settings, builder) => w.PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: w.Directionality(
+    textDirection: direction,
+    child: AcmeTheme(
+      input: input,
+      brightness: w.Brightness.light,
+      child: w.Align(alignment: w.Alignment.topCenter, child: child),
+    ),
+  ),
+);
+
+List<TableRow> _rows(int count) => [
+  for (var i = 0; i < count; i++) TableRow(id: '$i', cells: ['Row $i', 'x$i']),
+];
+
+const _two = [
+  TableColumn(key: 'name', label: 'Name', sortable: true),
+  TableColumn(key: 'code', label: 'Code'),
+];
+
+/// What scrolls a table's columns, which only a table too narrow for them has.
+Finder get _sideways => find.byWidgetPredicate(
+  (widget) => widget is w.Scrollable && widget.axis == w.Axis.horizontal,
+);
+
+double _top(WidgetTester tester, Finder finder) => tester.getRect(finder).top;
+
+/// What takes a press at the middle of [finder].
+bool _takesPress(WidgetTester tester, Finder finder) => tester
+    .hitTestOnBinding(tester.getCenter(finder))
+    .path
+    .any((entry) => entry.target == tester.renderObject(finder));
 
 void main() {
   test('a press asks for the rows ascending, then the other way', () {
@@ -17,5 +66,514 @@ void main() {
       nextSort(ascending, 'size'),
       const TableSort('size', SortDirection.ascending),
     );
+  });
+
+  test('a column takes its share, and never less than its least width', () {
+    expect(columnWidths([1, 3], [10, 10], 100), [25, 75]);
+    expect(columnWidths([1, 3], [40, 10], 100), [40, 60]);
+    // The second falls under its least width only once the first took its own.
+    expect(columnWidths([1, 2, 2], [60, 38, 10], 120), [60, 38, 22]);
+    expect(columnWidths([1, 3], [60, 70], 100), [60, 70]);
+    expect(columnWidths([], [], 100), <double>[]);
+  });
+
+  group('the header', () {
+    // behavior: Table.headerStaysInItsScroll
+    for (final (count, name) in [(40, 'a table'), (300, 'a long table')]) {
+      for (final sticky in [true, false]) {
+        testWidgets('of $name with a height of its own '
+            '${sticky ? 'stays with its filters' : 'goes with the rows'}', (
+          tester,
+        ) async {
+          TableSort? asked;
+          await tester.pumpWidget(
+            _host(
+              w.SizedBox(
+                height: 300,
+                child: Table(
+                  label: 'Rows',
+                  columns: _two,
+                  rows: _rows(count),
+                  filterable: true,
+                  stickyHeader: sticky,
+                  onSortChanged: (sort) => asked = sort,
+                ),
+              ),
+            ),
+          );
+          final header = find.text('Name');
+          final field = find.byType(w.EditableText).first;
+          final before = (_top(tester, header), _top(tester, field));
+          await tester.drag(find.text('Row 2'), const w.Offset(0, -60));
+          await tester.pump();
+          if (!sticky) {
+            expect(_top(tester, header), before.$1 - 60);
+            return;
+          }
+          await tester.drag(find.text('Row 5'), const w.Offset(0, -900));
+          await tester.pump();
+          expect(find.text('Row 0').hitTestable(), findsNothing);
+          expect((_top(tester, header), _top(tester, field)), before);
+          await tester.tap(header);
+          expect(asked, const TableSort('name', SortDirection.ascending));
+        });
+      }
+    }
+
+    // behavior: Table.headerStaysInPage
+    for (final sticky in [true, false]) {
+      testWidgets(
+        'of a table in a page ${sticky ? 'stays till the table ends' : 'goes with it'}',
+        (tester) async {
+          final page = w.ScrollController();
+          addTearDown(page.dispose);
+          TableSort? asked;
+          await tester.pumpWidget(
+            _host(
+              w.SingleChildScrollView(
+                controller: page,
+                child: w.Column(
+                  children: [
+                    const w.SizedBox(height: 200),
+                    Table(
+                      label: 'Rows',
+                      columns: _two,
+                      rows: _rows(60),
+                      filterable: true,
+                      stickyHeader: sticky,
+                      onSortChanged: (sort) => asked = sort,
+                    ),
+                    const w.SizedBox(height: 2000),
+                  ],
+                ),
+              ),
+            ),
+          );
+          final header = find.text('Name');
+          final field = find.byType(w.EditableText).first;
+          final inTable = _top(tester, header) - 200;
+          final apart = _top(tester, field) - _top(tester, header);
+          page.jumpTo(100);
+          await tester.pump();
+          expect(
+            _top(tester, header),
+            100 + inTable,
+            reason: 'still on its way',
+          );
+
+          page.jumpTo(700);
+          // One frame: the header is where it belongs in the frame that scrolls the page.
+          await tester.pump();
+          if (!sticky) {
+            expect(_top(tester, header), 200 - 700 + inTable);
+            return;
+          }
+          // Without the table's own line above it.
+          expect(_top(tester, header), closeTo(inTable, 1));
+          expect(_top(tester, field) - _top(tester, header), apart);
+          expect(_takesPress(tester, header), isTrue);
+          await tester.tap(header);
+          expect(asked, const TableSort('name', SortDirection.ascending));
+
+          // The last row takes it along.
+          final last = tester.getRect(find.text('Row 59')).bottom;
+          page.jumpTo(700 + last - 20);
+          await tester.pump();
+          expect(_top(tester, header), lessThan(0));
+        },
+      );
+    }
+
+    testWidgets('stays under what a page keeps at its top', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 90);
+      addTearDown(tester.view.reset);
+      Future<double> stuckAt(List<w.Widget> before) async {
+        final page = w.ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(
+          _host(
+            w.CustomScrollView(
+              key: w.UniqueKey(),
+              controller: page,
+              slivers: [
+                ...before,
+                w.SliverToBoxAdapter(
+                  child: Table(
+                    label: 'Rows',
+                    columns: _two,
+                    rows: _rows(60),
+                    stickyHeader: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        page.jumpTo(500);
+        await tester.pump();
+        return _top(tester, find.text('Name'));
+      }
+
+      // 90 physical pixels are 30 logical ones.
+      final underStatusBar = await stuckAt(const []);
+      expect(underStatusBar, inInclusiveRange(30, 50));
+      final underBar = await stuckAt([
+        const w.PinnedHeaderSliver(child: w.SizedBox(height: 70)),
+      ]);
+      expect(underBar - underStatusBar, 40);
+    });
+
+    testWidgets('is read before the rows wherever it stays', (tester) async {
+      final page = w.ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        _host(
+          w.SingleChildScrollView(
+            controller: page,
+            child: Table(
+              label: 'Rows',
+              columns: _two,
+              rows: _rows(60),
+              filterable: true,
+              stickyHeader: true,
+            ),
+          ),
+        ),
+      );
+      page.jumpTo(500);
+      await tester.pump();
+      final read = tester.semantics
+          .simulatedAccessibilityTraversal(
+            startNode: find.semantics.byLabel('Name'),
+          )
+          .map((node) => node.label)
+          .toList();
+      expect(read.first, 'Name');
+      expect(read[1], 'Code');
+      expect(read.indexWhere((label) => label.startsWith('Row')), 4);
+    });
+  });
+
+  group('columns', () {
+    const words = [
+      TableColumn(key: 'name', label: 'Name'),
+      TableColumn(key: 'team', label: 'Team'),
+      TableColumn(key: 'place', label: 'Place'),
+    ];
+    const rows = [
+      TableRow(id: '1', cells: ['Ada Lovelace', 'Infrastructure', 'Lisbon']),
+      TableRow(id: '2', cells: ['Grace', 'Core and more', 'Wolverhampton']),
+    ];
+
+    /// Whether a line of the cell with [text] ends inside a word.
+    bool breaksWords(WidgetTester tester, String text) {
+      final cell = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(text), matching: find.byType(w.RichText)),
+      );
+      return RegExp(r'\S+').allMatches(text).any((word) {
+        final tops = cell
+            .getBoxesForSelection(
+              w.TextSelection(baseOffset: word.start, extentOffset: word.end),
+            )
+            .map((box) => box.top.round())
+            .toSet();
+        return tops.length > 1;
+      });
+    }
+
+    // behavior: Table.wordsStayWhole
+    for (final width in [200.0, 420.0, 700.0]) {
+      testWidgets('$width wide never break a word', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            w.SizedBox(
+              width: width,
+              child: const Table(label: 'People', columns: words, rows: rows),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        for (final row in rows) {
+          for (final cell in row.cells) {
+            expect(breaksWords(tester, cell), isFalse, reason: cell);
+          }
+        }
+        // One width for a column, in its header and in every row.
+        for (final (header, cells) in [
+          ('Team', ['Infrastructure', 'Core and more']),
+          ('Place', ['Lisbon', 'Wolverhampton']),
+        ]) {
+          for (final cell in cells) {
+            expect(
+              tester.getRect(find.text(cell)).left,
+              tester.getRect(find.text(header)).left,
+              reason: cell,
+            );
+          }
+        }
+        expect(_sideways, width < 700 ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('follow a larger text and a longer word', (tester) async {
+      Future<double> place(List<TableRow> rows, {double scale = 1}) async {
+        await tester.pumpWidget(
+          _host(
+            w.MediaQuery(
+              data: w.MediaQueryData(textScaler: w.TextScaler.linear(scale)),
+              child: w.SizedBox(
+                width: 300,
+                child: Table(label: 'People', columns: words, rows: rows),
+              ),
+            ),
+          ),
+        );
+        return tester.getRect(find.text('Place')).left;
+      }
+
+      final before = await place(rows);
+      expect(await place(rows, scale: 1.5), greaterThan(before + 50));
+      expect(
+        await place([
+          ...rows,
+          const TableRow(id: '3', cells: ['x', 'Telecommunications', 'x']),
+        ]),
+        greaterThan(before + 20),
+      );
+    });
+
+    // behavior: Table.firstColumnStays
+    for (final direction in w.TextDirection.values) {
+      for (final sticky in [true, false]) {
+        testWidgets('scroll sideways ${direction.name}, the first '
+            '${sticky ? 'in place' : 'with them'}', (tester) async {
+          final pressed = <List<String>>[];
+          await tester.pumpWidget(
+            _host(
+              direction: direction,
+              w.SizedBox(
+                width: 420,
+                child: Table(
+                  label: 'People',
+                  columns: words,
+                  rows: rows,
+                  selectable: true,
+                  selectedRows: const ['2'],
+                  onSelectedRowsChanged: pressed.add,
+                  filterable: true,
+                  stickyHeader: true,
+                  stickyFirstColumn: sticky,
+                ),
+              ),
+            ),
+          );
+          double left(Finder finder) => tester.getRect(finder).left;
+          final first = [
+            find.text('Name'),
+            find.text('Grace'),
+            find.byType(Checkbox).first,
+            find.byType(Checkbox).last,
+            find.byType(w.EditableText).first,
+          ];
+          final others = [
+            find.text('Team'),
+            find.text('Core and more'),
+            find.byType(w.EditableText).at(1),
+          ];
+          final before = [...first, ...others].map(left).toList();
+          final by = direction == w.TextDirection.ltr ? -100.0 : 100.0;
+          await tester.drag(find.text('Infrastructure'), w.Offset(by, 0));
+          await tester.pump();
+          final moved = [
+            for (final (index, part) in [...first, ...others].indexed)
+              left(part) - before[index],
+          ];
+          expect(moved, [
+            for (final _ in first) sticky ? 0 : by,
+            for (final _ in others) by,
+          ]);
+          if (sticky) {
+            // It takes the presses over the cells that went under it.
+            await tester.tap(find.byType(Checkbox).last);
+            expect(pressed, [<String>[]]);
+          }
+        });
+      }
+    }
+
+    testWidgets('a stuck column covers what goes under it', (tester) async {
+      final boundary = w.GlobalKey();
+      await tester.pumpWidget(
+        _host(
+          w.RepaintBoundary(
+            key: boundary,
+            child: const w.SizedBox(
+              width: 420,
+              child: Table(
+                label: 'People',
+                columns: words,
+                rows: [
+                  TableRow(id: '1', cells: ['Ada', 'Infrastructure', 'x']),
+                ],
+                stickyFirstColumn: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<List<int>> lead() async {
+        final object =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await object.toImage();
+        final pixels = (await image.toByteData())!.buffer.asUint32List();
+        return [
+          for (var y = 4; y < image.height - 4; y++)
+            ...pixels.sublist(y * image.width + 4, y * image.width + 80),
+        ];
+      }
+
+      await tester.runAsync(() async {
+        final before = await lead();
+        await tester.drag(find.text('Infrastructure'), const w.Offset(-120, 0));
+        await tester.pump();
+        expect(await lead(), before);
+      });
+    });
+
+    testWidgets('the keyboard brings a cell that is out of view into it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const w.SizedBox(
+            width: 420,
+            child: Table(
+              label: 'People',
+              columns: words,
+              rows: rows,
+              filterable: true,
+              stickyFirstColumn: true,
+            ),
+          ),
+        ),
+      );
+      final fields = find.byType(w.EditableText);
+      await tester.tap(fields.first);
+      await tester.pump();
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      final table = tester.getRect(find.byType(Table));
+      expect(tester.getRect(fields.last).right, lessThanOrEqualTo(table.right));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pumpAndSettle();
+      // Beside the stuck column, not under it.
+      expect(
+        tester.getRect(fields.at(1)).left,
+        greaterThanOrEqualTo(tester.getRect(fields.first).right),
+      );
+    });
+
+    testWidgets('scroll sideways for a screen reader', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const w.SizedBox(
+            width: 420,
+            child: Table(label: 'People', columns: words, rows: rows),
+          ),
+        ),
+      );
+      final before = tester.getRect(find.text('Team')).left;
+      final table = find.semantics.byLabel('People');
+      tester.semantics.scrollLeft(scrollable: table);
+      await tester.pump();
+      expect(tester.getRect(find.text('Team')).left, lessThan(before));
+      tester.semantics.scrollRight(scrollable: table);
+      await tester.pump();
+      expect(tester.getRect(find.text('Team')).left, before);
+    });
+  });
+
+  testWidgets('every part of a table is in a cell of a row', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        Table(
+          label: 'People',
+          columns: const [
+            TableColumn(key: 'name', label: 'Name', sortable: true),
+            TableColumn(key: 'team', label: 'Team', editable: true),
+          ],
+          rows: const [
+            TableRow(id: '1', cells: ['Ada', 'Core'], details: 'First'),
+            TableRow(id: '2', cells: ['Grace', 'Platform']),
+          ],
+          selectable: true,
+          expandable: true,
+          expandedRows: const ['1'],
+          filterable: true,
+          editable: true,
+          columnToggle: true,
+          groupBy: 'team',
+          pageSize: 1,
+          totalRows: 2,
+          onPageChanged: (_) {},
+        ),
+      ),
+    );
+    // The framework refuses a table whose children are not rows, and rows of other than cells.
+    expect(tester.takeException(), isNull);
+    final names = <String>[];
+    void read(SemanticsNode node) {
+      if (node.label.isNotEmpty) names.add(node.label);
+      node.visitChildren((child) {
+        read(child);
+        return true;
+      });
+    }
+
+    read(find.semantics.byLabel('People').evaluate().single);
+    expect(
+      names,
+      containsAll(['People', 'Name', 'Select all', 'Core (1)', 'First']),
+    );
+  });
+
+  testWidgets('an edited cell keeps its text when the table starts to scroll', (
+    tester,
+  ) async {
+    Future<void> show(double width) => tester.pumpWidget(
+      _host(
+        w.SizedBox(
+          width: width,
+          child: const Table(
+            label: 'People',
+            columns: [
+              TableColumn(key: 'name', label: 'Name', editable: true),
+              TableColumn(key: 'team', label: 'Team'),
+            ],
+            rows: [
+              TableRow(id: '1', cells: ['Ada', 'Infrastructure']),
+            ],
+            editable: true,
+          ),
+        ),
+      ),
+    );
+    await show(700);
+    await tester.tap(find.text('Ada'));
+    await tester.pump();
+    await tester.enterText(find.byType(w.EditableText), 'Lovelace');
+    await tester.pump();
+    await show(200);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('Infrastructure')).right, greaterThan(500));
+    final field = tester.widget<w.EditableText>(find.byType(w.EditableText));
+    expect(field.controller.text, 'Lovelace');
+    expect(field.focusNode.hasFocus, isTrue);
   });
 }

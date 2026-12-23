@@ -58,6 +58,15 @@ test("a difference that names the behavior excuses its clients, and only a known
   const proven = { web: new Set(["Feed.sticks", "Feed.pointer"]) };
   const excused = { clients: ["desktop-gpui"], behavior: "sticks", kind: "system" };
   assert.deepEqual(behaviorProblems([{ ...feed, differences: [excused] }], proven), []);
+  // The contract names the web libraries one by one in its differences.
+  const web = { ...excused, clients: ["web-react", "web-vue"] };
+  assert.deepEqual(
+    behaviorProblems([{ ...feed, differences: [web] }], {
+      web: new Set(["Feed.pointer"]),
+      "desktop-gpui": new Set(["Feed.sticks"]),
+    }),
+    [],
+  );
   assert.deepEqual(
     behaviorProblems(
       [{ ...feed, differences: [excused, { ...excused, behavior: "gone" }] }],

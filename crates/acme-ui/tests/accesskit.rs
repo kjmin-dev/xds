@@ -47,6 +47,8 @@ mod ai;
 mod charts;
 #[path = "accesskit/layout.rs"]
 mod layout;
+#[path = "accesskit/table.rs"]
+mod table;
 
 const WIDTH: f32 = 960.0;
 const HEIGHT: f32 = 820.0;
@@ -3111,19 +3113,36 @@ fn check_a11y_button_click_action(harness: &mut Harness) {
     harness.close(window);
 }
 
+type Part = (&'static str, fn(&mut Harness));
+
+/// The parts of the check, in the order they run.
+const PARTS: [Part; 13] = [
+    ("preview", check_full_preview),
+    ("overlays", check_preview_overlays),
+    ("keyboard", check_keyboard_and_live_behaviors),
+    ("actions", check_a11y_button_click_action),
+    ("hover-card", check_hover_card),
+    ("tree", check_tree_keyboard),
+    ("panes", check_three_panes),
+    ("color-picker", check_color_picker),
+    ("long-lists", check_long_lists),
+    ("ai", ai::check),
+    ("charts", charts::check),
+    ("layout", layout::check),
+    ("table", table::check),
+];
+
+/// Runs every part, or those named after `--`: `cargo test --test accesskit -- table`.
 fn main() {
+    let named: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .collect();
     let mut harness = Harness::new();
-    check_full_preview(&mut harness);
-    check_preview_overlays(&mut harness);
-    check_keyboard_and_live_behaviors(&mut harness);
-    check_a11y_button_click_action(&mut harness);
-    check_hover_card(&mut harness);
-    check_tree_keyboard(&mut harness);
-    check_three_panes(&mut harness);
-    check_color_picker(&mut harness);
-    check_long_lists(&mut harness);
-    ai::check(&mut harness);
-    charts::check(&mut harness);
-    layout::check(&mut harness);
+    for (name, check) in PARTS {
+        if named.is_empty() || named.iter().any(|part| part == name) {
+            check(&mut harness);
+        }
+    }
     println!("GPUI AccessKit tree verification passed.");
 }

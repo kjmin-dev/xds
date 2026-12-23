@@ -1,25 +1,31 @@
 //! The table: rows of data under a row of column headers.
 
+use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use acme_tokens as tokens;
 use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, AppContext as _, Div, ElementId, Entity, FontFeatures,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Refineable as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, Window, accesskit, div, px,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Refineable as _,
+    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, Subscription, TextStyle, Window, accesskit, div, px,
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::labels::labels;
+use crate::pinned::{PinEdge, pinned};
+use crate::scroll_area::scroll_keys;
+use crate::scroll_area::scrolling;
 use crate::table_data::KeptRows;
-use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::theme::{TypographyExt as _, color, gpui_weight, palette, theme};
 use crate::virtual_rows::{VIRTUAL_PARTS_ROWS_FROM, VirtualRows, virtual_list};
 
 /// Which way the rows of a table are sorted.
@@ -220,7 +226,9 @@ impl Rows {
 }
 
 /// Rows of data under a row of column headers, to read and compare across. The columns share
-/// the width by their longest text, and a cell's text wraps. The header of a sortable column is a button that asks for
+/// the width by their longest text, and a cell's text wraps between words. Where the longest
+/// words do not fit beside each other the table scrolls sideways, and in a height of its own it
+/// scrolls its rows. The header of a sortable column is a button that asks for
 /// the rows sorted by it, ascending first and then the other way; the header they are sorted by
 /// shows an arrow and tells assistive technology the order. The rows are shown in the order
 /// given: the app sorts them.
@@ -346,11 +354,15 @@ impl Table {
         self
     }
 
+    /// Keeps the headers and their filters in view while the rows scroll, in a height of the
+    /// table's own or with the page, until the last row takes them along.
     pub const fn sticky_header(mut self, sticky: bool) -> Self {
         self.sticky_header = sticky;
         self
     }
 
+    /// Keeps the first column in view, with the control that expands a row, while the others
+    /// scroll sideways.
     pub const fn sticky_first_column(mut self, sticky: bool) -> Self {
         self.sticky_first_column = sticky;
         self
@@ -568,6 +580,132 @@ pub(crate) fn longest_word(text: &str) -> usize {
         .unwrap_or_default()
 }
 
+/// How wide the widest word of a cell is, in tenths of the size of its text, rated by the kind of
+/// its characters: no font is at hand where an app keeps its rows. [`Ruler::kept`] fits it to one.
+pub(crate) fn word_width(text: &str) -> usize {
+    text.split(' ')
+        .map(|word| word.chars().map(char_width).sum())
+        .max()
+        .unwrap_or_default()
+}
+
+const fn char_width(c: char) -> usize {
+    match c {
+        'i' | 'j' | 'l' | '.' | ',' | ':' | ';' | '\'' | '|' | '!' => 3,
+        'f' | 'r' | 't' | 'I' | '(' | ')' | '[' | ']' | '/' | '-' => 4,
+        'm' | 'w' | 'M' | 'W' | '@' | '%' => 10,
+        // Capitals, and accented Latin, Greek, Cyrillic, Hebrew and Arabic.
+        'A'..='Z' | '&' | '+' | '=' | '~' | '#' | '\u{80}'..='\u{10ff}' => 8,
+        ' '..='~' => 7,
+        // The scripts whose characters fill a square.
+        _ => 10,
+    }
+}
+
+/// How wide text is in one style. It adds up the characters, each shaped once, which is as wide
+/// as the line to a fraction of a pixel and takes no shaping of every word of a long table.
+struct Ruler<'a> {
+    window: &'a Window,
+    style: TextStyle,
+    size: Pixels,
+    widths: HashMap<char, f32>,
+}
+
+impl<'a> Ruler<'a> {
+    fn new(window: &'a Window, style: TextStyle) -> Self {
+        let size = style.font_size.to_pixels(window.rem_size());
+        Self {
+            window,
+            style,
+            size,
+            widths: HashMap::new(),
+        }
+    }
+
+    fn char(&mut self, c: char) -> f32 {
+        if c.is_control() {
+            return 0.0;
+        }
+        *self.widths.entry(c).or_insert_with(|| {
+            let text = SharedString::from(c.to_string());
+            let run = self.style.to_run(text.len());
+            let line = self
+                .window
+                .text_system()
+                .shape_line(text, self.size, &[run], None);
+            line.width().into()
+        })
+    }
+
+    fn text(&mut self, text: &str) -> f32 {
+        text.chars().map(|c| self.char(c)).sum()
+    }
+
+    fn widest_word(&mut self, text: &str) -> f32 {
+        text.split(' ')
+            .map(|word| self.text(word))
+            .fold(0.0, f32::max)
+    }
+
+    /// The widest word of a column of kept rows, from its [`word_width`] and its characters: in a
+    /// font of one width by their number, and in another by what its letters take of their rating.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a word's width, far below where f32 loses whole numbers"
+    )]
+    fn kept(&mut self, width: usize, characters: usize) -> f32 {
+        let wide = self.char('M');
+        if (self.char('i') - wide).abs() < 0.01 {
+            return characters as f32 * wide;
+        }
+        let tenth = ['a', 'n', '0', 'M', 'R']
+            .map(|c| self.char(c) / char_width(c) as f32)
+            .into_iter()
+            .fold(0.0, f32::max);
+        width as f32 * tenth
+    }
+}
+
+/// How wide a column is: its share of the width there is, and the least it takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct ColumnSize {
+    weight: f32,
+    min: f32,
+}
+
+/// The least each column takes: its widest word, or its header on one line, and the padding.
+fn column_mins(
+    columns: &[(usize, TableColumn)],
+    rows: &Rows,
+    t: &tokens::Theme,
+    body: &mut Ruler<'_>,
+    label: &mut Ruler<'_>,
+) -> Vec<f32> {
+    columns
+        .iter()
+        .map(|(orig_index, column)| {
+            let arrow = if column.sortable {
+                t.space.s1 + IconSize::Xs.side(t)
+            } else {
+                0.0
+            };
+            let widest = match rows {
+                Rows::Given(rows) => rows
+                    .iter()
+                    .filter_map(|row| row.cells.get(*orig_index))
+                    .map(|text| body.widest_word(text))
+                    .fold(0.0, f32::max),
+                Rows::Kept(rows) => body.kept(
+                    rows.widest_word(*orig_index),
+                    rows.longest_word(*orig_index),
+                ),
+            };
+            // Up to a whole pixel, so that no rounding of the layout is short of the word.
+            widest.max(label.text(&column.label) + arrow).ceil() + 1.0 + 2.0 * t.space.s3
+        })
+        .collect()
+}
+
 /// Returns `true` when `row` matches every non-empty filter in `filters`.
 fn row_matches_filters(row: &TableRow, columns: &[TableColumn], filters: &[TableFilter]) -> bool {
     filters.iter().all(|filter| {
@@ -674,7 +812,9 @@ impl EditingCell {
 struct Body {
     id: ElementId,
     columns: Rc<[(usize, TableColumn)]>,
-    weights: Rc<[f32]>,
+    sizes: Rc<[ColumnSize]>,
+    /// The first column stays while the others scroll sideways.
+    sticky_first_column: bool,
     t: &'static tokens::Theme,
     c: &'static tokens::Colors,
     dir: Direction,
@@ -708,10 +848,8 @@ impl Body {
             state.active.clone().zip(state.input.clone())
         });
 
-        let mut main_row = self
-            .divided()
-            .id((self.id.clone(), row.id.clone()))
-            .role(Role::Row);
+        let mut cells: Vec<AnyElement> =
+            Vec::with_capacity(self.columns.len() + usize::from(self.expandable));
 
         if self.expandable {
             let toggle_cell = if row.details.is_some() {
@@ -729,7 +867,8 @@ impl Body {
                     tokens::Icon::ChevronRight
                 };
                 div()
-                    .w(px(32.0))
+                    .w(px(EXPAND_WIDTH))
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .justify_center()
@@ -755,152 +894,147 @@ impl Body {
                             .child(icon(chevron).icon_size(IconSize::Xs)),
                     )
             } else {
-                div().w(px(32.0))
+                div().w(px(EXPAND_WIDTH)).flex_shrink_0()
             };
-            main_row = main_row.child(toggle_cell);
+            cells.push(toggle_cell.into_any_element());
         }
 
-        main_row = main_row.children(
-            self.columns
-                .iter()
-                .zip(self.weights.iter())
-                .enumerate()
-                .map(|(column_index, ((orig_index, column), &weight))| {
-                    let text = row
-                        .cells
-                        .get(*orig_index)
-                        .cloned()
-                        .unwrap_or_else(|| SharedString::from(""));
-                    let is_editing_this = self.editable
-                        && column.editable
-                        && active_edit
-                            .as_ref()
-                            .is_some_and(|((r, c_key), _)| r == &row.id && c_key == &column.key);
+        cells.extend(self.columns.iter().zip(self.sizes.iter()).enumerate().map(
+            |(column_index, ((orig_index, column), &size))| {
+                let text = row
+                    .cells
+                    .get(*orig_index)
+                    .cloned()
+                    .unwrap_or_else(|| SharedString::from(""));
+                let is_editing_this = self.editable
+                    && column.editable
+                    && active_edit
+                        .as_ref()
+                        .is_some_and(|((r, c_key), _)| r == &row.id && c_key == &column.key);
 
-                    if is_editing_this
-                        && let Some((_, input_entity)) = &active_edit
-                        && let Some(editing_entity) = self.editing.clone()
-                    {
-                        let commit_entity = editing_entity.clone();
-                        let cancel_entity = editing_entity;
-                        return cell(self.t, self.dir, column.end, weight)
-                            .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
-                            .role(Role::Cell)
-                            .aria_row_index(row_index + 2)
-                            .aria_column_index(column_index + 1)
-                            .gap(px(self.t.space.s1))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .px(px(self.t.space.s1))
-                                    .py(px(self.t.space.s0_5))
-                                    .rounded(px(self.t.radius.sm))
-                                    .bg(color(self.c.background_surface))
-                                    .border(px(self.t.border.width_thin))
-                                    .border_color(color(self.c.accent_default))
-                                    .child(Input::new(input_entity).appearance(false).aria_label(
-                                        format!("{}: {}", self.edit_cell_label, column.label),
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .id((
-                                        self.id.clone(),
-                                        format!("commit-{}-{}", row.id, column.key),
-                                    ))
-                                    .role(Role::Button)
-                                    .aria_label(self.edit_cell_label.clone())
-                                    .cursor_pointer()
-                                    .rounded(px(self.t.radius.sm))
-                                    .p(px(self.t.space.s0_5))
-                                    .text_color(color(self.c.accent_default))
-                                    .hover(|b| b.bg(color(self.c.control_hover)))
-                                    .on_click(move |_, window, cx| {
-                                        commit_entity.update(cx, |state, cx| {
-                                            state.commit(window, cx);
-                                        });
-                                    })
-                                    .child(icon(tokens::Icon::Check).icon_size(IconSize::Xs)),
-                            )
-                            .child(
-                                div()
-                                    .id((
-                                        self.id.clone(),
-                                        format!("cancel-{}-{}", row.id, column.key),
-                                    ))
-                                    .role(Role::Button)
-                                    .cursor_pointer()
-                                    .rounded(px(self.t.radius.sm))
-                                    .p(px(self.t.space.s0_5))
-                                    .text_color(color(self.c.text_secondary))
-                                    .hover(|b| b.bg(color(self.c.control_hover)))
-                                    .on_click(move |_, _, cx| {
-                                        cancel_entity.update(cx, |state, _| {
-                                            state.cancel();
-                                        });
-                                    })
-                                    .child(icon(tokens::Icon::X).icon_size(IconSize::Xs)),
-                            )
-                            .into_any_element();
-                    }
-
-                    let cell_div = cell(self.t, self.dir, column.end, weight)
+                if is_editing_this
+                    && let Some((_, input_entity)) = &active_edit
+                    && let Some(editing_entity) = self.editing.clone()
+                {
+                    let commit_entity = editing_entity.clone();
+                    let cancel_entity = editing_entity;
+                    return cell(self.t, self.dir, column.end, size)
                         .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
                         .role(Role::Cell)
-                        .aria_label(text.clone())
-                        .aria_value(text.clone())
                         .aria_row_index(row_index + 2)
-                        .aria_column_index(column_index + 1);
-
-                    if self.editable
-                        && column.editable
-                        && let Some(editing_entity) = self.editing.clone()
-                    {
-                        let row_id = row.id.clone();
-                        let col_key = column.key.clone();
-                        let initial_text = text.clone();
-                        cell_div
-                            .cursor_pointer()
-                            .rounded(px(self.t.radius.sm))
-                            .hover(|c_div| c_div.bg(color(self.c.control_hover)))
-                            .on_click(move |_, window, cx| {
-                                let initial = initial_text.clone();
-                                let r_id = row_id.clone();
-                                let c_k = col_key.clone();
-                                editing_entity.update(cx, |state, cx| {
-                                    let input = cx.new(|cx| {
-                                        InputState::new(window, cx).default_value(initial)
+                        .aria_column_index(column_index + 1)
+                        .gap(px(self.t.space.s1))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .px(px(self.t.space.s1))
+                                .py(px(self.t.space.s0_5))
+                                .rounded(px(self.t.radius.sm))
+                                .bg(color(self.c.background_surface))
+                                .border(px(self.t.border.width_thin))
+                                .border_color(color(self.c.accent_default))
+                                .child(Input::new(input_entity).appearance(false).aria_label(
+                                    format!("{}: {}", self.edit_cell_label, column.label),
+                                )),
+                        )
+                        .child(
+                            div()
+                                .id((self.id.clone(), format!("commit-{}-{}", row.id, column.key)))
+                                .role(Role::Button)
+                                .aria_label(self.edit_cell_label.clone())
+                                .cursor_pointer()
+                                .rounded(px(self.t.radius.sm))
+                                .p(px(self.t.space.s0_5))
+                                .text_color(color(self.c.accent_default))
+                                .hover(|b| b.bg(color(self.c.control_hover)))
+                                .on_click(move |_, window, cx| {
+                                    commit_entity.update(cx, |state, cx| {
+                                        state.commit(window, cx);
                                     });
-                                    let sub = cx.subscribe_in(
-                                        &input,
-                                        window,
-                                        |state: &mut EditingCell,
-                                         _,
-                                         event: &InputEvent,
-                                         window,
-                                         cx| {
-                                            if matches!(
-                                                event,
-                                                InputEvent::PressEnter { .. } | InputEvent::Blur
-                                            ) {
-                                                state.commit(window, cx);
-                                            }
-                                        },
-                                    );
-                                    state.active = Some((r_id, c_k));
-                                    state.input = Some(input);
-                                    state.subscription = Some(sub);
-                                    cx.notify();
-                                });
-                            })
-                            .child(text)
-                            .into_any_element()
-                    } else {
-                        cell_div.child(text).into_any_element()
-                    }
-                }),
-        );
+                                })
+                                .child(icon(tokens::Icon::Check).icon_size(IconSize::Xs)),
+                        )
+                        .child(
+                            div()
+                                .id((self.id.clone(), format!("cancel-{}-{}", row.id, column.key)))
+                                .role(Role::Button)
+                                .cursor_pointer()
+                                .rounded(px(self.t.radius.sm))
+                                .p(px(self.t.space.s0_5))
+                                .text_color(color(self.c.text_secondary))
+                                .hover(|b| b.bg(color(self.c.control_hover)))
+                                .on_click(move |_, _, cx| {
+                                    cancel_entity.update(cx, |state, _| {
+                                        state.cancel();
+                                    });
+                                })
+                                .child(icon(tokens::Icon::X).icon_size(IconSize::Xs)),
+                        )
+                        .into_any_element();
+                }
+
+                let cell_div = cell(self.t, self.dir, column.end, size)
+                    .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                    .role(Role::Cell)
+                    .aria_label(text.clone())
+                    .aria_value(text.clone())
+                    .aria_row_index(row_index + 2)
+                    .aria_column_index(column_index + 1);
+
+                if self.editable
+                    && column.editable
+                    && let Some(editing_entity) = self.editing.clone()
+                {
+                    let row_id = row.id.clone();
+                    let col_key = column.key.clone();
+                    let initial_text = text.clone();
+                    cell_div
+                        .cursor_pointer()
+                        .rounded(px(self.t.radius.sm))
+                        .hover(|c_div| c_div.bg(color(self.c.control_hover)))
+                        .on_click(move |_, window, cx| {
+                            let initial = initial_text.clone();
+                            let r_id = row_id.clone();
+                            let c_k = col_key.clone();
+                            editing_entity.update(cx, |state, cx| {
+                                let input =
+                                    cx.new(|cx| InputState::new(window, cx).default_value(initial));
+                                let sub = cx.subscribe_in(
+                                    &input,
+                                    window,
+                                    |state: &mut EditingCell, _, event: &InputEvent, window, cx| {
+                                        if matches!(
+                                            event,
+                                            InputEvent::PressEnter { .. } | InputEvent::Blur
+                                        ) {
+                                            state.commit(window, cx);
+                                        }
+                                    },
+                                );
+                                state.active = Some((r_id, c_k));
+                                state.input = Some(input);
+                                state.subscription = Some(sub);
+                                cx.notify();
+                            });
+                        })
+                        .child(text)
+                        .into_any_element()
+                } else {
+                    cell_div.child(text).into_any_element()
+                }
+            },
+        ));
+        let main_row = self
+            .divided()
+            .id((self.id.clone(), row.id.clone()))
+            .role(Role::Row)
+            .child(columns_row(
+                self.sticky_first_column,
+                self.expandable,
+                self.dir,
+                cells,
+            ));
 
         if is_expanded && let Some(details) = &row.details {
             div()
@@ -911,7 +1045,7 @@ impl Body {
                     div()
                         .id((self.id.clone(), format!("details-{}", row.id)))
                         .w_full()
-                        .ps_in(self.dir, px(32.0 + self.t.space.s3))
+                        .ps_in(self.dir, px(EXPAND_WIDTH + self.t.space.s3))
                         .pe_in(self.dir, px(self.t.space.s3))
                         .py(px(self.t.space.s2))
                         .border_t(px(self.t.border.width_thin))
@@ -936,9 +1070,40 @@ impl Body {
 static TABULAR_NUMS: std::sync::LazyLock<FontFeatures> =
     std::sync::LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
+/// The size of a cell that has a row to itself.
+const WHOLE_ROW: ColumnSize = ColumnSize {
+    weight: 1.0,
+    min: 0.0,
+};
+
+/// How wide the column of the controls that expand a row is.
+const EXPAND_WIDTH: f32 = 32.0;
+
+/// The cells of a row, one after the other, the first column and the control before it in view
+/// while the others scroll when it is `sticky`.
+fn columns_row(
+    sticky: bool,
+    expandable: bool,
+    dir: Direction,
+    cells: Vec<AnyElement>,
+) -> AnyElement {
+    if sticky {
+        let lead = (1 + usize::from(expandable)).min(cells.len());
+        pinned(PinEdge::Leading(dir), lead, cells).into_any_element()
+    } else {
+        div()
+            .flex()
+            .w_full()
+            .flex_shrink_0()
+            .flex_row_in(dir)
+            .children(cells)
+            .into_any_element()
+    }
+}
+
 /// A cell's room: its column's share of the width, whatever its text. Laid out from the start of
 /// `dir`, so a cell aligned to the end puts its text on the left right to left.
-fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
+fn cell(t: &tokens::Theme, dir: Direction, end: bool, size: ColumnSize) -> Div {
     div()
         .flex()
         .flex_row_in(dir)
@@ -946,27 +1111,39 @@ fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
         .when(end, |cell| {
             cell.justify_end().font_features(TABULAR_NUMS.clone())
         })
-        .flex_grow(weight)
+        .flex_grow(size.weight)
         .flex_shrink(1.0)
         .flex_basis(px(0.0))
-        .min_w_0()
+        .min_w(px(size.min))
         .px(px(t.space.s3))
         .py(px(t.space.s2))
 }
 
 #[derive(Default)]
-struct CachedWeights {
+struct CachedSizes {
     fingerprint: u64,
-    weights: Vec<f32>,
+    sizes: Vec<ColumnSize>,
 }
 
-/// Tells whether the weights kept are those of these columns and rows. It reads every text a
+/// What a table keeps of its scroll: the handle, and for one right to left how far it could be
+/// scrolled when it was last laid out.
+type KeptScroll = (ScrollHandle, Rc<Cell<Pixels>>);
+
+/// Tells whether the widths kept are those of these columns and rows in this style. It reads every text a
 /// weight comes from, since an edit of any cell may change the longest word of its column. That
 /// takes half the time of looking for the words in them again. An app with rows enough to feel
 /// it keeps them in a [`TableData`](crate::TableData), which no frame reads whole.
-fn given_weights_fingerprint(columns: &[(usize, TableColumn)], rows: &[TableRow]) -> u64 {
+fn given_sizes_fingerprint(
+    columns: &[(usize, TableColumn)],
+    rows: &[TableRow],
+    styles: [&TextStyle; 2],
+) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    for style in styles {
+        style.font().hash(&mut hasher);
+        format!("{:?}", style.font_size).hash(&mut hasher);
+    }
     columns.len().hash(&mut hasher);
     for (orig_idx, col) in columns {
         orig_idx.hash(&mut hasher);
@@ -1000,26 +1177,52 @@ impl RenderOnce for Table {
             .map(|(idx, col)| (idx, col.clone()))
             .collect();
 
-        let weights = match &self.rows {
+        // The styles the cells and the headers are drawn in, the app's own over the table's.
+        let styles = [t.typography.body, t.typography.label].map(|typography| {
+            let mut style = window.text_style();
+            style.font_size = px(typography.size).into();
+            style.font_weight = gpui_weight(typography.weight);
+            style.refine(&self.style.text);
+            style
+        });
+        let measure = |window: &Window| -> Vec<ColumnSize> {
+            let [body, label] = &styles;
+            let mins = column_mins(
+                &visible_columns,
+                &self.rows,
+                t,
+                &mut Ruler::new(window, body.clone()),
+                &mut Ruler::new(window, label.clone()),
+            );
+            column_weights(&visible_columns, &self.rows)
+                .into_iter()
+                .zip(mins)
+                .map(|(weight, min)| ColumnSize { weight, min })
+                .collect()
+        };
+        let sizes = match &self.rows {
             Rows::Given(rows) => {
-                let fp = given_weights_fingerprint(&visible_columns, rows);
-                let cache = window.use_keyed_state((self.id.clone(), "weights"), cx, |_, _| {
-                    CachedWeights::default()
+                let [body, label] = &styles;
+                let fp = given_sizes_fingerprint(&visible_columns, rows, [body, label]);
+                let cache = window.use_keyed_state((self.id.clone(), "sizes"), cx, |_, _| {
+                    CachedSizes::default()
                 });
                 let cached = cache.read(cx);
-                if cached.fingerprint == fp && cached.weights.len() == visible_columns.len() {
-                    cached.weights.clone()
+                if cached.fingerprint == fp && cached.sizes.len() == visible_columns.len() {
+                    cached.sizes.clone()
                 } else {
-                    let computed = column_weights(&visible_columns, &self.rows);
+                    let computed = measure(window);
                     cache.update(cx, |entry, _| {
                         entry.fingerprint = fp;
-                        entry.weights.clone_from(&computed);
+                        entry.sizes.clone_from(&computed);
                     });
                     computed
                 }
             }
-            Rows::Kept(_) => column_weights(&visible_columns, &self.rows),
+            Rows::Kept(_) => measure(window),
         };
+        let expand_width = if self.expandable { EXPAND_WIDTH } else { 0.0 };
+        let min_width = expand_width + sizes.iter().map(|size| size.min).sum::<f32>();
 
         // Optional column visibility toggle toolbar.
         let column_toolbar = self.column_toggle.then(|| {
@@ -1104,10 +1307,10 @@ impl RenderOnce for Table {
 
         let mut headers = Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
         if self.expandable {
-            headers.push(div().w(px(32.0)).into_any_element());
+            headers.push(div().w(px(EXPAND_WIDTH)).flex_shrink_0().into_any_element());
         }
-        headers.extend(visible_columns.iter().zip(&weights).enumerate().map(
-            |(column_index, ((_, column), &weight))| {
+        headers.extend(visible_columns.iter().zip(&sizes).enumerate().map(
+            |(column_index, ((_, column), &size))| {
                 let direction = sort
                     .filter(|sort| sort.column == column.key)
                     .map(|sort| sort.direction);
@@ -1116,7 +1319,7 @@ impl RenderOnce for Table {
                 } else {
                     c.table_header_text
                 };
-                let mut header = cell(t, dir, column.end, weight).text_color(color(text));
+                let mut header = cell(t, dir, column.end, size).text_color(color(text));
                 header = if column.sortable {
                     let id: ElementId = (self.id.clone(), column.key.clone()).into();
                     let focus = focus_handle(&id, window, cx);
@@ -1189,9 +1392,9 @@ impl RenderOnce for Table {
             let mut filter_cells: Vec<AnyElement> =
                 Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
             if self.expandable {
-                filter_cells.push(div().w(px(32.0)).into_any_element());
+                filter_cells.push(div().w(px(EXPAND_WIDTH)).flex_shrink_0().into_any_element());
             }
-            for ((_, column), &weight) in visible_columns.iter().zip(&weights) {
+            for ((_, column), &size) in visible_columns.iter().zip(&sizes) {
                 if column.filterable {
                     let col_key = column.key.clone();
                     let current_value = self
@@ -1244,7 +1447,7 @@ impl RenderOnce for Table {
                     });
                     let input_entity = holder.read(cx).input.clone();
                     filter_cells.push(
-                        cell(t, dir, false, weight)
+                        cell(t, dir, false, size)
                             .child(
                                 div()
                                     .w_full()
@@ -1263,17 +1466,21 @@ impl RenderOnce for Table {
                             .into_any_element(),
                     );
                 } else {
-                    filter_cells.push(cell(t, dir, false, weight).into_any_element());
+                    filter_cells.push(cell(t, dir, false, size).into_any_element());
                 }
             }
             div()
                 .id((self.id.clone(), "filters"))
                 .flex()
-                .flex_row_in(dir)
                 .border_t(px(t.border.width_thin))
                 .border_color(color(c.table_border))
                 .bg(color(c.table_header_background))
-                .children(filter_cells)
+                .child(columns_row(
+                    self.sticky_first_column,
+                    self.expandable,
+                    dir,
+                    filter_cells,
+                ))
         });
 
         let editing = self.editable.then(|| {
@@ -1295,7 +1502,8 @@ impl RenderOnce for Table {
         let body = Rc::new(Body {
             id: self.id.clone(),
             columns: visible_columns.into(),
-            weights: weights.into(),
+            sizes: sizes.into(),
+            sticky_first_column: self.sticky_first_column,
             t,
             c,
             dir,
@@ -1321,7 +1529,7 @@ impl RenderOnce for Table {
                         .id((self.id.clone(), "empty"))
                         .role(Role::Row)
                         .child(a11y_flags(
-                            cell(t, dir, false, 1.0)
+                            cell(t, dir, false, WHOLE_ROW)
                                 .id((self.id.clone(), "empty-cell"))
                                 .role(Role::Cell)
                                 .aria_label(empty.clone())
@@ -1346,7 +1554,7 @@ impl RenderOnce for Table {
                         .id((self.id.clone(), "empty"))
                         .role(Role::Row)
                         .child(a11y_flags(
-                            cell(t, dir, false, 1.0)
+                            cell(t, dir, false, WHOLE_ROW)
                                 .id((self.id.clone(), "empty-cell"))
                                 .role(Role::Cell)
                                 .aria_label(empty.clone())
@@ -1409,7 +1617,7 @@ impl RenderOnce for Table {
                                 .id((self.id.clone(), "empty"))
                                 .role(Role::Row)
                                 .child(a11y_flags(
-                                    cell(t, dir, false, 1.0)
+                                    cell(t, dir, false, WHOLE_ROW)
                                         .id((self.id.clone(), "empty-cell"))
                                         .role(Role::Cell)
                                         .aria_label(empty.clone())
@@ -1470,12 +1678,74 @@ impl RenderOnce for Table {
         };
 
         let row_count = 1 + count.max(rows.len());
+        let head = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .flex_shrink_0()
+            .child(
+                div()
+                    .id((self.id.clone(), "headers"))
+                    .flex()
+                    .role(Role::Row)
+                    .bg(color(c.table_header_background))
+                    .typography(t.typography.label)
+                    .child(columns_row(
+                        self.sticky_first_column,
+                        self.expandable,
+                        dir,
+                        headers,
+                    )),
+            )
+            .when_some(filter_row, |head, row| head.child(row));
+        let mut parts = Vec::with_capacity(1 + rows.len());
+        parts.push(head.into_any_element());
+        parts.extend(rows);
+        // Without a header that stays, the parts only follow each other.
+        let content = pinned(PinEdge::Top, usize::from(self.sticky_header), parts);
+
+        let scroll = window.use_keyed_state((self.id.clone(), "scroll"), cx, |_, _| {
+            KeptScroll::default()
+        });
+        let (handle, width) = scroll.read(cx).clone();
+        let focus = focus_handle(&(self.id.clone(), "focus").into(), window, cx);
+        // Only a table with more than it shows is a stop of the Tab key, where the arrow keys
+        // scroll it. The ring is for the keyboard.
+        let beyond = handle.max_offset();
+        let scrolls = beyond.x > px(0.5) || beyond.y > px(0.5);
+        let ring = focus.is_focused(window) && window.last_input_was_keyboard();
+        let viewport = div()
+            .id((self.id.clone(), "viewport"))
+            .flex()
+            .flex_col()
+            .w_full()
+            .min_h_0()
+            .overflow_scroll()
+            .track_scroll(&handle)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_shrink_0()
+                    .w_full()
+                    .min_w(px(min_width))
+                    .child(content),
+            );
+
         let mut table = div()
             .id(self.id.clone())
             .role(Role::Table)
             .aria_label(self.label)
             .aria_row_count(row_count)
             .aria_column_count(column_count)
+            .track_focus(&focus.clone().tab_index(0).tab_stop(scrolls))
+            .on_key_down(scroll_keys(
+                focus,
+                handle.clone(),
+                (true, true),
+                dir.is_rtl(),
+                px(t.space.s10),
+            ))
             .flex()
             .flex_col()
             .w_full()
@@ -1487,19 +1757,21 @@ impl RenderOnce for Table {
             .bg(color(c.table_background))
             .text_color(color(c.table_text))
             .typography(t.typography.body)
+            .when(ring, |table| table.focus_ring_style(window, cx))
             .when_some(column_toolbar, |table, bar| table.child(bar))
             .child(
+                // The frame does not scroll, and holds the scrollbars over what does.
                 div()
-                    .id((self.id.clone(), "headers"))
+                    .relative()
                     .flex()
-                    .flex_row_in(dir)
-                    .role(Role::Row)
-                    .bg(color(c.table_header_background))
-                    .typography(t.typography.label)
-                    .children(headers),
-            )
-            .when_some(filter_row, |table, row| table.child(row))
-            .children(rows);
+                    .flex_col()
+                    .w_full()
+                    .min_h_0()
+                    .child(scrolling(&handle, dir.is_rtl().then_some(width), viewport))
+                    .when(scrolls, |frame| {
+                        frame.scrollbar(&handle, ScrollbarAxis::Both)
+                    }),
+            );
         // The app's style, after the table's own.
         table.style().refine(&self.style);
         table
@@ -1580,10 +1852,11 @@ mod tests {
                 TableRow::new("3", ["Alan", "hidden", "Core"]),
             ]
         };
-        let kept = given_weights_fingerprint(&columns("Name"), &rows("Grace", "Platform"));
+        let styles = [&TextStyle::default(), &TextStyle::default()];
+        let kept = given_sizes_fingerprint(&columns("Name"), &rows("Grace", "Platform"), styles);
         // The same data, made again as each frame makes it, keeps the weights.
         assert_eq!(
-            given_weights_fingerprint(&columns("Name"), &rows("Grace", "Platform")),
+            given_sizes_fingerprint(&columns("Name"), &rows("Grace", "Platform"), styles),
             kept
         );
         for (label, name, team) in [
@@ -1593,7 +1866,7 @@ mod tests {
             ("éé", "Grace", "Platform"),
         ] {
             assert_ne!(
-                given_weights_fingerprint(&columns(label), &rows(name, team)),
+                given_sizes_fingerprint(&columns(label), &rows(name, team), styles),
                 kept,
                 "{label} {name} {team}"
             );

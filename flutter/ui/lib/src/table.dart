@@ -1,5 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature, SemanticsRole;
 
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart' show ViewportOffset;
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:flutter/widgets.dart' hide Icon, Table, TableRow;
 
 import 'button.dart';
@@ -9,6 +13,7 @@ import 'icon.dart';
 import 'labels.dart';
 import 'pagination.dart';
 import 'pressable.dart';
+import 'table_layout.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 
@@ -159,6 +164,53 @@ List<int> _visibleColumnWeights(
         4,
 ];
 
+/// What [_TableState._measure] found, and what it found it for.
+class _Measured {
+  const _Measured({
+    required this.columns,
+    required this.rows,
+    required this.padding,
+    required this.arrow,
+    required this.weights,
+    required this.least,
+  });
+
+  final List<(int, TableColumn)> columns;
+  final List<TableRow> rows;
+  final double padding, arrow;
+  final List<int> weights;
+  final List<double> least;
+
+  bool holds(
+    List<(int, TableColumn)> columns,
+    List<TableRow> rows, {
+    required double padding,
+    required double arrow,
+  }) {
+    if (padding != this.padding ||
+        arrow != this.arrow ||
+        columns.length != this.columns.length ||
+        rows.length != this.rows.length) {
+      return false;
+    }
+    for (final (at, (index, column)) in columns.indexed) {
+      final (keptIndex, kept) = this.columns[at];
+      if (index != keptIndex ||
+          column.label != kept.label ||
+          column.sortable != kept.sortable) {
+        return false;
+      }
+    }
+    for (final (index, row) in rows.indexed) {
+      final kept = this.rows[index];
+      if (!identical(row, kept) && !listEquals(row.cells, kept.cells)) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
 sealed class _TableDisplayItem {
   const _TableDisplayItem();
 }
@@ -175,9 +227,11 @@ final class _DataRowItem extends _TableDisplayItem {
 }
 
 /// Rows of data under a row of column headers, to read and compare across. The columns share
-/// the width by their longest text, and a cell's text wraps. The header of a sortable column is a button that asks for
-/// the rows sorted by it, ascending first and then the other way; the header they are sorted by
-/// shows an arrow, and assistive technology hears the order after its name. The rows are shown
+/// the width by their longest text, and a cell's text wraps between words. No column is narrower
+/// than its longest word: where those do not fit side by side, the table scrolls sideways. In a
+/// height of its own it scrolls its rows. The header of a sortable column is a button that asks
+/// for the rows sorted by it, ascending first and then the other way; the header they are sorted
+/// by shows an arrow, and assistive technology hears the order after its name. The rows are shown
 /// in the order given: the app sorts them.
 class Table extends StatefulWidget {
   const Table({
@@ -243,10 +297,12 @@ class Table extends StatefulWidget {
   /// Said after the name of a column sorted descending: `sortedDescending` from [Labels].
   final String? descendingLabel;
 
-  /// Keeps column headers visible when scrolling vertically.
+  /// Keeps the header row and its filters in view while the rows scroll: those of a table with a
+  /// height of its own, and those of one in a page, until the table's end leaves the page.
   final bool stickyHeader;
 
-  /// Keeps the leading column visible when scrolling horizontally.
+  /// Keeps the first column, and the checkbox and the expand button before it, in view while the
+  /// others scroll sideways, unless that leaves the others no room.
   final bool stickyFirstColumn;
 
   /// Enables row selection checkboxes.
@@ -339,17 +395,79 @@ class _TableState extends State<Table> {
   (String, String)? _editingCell;
   String _editingValue = '';
   final _rowScroll = ScrollController();
+  final _columnScroll = ScrollController();
+
+  TextWidths? _cellText, _headerText;
+  _Measured? _measured;
+
+  @override
+  void didUpdateWidget(Table oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Another page starts at its first row.
+    if (oldWidget.page != widget.page && _rowScroll.hasClients) {
+      _rowScroll.position.correctPixels(0);
+    }
+  }
 
   @override
   void dispose() {
     _rowScroll.dispose();
+    _columnScroll.dispose();
     super.dispose();
   }
 
-  /// Scrolls the rows of a long table as far as a screen reader's gesture does in the framework.
-  void _scrollRows(int direction) {
-    if (!_rowScroll.hasClients) return;
-    final position = _rowScroll.position;
+  /// The columns' shares and their least widths, measured again only when the texts change or
+  /// are drawn in another way.
+  _Measured _measure(
+    List<(int, TableColumn)> columns,
+    List<TableRow> rows, {
+    required TextStyle cell,
+    required TextStyle header,
+    required double padding,
+    required double arrow,
+  }) {
+    var cellText = TextWidths(context, cell);
+    var headerText = TextWidths(context, header);
+    if (_cellText case final kept? when kept.sameAs(cellText)) cellText = kept;
+    if (_headerText case final kept? when kept.sameAs(headerText)) {
+      headerText = kept;
+    }
+    if (_measured case final kept?
+        when identical(cellText, _cellText) &&
+            identical(headerText, _headerText) &&
+            kept.holds(columns, rows, padding: padding, arrow: arrow)) {
+      return kept;
+    }
+    _cellText = cellText;
+    _headerText = headerText;
+    return _measured = _Measured(
+      columns: columns,
+      // A copy, since an app may change the list it gave.
+      rows: [...rows],
+      padding: padding,
+      arrow: arrow,
+      weights: _visibleColumnWeights(columns, rows),
+      least: [
+        for (final (index, column) in columns)
+          math.max(
+                headerText.line(column.label) + (column.sortable ? arrow : 0),
+                cellText.longestWord([
+                  for (final row in rows)
+                    if (index < row.cells.length) row.cells[index],
+                ]),
+              ) +
+              padding,
+      ],
+    );
+  }
+
+  void _scrollRows(int direction) => _scroll(_rowScroll, direction);
+  void _scrollColumns(int direction) => _scroll(_columnScroll, direction);
+
+  /// Scrolls as far as a screen reader's gesture does in the framework.
+  void _scroll(ScrollController controller, int direction) {
+    if (!controller.hasClients) return;
+    final position = controller.position;
     position.jumpTo(
       (position.pixels + direction * position.viewportDimension * 0.8).clamp(
         position.minScrollExtent,
@@ -454,7 +572,6 @@ class _TableState extends State<Table> {
             });
           }).toList();
 
-    final weights = _visibleColumnWeights(visibleColumns, filteredRows);
     final selectedSet = widget.selectedRows.toSet();
     final total = widget.totalRows ?? filteredRows.length;
     final pageCount = widget.pageSize != null && widget.pageSize! > 0
@@ -543,26 +660,64 @@ class _TableState extends State<Table> {
     TextStyle cellStyle(TextStyle style, bool end) => end
         ? style.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
         : style;
+    // What stands before the first column is as wide in every row, whatever a row has there.
+    final expandWidth = math.max(theme.sizes.controlSm, theme.sizes.targetMin);
+    final leadingWidth =
+        (widget.expandable ? expandWidth : 0.0) +
+        (widget.selectable
+            ? theme.space.s3 +
+                  math.max(theme.sizes.checkbox, theme.sizes.targetMin)
+            : 0.0);
+    final measured = _measure(
+      visibleColumns,
+      filteredRows,
+      cell: theme.text(theme.typography.body, c.tableText),
+      header: theme.text(theme.typography.label, c.tableHeaderText),
+      padding: padding.horizontal,
+      arrow: theme.space.s1 + theme.sizes.iconXs,
+    );
+    // Every row is laid out in the columns' widths, which the table's own width decides.
     Widget row(
       List<Widget> cells, {
+      required _Columns columns,
+      required int order,
       Widget? leading,
       Color? color,
       bool divided = true,
     }) => Semantics(
       role: SemanticsRole.row,
       container: true,
+      explicitChildNodes: true,
+      // The header is read first, wherever it stays over the rows.
+      sortKey: OrdinalSortKey(order.toDouble()),
       child: Container(
         decoration: BoxDecoration(
           color: color,
           border: divided ? Border(top: divider) : null,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ?leading,
-            for (final (index, cell) in cells.indexed)
-              Expanded(flex: weights[index], child: cell),
-          ],
+        child: TableRowParts(
+          leadWidth: leadingWidth + (columns.widths.firstOrNull ?? 0),
+          restWidth: columns.widths
+              .skip(1)
+              .fold(0, (sum, width) => sum + width),
+          offset: columns.offset,
+          stuck: columns.stuck,
+          background: color ?? c.tableBackground,
+          lead: Row(
+            children: [
+              if (leadingWidth > 0)
+                SizedBox(width: leadingWidth, child: leading),
+              if (cells.isNotEmpty)
+                SizedBox(width: columns.widths.first, child: cells.first),
+            ],
+          ),
+          rest: Row(
+            children: [
+              for (final (index, cell) in cells.indexed)
+                if (index > 0)
+                  SizedBox(width: columns.widths[index], child: cell),
+            ],
+          ),
         ),
       ),
     );
@@ -592,7 +747,6 @@ class _TableState extends State<Table> {
     ];
     final baseCellStyle = theme.text(theme.typography.body, c.tableText);
     final endCellStyle = cellStyle(baseCellStyle, true);
-    final expandSlotWidth = theme.sizes.controlSm;
 
     Widget? buildRowLeading({
       required bool isHeader,
@@ -600,46 +754,84 @@ class _TableState extends State<Table> {
       bool isExpanded = false,
     }) {
       if (!widget.expandable && !widget.selectable) return null;
+      Widget cell({Widget? child}) => Semantics(
+        role: SemanticsRole.cell,
+        container: true,
+        explicitChildNodes: true,
+        child: child,
+      );
       return Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           if (widget.expandable)
-            if (!isHeader && item != null && item.details != null)
-              IconButton(
-                icon: isExpanded ? IconName.chevronDown : IconName.chevronRight,
-                label: isExpanded
-                    ? (widget.collapseRowLabel ?? labels.collapseRow)
-                    : (widget.expandRowLabel ?? labels.expandRow),
-                variant: ButtonVariant.ghost,
-                size: ControlSize.sm,
-                onPressed: () => _toggleExpanded(item.id),
-              )
-            else
-              SizedBox(width: expandSlotWidth),
+            SizedBox(
+              width: expandWidth,
+              child: !isHeader && item != null && item.details != null
+                  ? cell(
+                      child: IconButton(
+                        icon: isExpanded
+                            ? IconName.chevronDown
+                            : IconName.chevronRight,
+                        label: isExpanded
+                            ? (widget.collapseRowLabel ?? labels.collapseRow)
+                            : (widget.expandRowLabel ?? labels.expandRow),
+                        variant: ButtonVariant.ghost,
+                        size: ControlSize.sm,
+                        onPressed: () => _toggleExpanded(item.id),
+                      ),
+                    )
+                  : null,
+            ),
           if (widget.selectable)
             Padding(
-              padding: EdgeInsets.only(left: theme.space.s3),
-              child: isHeader
-                  ? Checkbox(
-                      checked: allSelected,
-                      indeterminate: someSelected,
-                      accessibilityLabel:
-                          widget.selectAllLabel ?? labels.selectAll,
-                      onChanged: toggleAll,
-                    )
-                  : Checkbox(
-                      checked: selectedSet.contains(item!.id),
-                      accessibilityLabel:
-                          (widget.selectRowLabel ?? labels.selectRow)
-                              .replaceAll('{row}', item.id),
-                      onChanged: (checked) => toggleRow(item.id, checked),
-                    ),
+              padding: EdgeInsetsDirectional.only(start: theme.space.s3),
+              child: cell(
+                child: isHeader
+                    ? Checkbox(
+                        checked: allSelected,
+                        indeterminate: someSelected,
+                        accessibilityLabel:
+                            widget.selectAllLabel ?? labels.selectAll,
+                        onChanged: toggleAll,
+                      )
+                    : Checkbox(
+                        checked: selectedSet.contains(item!.id),
+                        accessibilityLabel:
+                            (widget.selectRowLabel ?? labels.selectRow)
+                                .replaceAll('{row}', item.id),
+                        onChanged: (checked) => toggleRow(item.id, checked),
+                      ),
+              ),
             ),
         ],
       );
     }
 
-    Widget buildDataRow(TableRow item) {
+    // A row of one cell across the columns, as wide as the table however far they scroll.
+    Widget wideRow(
+      Widget child, {
+      required int order,
+      Color? color,
+      EdgeInsetsGeometry? padding,
+    }) => Semantics(
+      role: SemanticsRole.row,
+      container: true,
+      explicitChildNodes: true,
+      sortKey: OrdinalSortKey(order.toDouble()),
+      child: Container(
+        decoration: BoxDecoration(
+          color: color,
+          border: Border(top: divider),
+        ),
+        padding: padding,
+        child: Semantics(
+          role: SemanticsRole.cell,
+          container: true,
+          child: child,
+        ),
+      ),
+    );
+
+    Widget buildDataRow(TableRow item, _Columns columns, int order) {
       final isExpanded = widget.expandable && expandedSet.contains(item.id);
       final dataRow = row(
         [
@@ -654,41 +846,48 @@ class _TableState extends State<Table> {
                 final isEditing =
                     canEdit && _editingCell == (item.id, column.key);
                 if (isEditing) {
-                  return Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: theme.space.s2,
-                      vertical: theme.space.s1,
-                    ),
-                    child: Row(
-                      spacing: theme.space.s1,
-                      children: [
-                        Expanded(
-                          child: FieldInput(
-                            label:
-                                '${widget.editCellLabel ?? labels.editCell}: ${column.label}',
-                            value: _editingValue,
-                            onChanged: (v) => setState(() => _editingValue = v),
-                            onSubmit: (_) => _commitEdit(),
-                            rows: 1,
-                            disabled: false,
-                            autofocus: true,
+                  return Semantics(
+                    role: SemanticsRole.cell,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: theme.space.s2,
+                        vertical: theme.space.s1,
+                      ),
+                      child: Row(
+                        spacing: theme.space.s1,
+                        children: [
+                          Expanded(
+                            child: FieldInput(
+                              label:
+                                  '${widget.editCellLabel ?? labels.editCell}: ${column.label}',
+                              value: _editingValue,
+                              onChanged: (v) =>
+                                  setState(() => _editingValue = v),
+                              onSubmit: (_) => _commitEdit(),
+                              rows: 1,
+                              disabled: false,
+                              autofocus: true,
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          icon: IconName.check,
-                          label: labels.confirm,
-                          variant: ButtonVariant.ghost,
-                          size: ControlSize.sm,
-                          onPressed: _commitEdit,
-                        ),
-                        IconButton(
-                          icon: IconName.x,
-                          label: labels.cancel,
-                          variant: ButtonVariant.ghost,
-                          size: ControlSize.sm,
-                          onPressed: () => setState(() => _editingCell = null),
-                        ),
-                      ],
+                          IconButton(
+                            icon: IconName.check,
+                            label: labels.confirm,
+                            variant: ButtonVariant.ghost,
+                            size: ControlSize.sm,
+                            onPressed: _commitEdit,
+                          ),
+                          IconButton(
+                            icon: IconName.x,
+                            label: labels.cancel,
+                            variant: ButtonVariant.ghost,
+                            size: ControlSize.sm,
+                            onPressed: () =>
+                                setState(() => _editingCell = null),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -734,6 +933,8 @@ class _TableState extends State<Table> {
           item: item,
           isExpanded: isExpanded,
         ),
+        columns: columns,
+        order: order,
       );
       if (!isExpanded || item.details == null) return dataRow;
       return Column(
@@ -741,49 +942,232 @@ class _TableState extends State<Table> {
         mainAxisSize: MainAxisSize.min,
         children: [
           dataRow,
-          Container(
-            decoration: BoxDecoration(
-              color: c.tableHeaderBackground,
-              border: Border(top: divider),
+          wideRow(
+            Text(
+              item.details!,
+              style: theme.text(theme.typography.body, c.textSecondary),
             ),
+            order: order,
+            color: c.tableHeaderBackground,
             padding: EdgeInsetsDirectional.only(
-              start: theme.space.s3 + expandSlotWidth,
+              start: theme.space.s3 + expandWidth,
               end: theme.space.s3,
               top: theme.space.s2,
               bottom: theme.space.s2,
-            ),
-            child: Text(
-              item.details!,
-              style: theme.text(theme.typography.body, c.textSecondary),
             ),
           ),
         ],
       );
     }
 
-    Widget buildGroupHeader(_GroupHeaderItem header) => Container(
-      decoration: BoxDecoration(
-        color: c.tableHeaderBackground,
-        border: Border(top: divider),
-      ),
-      padding: padding,
-      child: Text(
-        '${header.label} (${header.count})',
-        style: theme.text(theme.typography.label, c.tableHeaderText),
-      ),
+    // The header and the filters come first, and then the rows.
+    Widget buildDisplayItem(int index, _Columns columns) =>
+        switch (displayItems[index]) {
+          _GroupHeaderItem(:final label, :final count) => wideRow(
+            Text(
+              '$label ($count)',
+              style: theme.text(theme.typography.label, c.tableHeaderText),
+            ),
+            order: index + 2,
+            color: c.tableHeaderBackground,
+            padding: padding,
+          ),
+          _DataRowItem(row: final item) => buildDataRow(
+            item,
+            columns,
+            index + 2,
+          ),
+        };
+
+    Widget buildHeader(_Columns columns) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row(
+          headers,
+          leading: buildRowLeading(isHeader: true),
+          color: c.tableHeaderBackground,
+          divided: false,
+          columns: columns,
+          order: 0,
+        ),
+        if (widget.filterable)
+          row(
+            [
+              for (final (_, column) in visibleColumns)
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: theme.space.s2,
+                    vertical: theme.space.s1,
+                  ),
+                  child: (column.filterable || !hasFilterableFlag)
+                      ? Semantics(
+                          role: SemanticsRole.cell,
+                          container: true,
+                          explicitChildNodes: true,
+                          child: FieldInput(
+                            label:
+                                '${widget.filterColumnLabel ?? labels.filterColumn}: ${column.label}',
+                            value: filterMap[column.key] ?? '',
+                            placeholder:
+                                widget.filterColumnLabel ?? labels.filterColumn,
+                            onChanged: (q) => _updateFilter(column.key, q),
+                            rows: 1,
+                            disabled: false,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+            ],
+            color: c.tableHeaderBackground,
+            columns: columns,
+            order: 1,
+          ),
+      ],
     );
 
-    Widget buildDisplayItem(_TableDisplayItem item) => switch (item) {
-      _GroupHeaderItem() => buildGroupHeader(item),
-      _DataRowItem() => buildDataRow(item.row),
-    };
+    final showsEmpty = visibleRows.isEmpty && widget.empty != null;
+    Widget buildEmpty() => wideRow(
+      Text(
+        widget.empty!,
+        textAlign: TextAlign.center,
+        style: theme.text(theme.typography.body, c.textSecondary),
+      ),
+      order: 2,
+      padding: padding,
+    );
+
+    // The page that scrolls the table, where the table does not scroll by itself.
+    final page = widget.stickyHeader
+        ? Scrollable.maybeOf(context, axis: Axis.vertical)
+        : null;
+
+    // In a height of its own the table scrolls its rows, and the header with them unless it is
+    // sticky. A long table fills that height, and builds only the rows near its view.
+    Widget buildContent(
+      _Columns columns, {
+      required bool bounded,
+      required bool useLazy,
+    }) {
+      if (!bounded) {
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showsEmpty)
+              buildEmpty()
+            else
+              for (final index in Iterable<int>.generate(displayItems.length))
+                buildDisplayItem(index, columns),
+          ],
+        );
+        return StickyHeader(
+          scrollable: page,
+          header: buildHeader(columns),
+          // Only the header is drawn again as the page scrolls.
+          body: page == null ? body : RepaintBoundary(child: body),
+        );
+      }
+      // A list view would put nodes of its own between the table and its rows, which have to be
+      // the table's children. The table scrolls them.
+      final rows = Scrollable(
+        controller: _rowScroll,
+        excludeFromSemantics: true,
+        viewportBuilder: (_, offset) {
+          final slivers = [
+            if (!widget.stickyHeader)
+              SliverToBoxAdapter(child: buildHeader(columns)),
+            if (showsEmpty)
+              SliverToBoxAdapter(child: buildEmpty())
+            else
+              SliverList.builder(
+                addSemanticIndexes: false,
+                itemCount: displayItems.length,
+                itemBuilder: (_, index) => buildDisplayItem(index, columns),
+              ),
+          ];
+          return useLazy
+              ? Viewport(offset: offset, slivers: slivers)
+              : ShrinkWrappingViewport(offset: offset, slivers: slivers);
+        },
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: useLazy ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          if (widget.stickyHeader) buildHeader(columns),
+          Flexible(fit: useLazy ? FlexFit.tight : FlexFit.loose, child: rows),
+        ],
+      );
+    }
 
     // A card's corners: a table is a card of rows.
     final corner = BorderRadius.circular(theme.radius.lg);
-    // A long table in a height of its own scrolls its rows, and builds those near its view. The
-    // pagination under it is a part of that height.
-    Widget buildTable({required bool useLazy}) {
+    Widget buildTable(BoxConstraints constraints) {
+      final bounded = constraints.hasBoundedHeight;
+      final useLazy = displayItems.length >= 100 && bounded;
+      final buttonWidth = math.max(
+        theme.sizes.controlSm,
+        theme.sizes.targetMin,
+      );
+      final least = [
+        for (final (index, (_, column)) in visibleColumns.indexed)
+          [
+            measured.least[index],
+            // Room to type in.
+            if (widget.filterable && (column.filterable || !hasFilterableFlag))
+              theme.space.s16,
+            if (_editingCell?.$2 == column.key)
+              theme.space.s16 + 2 * (buttonWidth + theme.space.s1),
+          ].reduce(math.max),
+      ];
+      final leastTotal = least.fold(leadingWidth, (sum, width) => sum + width);
+      final view = constraints.hasBoundedWidth
+          ? math.max(0.0, constraints.maxWidth - 2 * divider.width)
+          : leastTotal;
+      final widths = columnWidths(measured.weights, least, view - leadingWidth);
+      final sideways = leastTotal > view;
+      final lead = leadingWidth + (widths.firstOrNull ?? 0);
+      final stuck =
+          widget.stickyFirstColumn &&
+          sideways &&
+          lead + theme.space.s16 <= view;
+      // Typing in a filter or a cell changes the rows, and so whether the columns fit. The field
+      // keeps its place in the tree, and with it the focus, either way.
+      final scrolls = sideways || widget.filterable || widget.editable;
+      Widget content(ViewportOffset? offset) => buildContent(
+        _Columns(widths, offset: offset, stuck: stuck),
+        bounded: bounded,
+        useLazy: useLazy,
+      );
+      final ltr = Directionality.of(context) == TextDirection.ltr;
+      final onward = sideways ? () => _scrollColumns(1) : null;
+      final back = sideways ? () => _scrollColumns(-1) : null;
+      final semanticTable = Semantics(
+        role: SemanticsRole.table,
+        container: true,
+        explicitChildNodes: true,
+        label: widget.label,
+        onScrollUp: bounded ? () => _scrollRows(1) : null,
+        onScrollDown: bounded ? () => _scrollRows(-1) : null,
+        onScrollLeft: ltr ? onward : back,
+        onScrollRight: ltr ? back : onward,
+        child: scrolls
+            ? Scrollable(
+                axisDirection: ltr ? AxisDirection.right : AxisDirection.left,
+                controller: _columnScroll,
+                excludeFromSemantics: true,
+                viewportBuilder: (_, offset) => SidewaysView(
+                  offset: offset,
+                  contentWidth: math.max(leastTotal, view),
+                  stuckWidth: stuck ? lead : 0,
+                  child: content(sideways ? offset : null),
+                ),
+              )
+            : content(null),
+      );
       final tableBox = Container(
+        width: constraints.hasBoundedWidth ? null : view + 2 * divider.width,
         decoration: BoxDecoration(
           color: c.tableBackground,
           border: Border.fromBorderSide(divider),
@@ -836,108 +1220,29 @@ class _TableState extends State<Table> {
                   decoration: BoxDecoration(border: Border(top: divider)),
                 ),
               ],
-              row(
-                headers,
-                leading: buildRowLeading(isHeader: true),
-                color: c.tableHeaderBackground,
-                divided: false,
-              ),
-              if (widget.filterable)
-                row(
-                  [
-                    for (final (_, column) in visibleColumns)
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: theme.space.s2,
-                          vertical: theme.space.s1,
-                        ),
-                        child: (column.filterable || !hasFilterableFlag)
-                            ? FieldInput(
-                                label:
-                                    '${widget.filterColumnLabel ?? labels.filterColumn}: ${column.label}',
-                                value: filterMap[column.key] ?? '',
-                                placeholder:
-                                    widget.filterColumnLabel ??
-                                    labels.filterColumn,
-                                onChanged: (q) => _updateFilter(column.key, q),
-                                rows: 1,
-                                disabled: false,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                  leading: (widget.expandable || widget.selectable)
-                      ? SizedBox(
-                          width:
-                              (widget.expandable ? expandSlotWidth : 0) +
-                              (widget.selectable ? expandSlotWidth : 0),
-                        )
-                      : null,
-                  color: c.tableHeaderBackground,
-                ),
-              if (visibleRows.isEmpty && widget.empty != null)
-                Semantics(
-                  role: SemanticsRole.row,
-                  container: true,
-                  child: Container(
-                    decoration: BoxDecoration(border: Border(top: divider)),
-                    padding: padding,
-                    child: Semantics(
-                      role: SemanticsRole.cell,
-                      child: Text(
-                        widget.empty!,
-                        textAlign: TextAlign.center,
-                        style: theme.text(
-                          theme.typography.body,
-                          c.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              else if (useLazy)
-                Expanded(
-                  // A list view would put nodes of its own between the table and its rows,
-                  // which have to be the table's children. The table scrolls them.
-                  child: Scrollable(
-                    // Another page starts at its first row.
-                    key: ValueKey(currentPage),
-                    controller: _rowScroll,
-                    excludeFromSemantics: true,
-                    viewportBuilder: (_, offset) => Viewport(
-                      offset: offset,
-                      slivers: [
-                        SliverList.builder(
-                          addSemanticIndexes: false,
-                          itemCount: displayItems.length,
-                          itemBuilder: (_, index) =>
-                              buildDisplayItem(displayItems[index]),
-                        ),
-                      ],
-                    ),
-                  ),
+              if (bounded)
+                Flexible(
+                  fit: useLazy ? FlexFit.tight : FlexFit.loose,
+                  child: semanticTable,
                 )
               else
-                for (final item in displayItems) buildDisplayItem(item),
+                semanticTable,
             ],
           ),
         ),
       );
-      final semanticTable = Semantics(
-        role: SemanticsRole.table,
-        container: true,
-        explicitChildNodes: true,
-        label: widget.label,
-        onScrollUp: useLazy ? () => _scrollRows(1) : null,
-        onScrollDown: useLazy ? () => _scrollRows(-1) : null,
-        child: tableBox,
-      );
-      if (pageCount <= 1 || widget.onPageChanged == null) return semanticTable;
+      if (pageCount <= 1 || widget.onPageChanged == null) return tableBox;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: theme.space.s3,
         children: [
-          if (useLazy) Expanded(child: semanticTable) else semanticTable,
+          if (bounded)
+            Flexible(
+              fit: useLazy ? FlexFit.tight : FlexFit.loose,
+              child: tableBox,
+            )
+          else
+            tableBox,
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Pagination(
@@ -950,12 +1255,18 @@ class _TableState extends State<Table> {
       );
     }
 
-    return LayoutBuilder(
-      builder: (_, constraints) => buildTable(
-        useLazy: visibleRows.length >= 100 && constraints.hasBoundedHeight,
-      ),
-    );
+    return LayoutBuilder(builder: (_, constraints) => buildTable(constraints));
   }
+}
+
+/// How the cells of every row are laid out: the columns' widths, and where those are wider than
+/// the table, how far they are scrolled and whether the first stays.
+class _Columns {
+  const _Columns(this.widths, {required this.offset, required this.stuck});
+
+  final List<double> widths;
+  final ViewportOffset? offset;
+  final bool stuck;
 }
 
 /// A column's header: a button when the column is sortable, with the arrow of its order.

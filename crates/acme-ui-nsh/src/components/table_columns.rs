@@ -8,7 +8,7 @@ use std::rc::Rc;
 use nsh_core::AccessibilityActionDef;
 use nsh_core::prelude::*;
 
-use super::data_nav::TableColumn;
+use super::data_nav::{TableColumn, TableRow};
 use crate::direction::direction;
 use crate::theme::{theme, token_color};
 
@@ -19,14 +19,58 @@ pub(crate) const LEADING_WIDTH: f32 = 32.0;
 const MIN_WIDTH: f32 = 72.0;
 const MAX_WIDTH: f32 = 640.0;
 
+/// How wide the widest word of a text is, at most, in tenths of the size it is drawn at. NSH lays
+/// text out on the platform's side and measures none before, so a character is rated by its kind,
+/// as wide as the platforms' own fonts draw it, and no narrower than in a font of one width.
+fn word_width(text: &str) -> f32 {
+    text.split(' ')
+        .map(|word| {
+            let rated: f32 = word.chars().map(char_width).sum();
+            rated.max(6.2 * word.chars().count() as f32)
+        })
+        .fold(0.0, f32::max)
+}
+
+const fn char_width(c: char) -> f32 {
+    match c {
+        'i' | 'j' | 'l' | '.' | ',' | ':' | ';' | '\'' | '|' | '!' => 3.0,
+        'f' | 'r' | 't' | 'I' | '(' | ')' | '[' | ']' | '/' | '-' => 4.0,
+        'm' | 'w' | 'M' | 'W' | '@' | '%' => 10.0,
+        // Capitals, and accented Latin, Greek, Cyrillic, Hebrew and Arabic.
+        'A'..='Z' | '&' | '+' | '=' | '~' | '#' | '\u{80}'..='\u{10ff}' => 8.0,
+        ' '..='~' => 7.0,
+        // The scripts whose characters fill a square.
+        _ => 10.0,
+    }
+}
+
+/// The least each column takes while nothing gives it a width: its widest word and its header,
+/// and the gap to the next one.
+fn column_mins(columns: &[TableColumn], rows: &[TableRow]) -> HashMap<SharedString, f32> {
+    let t = theme();
+    columns
+        .iter()
+        .enumerate()
+        .map(|(index, column)| {
+            let widest = rows
+                .iter()
+                .filter_map(|row| row.cells.get(index))
+                .map(|text| word_width(text))
+                .fold(0.0, f32::max);
+            let body = widest * t.typography.body.size / 10.0;
+            let header = word_width(&column.label) * t.typography.label.size / 10.0;
+            let min = body.max(header).ceil() + t.space.s3;
+            (column.id.clone(), min.max(MIN_WIDTH))
+        })
+        .collect()
+}
+
 /// How much wider or narrower a press of an arrow key makes a column.
 const KEY_STEP: f32 = 16.0;
 
 /// What a table's rows share of its columns. A `Copy` handle the table's owner keeps.
 #[derive(Clone, Copy)]
 pub(crate) struct Columns {
-    /// Whether the columns can be wider than the table, which then scrolls sideways.
-    scrolls: bool,
     /// Whether the first column stays where it is meanwhile.
     pinned: bool,
     offset: Stored<AnimatedValue>,
@@ -38,16 +82,22 @@ pub(crate) struct Columns {
     dragged: Signal<Rc<HashMap<SharedString, f32>>>,
     /// The widths the layout gave the header's cells, where a drag starts from.
     measured: Stored<Rc<RefCell<HashMap<SharedString, f32>>>>,
+    /// The least each column takes.
+    mins: Stored<Rc<HashMap<SharedString, f32>>>,
     /// The controls before a row's cells.
     leading: usize,
 }
 
 impl Columns {
-    pub(crate) fn new(sticky_first: bool, resizable: bool, leading: usize) -> Self {
+    pub(crate) fn new(
+        sticky_first: bool,
+        columns: &[TableColumn],
+        rows: &[TableRow],
+        leading: usize,
+    ) -> Self {
         let offset = animated_value(0.0);
         let start = animated_value(0.0);
         Self {
-            scrolls: sticky_first || resizable,
             pinned: sticky_first,
             along: stored(offset.sub(&start)),
             back: stored(start.sub(&offset)),
@@ -55,8 +105,16 @@ impl Columns {
             start: stored(start),
             dragged: signal(Rc::new(HashMap::new())),
             measured: stored(Rc::new(RefCell::new(HashMap::new()))),
+            mins: stored(Rc::new(column_mins(columns, rows))),
             leading,
         }
+    }
+
+    /// The least a column takes, so that no word of it breaks.
+    fn min(self, column: &TableColumn) -> f32 {
+        self.mins
+            .with(|mins| mins.get(&column.id).copied())
+            .unwrap_or(MIN_WIDTH)
     }
 
     /// The width a column was dragged to or given: without one it shares what is left.
@@ -68,12 +126,7 @@ impl Columns {
 
     /// Gives a cell of `column` its width.
     pub(crate) fn sized<E: Styled + FluentBuilder>(self, cell: E, column: &TableColumn) -> E {
-        if !self.scrolls {
-            return match column.width {
-                Some(width) => cell.w(px(width)),
-                None => cell.flex_1(),
-            };
-        }
+        let min = self.min(column);
         let (of_width, of_share) = (column.clone(), column.clone());
         cell.flex_shrink_0()
             .w(move || {
@@ -82,7 +135,7 @@ impl Columns {
             })
             .style_when(
                 move || self.width(&of_share).is_none(),
-                |st| st.flex_1().min_w(px(MIN_WIDTH)),
+                move |st| st.flex_1().min_w(px(min)),
             )
     }
 
@@ -105,7 +158,7 @@ impl Columns {
                 .children(cells.map(|(_, cell)| cell));
         };
         let of_share = column.clone();
-        let least = MIN_WIDTH + LEADING_WIDTH * leading.len() as f32 + theme().space.s3;
+        let least = self.min(column) + LEADING_WIDTH * leading.len() as f32 + theme().space.s3;
         let rest: Vec<(TableColumn, AnyElement)> =
             cells.map(|(column, cell)| (column.clone(), cell)).collect();
         let shares = {
@@ -152,12 +205,12 @@ impl Columns {
         )
     }
 
-    /// How wide the rows are at least: every column at its width, and those without one at the
-    /// narrowest.
+    /// How wide the rows are at least: every column at its width, and those without one as
+    /// narrow as their words let them be.
     fn total(self, shown: &[TableColumn]) -> f32 {
         shown
             .iter()
-            .map(|column| self.width(column).unwrap_or(MIN_WIDTH))
+            .map(|column| self.width(column).unwrap_or_else(|| self.min(column)))
             .sum::<f32>()
             + LEADING_WIDTH * self.leading as f32
             + 2.0 * theme().space.s3
@@ -170,9 +223,6 @@ impl Columns {
         body: AnyElement,
         shown: impl Fn() -> Vec<TableColumn> + 'static,
     ) -> AnyElement {
-        if !self.scrolls {
-            return body;
-        }
         let sizes = stored((0.0_f32, 0.0_f32));
         // Right to left the first column is at the right end, where the offset is the largest.
         let measure = move |viewport: Option<f32>, content: Option<f32>| {
@@ -215,11 +265,7 @@ impl Columns {
         header: AnyElement,
         shown: impl Fn() -> Vec<TableColumn> + 'static,
     ) -> View {
-        let clip = view().w_full();
-        if !self.scrolls {
-            return clip.child(header);
-        }
-        clip.overflow_hidden().child(
+        view().w_full().overflow_hidden().child(
             view()
                 .flex_col()
                 .min_w(relative(1.0))
@@ -335,5 +381,21 @@ impl Columns {
                     .insert(laid_out.clone(), at.size.width.0);
             })
             .child(handle)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_is_rated_as_wide_as_its_letters_and_its_length_make_it() {
+        assert!(word_width("MMMM") > word_width("aaaa"));
+        assert!(word_width("aaaa") > word_width("ill"));
+        // In a font of one width an "i" is as wide as any.
+        assert_eq!(word_width("iiii"), 24.8);
+        assert_eq!(word_width("a longest b"), word_width("longest"));
+        assert_eq!(word_width("한국어"), 30.0);
+        assert_eq!(word_width(""), 0.0);
     }
 }

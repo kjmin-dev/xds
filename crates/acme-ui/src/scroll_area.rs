@@ -8,8 +8,8 @@ use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Bounds, Corners, Element, ElementId, Global, GlobalElementId, Hsla,
-    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId,
+    AnyElement, App, Bounds, Corners, Element, ElementId, FocusHandle, Global, GlobalElementId,
+    Hsla, InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId,
     ParentElement, Pixels, Point, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, canvas, div, fill,
     linear_color_stop, linear_gradient, point, px, size,
@@ -177,6 +177,64 @@ impl Element for Scrolling {
     }
 }
 
+/// `viewport`, scrolled by `handle`: what it holds can ask to be scrolled to, and right to left it
+/// starts at its right end, of which `from_right` keeps how far it could be scrolled.
+pub(crate) fn scrolling(
+    handle: &ScrollHandle,
+    from_right: Option<Rc<Cell<Pixels>>>,
+    viewport: impl IntoElement,
+) -> impl IntoElement {
+    Scrolling {
+        handle: handle.clone(),
+        from_right,
+        viewport: viewport.into_any_element(),
+    }
+}
+
+/// The keys of a part that scrolls, while it has the focus itself: the arrow keys go `line` on,
+/// and Page Up, Page Down, Home and End as in a page. A key that finds the content at its end
+/// goes on to what holds the part.
+pub(crate) fn scroll_keys(
+    focus: FocusHandle,
+    handle: ScrollHandle,
+    (sideways, down): (bool, bool),
+    rtl: bool,
+    line: Pixels,
+) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + 'static {
+    move |event, window, cx| {
+        // What the part holds has keys of its own.
+        if event.keystroke.modifiers.modified() || !focus.is_focused(window) {
+            return;
+        }
+        let (at, max) = (handle.offset(), handle.max_offset());
+        // A page keeps a line of the last one in view.
+        let page = (handle.bounds().size.height - line).max(line);
+        let mut next = at;
+        match event.keystroke.key.as_str() {
+            "up" if down => next.y += line,
+            "down" if down => next.y -= line,
+            "pageup" if down => next.y += page,
+            "pagedown" if down => next.y -= page,
+            "home" if down => next.y = px(0.0),
+            "end" if down => next.y = -max.y,
+            "home" if rtl => next.x = -max.x,
+            "home" => next.x = px(0.0),
+            "end" if rtl => next.x = px(0.0),
+            "end" => next.x = -max.x,
+            "left" if sideways => next.x += line,
+            "right" if sideways => next.x -= line,
+            _ => return,
+        }
+        next.x = next.x.clamp(-max.x.max(px(0.0)), px(0.0));
+        next.y = next.y.clamp(-max.y.max(px(0.0)), px(0.0));
+        if next != at {
+            handle.set_offset(next);
+            window.refresh();
+            cx.stop_propagation();
+        }
+    }
+}
+
 /// The edges of a scrolled content, and how much of it lies beyond each: top, bottom, left and
 /// right.
 fn beyond(offset: Point<Pixels>, max: Point<Pixels>) -> [Pixels; 4] {
@@ -309,43 +367,13 @@ impl RenderOnce for ScrollArea {
             .absolute()
             .inset_0()
         });
-        let line = px(t.space.s10);
-        let keys = {
-            let (focus, handle) = (focus.clone(), handle.clone());
-            move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
-                // What the area holds has keys of its own.
-                if event.keystroke.modifiers.modified() || !focus.is_focused(window) {
-                    return;
-                }
-                let (at, max) = (handle.offset(), handle.max_offset());
-                // A page keeps a line of the last one in view.
-                let page = (handle.bounds().size.height - line).max(line);
-                let mut next = at;
-                match event.keystroke.key.as_str() {
-                    "up" if down => next.y += line,
-                    "down" if down => next.y -= line,
-                    "pageup" if down => next.y += page,
-                    "pagedown" if down => next.y -= page,
-                    "home" if down => next.y = px(0.0),
-                    "end" if down => next.y = -max.y,
-                    "home" if rtl => next.x = -max.x,
-                    "home" => next.x = px(0.0),
-                    "end" if rtl => next.x = px(0.0),
-                    "end" => next.x = -max.x,
-                    "left" if sideways => next.x += line,
-                    "right" if sideways => next.x -= line,
-                    _ => return,
-                }
-                next.x = next.x.clamp(-max.x.max(px(0.0)), px(0.0));
-                next.y = next.y.clamp(-max.y.max(px(0.0)), px(0.0));
-                // At its end the key goes on to what holds the area.
-                if next != at {
-                    handle.set_offset(next);
-                    window.refresh();
-                    cx.stop_propagation();
-                }
-            }
-        };
+        let keys = scroll_keys(
+            focus.clone(),
+            handle.clone(),
+            (sideways, down),
+            rtl,
+            px(t.space.s10),
+        );
 
         let mut root = div()
             .id(self.id)
@@ -360,11 +388,11 @@ impl RenderOnce for ScrollArea {
             .border_color(color(c.border_default))
             .bg(color(c.background_surface))
             .when(ring, |el| el.focus_ring_style(window, cx))
-            .child(Scrolling {
-                handle: handle.clone(),
-                from_right: (rtl && sideways).then_some(width),
-                viewport: viewport.into_any_element(),
-            })
+            .child(scrolling(
+                &handle,
+                (rtl && sideways).then_some(width),
+                viewport,
+            ))
             .children(fades);
 
         root.style().refine(&self.style);

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { NO_PLANETS } from "../scenarios/table.ts";
+import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
 
 export function describeTable(mount: Mount) {
   describe("Table", () => {
@@ -133,6 +133,119 @@ export function describeTable(mount: Mount) {
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByText("Last edit: earth:moons=2")).toBeVisible();
       await expect.element(grid.getByRole("button", { name: "Edit cell: Moons, 2" })).toBeVisible();
+    });
+
+    /** The frame of a table, which scrolls it. */
+    const frame = (label: string) => {
+      const found = page.getByRole("table", { name: label }).element().parentElement;
+      if (!found) throw new Error(`${label} has no frame`);
+      return found;
+    };
+    const box = (element: Element) => element.getBoundingClientRect();
+    const scrollTo = async (scroller: Element, to: ScrollToOptions) => {
+      scroller.scrollTo({ ...to, behavior: "instant" });
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    };
+    /** The element drawn in the middle of another: itself or what it holds, unless covered. */
+    const shows = (element: Element) => {
+      const { left, top, width, height } = box(element);
+      return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    };
+
+    test("a sticky header keeps its filters over the rows it scrolls", async () => {
+      // behavior: Table.headerStaysInItsScroll
+      await mount("table-sticky");
+      for (const [label, last] of [
+        ["Crew", CREW_COUNT - 1],
+        ["Archive", 999],
+      ] as const) {
+        const table = page.getByRole("table", { name: label });
+        const scroller = frame(label);
+        scroller.scrollIntoView();
+        const head = [
+          table.getByRole("columnheader", { name: "Name" }).element(),
+          ...table.getByRole("textbox", { name: "Filter column: Name" }).elements(),
+        ];
+        const before = head.map((part) => box(part).top);
+        const first = table.getByRole("cell", { name: "Ada-0", exact: true }).element();
+        const from = box(first).top;
+        await scrollTo(scroller, { top: 60 });
+        expect(box(first).top).toBeCloseTo(from - 60, 0);
+        expect(head.map((part) => box(part).top)).toEqual(before);
+        expect(head.map(shows)).toEqual(head.map(() => true));
+        await scrollTo(scroller, { top: 1e6 });
+        await expect
+          .element(table.getByRole("cell", { name: `Ada-${last}`, exact: true }))
+          .toBeInViewport();
+        expect(head.map((part) => box(part).top)).toEqual(before);
+      }
+    });
+
+    // behavior: Table.firstColumnStays
+    test.each(["ltr", "rtl"])(
+      "a sticky first column stays with the controls before it: %s",
+      async (dir) => {
+        document.documentElement.dir = dir;
+        try {
+          await mount("table-sticky");
+          const table = page.getByRole("table", { name: "Crew" });
+          const scroller = frame("Crew");
+          scroller.scrollIntoView();
+          const [headers, , , row] = table.getByRole("row").elements();
+          const lead = [
+            table.getByRole("columnheader", { name: "Name" }).element(),
+            table.getByRole("textbox", { name: "Filter column: Name" }).element(),
+            // That of the checkbox for every row.
+            ...[...(headers?.children ?? [])].slice(1, 2),
+            // The second row, which is selected.
+            ...[...(row?.children ?? [])].slice(0, 3),
+          ];
+          expect(lead).toHaveLength(6);
+          const city = table.getByRole("columnheader", { name: "City" }).element();
+          const before = lead.map((part) => box(part).left);
+          const from = box(city).left;
+          const by = dir === "rtl" ? -60 : 60;
+          await scrollTo(scroller, { left: by });
+          expect(box(city).left).toBeCloseTo(from - by, 0);
+          lead.forEach((part, index) => {
+            expect(box(part).left).toBeCloseTo(before[index] ?? Number.NaN, 0);
+          });
+          expect(lead.map(shows)).toEqual(lead.map(() => true));
+          for (const part of lead.slice(3)) {
+            expect(getComputedStyle(part).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+          }
+          // Without it, the first column goes with the others.
+          const guests = frame("Guests");
+          const name = page
+            .getByRole("table", { name: "Guests" })
+            .getByRole("columnheader")
+            .first();
+          const start = box(name.element()).left;
+          await scrollTo(guests, { left: by });
+          expect(box(name.element()).left).toBeCloseTo(start - by, 0);
+        } finally {
+          document.documentElement.dir = "";
+        }
+      },
+    );
+
+    test("a table too narrow for its words scrolls and breaks none", async () => {
+      // behavior: Table.wordsStayWhole
+      await mount("table-sticky");
+      const scroller = frame("Guests");
+      expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+      const text = document.createRange();
+      const broken: string[] = [];
+      for (const cell of scroller.querySelectorAll("td")) {
+        const node = cell.firstChild;
+        if (!(node instanceof Text)) throw new Error("a cell holds its text");
+        for (const word of node.data.matchAll(/[^ -]+/g)) {
+          text.setStart(node, word.index);
+          text.setEnd(node, word.index + word[0].length);
+          if (text.getClientRects().length > 1) broken.push(word[0]);
+        }
+      }
+      expect(broken).toEqual([]);
     });
   });
 }

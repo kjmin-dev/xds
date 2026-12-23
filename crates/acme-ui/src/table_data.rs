@@ -23,6 +23,7 @@ use zwire_collections::TopKViewId;
 use crate::table::TableRow;
 use crate::table::TableRows;
 use crate::table::longest_word;
+use crate::table::word_width;
 
 type Key<T> = Rc<dyn Fn(&T) -> SharedString>;
 type Compare<T> = Rc<dyn Fn(&T, &T) -> Ordering>;
@@ -44,6 +45,8 @@ pub(crate) trait KeptRows {
     fn row(&self, index: usize) -> Option<TableRow>;
     /// How many characters the longest word of a column has, in any row.
     fn longest_word(&self, column: usize) -> usize;
+    /// How wide the widest word of a column is, in any row, as [`word_width`] rates it.
+    fn widest_word(&self, column: usize) -> usize;
     /// The table drew the rows before `end`: a change among them makes it stale.
     fn shown(&self, end: usize);
 }
@@ -61,6 +64,8 @@ struct Kept<T> {
     /// For each column, how many records have a longest word of each length. The widest column
     /// is then known without reading the records, and is right after one leaves.
     words: Vec<Vec<u32>>,
+    /// The same of how wide the widest word is.
+    widths: Vec<Vec<u32>>,
     /// The rows the table last drew, from the first, as the index watches them, and up to
     /// which row.
     watched: Option<(TopKViewId, usize)>,
@@ -86,22 +91,35 @@ fn count_word(words: &mut Vec<Vec<u32>>, column: usize, length: usize, add: bool
     }
 }
 
+/// The greatest length of a column that any record has.
+fn most(words: &[Vec<u32>], column: usize) -> usize {
+    words
+        .get(column)
+        .and_then(|counts| counts.iter().rposition(|&records| records > 0))
+        .unwrap_or_default()
+}
+
 impl<T: 'static> Kept<T> {
     fn count_words(&mut self, item: &T, add: bool) {
         for (column, text) in (self.cells)(item).iter().enumerate() {
             count_word(&mut self.words, column, longest_word(text), add);
+            count_word(&mut self.widths, column, word_width(text), add);
         }
     }
 
     fn recount_words(&mut self) {
         self.words.clear();
+        self.widths.clear();
         let mut words = std::mem::take(&mut self.words);
+        let mut widths = std::mem::take(&mut self.widths);
         for item in self.index.values_by_key() {
             for (column, text) in (self.cells)(item).iter().enumerate() {
                 count_word(&mut words, column, longest_word(text), true);
+                count_word(&mut widths, column, word_width(text), true);
             }
         }
         self.words = words;
+        self.widths = widths;
     }
 
     fn upsert(&mut self, item: T) {
@@ -189,6 +207,7 @@ impl<T: 'static> TableData<T> {
             compare: Rc::new(|_, _| Ordering::Equal),
             filter: Rc::new(|_| true),
             words: Vec::new(),
+            widths: Vec::new(),
             watched: None,
             shown_of: 0,
             stale: false,
@@ -228,6 +247,7 @@ impl<T: 'static> TableData<T> {
         let mut kept = self.0.borrow_mut();
         kept.index.clear();
         kept.words.clear();
+        kept.widths.clear();
     }
 
     /// Reads the record with `key`, if there is one.
@@ -282,11 +302,11 @@ impl<T: 'static> KeptRows for RefCell<Kept<T>> {
     }
 
     fn longest_word(&self, column: usize) -> usize {
-        self.borrow()
-            .words
-            .get(column)
-            .and_then(|counts| counts.iter().rposition(|&records| records > 0))
-            .unwrap_or_default()
+        most(&self.borrow().words, column)
+    }
+
+    fn widest_word(&self, column: usize) -> usize {
+        most(&self.borrow().widths, column)
     }
 
     fn shown(&self, end: usize) {
@@ -403,6 +423,8 @@ mod tests {
         ]);
         assert_eq!(data.0.longest_word(0), 8);
         assert_eq!(data.0.longest_word(1), 4);
+        // As many characters as "Brewster", and wider ones.
+        assert_eq!(data.0.widest_word(0), word_width("Lovelace"));
         assert_eq!(data.0.longest_word(2), 0);
         // The longest goes: the column is as wide as the next one needs.
         data.remove(&"o2".into());
@@ -412,6 +434,7 @@ mod tests {
         assert_eq!(data.0.longest_word(1), 2);
         data.clear();
         assert_eq!(data.0.longest_word(0), 0);
+        assert_eq!(data.0.widest_word(0), 0);
         assert!(data.is_empty());
         // Two records with one key, given at once: the later stays, and is counted alone.
         data.extend([order(7, "Grace Brewster Hopper", 1), order(7, "Ada", 2)]);

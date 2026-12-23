@@ -371,19 +371,26 @@ fn at(app: &Headless, selector: &str) -> Bounds<Points> {
     layout.expect("laid out").bounds
 }
 
-/// The view that scrolls sideways.
-fn across(app: &Headless) -> Option<String> {
-    let sideways = |node: &nsh_testing::LayoutNode| {
-        node.scroll.as_ref().is_some_and(|scroll| scroll.horizontal)
+/// The first view that scrolls that way.
+fn scroller(app: &Headless, horizontal: bool) -> Option<String> {
+    let that_way = |node: &nsh_testing::LayoutNode| {
+        let scroll = node.scroll.as_ref();
+        scroll.is_some_and(|scroll| scroll.horizontal == horizontal)
     };
     let nodes = app.screen().layout_nodes();
-    let node = nodes.iter().find(|node| sideways(node));
+    let node = nodes.iter().find(|node| that_way(node));
     node.map(|node| format!("view:{}", node.id))
+}
+
+/// The view that scrolls sideways.
+fn across(app: &Headless) -> Option<String> {
+    scroller(app, true)
 }
 
 #[test]
 fn a_tables_header_stays_over_its_rows_unless_told_to_scroll() {
     let _guard = serial();
+    // behavior: Table.headerStaysInItsScroll
     for (sticky, moved) in [(true, 0.0), (false, -200.0)] {
         let mut app = mount(move || wide_table().sticky_header(sticky).into_element());
         let name = |app: &Headless| at(app, "text:Name").origin.y.0;
@@ -393,6 +400,7 @@ fn a_tables_header_stays_over_its_rows_unless_told_to_scroll() {
             .expect("scroll the rows");
         assert_eq!(name(&app), before + moved, "sticky_header({sticky})");
     }
+    // behavior: Table.headerStaysInPage
     // Drawn whole, it scrolls with the page it is on.
     for (sticky, moved) in [(true, 0.0), (false, -200.0)] {
         let mut app = mount(move || {
@@ -400,8 +408,9 @@ fn a_tables_header_stays_over_its_rows_unless_told_to_scroll() {
             scroll().h(px(400.0)).child(table).into_element()
         });
         let before = at(&app, "text:Name").origin.y.0;
-        app.scroll("text:Ada 0", px(200.0))
-            .expect("scroll the page");
+        // The nearest view that scrolls is the table's own, sideways.
+        let page = scroller(&app, false).expect("the page scrolls");
+        app.scroll(&page, px(200.0)).expect("scroll the page");
         let now = at(&app, "text:Name").origin.y.0;
         // At the very top, over the table's own border.
         let off = now - (before + moved);
@@ -414,6 +423,7 @@ fn a_tables_header_stays_over_its_rows_unless_told_to_scroll() {
 
 #[test]
 fn a_tables_first_column_stays_while_the_others_scroll() {
+    // behavior: Table.firstColumnStays
     let _guard = serial();
     for (rtl, sticky) in [(false, true), (false, false), (true, true), (true, false)] {
         // Where a view is drawn, moved by the scroll, is where the mouse has to go for it.
@@ -448,6 +458,38 @@ fn a_tables_first_column_stays_while_the_others_scroll() {
             .map(|(now, then)| now - then)
             .collect();
         assert_eq!(moved, [stays, stays, -by], "rtl {rtl}, sticky {sticky}");
+    }
+}
+
+#[test]
+fn a_tables_columns_are_as_wide_as_their_words_and_scroll_where_they_do_not_fit() {
+    // behavior: Table.wordsStayWhole
+    let _guard = serial();
+    let words = ["Ada", "Constantinople", "Infrastructure", "Engineering"];
+    for expandable in [false, true] {
+        for width in [900.0, 330.0] {
+            let mut app = mount_timed(Device::Desktop, move || {
+                let columns = ["Name", "City", "Team", "Role"]
+                    .map(|label| TableColumn::new(label.to_lowercase(), label));
+                let rows = [TableRow::new("a", words.map(SharedString::from).to_vec())];
+                let table = Table::new(columns, rows).expandable(expandable);
+                view().w(px(width)).child(table).into_element()
+            });
+            app.run_for(SECOND).expect("it is laid out");
+            let line = at(&app, "text:Ada").size.height;
+            // The last one is out of view in the narrow table, and has no place yet.
+            for word in &words[..3] {
+                let cell = at(&app, &format!("text:{word}"));
+                assert_eq!(cell.size.height, line, "{word} is on one line in {width}");
+            }
+            for (word, header) in words.iter().zip(["Name", "City", "Team"]) {
+                let [cell, header] = [*word, header].map(|text| at(&app, &format!("text:{text}")));
+                assert_eq!(cell.origin.x, header.origin.x, "{word} is under its header");
+            }
+            let view = across(&app).expect("a view that scrolls sideways");
+            let scrolled = app.scroll(&view, px(80.0));
+            assert_eq!(scrolled.is_ok(), width < 500.0, "{scrolled:?} in {width}");
+        }
     }
 }
 

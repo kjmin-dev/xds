@@ -71,6 +71,18 @@ function fileRows(sort: TableSort) {
   }));
 }
 
+const RELEASE_COLUMNS = [
+  { key: "version", label: "Version" },
+  { key: "date", label: "Date" },
+  { key: "state", label: "State" },
+  { key: "downloads", label: "Downloads", align: "end" },
+] as const;
+
+const RELEASES = Array.from({ length: 30 }, (_, index) => ({
+  id: `release-${index}`,
+  cells: [`1.${29 - index}.0`, `Week ${index + 1}`, "Stable", String((index + 1) * 120)],
+}));
+
 export const list = () => [
   ui.Table({
     label: "Files",
@@ -84,6 +96,13 @@ export const list = () => [
     columns: FILE_COLUMNS.map(({ key, label }) => ({ key, label })),
     rows: [],
     empty: "Nothing has been shared with you yet.",
+  }),
+  ui.Table({
+    label: "Releases",
+    columns: RELEASE_COLUMNS,
+    rows: RELEASES,
+    stickyHeader: true,
+    stickyFirstColumn: true,
   }),
   ui.Card(
     { flush: true },

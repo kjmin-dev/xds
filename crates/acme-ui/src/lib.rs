@@ -59,6 +59,7 @@ mod number_field;
 mod overlays;
 mod pagination;
 mod pin_input;
+mod pinned;
 mod popover;
 mod preview;
 mod progress_ring;

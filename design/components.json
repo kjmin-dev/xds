@@ -14102,7 +14102,7 @@
             "web-svelte"
           ],
           "kind": "system",
-          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. SwiftUI scrolls it sideways as well, with every cell on one line. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
         },
         {
           "option": "descendingLabel",
@@ -14167,6 +14167,18 @@
           ],
           "kind": "only",
           "note": "Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
+        },
+        {
+          "option": "stickyHeader",
+          "clients": [
+            "mobile-react-native",
+            "desktop-gpui",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "status": "planned",
+          "note": "These clients take `stickyHeader` and `stickyFirstColumn` and do not act on them yet: the header scrolls away with the rows. On React Native, Compose and Flutter a table never scrolls sideways, so its first column is always in view."
         }
       ],
       "a2ui": {

@@ -65,12 +65,12 @@ final class TableTests: XCTestCase {
         hosted.window.rootViewController?.additionalSafeAreaInsets.top = 60
         hosted.settle()
         let page = try XCTUnwrap(hosted.scrollViews.first)
-        let table = try XCTUnwrap(hosted.scrollViews.last)
+        let tableScroll = try XCTUnwrap(hosted.scrollViews.last)
         let bar = page.adjustedContentInset.top
-        let before = image(hosted, of: table, CGRect(x: 20, y: 4, width: 330, height: 36))
+        let before = image(hosted, of: tableScroll, CGRect(x: 20, y: 4, width: 330, height: 36))
         let headerHeight = defaultTheme.sizes(for: .touch).targetMin + 1
         let headerFoot = image(
-            hosted, of: table, CGRect(x: 20, y: headerHeight - 32, width: 330, height: 26))
+            hosted, of: tableScroll, CGRect(x: 20, y: headerHeight - 32, width: 330, height: 26))
         let height = page.contentSize.height
 
         page.contentOffset.y = 3000
@@ -83,12 +83,12 @@ final class TableTests: XCTestCase {
         // The last rows take it along out of the page.
         for _ in 0..<2 {
             // Again once the last rows are drawn, and the table knows its height to the point.
-            page.contentOffset.y = 200 + table.bounds.height - bar - 34
+            page.contentOffset.y = 200 + tableScroll.bounds.height - bar - 34
             hosted.settle()
         }
         XCTAssertNotEqual(hosted.image(of: top), before)
         // What is left of the table at the top is the foot of its header, titles and all.
-        let frame = table.convert(table.bounds, to: hosted.window)
+        let frame = tableScroll.convert(tableScroll.bounds, to: hosted.window)
         XCTAssertEqual(frame.maxY, bar + 34, accuracy: 0.5)
         let foot = CGRect(x: 20, y: bar + 2, width: 330, height: 26)
         XCTAssertEqual(hosted.image(of: foot), headerFoot)

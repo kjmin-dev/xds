@@ -11,7 +11,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -123,11 +125,12 @@ fun SortableList(
     val listFocus = remember { FocusRequester() }
     val inView = remember { BringIntoViewRequester() }
     val margin = with(LocalDensity.current) { Space.s8.toPx() }
+    val slack = with(LocalDensity.current) { Space.s2.toPx() }
     val lifted = list.lifted
 
     // A drag whose item is gone, or may not move any more, is over.
     LaunchedEffect(items, enabled) {
-        if (lifted != null && (!enabled || items.none { it.id == lifted && !it.disabled })) list.putBack()
+        if (lifted != null && (!enabled || items.none { it.id == lifted && !it.disabled })) list.putBack() else list.follow()
     }
     LaunchedEffect(lifted) {
         if (lifted == null) return@LaunchedEffect
@@ -135,7 +138,7 @@ fun SortableList(
         listFocus.requestFocus()
         // At an edge of the page the row is held there, and the page scrolls under it: that moves
         // the row along the list, which asks for the next bit of the page.
-        snapshotFlow { list.liftedBounds(margin) }.conflate().collect { if (it != null) inView.bringIntoView(it) }
+        snapshotFlow { list.wantedInView(margin, slack) }.conflate().collect { if (it != null) inView.bringIntoView(it) }
     }
 
     val movable = items.filterNot { it.disabled }.map { it.id }
@@ -153,7 +156,9 @@ fun SortableList(
                 cancels
             }
             .focusRequester(listFocus)
-            .focusable(lifted != null)
+            // Not `focusable`, which would scroll the page to the list as a row is lifted.
+            .focusProperties { canFocus = lifted != null }
+            .focusTarget()
             .bringIntoViewRequester(inView)
             .onGloballyPositioned { list.positionedAt(it.positionInWindow().y) },
         verticalArrangement = Arrangement.spacedBy(Space.s2),
@@ -162,6 +167,8 @@ fun SortableList(
             key(item.id) {
                 val place = movable.indexOf(item.id)
                 val row = remember { list.row(item.id) }
+                // One that comes back is a new row, in its place.
+                DisposableEffect(Unit) { onDispose { list.forget(item.id) } }
                 SortableRow(
                     item = item,
                     lifted = lifted == item.id,
@@ -178,7 +185,7 @@ fun SortableList(
                     },
                     onLift = {
                         performAcmeHaptic(haptic, AcmeHaptic.ImpactLight)
-                        list.lift(item.id)
+                        list.lift(item.id, it)
                     },
                     onDrag = { list.dragTo(item.id, it) },
                     onDrop = { list.drop(item.id)?.let { report?.invoke(it) } },
@@ -205,7 +212,7 @@ private fun SortableRow(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMove: (Int) -> Unit,
-    onLift: () -> Unit,
+    onLift: (Float) -> Unit,
     onDrag: (Float) -> Unit,
     onDrop: () -> Unit,
     onCancel: () -> Unit,
@@ -287,17 +294,16 @@ private fun SortableRow(
                     .wrapContentWidth(Alignment.Start)
                     .width(LocalSizes.current.targetMin)
                     .pointerInput(Unit) {
-                        var from = 0f
                         detectDragGestures(
-                            onDragStart = {
-                                from = it.y
-                                lift()
-                            },
+                            orientationLock = null,
+                            // From where the finger went down: a fast one is far from there by
+                            // the time it counts as a drag.
+                            onDragStart = { down, _, _ -> lift(down.position.y) },
                             onDragEnd = { drop() },
                             onDragCancel = { cancel() },
                         ) { change, _ ->
                             change.consume()
-                            drag(change.position.y - from)
+                            drag(change.position.y)
                         }
                     },
             )
@@ -320,12 +326,22 @@ private class SortableRows(private val scope: CoroutineScope) {
     var settling by mutableStateOf<String?>(null)
         private set
     private var place = 0
-    private var top = Float.NaN
+    private var top = 0f
     private val rows = mutableMapOf<String, RowShift>()
 
-    fun row(id: String): RowShift = rows.getOrPut(id) { RowShift() }
+    // How far down the window the finger is and was as it went down, and how far down the row it
+    // holds it.
+    private var finger by mutableFloatStateOf(0f)
+    private var start = 0f
+    private var grip = 0f
 
-    inner class RowShift {
+    fun row(id: String): RowShift = rows.getOrPut(id) { RowShift(id) }
+
+    fun forget(id: String) {
+        rows.remove(id)
+    }
+
+    inner class RowShift(private val id: String) {
         private var index = -1
         var top = 0f
             private set
@@ -346,7 +362,8 @@ private class SortableRows(private val scope: CoroutineScope) {
             if (moved) {
                 // Drawn where it was in this very frame, and on its way from there.
                 shift += from - top
-                glideTo(0f, again = true)
+                // The lifted one stays under the finger.
+                if (lifted != id) glideTo(0f, again = true)
             }
         }
 
@@ -374,18 +391,31 @@ private class SortableRows(private val scope: CoroutineScope) {
         return order.associateWith { id -> y.also { y += row(id).height + gap } }
     }
 
-    fun lift(id: String) {
+    /** The finger went down [y] down the row [id]. */
+    fun lift(id: String, y: Float) {
         row(id).hold()
+        grip = y
+        start = top + row(id).top + y
+        finger = start
         place = placeOf(id)
         settling = null
         lifted = id
     }
 
-    /** The row [id] is under the finger [by] away from its place. */
-    fun dragTo(id: String, by: Float) {
+    /** The finger is [y] down the place of the row [id]. */
+    fun dragTo(id: String, y: Float) {
         if (lifted != id) return
+        finger = top + row(id).top + y
+        follow()
+    }
+
+    /** Has the lifted row under the finger, and the others make way for it. */
+    fun follow() {
+        val id = lifted ?: return
+        if (placeOf(id) < 0) return
         val row = row(id)
-        val last = items.lastOrNull()?.let { row(it.id) } ?: return
+        val last = row(items.last().id)
+        val by = finger - grip - top - row.top
         row.shift = by.coerceIn(-row.top, (last.top + last.height - row.height - row.top).coerceAtLeast(-row.top))
         val at = row.top + row.shift
         // The place whose own middle the row's middle is closest to, whatever the rows' heights.
@@ -400,16 +430,23 @@ private class SortableRows(private val scope: CoroutineScope) {
 
     /** The list is [y] down the window: while a page scrolls, the row stays under the finger. */
     fun positionedAt(y: Float) {
-        val by = top - y
         top = y
-        val id = lifted ?: return
-        if (!by.isNaN() && by != 0f) dragTo(id, row(id).shift + by)
+        follow()
     }
 
-    /** What the page keeps in view: the lifted row and [margin] on both sides of it. */
-    fun liftedBounds(margin: Float): Rect? = lifted?.let { id ->
+    /**
+     * What the page brings into view: [margin] past the lifted row, on the side the finger took it
+     * to. Nothing within [slack] of where it was lifted, so that a row at an edge can be.
+     */
+    fun wantedInView(margin: Float, slack: Float): Rect? = lifted?.let { id ->
         val row = row(id)
-        Rect(0f, row.top + row.shift - margin, 1f, row.top + row.shift + row.height + margin)
+        val above = row.top + row.shift
+        val below = above + row.height
+        when {
+            finger < start - slack -> Rect(0f, above - margin, 1f, above)
+            finger > start + slack -> Rect(0f, below, 1f, below + margin)
+            else -> null
+        }
     }
 
     /** The order the lifted row leaves behind, if it is a new one. */
@@ -434,7 +471,7 @@ private class SortableRows(private val scope: CoroutineScope) {
     }
 
     fun putBack() {
-        val id = lifted ?: settling
+        val id = (lifted ?: settling)?.takeIf { id -> items.any { it.id == id } }
         lifted = null
         settling = id
         for (item in items) row(item.id).glideTo(0f, whenThere = if (item.id == id) ::rest else ({}))

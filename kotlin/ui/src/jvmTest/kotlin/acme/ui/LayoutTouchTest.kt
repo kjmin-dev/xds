@@ -5,6 +5,7 @@ import acme.tokens.IconName
 import acme.tokens.Input
 import acme.tokens.Mode
 import acme.tokens.MotionPreference
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -333,7 +335,7 @@ class LayoutTouchTest {
         }
         waitForIdle()
         assertTrue(topOf("Beta") > alpha + pitch * 0.7f)
-        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)).performKeyInput { pressKey(Key.Escape) }
+        onRoot().performKeyInput { pressKey(Key.Escape) }
         onRoot().performTouchInput { up() }
         waitForIdle()
         assertEquals(1, orders.size)
@@ -355,6 +357,161 @@ class LayoutTouchTest {
         assertEquals(1, asked)
         assertEquals(alpha, topOf("Alpha"), 1f)
         assertEquals(alpha + pitch, topOf("Beta"), 1f)
+    }
+
+    @Test
+    fun aDragOfOneFastMoveIsAsLongAsTheFingersWay() = runComposeUiTest {
+        val orders = mutableListOf<List<String>>()
+        showList({ rows }) { orders += it }
+        val alpha = topOf("Alpha")
+        val beta = topOf("Beta")
+        onRoot().performTouchInput {
+            down(Offset(20f, alpha + 8))
+            moveBy(Offset(0f, beta - alpha))
+        }
+        waitForIdle()
+        assertEquals(beta, topOf("Alpha"), 1f)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf(listOf("b", "a", "c", "d")), orders)
+    }
+
+    /** A list of twenty rows under 200 dp of something else, in a page 400 dp high. */
+    private fun ComposeUiTest.showPage(page: ScrollState, onReorder: (List<String>) -> Unit) = show(Input.Pointer) {
+        val items = remember { List(20) { SortableListItem("$it", "Row $it") } }
+        Column(Modifier.size(320.dp, 400.dp).verticalScroll(page)) {
+            Box(Modifier.height(200.dp))
+            SortableList("Order", items, onReorder = onReorder)
+        }
+    }
+
+    @Test
+    fun liftingARowLeavesThePageAndTheRowWhereTheyAre() = runComposeUiTest {
+        val page = ScrollState(0)
+        val orders = mutableListOf<List<String>>()
+        showPage(page) { orders += it }
+        val top = topOf("Row 1")
+        onRoot().performTouchInput {
+            down(Offset(20f, top + 8))
+            moveBy(Offset(0f, 20f))
+        }
+        waitForIdle()
+        assertEquals(0, page.value)
+        assertEquals(top, topOf("Row 1"), 21f)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertTrue(orders.isEmpty(), "$orders")
+    }
+
+    @Test
+    fun aRowAtTheEdgeOfThePageIsLiftedWithoutScrollingIt() = runComposeUiTest {
+        val page = ScrollState(300)
+        val orders = mutableListOf<List<String>>()
+        showPage(page) { orders += it }
+        val first = topOf("Row 0")
+        val pitch = topOf("Row 1") - first
+        val gap = 8f
+        // The last row that is whole in view ends where the page does.
+        val row = ((400 + gap - first) / pitch).toInt() - 1
+        runOnIdle { page.dispatchRawDelta(first + (row + 1) * pitch - gap - 400) }
+        val before = page.value
+        val top = topOf("Row $row")
+        onRoot().performMouseInput {
+            moveTo(Offset(20f, top + 8))
+            press()
+            moveBy(Offset(0f, -2f))
+        }
+        waitForIdle()
+        assertEquals(before, page.value)
+        assertEquals(top, topOf("Row $row"), 3f)
+        onRoot().performMouseInput { release() }
+        waitForIdle()
+        assertTrue(orders.isEmpty(), "$orders")
+    }
+
+    @Test
+    fun aRowHeldAtTheEdgeOfThePageScrollsItToTheEndOfTheList() = runComposeUiTest {
+        val page = ScrollState(0)
+        val orders = mutableListOf<List<String>>()
+        showPage(page) { orders += it }
+        val top = topOf("Row 1")
+        onRoot().performTouchInput {
+            down(Offset(20f, top + 8))
+            repeat(10) { moveBy(Offset(0f, (390 - top - 8) / 10)) }
+        }
+        waitForIdle()
+        assertEquals(page.maxValue, page.value)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf("0") + (2..19).map { "$it" } + "1", orders.single())
+    }
+
+    private val movable = listOf("a" to "Alpha", "b" to "Beta", "c" to "Gamma", "d" to "Delta").map { (id, label) ->
+        SortableListItem(id, label)
+    }
+
+    /** Has the finger lift the row [label] and take it [by] along the list. */
+    private fun ComposeUiTest.lift(label: String, by: Float) {
+        val top = topOf(label)
+        onRoot().performTouchInput {
+            down(Offset(20f, top + 8))
+            repeat(10) { moveBy(Offset(0f, by / 10)) }
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun aDragEndsAsNoOtherRowIsLeftToMovePast() {
+        val pair = movable.take(2)
+        for (left in listOf(pair.take(1), listOf(pair[0], pair[1].copy(disabled = true)))) runComposeUiTest {
+            var items by mutableStateOf(pair)
+            val orders = mutableListOf<List<String>>()
+            showList({ items }) { orders += it }
+            val alpha = topOf("Alpha")
+            lift("Alpha", topOf("Beta") - alpha)
+            items = left
+            waitForIdle()
+            assertEquals(alpha, topOf("Alpha"), 1f)
+            onRoot().performTouchInput { up() }
+            waitForIdle()
+            assertEquals(alpha, topOf("Alpha"), 1f)
+            assertTrue(orders.isEmpty())
+        }
+    }
+
+    @Test
+    fun aRowTakenAwayInADragComesBackInItsPlace() = runComposeUiTest {
+        var items by mutableStateOf(movable)
+        showList({ items }) {}
+        val alpha = topOf("Alpha")
+        val beta = topOf("Beta")
+        lift("Alpha", beta - alpha)
+        items = movable.drop(1)
+        waitForIdle()
+        onRoot().performTouchInput { up() }
+        items = movable
+        waitForIdle()
+        assertEquals(alpha, topOf("Alpha"), 1f)
+        assertEquals(beta, topOf("Beta"), 1f)
+    }
+
+    @Test
+    fun aHeldRowStaysUnderTheFingerAsOneAboveItGoes() = runComposeUiTest {
+        var items by mutableStateOf(movable)
+        val orders = mutableListOf<List<String>>()
+        showList({ items }) { orders += it }
+        val alpha = topOf("Alpha")
+        val beta = topOf("Beta")
+        lift("Delta", beta - topOf("Delta"))
+        items = movable.drop(1)
+        waitForIdle()
+        assertEquals(beta, topOf("Delta"), 1f)
+        // The others are where they will be if it is left there.
+        assertEquals(alpha, topOf("Beta"), 1f)
+        assertEquals(beta + (beta - alpha), topOf("Gamma"), 1f)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf(listOf("b", "d", "c")), orders)
     }
 
     // behavior: SortableList.movesWithButtons

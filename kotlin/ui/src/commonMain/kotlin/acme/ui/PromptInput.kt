@@ -201,7 +201,7 @@ fun PromptInput(
                             selected = option.value == model,
                         )
                     },
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 ) { open ->
                     Button(
                         label = chosen?.label ?: labels.model,
@@ -218,9 +218,9 @@ fun PromptInput(
                         enabled = enabled && onModelChange != null,
                     )
                 }
+            } else {
+                Spacer(Modifier.weight(1f))
             }
-
-            Spacer(Modifier.weight(1f))
 
             if (streaming) {
                 Button(

@@ -319,6 +319,24 @@ class AiComponentsTest {
         assertEquals(eight, height(), 1f)
     }
 
+    @Test
+    fun theButtonIsAtTheEndEdgeAndTheModelHasTheWidthLeft() = runComposeUiTest {
+        var models by mutableStateOf(emptyList<PromptOption>())
+        show {
+            PromptInput("Prompt", "Hi", models = models, model = "m", onModelChange = {}, onSubmit = {})
+        }
+        val alone = onNodeWithText("Send").getUnclippedBoundsInRoot()
+        models = listOf(PromptOption("m", "Model"))
+        waitForIdle()
+        assertEquals(alone, onNodeWithText("Send").getUnclippedBoundsInRoot())
+
+        val long = "A model with a name " + "that goes on ".repeat(10)
+        models = listOf(PromptOption("m", long))
+        waitForIdle()
+        assertEquals(alone, onNodeWithText("Send").getUnclippedBoundsInRoot())
+        assertTrue(alone.left - onNodeWithText(long).getUnclippedBoundsInRoot().right < 24.dp)
+    }
+
     // behavior: PromptInput.reportsTriggers
     @Test
     fun aTriggerAtTheStartOfTheWordBeforeTheCaretIsReported() = runComposeUiTest {

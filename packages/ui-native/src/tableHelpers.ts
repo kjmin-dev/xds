@@ -121,3 +121,51 @@ export function groupTableRows<R extends TableRowSpec>(
   }
   return [...groups.entries()].map(([key, groupedRows]) => ({ key, rows: groupedRows }));
 }
+
+/**
+ * The rows of a page, counted from 1, and how many pages there are. With `totalRows` the app
+ * holds one page at a time, and its rows are shown as they are. A page past the last is the last.
+ */
+export function tablePage<R extends TableRowSpec>(
+  rows: readonly R[],
+  {
+    page,
+    pageSize,
+    totalRows,
+  }: { page: number; pageSize: number | undefined; totalRows: number | undefined },
+): { rows: readonly R[]; page: number; pageCount: number } {
+  if (!pageSize || pageSize <= 0) return { rows, page: 1, pageCount: 1 };
+  const pageCount = Math.max(1, Math.ceil((totalRows ?? rows.length) / pageSize));
+  const shown = Math.max(1, Math.min(pageCount, page));
+  return {
+    rows: totalRows === undefined ? rows.slice((shown - 1) * pageSize, shown * pageSize) : rows,
+    page: shown,
+    pageCount,
+  };
+}
+
+/** Whether all of the rows shown are selected, or some of them, for the checkbox of them all. */
+export function selectionState(
+  rows: readonly TableRowSpec[],
+  selected: ReadonlySet<string>,
+): { all: boolean; some: boolean } {
+  const count = rows.filter((row) => selected.has(row.id)).length;
+  return { all: count > 0 && count === rows.length, some: count > 0 && count < rows.length };
+}
+
+/**
+ * The selection after a press on the checkbox of all rows: with every row shown, or without them
+ * once they all are in it. What is selected on other pages stays.
+ */
+export function toggleAllRows(
+  rows: readonly TableRowSpec[],
+  selected: readonly string[] | undefined,
+): string[] {
+  const next = new Set(selected);
+  const { all } = selectionState(rows, next);
+  for (const { id } of rows) {
+    if (all) next.delete(id);
+    else next.add(id);
+  }
+  return [...next];
+}

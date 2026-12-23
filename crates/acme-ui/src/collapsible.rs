@@ -3,23 +3,30 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::base::AccordionTrigger;
+use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
-    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    Refineable as _, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, Window, div, px,
 };
 
+use crate::controls::focus_handle;
 use crate::controls::{IconSize, icon};
+use crate::direction::DirectionalExt as _;
+use crate::direction::direction;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
+/// A titled part whose content its header, a button, opens and closes. It does so by itself,
+/// from `default_open`, unless it is given `open`.
 #[derive(IntoElement)]
 pub struct Collapsible {
     id: ElementId,
     title: SharedString,
-    open: bool,
+    open: Option<bool>,
     default_open: bool,
     disabled: bool,
     children: Vec<AnyElement>,
@@ -32,7 +39,7 @@ impl Collapsible {
         Self {
             id: id.into(),
             title: title.into(),
-            open: false,
+            open: None,
             default_open: false,
             disabled: false,
             children: Vec::new(),
@@ -47,13 +54,12 @@ impl Collapsible {
     }
 
     pub const fn open(mut self, open: bool) -> Self {
-        self.open = open;
+        self.open = Some(open);
         self
     }
 
     pub const fn default_open(mut self, default_open: bool) -> Self {
         self.default_open = default_open;
-        self.open = default_open;
         self
     }
 
@@ -84,34 +90,59 @@ impl Styled for Collapsible {
 }
 
 impl RenderOnce for Collapsible {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
-        let is_open = self.open;
+        let dir = direction(cx);
         let disabled = self.disabled;
+        let own = window.use_keyed_state((self.id.clone(), "open"), cx, |_, _| self.default_open);
+        let controlled = self.open.is_some();
+        let is_open = self.open.unwrap_or_else(|| *own.read(cx));
         let on_open_change = self.on_open_change;
+        let trigger_id: ElementId = (self.id.clone(), "trigger").into();
+        let focus = focus_handle(&trigger_id, window, cx);
+        let focused = !disabled && focus.is_focused(window);
 
-        let trigger = div()
-            .id((self.id.clone(), "trigger"))
-            .role(Role::Button)
+        let trigger = AccordionTrigger::new(trigger_id)
+            .open(is_open)
+            .disabled(disabled)
             .aria_label(self.title.clone())
             .flex()
+            .flex_row_in(dir)
+            .text_start_in(dir)
             .items_center()
             .justify_between()
             .gap(px(t.space.s2))
             .px(px(t.space.s3))
             .py(px(t.space.s2))
             .min_h(px(t.pointer.control_md))
-            .text_color(color(c.text_primary))
+            .rounded(px(t.radius.md))
+            .text_color(color(if disabled {
+                c.text_secondary
+            } else {
+                c.text_primary
+            }))
             .typography(t.typography.body_strong)
             .when(!disabled, |el| {
-                el.cursor_pointer()
-                    .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                el.track_focus(&focus.tab_index(0).tab_stop(true))
+                    .cursor_pointer()
+                    .hover(|row| row.bg(color(c.accordion_header_background_hover)))
+                    .active(|row| row.bg(color(c.accordion_header_background_pressed)))
+                    // As on a button, a press does not move the focus: the ring is for the keys.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .on_change(move |next, _, window, cx| {
+                        if !controlled {
+                            own.update(cx, |open, cx| {
+                                *open = next;
+                                cx.notify();
+                            });
+                        }
                         if let Some(cb) = &on_open_change {
-                            cb(!is_open, window, cx);
+                            cb(next, window, cx);
                         }
                     })
             })
+            .when(focused, |el| el.focus_ring_style(window, cx))
             .child(self.title)
             .child(
                 icon(if is_open {

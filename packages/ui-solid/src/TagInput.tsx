@@ -6,11 +6,16 @@ import {
   formatRemoveTagLabel,
   isControlled,
   removeTagAt,
+  revealTagSuggestion,
+  tagInputAttributes,
+  tagInputKey,
+  tagSuggestionId,
+  type TagSuggestionState,
   rootPart,
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
 } from "@acme/ui-core";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Chip } from "./Chip.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -24,14 +29,17 @@ export type TagInputProps = TagInputBaseProps &
   };
 
 const ROOT = rootPart("TagInput");
+const CLOSED: TagSuggestionState = { open: false, active: -1 };
+const OPEN: TagSuggestionState = { open: true, active: -1 };
 
 export function TagInput(props: TagInputProps) {
   const defaults = useDefaults("TagInput");
   const labels = useLabels();
   const [uncontrolled, setUncontrolled] = createSignal<string[]>([...(props.defaultValues ?? [])]);
   const [draft, setDraft] = createSignal("");
-  const [focused, setFocused] = createSignal(false);
+  const [list, setList] = createSignal<TagSuggestionState>(CLOSED);
   const inputId = createUniqueId();
+  const listId = createUniqueId();
   const descriptionId = createUniqueId();
   const errorId = createUniqueId();
 
@@ -52,6 +60,7 @@ export function TagInput(props: TagInputProps) {
     if (!isControlled(props, "values")) setUncontrolled(next);
     props.onValuesChange?.(next);
     setDraft("");
+    setList(OPEN);
   };
 
   const remove = (index: number) => {
@@ -61,16 +70,24 @@ export function TagInput(props: TagInputProps) {
     props.onValuesChange?.(next);
   };
 
+  const shown = createMemo(() =>
+    list().open && !props.disabled && !atLimit() ? filteredSuggestions() : [],
+  );
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (props.disabled) return;
-    if (event.key === "Enter" || event.key === ",") {
-      if (draft().trim()) {
-        event.preventDefault();
-        commit(draft());
-      }
-    } else if (event.key === "Backspace" && !draft() && current().length > 0) {
-      event.preventDefault();
-      remove(current().length - 1);
+    const action = tagInputKey(event, {
+      draft: draft(),
+      tags: current().length,
+      matches: filteredSuggestions(),
+      state: list(),
+    });
+    if (!action || props.disabled) return;
+    event.preventDefault();
+    if (action.type === "add") commit(action.tag);
+    else if (action.type === "remove-last") remove(current().length - 1);
+    else {
+      setList(action.state);
+      revealTagSuggestion(listId, action.state.active);
     }
   };
 
@@ -111,25 +128,36 @@ export function TagInput(props: TagInputProps) {
           disabled={props.disabled || atLimit()}
           aria-invalid={props.error ? "true" : undefined}
           aria-describedby={describedBy()}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onInput={(event) => setDraft(event.currentTarget.value)}
+          {...tagInputAttributes(listId, props.suggestions, shown(), list().active)}
+          onFocus={() => setList(OPEN)}
+          onBlur={() => setList(CLOSED)}
+          onInput={(event) => {
+            setDraft(event.currentTarget.value);
+            setList(OPEN);
+          }}
           onKeyDown={onKeyDown}
         />
       </div>
-      <Show when={focused() && !props.disabled && !atLimit() && filteredSuggestions().length > 0}>
-        <div role="listbox" aria-label={props.label} class={TAG_INPUT_PARTS.suggestions}>
-          <For each={filteredSuggestions()}>
-            {(item) => (
+      <Show when={shown().length > 0}>
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={props.label}
+          class={TAG_INPUT_PARTS.suggestions}
+        >
+          <For each={shown()}>
+            {(item, index) => (
               <button
                 type="button"
+                id={tagSuggestionId(listId, index())}
                 role="option"
-                aria-selected="false"
+                tabindex={-1}
+                aria-selected={index() === list().active ? "true" : "false"}
+                data-active={index() === list().active ? "true" : undefined}
                 class={TAG_INPUT_PARTS.suggestion}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  commit(item);
-                }}
+                // The focus stays in the field, for the next tag.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => commit(item)}
               >
                 {item}
               </button>

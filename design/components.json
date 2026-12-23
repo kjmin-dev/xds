@@ -4107,7 +4107,25 @@
           }
         },
         "value": "open"
-      }
+      },
+      "behaviors": {
+        "groupsCommands": {
+          "note": "The commands of a group are listed together under its name, the groups in the order they were first given, and the arrow keys go through them in the order of the list."
+        },
+        "searchesCommands": {
+          "note": "What is typed narrows the commands. The arrow keys go through those that can be chosen, and Enter chooses one and asks to close the palette."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Searches the commands by their labels alone. A command has an icon there, and neither a description nor keywords."
+        }
+      ]
     },
     {
       "name": "Conversation",
@@ -4420,6 +4438,11 @@
             "type": "action",
             "description": "Sent after copying the value."
           }
+        }
+      },
+      "behaviors": {
+        "confirmsCopy": {
+          "note": "After a copy the button shows a check and takes `copiedLabel` as its name for `copiedDuration`, and then is as it was. A copy in between starts the time again."
         }
       }
     },
@@ -4985,6 +5008,15 @@
           ],
           "kind": "only",
           "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
+        },
+        {
+          "option": "previousLabel",
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "With `nextLabel`: taken and not used. The months of the sheet scroll, so it has no buttons that step through them."
         }
       ],
       "a2ui": {
@@ -5214,7 +5246,31 @@
         },
         "value": "value",
         "checks": "error"
-      }
+      },
+      "behaviors": {
+        "hourCycle": {
+          "note": "`use24Hour` shows the times on a 24-hour clock in the field and in the list. Without it they are on the locale's own clock."
+        },
+        "picksDateAndTime": {
+          "note": "Choosing a day keeps the time, or takes 09:00 where there is none, and choosing a time keeps the day, or takes today. Either reports the two as one `YYYY-MM-DDTHH:mm`."
+        },
+        "staysInRange": {
+          "note": "No day outside `min` and `max` can be chosen. `min` limits the times of its own day alone, and `max` those of its own, and a day that would leave the range takes the closest time in it."
+        }
+      },
+      "differences": [
+        {
+          "option": "size",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The fields of a date and of a time have one size there, high enough for a finger, so `sm` changes only the placeholder that is shown without one of the app's own."
+        }
+      ]
     },
     {
       "name": "DescriptionList",
@@ -11155,7 +11211,18 @@
             ]
           }
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "level",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Taken and not used: the accessibility of the platform has headings without levels."
+        }
+      ]
     },
     {
       "name": "SegmentedControl",
@@ -12851,6 +12918,14 @@
           ],
           "kind": "only",
           "note": "Draws what a panel holds, in TSX on NSH. A panel crosses to the Rust component as data, so it holds its `minSize`, and `renderPanel` is called with the place of each panel, counted from 0. On the other clients the panel holds its content."
+        },
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "`sizes` and a panel's `minSize` are in points, and a panel without one is no smaller than 100. On the other clients both are percentages of the room the panels share."
         }
       ]
     },
@@ -14398,6 +14473,20 @@
         "headerStaysInPage": {
           "note": "On a page that scrolls the table, `stickyHeader` keeps the header row and its filters at the top of the view, until the last row takes them along."
         },
+        "paginates": {
+          "note": "With `pageSize` the table shows the rows of a page, by itself unless `page` is given, and `onPageChange` says which it is asked for. With `totalRows` the app gives the rows of one page alone."
+        },
+        "resizesColumns": {
+          "clients": [
+            "web",
+            "desktop-gpui",
+            "rust-nsh"
+          ],
+          "note": "With `resizableColumns` the end of a header is dragged, or moved with the arrow keys, toward the end of the line to make its column wider."
+        },
+        "selectsRows": {
+          "note": "With `selectable` a box before each row chooses it, and the one in the header chooses the rows shown, or none of them once all are. Rows chosen on other pages stay so."
+        },
         "wordsStayWhole": {
           "note": "A column is never narrower than its longest word, so no word of a cell breaks."
         }
@@ -14720,7 +14809,31 @@
         },
         "value": "values",
         "checks": "error"
-      }
+      },
+      "behaviors": {
+        "addsTyped": {
+          "note": "Enter or a comma makes a tag of the trimmed text, once whatever its case unless `allowDuplicates` is given, and never more than `maxTags`. Text that is refused stays in the field."
+        },
+        "suggests": {
+          "note": "While the field has the focus, the `suggestions` that hold what was typed are listed without those chosen already. Choosing one adds it, empties the field and keeps the focus."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "system",
+          "note": "The suggestions are chosen with a finger alone: React Native does not report the arrow keys of a text field."
+        },
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "Backspace in the empty field does not remove the last tag: SwiftUI's text field does not report it."
+        }
+      ]
     },
     {
       "name": "Text",

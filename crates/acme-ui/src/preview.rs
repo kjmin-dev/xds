@@ -96,6 +96,7 @@ pub enum PreviewOverlay {
     ColorPicker,
     HoverCard,
     Menu,
+    Palette,
     Popover,
     Select,
     DatePicker,
@@ -107,10 +108,11 @@ pub enum PreviewOverlay {
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::ColorPicker,
         Self::HoverCard,
         Self::Menu,
+        Self::Palette,
         Self::Popover,
         Self::Select,
         Self::DatePicker,
@@ -127,6 +129,7 @@ impl PreviewOverlay {
             Self::ColorPicker => "colorpicker",
             Self::HoverCard => "hovercard",
             Self::Menu => "menu",
+            Self::Palette => "palette",
             Self::Popover => "popover",
             Self::Select => "select",
             Self::DatePicker => "datepicker",
@@ -148,8 +151,8 @@ impl FromStr for PreviewOverlay {
             .find(|overlay| overlay.name() == name)
             .ok_or_else(|| {
                 format!(
-                    "there is no overlay called `{name}`: use menu, popover, select, datepicker, \
-                 daterange, dialog, toast or tooltip"
+                    "there is no overlay called `{name}`: use menu, palette, popover, select, \
+                 datepicker, daterange, dialog, toast or tooltip"
                 )
             })
     }
@@ -180,6 +183,7 @@ pub struct DesignPreview {
     menubar: menubar::State,
     navigation: navigation::State,
     number_field: number_field::State,
+    palette_open: bool,
     pin_input: pin_input::State,
     prompt_input: prompt_input::State,
     selection: selection::State,
@@ -238,6 +242,7 @@ impl DesignPreview {
             menubar: menubar::State::default(),
             navigation: navigation::State::default(),
             number_field: number_field::State::default(),
+            palette_open: false,
             pin_input: pin_input::State::default(),
             prompt_input: prompt_input::State::default(),
             selection: selection::State::default(),
@@ -351,6 +356,7 @@ impl DesignPreview {
         preview.dialog.confirming = overlay == Some(PreviewOverlay::Dialog);
         preview.menu.sharing = overlay == Some(PreviewOverlay::Popover);
         preview.toast.open = overlay == Some(PreviewOverlay::Toast);
+        preview.palette_open = overlay == Some(PreviewOverlay::Palette);
         preview.find_overlay = preview.start_at.is_none()
             && matches!(
                 overlay,
@@ -559,7 +565,7 @@ impl Render for DesignPreview {
             .child(this.mark_section("splitter", splitter::render(this, look, cx)))
             .child(this.mark_section("menu", menu::render(this, look, cx)))
             .child(this.mark_section("dialog", dialog::render(this, look, cx)))
-            .child(this.mark_section("extended-components", extended_components::render(cx)))
+            .child(this.mark_section("extended-components", extended_components::render(this, cx)))
             .child(this.mark_section("tier1", tier1::render(look, cx)))
             .child(this.mark_section("tier2", tier2::render(look, cx)))
             .child(this.mark_section("tier3", tier3::render(this, look, cx)))
@@ -596,6 +602,7 @@ mod tests {
     #[test]
     fn an_overlay_is_named_as_on_the_web() {
         assert_eq!("menu".parse(), Ok(PreviewOverlay::Menu));
+        assert_eq!("palette".parse(), Ok(PreviewOverlay::Palette));
         assert_eq!("popover".parse(), Ok(PreviewOverlay::Popover));
         assert_eq!("select".parse(), Ok(PreviewOverlay::Select));
         assert_eq!("datepicker".parse(), Ok(PreviewOverlay::DatePicker));

@@ -2,6 +2,7 @@
 //! [`Dialog`], [`AlertDialog`], [`Drawer`], [`Popover`], [`HoverCard`],
 //! [`Menu`], [`Tooltip`], [`CommandPalette`].
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -16,6 +17,7 @@ use crate::components::sheet::{LIST_SHARE, Row, SheetOptions, opener, row, sheet
 use crate::components::typography::{Kbd, divider};
 use crate::defaults::defaults;
 use crate::labels::labels;
+use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 use crate::variants::{TooltipVariant, TooltipVariantStyle};
 
@@ -1191,6 +1193,7 @@ impl CommandPaletteItem {
         }
     }
 
+    /// The name this command and those of the same group are listed under.
     pub fn group(mut self, group: impl Into<SharedString>) -> Self {
         self.group = Some(group.into());
         self
@@ -1210,6 +1213,52 @@ impl CommandPaletteItem {
         self.disabled = disabled;
         self
     }
+}
+
+/// A line of a [`CommandPalette`]: the name of a group, or a command by its place among those
+/// given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CommandLine {
+    Heading(SharedString),
+    Command(usize),
+}
+
+/// The commands at `found`, group by group, each under its name: the groups and the commands of
+/// each in the order they were given. The same as the web's `groupCommands`.
+fn command_lines(commands: &[CommandPaletteItem], found: &[usize]) -> Vec<CommandLine> {
+    let mut groups: Vec<(&Option<SharedString>, Vec<CommandLine>)> = Vec::new();
+    let mut places: HashMap<&Option<SharedString>, usize> = HashMap::new();
+    for &index in found {
+        let group = &commands[index].group;
+        let place = *places.entry(group).or_insert_with(|| {
+            let heading = group.clone().map(CommandLine::Heading);
+            groups.push((group, heading.into_iter().collect()));
+            groups.len() - 1
+        });
+        groups[place].1.push(CommandLine::Command(index));
+    }
+    groups.into_iter().flat_map(|(_, lines)| lines).collect()
+}
+
+/// The line a step leads to from `current`, past the names of groups and the commands that
+/// cannot be chosen, going round at the ends.
+fn step_command(
+    commands: &[CommandPaletteItem],
+    lines: &[CommandLine],
+    current: Option<usize>,
+    back: bool,
+) -> Option<usize> {
+    let can =
+        |line: &CommandLine| matches!(line, CommandLine::Command(at) if !commands[*at].disabled);
+    let enabled: Vec<usize> = (0..lines.len()).filter(|&line| can(&lines[line])).collect();
+    let at = current.and_then(|line| enabled.iter().position(|&known| known == line));
+    let next = match (at, back) {
+        (None, false) => 0,
+        (None, true) => enabled.len().checked_sub(1)?,
+        (Some(at), false) => (at + 1) % enabled.len(),
+        (Some(at), true) => (at + enabled.len() - 1) % enabled.len(),
+    };
+    enabled.get(next).copied()
 }
 
 /// The keys that open and close a [`CommandPalette`] from anywhere in its window.
@@ -1259,8 +1308,8 @@ impl CommandPaletteShortcut {
     }
 }
 
-/// Keyboard-driven modal command palette with live filtering and virtualized results. While it
-/// is mounted, open or not, its shortcut asks the app to open or to close it.
+/// Commands to search and run, over the whole window, each under the name of its group. The arrow
+/// keys go through those that can be chosen and Enter chooses. While it is mounted, open or not, its shortcut asks the app to open or to close it.
 pub struct CommandPalette {
     open: bool,
     label: Option<SharedString>,
@@ -1355,19 +1404,79 @@ impl IntoElement for CommandPalette {
         let on_select = self.on_select;
 
         let lowercase_labels: Rc<[String]> = cmds.iter().map(|c| c.label.to_lowercase()).collect();
-        let filtered = computed(move || {
-            let needle = query.get().to_lowercase();
-            let idxs: Vec<usize> = if needle.is_empty() {
-                (0..lowercase_labels.len()).collect()
-            } else {
-                lowercase_labels
+        let filtered = {
+            let cmds = cmds.clone();
+            computed(move || {
+                let needle = query.get().to_lowercase();
+                let found: Vec<usize> = lowercase_labels
                     .iter()
                     .enumerate()
-                    .filter_map(|(i, label)| label.contains(&needle).then_some(i))
-                    .collect()
+                    .filter_map(|(at, label)| label.contains(&needle).then_some(at))
+                    .collect();
+                Rc::new(command_lines(&cmds, &found))
+            })
+        };
+        // The command the arrow keys reached. Without one, Enter chooses the first.
+        let reached = signal(None::<SharedString>);
+        let active = {
+            let cmds = cmds.clone();
+            computed(move || {
+                let lines = filtered.get();
+                let chosen = reached.get().and_then(|id| {
+                    lines.iter().position(|line| {
+                        matches!(line, CommandLine::Command(at)
+                            if cmds[*at].id == id && !cmds[*at].disabled)
+                    })
+                });
+                chosen.or_else(|| step_command(&cmds, &lines, None, false))
+            })
+        };
+        let choose = {
+            let (on_select, on_close) = (on_select, on_open_change.clone());
+            move |id: &SharedString| {
+                if let Some(cb) = &on_select {
+                    cb(id.clone());
+                }
+                if let Some(cb) = &on_close {
+                    cb(false);
+                }
+            }
+        };
+        let results = element_ref();
+        // Its own search field has the focus while it is open.
+        let from_field = || KeyOptions {
+            when: When::Always,
+            repeat: true,
+            ..KeyOptions::default()
+        };
+        for (key, back) in [("down", false), ("up", true)] {
+            let cmds = cmds.clone();
+            on_key_with(key, from_field(), move |_| {
+                let lines = filtered.get_untracked();
+                let Some(line) = step_command(&cmds, &lines, active.get_untracked(), back) else {
+                    return;
+                };
+                if let CommandLine::Command(at) = &lines[line] {
+                    reached.set(Some(cmds[*at].id.clone()));
+                    let line = u32::try_from(line).unwrap_or(u32::MAX);
+                    results.scroll_to_index(line, percentage(50.0), px(0.0), false);
+                }
+            });
+        }
+        {
+            let (cmds, choose) = (cmds.clone(), choose.clone());
+            let once = KeyOptions {
+                repeat: false,
+                ..from_field()
             };
-            Rc::new(idxs)
-        });
+            on_key_with("enter", once, move |_| {
+                let line = active.get_untracked();
+                let lines = filtered.get_untracked();
+                if let Some(CommandLine::Command(at)) = line.and_then(|line| lines.get(line)) {
+                    choose(&cmds[*at].id);
+                }
+            });
+        }
 
         let mut search = nsh_base::input()
             .value(move || query.get().to_string())
@@ -1376,41 +1485,56 @@ impl IntoElement for CommandPalette {
             .typography(t.typography.body)
             .text_color(token_color(|c| c.text_primary))
             .placeholder_color(move || active_hsla(|c| c.text_tertiary))
-            .on_change(move |raw: &str| query.set(SharedString::from(raw.to_owned())));
+            .on_change(move |raw: &str| {
+                reached.set(None);
+                query.set(SharedString::from(raw.to_owned()));
+            });
         if let Some(ph) = self.placeholder {
             search = search.placeholder(ph.to_string());
         }
 
-        let cmds_render = cmds;
-        let on_open_for_row = on_open_change.clone();
-        let results_list = list(
+        let heading_h = t.typography.footnote.line_height_px() + t.space.s1 * 2.0;
+        let results_list = rows_of(
             move || filtered.get().len(),
             move |pos: Position| {
-                let idxs = filtered.get();
-                let Some(&cmd_idx) = idxs.get(pos.index()) else {
-                    return view().into_element();
+                let lines = filtered.get();
+                let cmd_idx = match lines.get(pos.index()) {
+                    None => return view().into_element(),
+                    Some(CommandLine::Heading(group)) => {
+                        return view()
+                            .w_full()
+                            .h(px(heading_h))
+                            .px(px(t.space.s3))
+                            .py(px(t.space.s1))
+                            .child(
+                                text(group.clone())
+                                    .typography(t.typography.footnote)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .into_element();
+                    }
+                    Some(CommandLine::Command(at)) => *at,
                 };
-                let item = &cmds_render[cmd_idx];
+                let item = &cmds[cmd_idx];
                 let id = item.id.clone();
-                let lbl = item.label.clone();
                 let disabled = item.disabled;
-                let ic = item.icon;
-                let sc = item.shortcut.clone();
-                let on_sel = on_select.clone();
-                let on_close = on_open_for_row.clone();
+                let choose = choose.clone();
                 let mut left = view().flex_row().items_center().gap(px(t.space.s2));
-                if let Some(ic) = ic {
+                if let Some(ic) = item.icon {
                     left = left.child(icon(ic).icon_size(IconSize::Sm));
                 }
-                left = left.child(text(lbl).typography(t.typography.body).text_color(
-                    if disabled {
-                        token_color(|c| c.text_disabled)
-                    } else {
-                        token_color(|c| c.text_primary)
-                    },
-                ));
+                left = left.child(
+                    text(item.label.clone())
+                        .typography(t.typography.body)
+                        .text_color(if disabled {
+                            token_color(|c| c.text_disabled)
+                        } else {
+                            token_color(|c| c.text_primary)
+                        }),
+                );
                 let mut btn = nsh_base::button()
                     .disabled(disabled)
+                    .selected(move || active.get() == Some(pos.index()))
                     .flex_row()
                     .items_center()
                     .justify_between()
@@ -1418,28 +1542,34 @@ impl IntoElement for CommandPalette {
                     .h(px(s.control_md))
                     .px(px(t.space.s3))
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                    .style_when(
+                        move || active.get() == Some(pos.index()),
+                        |st| st.bg(token_color(|c| c.control_hover)),
+                    )
                     .on_press(move |(): &()| {
                         if !disabled {
-                            if let Some(cb) = &on_sel {
-                                cb(id.clone());
-                            }
-                            if let Some(cb) = &on_close {
-                                cb(false);
-                            }
+                            choose(&id);
                         }
                     })
                     .child(left);
-                if let Some(sc) = sc {
+                if let Some(sc) = item.shortcut.clone() {
                     btn = btn.child(Kbd::new(sc));
                 }
                 btn.into_element()
             },
         )
+        .element_ref(&results)
         .estimated_item_size(px(s.control_md))
         .w_full()
         .h(move || {
-            let count = filtered.get().len();
-            px(((count as f32) * s.control_md).min(280.0).max(s.control_md))
+            let height: f32 = filtered.with(|lines| {
+                let of = |line: &CommandLine| match line {
+                    CommandLine::Heading(_) => heading_h,
+                    CommandLine::Command(_) => s.control_md,
+                };
+                lines.iter().map(of).sum()
+            });
+            px(height.min(280.0).max(s.control_md))
         })
         .style_when(move || filtered.get().is_empty(), |st| st.hidden());
 

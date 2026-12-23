@@ -18,9 +18,14 @@
     filterTagSuggestions,
     formatRemoveTagLabel,
     removeTagAt,
+    revealTagSuggestion,
     rootAttributes,
     rootPart,
     TAG_INPUT_PARTS,
+    tagInputAttributes,
+    tagInputKey,
+    tagSuggestionId,
+    type TagSuggestionState,
   } from "@acme/ui-core";
   import { untrack } from "svelte";
   import Chip from "./Chip.svelte";
@@ -50,9 +55,12 @@
   const labels = useLabels();
   let uncontrolled = $state<string[]>(untrack(() => [...defaultValues]));
   let draft = $state("");
-  let focused = $state(false);
+  const CLOSED: TagSuggestionState = { open: false, active: -1 };
+  const OPEN: TagSuggestionState = { open: true, active: -1 };
+  let list = $state.raw<TagSuggestionState>(CLOSED);
   const baseId = $props.id();
   const inputId = `${baseId}-input`;
+  const listId = `${baseId}-list`;
   const descriptionId = `${baseId}-desc`;
   const errorId = `${baseId}-err`;
 
@@ -71,6 +79,7 @@
     if (values === undefined) uncontrolled = next;
     onValuesChange?.(next);
     draft = "";
+    list = OPEN;
   }
 
   function remove(index: number) {
@@ -80,16 +89,22 @@
     onValuesChange?.(next);
   }
 
+  const shown = $derived(list.open && !disabled && !atLimit ? filteredSuggestions : []);
+
   function onKeyDown(event: KeyboardEvent) {
-    if (disabled) return;
-    if (event.key === "Enter" || event.key === ",") {
-      if (draft.trim()) {
-        event.preventDefault();
-        commit(draft);
-      }
-    } else if (event.key === "Backspace" && !draft && current.length > 0) {
-      event.preventDefault();
-      remove(current.length - 1);
+    const action = tagInputKey(event, {
+      draft,
+      tags: current.length,
+      matches: filteredSuggestions,
+      state: list,
+    });
+    if (!action || disabled) return;
+    event.preventDefault();
+    if (action.type === "add") commit(action.tag);
+    else if (action.type === "remove-last") remove(current.length - 1);
+    else {
+      list = action.state;
+      revealTagSuggestion(listId, action.state.active);
     }
   }
 </script>
@@ -126,24 +141,29 @@
       disabled={disabled || atLimit}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy}
-      onfocus={() => (focused = true)}
-      onblur={() => (focused = false)}
-      oninput={(event) => (draft = event.currentTarget.value)}
+      {...tagInputAttributes(listId, suggestions, shown, list.active)}
+      onfocus={() => (list = OPEN)}
+      onblur={() => (list = CLOSED)}
+      oninput={(event) => {
+        draft = event.currentTarget.value;
+        list = OPEN;
+      }}
       onkeydown={onKeyDown}
     />
   </div>
-  {#if focused && !disabled && !atLimit && filteredSuggestions.length > 0}
-    <div role="listbox" aria-label={label} class={TAG_INPUT_PARTS.suggestions}>
-      {#each filteredSuggestions as item (item)}
+  {#if shown.length > 0}
+    <div id={listId} role="listbox" aria-label={label} class={TAG_INPUT_PARTS.suggestions}>
+      {#each shown as item, index (item)}
         <button
           type="button"
+          id={tagSuggestionId(listId, index)}
           role="option"
-          aria-selected="false"
+          tabindex="-1"
+          aria-selected={index === list.active}
+          data-active={index === list.active ? "true" : undefined}
           class={TAG_INPUT_PARTS.suggestion}
-          onmousedown={(event) => {
-            event.preventDefault();
-            commit(item);
-          }}
+          onmousedown={(event) => event.preventDefault()}
+          onclick={() => commit(item)}
         >
           {item}
         </button>

@@ -16,6 +16,7 @@ export function tagInput() {
         onValuesChange: (_, values) => ({ tags: values }),
       }),
       ui.Text({}, (s) => `Count: ${s.tags.length}`),
+      ui.TagInput({ label: "Owners", defaultValues: ["Ada"], maxTags: 2 }),
     ),
   );
 }

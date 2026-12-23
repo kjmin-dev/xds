@@ -2,7 +2,9 @@ import {
   DATE_TIME_PICKER_PARTS,
   type DateTimePickerBaseProps,
   classes,
-  formatDateTimeValue,
+  chooseDateTime,
+  type DateTimeParts,
+  dateTimeLimits,
   isControlled,
   type IsoDate,
   type IsoTime,
@@ -49,12 +51,13 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const parts = parseDateTimeValue(current);
   const minParts = parseDateTimeValue(min);
   const maxParts = parseDateTimeValue(max);
+  const limits = dateTimeLimits(parts.date, min, max);
   const labelId = useId();
   const descriptionId = useId();
   const errorId = useId();
 
-  const update = (nextDate: string, nextTime: string) => {
-    const next = formatDateTimeValue(nextDate, nextTime);
+  const update = (chosen: Partial<DateTimeParts>) => {
+    const next = chooseDateTime(parts, chosen, min, max);
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
   };
@@ -85,19 +88,19 @@ export function DateTimePicker(props: DateTimePickerProps) {
             max={(maxParts.date || undefined) as IsoDate | undefined}
             placeholder={placeholder}
             disabled={disabled}
-            onChange={(date) => update(date, parts.time || "09:00")}
+            onChange={(date) => update({ date })}
           />
         </div>
         <div className={DATE_TIME_PICKER_PARTS.slot}>
           <TimePicker
             label={`${label} time`}
             value={(parts.time || undefined) as IsoTime | undefined}
-            min={(minParts.time || undefined) as IsoTime | undefined}
-            max={(maxParts.time || undefined) as IsoTime | undefined}
+            min={limits.min as IsoTime | undefined}
+            max={limits.max as IsoTime | undefined}
             step={step}
             locale={use24Hour ? "en-GB" : undefined}
             disabled={disabled}
-            onChange={(time) => update(parts.date || "2026-01-01", time)}
+            onChange={(time) => update({ time })}
           />
         </div>
       </div>

@@ -7,6 +7,7 @@ use std::rc::Rc;
 use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
 use nsh_core::file_dialog::FileFilter;
+use nsh_core::keymap::When;
 use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
@@ -17,6 +18,7 @@ use crate::components::pickers::fold_search;
 use crate::defaults::defaults;
 use crate::formats::{locale_tag, number, parse_number};
 use crate::labels::labels;
+use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
 /// Validation state for [`TextField`] and [`SearchField`].
@@ -990,6 +992,20 @@ impl Default for TagInput {
 
 styled_root!(TagInput);
 
+/// Whether the tag is among them, whatever its case.
+fn holds_tag(tags: &[SharedString], tag: &str) -> bool {
+    let folded = tag.to_lowercase();
+    tags.iter().any(|known| known.to_lowercase() == folded)
+}
+
+/// How a key is heard while a field of the component has the focus.
+fn from_field() -> KeyOptions {
+    KeyOptions {
+        when: When::Always,
+        ..KeyOptions::default()
+    }
+}
+
 impl IntoElement for TagInput {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -1013,6 +1029,9 @@ impl IntoElement for TagInput {
         let allow_dups = self.allow_duplicates;
         let suggestions = self.suggestions;
         let focused = signal(false);
+        // The suggestion the arrow keys reached, and whether Escape closed them.
+        let reached = signal(None::<SharedString>);
+        let closed = signal(false);
 
         let min_h = match sz {
             TagInputSize::Sm => s.control_sm,
@@ -1025,7 +1044,7 @@ impl IntoElement for TagInput {
                 if max_tags.is_some_and(|m| cur.len() >= m) {
                     return None;
                 }
-                if !allow_dups && cur.contains(&tag) {
+                if !allow_dups && holds_tag(cur, &tag) {
                     return None;
                 }
                 let mut v = cur.clone();
@@ -1035,24 +1054,42 @@ impl IntoElement for TagInput {
             if let Some(updated) = updated {
                 tags.set(updated.clone());
                 draft.set(SharedString::from(""));
+                reached.set(None);
                 if let Some(cb) = &on_add {
                     cb(updated);
                 }
             }
         });
-        let submit = add.clone();
+        let (submit, typed) = (add.clone(), add.clone());
         let field = element_ref();
         let mut input_el = nsh_base::input()
             .element_ref(&field)
             .value(move || draft.get().to_string())
             .readonly(disabled)
+            // For the next tag.
+            .submit_behavior(SubmitBehavior::Submit)
             .flex_1()
             .min_w(px(80.0))
             .typography(t.typography.body)
             .text_color(token_color(|c| c.text_primary))
             .placeholder_color(move || active_hsla(|c| c.text_tertiary))
-            .on_change(move |raw: &str| draft.set(SharedString::from(raw.to_owned())))
+            .on_change(move |raw: &str| {
+                reached.set(None);
+                closed.set(false);
+                // A comma ends a tag, and is not a part of one.
+                match raw.strip_suffix(',') {
+                    Some(tag) if !tag.trim().is_empty() => {
+                        draft.set(SharedString::from(tag.to_owned()));
+                        typed(SharedString::from(tag.trim().to_owned()));
+                    }
+                    _ => draft.set(SharedString::from(raw.to_owned())),
+                }
+            })
             .on_submit(move |raw: &str| {
+                if let Some(tag) = reached.get_untracked() {
+                    submit(tag);
+                    return;
+                }
                 let trimmed = raw.trim();
                 if trimmed.is_empty() || disabled {
                     return;
@@ -1063,12 +1100,23 @@ impl IntoElement for TagInput {
             input_el = input_el.placeholder(ph.to_string());
         }
 
+        let remove_last = {
+            let on_change = on_change.clone();
+            move || {
+                let mut left = tags.get_untracked();
+                left.pop();
+                tags.set(left.clone());
+                if let Some(cb) = &on_change {
+                    cb(left);
+                }
+            }
+        };
         let pills = each(
-            move || tags.get(),
-            |item: &SharedString| item.clone(),
+            // By their places too: with `allow_duplicates` a tag may be there twice.
+            move || tags.with(|tags| tags.iter().cloned().enumerate().collect::<Vec<_>>()),
+            |item: &(usize, SharedString)| item.clone(),
             move |item, _| {
-                let text_val = item.get();
-                let rm_val = text_val.clone();
+                let (at, text_val) = item.get();
                 let on_rm = on_change.clone();
                 let rm_lbl = format_remove_label(remove_tpl.as_str(), text_val.as_str());
                 view()
@@ -1095,8 +1143,8 @@ impl IntoElement for TagInput {
                                 if !disabled {
                                     let updated = tags.with_untracked(|cur| {
                                         let mut v = cur.clone();
-                                        if let Some(pos) = v.iter().position(|x| x == &rm_val) {
-                                            v.remove(pos);
+                                        if at < v.len() {
+                                            v.remove(at);
                                         }
                                         v
                                     });
@@ -1140,15 +1188,34 @@ impl IntoElement for TagInput {
             .child(input_el);
 
         let around = element_ref();
+        around.on_focus_in(move || focused.set(true));
+        around.on_focus_out(move || {
+            focused.set(false);
+            closed.set(false);
+            reached.set(None);
+        });
+        // While there is nothing in the field for the key to remove.
+        let last = when(
+            move || {
+                !disabled
+                    && focused.get()
+                    && draft.with(|text| text.is_empty())
+                    && tags.with(|tags| !tags.is_empty())
+            },
+            move || {
+                let remove_last = remove_last.clone();
+                on_key_with("backspace", from_field(), move |_| remove_last());
+                view().into_element()
+            },
+        );
         let suggested = (!suggestions.is_empty() && !disabled).then(|| {
-            around.on_focus_in(move || focused.set(true));
-            around.on_focus_out(move || focused.set(false));
             let touch = input() == Input::Touch;
             // The pointer resting on the list keeps it, since a press on it may take the focus
             // from the field before it lifts. A finger rests on nothing, so there the text does.
             let over = signal(false);
             let shown = move || {
                 (focused.get() || over.get() || (touch && !draft.with(|text| text.is_empty())))
+                    && !closed.get()
                     && max_tags.is_none_or(|most| tags.with(|tags| tags.len() < most))
             };
             let row_height = if touch { s.list_row } else { s.control_sm };
@@ -1162,7 +1229,7 @@ impl IntoElement for TagInput {
                     folded
                         .iter()
                         .filter(|(tag, folded)| {
-                            folded.contains(&needle) && (allow_dups || !tags.contains(tag))
+                            folded.contains(&needle) && (allow_dups || !holds_tag(tags, tag))
                         })
                         .map(|(tag, _)| tag.clone())
                         .collect::<Vec<_>>()
@@ -1173,6 +1240,29 @@ impl IntoElement for TagInput {
                 move || shown() && !matching.with(Vec::is_empty),
                 move || {
                     let add = add.clone();
+                    for (key, back) in [("down", false), ("up", true)] {
+                        let options = KeyOptions {
+                            repeat: true,
+                            ..from_field()
+                        };
+                        on_key_with(key, options, move |_| {
+                            let tags = matching.get_untracked();
+                            let at = reached
+                                .get_untracked()
+                                .and_then(|tag| tags.iter().position(|known| *known == tag));
+                            let next = match (at, back) {
+                                (None, false) => 0,
+                                (None, true) => tags.len() - 1,
+                                (Some(at), false) => (at + 1) % tags.len(),
+                                (Some(at), true) => (at + tags.len() - 1) % tags.len(),
+                            };
+                            reached.set(tags.get(next).cloned());
+                        });
+                    }
+                    on_key_with("escape", from_field(), move |_| {
+                        closed.set(true);
+                        reached.set(None);
+                    });
                     // Gone from under the pointer, the list hears no leave.
                     cleanup(move || {
                         over.try_set(false);
@@ -1200,8 +1290,16 @@ impl IntoElement for TagInput {
                                         let add = add.clone();
                                         let tag = tag.get();
                                         let shown = tag.clone();
+                                        let at = tag.clone();
+                                        let active =
+                                            computed(move || reached.get().as_ref() == Some(&at));
                                         nsh_base::button()
                                             .role(Some(AccessibilityRole::Option))
+                                            .selected(move || active.get())
+                                            .style_when(
+                                                move || active.get(),
+                                                |st| st.bg(token_color(|c| c.control_hover)),
+                                            )
                                             .flex_row()
                                             .items_center()
                                             .w_full()
@@ -1238,7 +1336,7 @@ impl IntoElement for TagInput {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        col = col.child(frame);
+        col = col.child(frame).child(last);
         if let Some(suggested) = suggested {
             col = col.child(suggested);
         }
@@ -1776,7 +1874,7 @@ impl IntoElement for FileUpload {
         };
 
         let row_h = s.list_row;
-        let file_rows = list(
+        let file_rows = rows_of(
             move || files.with(Vec::len),
             move |pos: Position| {
                 let Some(file_val) = files.with(|cur| cur.get(pos.index()).cloned()) else {

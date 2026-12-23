@@ -1,6 +1,6 @@
 import { builder } from "../../src/preview/model.ts";
 
-type State = { open: boolean; picked: string; loaded: "some" | "more" | "one" };
+type State = { open: boolean; picked: string; loaded: "some" | "more" | "one" | "mixed" };
 const { ui, el, screen } = builder<State>();
 
 const COMMANDS = [
@@ -14,6 +14,8 @@ const LOADED = {
   some: COMMANDS,
   more: [...COMMANDS, { id: "release", label: "Release app", group: "Ops" }],
   one: COMMANDS.slice(0, 1),
+  // One given after another group's, which is listed with its own.
+  mixed: [...COMMANDS, { id: "import", label: "Import folder", group: "Files" }],
 } as const;
 
 export function commandPalette() {
@@ -25,6 +27,7 @@ export function commandPalette() {
       ui.Button({ onPress: () => ({ open: true }) }, "Open palette"),
       ui.Button({ onPress: () => ({ loaded: "more" }) }, "Load more"),
       ui.Button({ onPress: () => ({ loaded: "one" }) }, "Keep one"),
+      ui.Button({ onPress: () => ({ loaded: "mixed" }) }, "Mix groups"),
       ui.Text({}, (s) => s.picked),
       ui.CommandPalette({
         open: (s) => s.open,

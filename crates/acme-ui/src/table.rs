@@ -1,26 +1,35 @@
 //! The table: rows of data under a row of column headers.
 
 use std::cell::Cell;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::collections::HashSet;
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use acme_tokens as tokens;
+use gpui_kit::base::ElementExt as _;
 use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Div, ElementId, Entity, FontFeatures,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Refineable as _,
-    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled, Subscription, TextStyle, Window, accesskit, div, px,
+    AnyElement, App, AppContext as _, Bounds, Context, Div, DragMoveEvent, ElementId, Empty,
+    Entity, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
+    ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription,
+    TextStyle, Window, accesskit, div, px,
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::controls::checkbox;
 use crate::controls::{IconSize, focus_handle, icon};
+use crate::direction::along_line_key;
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::labels::labels;
+use crate::pagination::Pagination;
+use crate::pagination::clamp_page;
 use crate::pinned::{PinEdge, pinned};
 use crate::scroll_area::scroll_keys;
 use crate::scroll_area::scrolling;
@@ -217,6 +226,17 @@ impl TableRows {
 }
 
 impl Rows {
+    /// The ids of all of them, in their order.
+    fn ids(&self) -> Vec<SharedString> {
+        match self {
+            Self::Given(rows) => rows.iter().map(|row| row.id.clone()).collect(),
+            Self::Kept(rows) => (0..rows.len())
+                .filter_map(|index| rows.row(index))
+                .map(|row| row.id)
+                .collect(),
+        }
+    }
+
     fn len(&self) -> usize {
         match self {
             Self::Given(rows) => rows.len(),
@@ -228,7 +248,7 @@ impl Rows {
 /// Rows of data under a row of column headers, to read and compare across. The columns share
 /// the width by their longest text, and a cell's text wraps between words. Where the longest
 /// words do not fit beside each other the table scrolls sideways, and in a height of its own it
-/// scrolls its rows. The header of a sortable column is a button that asks for
+/// scrolls its rows. With a `page_size` it shows a page of the rows at a time. The header of a sortable column is a button that asks for
 /// the rows sorted by it, ascending first and then the other way; the header they are sorted by
 /// shows an arrow and tells assistive technology the order. The rows are shown in the order
 /// given: the app sorts them.
@@ -368,6 +388,8 @@ impl Table {
         self
     }
 
+    /// Lets a person make the columns wider and narrower by the ends of their headers, with the
+    /// pointer or the arrow keys. A column is never narrower than its longest word.
     pub const fn resizable_columns(mut self, resizable: bool) -> Self {
         self.resizable_columns = resizable;
         self
@@ -378,6 +400,7 @@ impl Table {
         self
     }
 
+    /// Puts a check box before each row, and one for all the rows shown in the header.
     pub const fn selectable(mut self, selectable: bool) -> Self {
         self.selectable = selectable;
         self
@@ -409,16 +432,19 @@ impl Table {
         self
     }
 
+    /// The page shown, from 1. The table keeps it by itself unless this is set.
     pub const fn page(mut self, page: usize) -> Self {
         self.page = Some(page);
         self
     }
 
+    /// How many rows a page has. All of them are shown unless this is set.
     pub const fn page_size(mut self, page_size: usize) -> Self {
         self.page_size = Some(page_size);
         self
     }
 
+    /// How many rows there are on all the pages, where the app gives only those of one.
     pub const fn total_rows(mut self, total_rows: usize) -> Self {
         self.total_rows = Some(total_rows);
         self
@@ -671,6 +697,84 @@ impl<'a> Ruler<'a> {
 struct ColumnSize {
     weight: f32,
     min: f32,
+    /// The width a person gave it, in place of its share.
+    given: Option<f32>,
+}
+
+impl ColumnSize {
+    /// The room it takes when there is none to share.
+    fn least(self) -> f32 {
+        self.given.unwrap_or(self.min)
+    }
+
+    /// `width` as it can be given to the column: with its words whole, and no wider than the
+    /// web's columns are dragged (`clampColumnWidth`).
+    const fn held(self, width: f32) -> f32 {
+        width
+            .round()
+            .clamp(self.min.max(MIN_COLUMN), MAX_COLUMN.max(self.min))
+    }
+}
+
+/// The narrowest and the widest a column is dragged to.
+const MIN_COLUMN: f32 = 72.0;
+const MAX_COLUMN: f32 = 640.0;
+
+/// How much wider or narrower a press of an arrow key makes a column.
+const KEY_STEP: f32 = 16.0;
+
+/// How wide the handle at the end of a header is.
+const HANDLE_WIDTH: f32 = 6.0;
+
+/// The widths a person gave to columns, by their keys, and where their headers were last drawn.
+#[derive(Default)]
+struct GivenWidths {
+    widths: HashMap<SharedString, f32>,
+    headers: Rc<RefCell<HashMap<SharedString, Bounds<Pixels>>>>,
+}
+
+/// The end of a column's header, while it is dragged.
+#[derive(Clone)]
+struct ColumnDrag {
+    table: ElementId,
+    column: SharedString,
+}
+
+impl Render for ColumnDrag {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
+
+/// How wide a header at `bounds` is once its end is at the pointer.
+fn dragged_width(bounds: Bounds<Pixels>, pointer: Point<Pixels>, dir: Direction) -> f32 {
+    f32::from(match dir {
+        Direction::Ltr => pointer.x - bounds.left(),
+        Direction::Rtl => bounds.right() - pointer.x,
+    })
+}
+
+/// The selection once the box for all the rows shown was pressed: with all of them, or without
+/// them where they were in it already. Rows of other pages stay as they are. The same as the
+/// web's `toggleAllTableRows`.
+fn toggle_all(selected: &[SharedString], shown: &[SharedString]) -> Vec<SharedString> {
+    let chosen: HashSet<&SharedString> = selected.iter().collect();
+    if !shown.is_empty() && shown.iter().all(|id| chosen.contains(id)) {
+        let shown: HashSet<&SharedString> = shown.iter().collect();
+        return selected
+            .iter()
+            .filter(|id| !shown.contains(id))
+            .cloned()
+            .collect();
+    }
+    let added = shown.iter().filter(|id| !chosen.contains(id));
+    selected.iter().chain(added).cloned().collect()
+}
+
+/// The rows of a page among `count`, from the first: `page` counts from 1.
+fn page_range(count: usize, page: usize, page_size: usize) -> Range<usize> {
+    let start = ((page - 1) * page_size).min(count);
+    start..(start + page_size).min(count)
 }
 
 /// The least each column takes: its widest word, or its header on one line, and the padding.
@@ -815,6 +919,10 @@ struct Body {
     sizes: Rc<[ColumnSize]>,
     /// The first column stays while the others scroll sideways.
     sticky_first_column: bool,
+    /// The rows chosen, where rows can be: in the app's order, and to look one up.
+    selection: Option<Selection>,
+    /// The row at the foot of the table, where nothing comes after it.
+    closing_row: Option<usize>,
     t: &'static tokens::Theme,
     c: &'static tokens::Colors,
     dir: Direction,
@@ -828,7 +936,94 @@ struct Body {
     editing: Option<Entity<EditingCell>>,
 }
 
+/// What the check boxes of the rows are drawn with.
+struct Selection {
+    selected: Rc<[SharedString]>,
+    chosen: HashSet<SharedString>,
+    row_label: SharedString,
+    on_change: Option<SelectedRowsHandler>,
+}
+
+impl Selection {
+    /// The box of a row, named by what its first cell says.
+    fn row(&self, table: &ElementId, row: &TableRow, t: &tokens::Theme) -> AnyElement {
+        let name = row.cells.first().unwrap_or(&row.id);
+        let (selected, id) = (self.selected.clone(), row.id.clone());
+        let on_change = self.on_change.clone();
+        select_cell(t)
+            .child(
+                checkbox(
+                    (table.clone(), format!("select-{}", row.id)),
+                    self.chosen.contains(&row.id),
+                )
+                .accessibility_label(format!("{} {name}", self.row_label))
+                .on_change(move |_, window, cx| {
+                    if let Some(on_change) = &on_change {
+                        on_change(&toggle_id(&selected, &id), window, cx);
+                    }
+                }),
+            )
+            .into_any_element()
+    }
+}
+
+/// The room of a check box before a row's cells.
+fn select_cell(t: &tokens::Theme) -> Div {
+    div()
+        .w(px(SELECT_WIDTH))
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .py(px(t.space.s2))
+}
+
+/// How round a background is that meets the corners of the table from inside its border. What
+/// the table holds is cut to its box and not to its corners, so it would show past them.
+fn inner_radius(t: &tokens::Theme) -> Pixels {
+    px((t.radius.lg - t.border.width_thin).max(0.0))
+}
+
+/// The box for all the rows while only some of them are chosen, which GPUI Component's check box
+/// has no form for: filled as a checked one, with a dash.
+fn some_selected(
+    id: ElementId,
+    name: SharedString,
+    on_press: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    let t = theme(cx);
+    let c = palette(cx);
+    let focus = focus_handle(&id, window, cx);
+    let focused = focus.is_focused(window);
+    div()
+        .id(id)
+        .role(Role::CheckBox)
+        .aria_toggled(accesskit::Toggled::Mixed)
+        .aria_label(name)
+        .track_focus(&focus.tab_index(0).tab_stop(true))
+        .flex()
+        .items_center()
+        .justify_center()
+        // As large as the check boxes of the rows, which GPUI Component sizes by its own scale.
+        .size_4()
+        .rounded(px(t.radius.sm.min(4.0)))
+        .bg(color(c.button_primary_background))
+        .text_color(color(c.button_primary_text))
+        .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        .on_click(move |_, window, cx| on_press(window, cx))
+        .when(focused, |mark| mark.focus_ring_style(window, cx))
+        .child(icon(tokens::Icon::Minus).icon_size(IconSize::Xs))
+}
+
 impl Body {
+    /// How many cells are before the columns.
+    fn controls(&self) -> usize {
+        usize::from(self.expandable) + usize::from(self.selection.is_some())
+    }
+
     /// A row under the line that parts it from the one above.
     fn divided(&self) -> Div {
         div()
@@ -848,8 +1043,7 @@ impl Body {
             state.active.clone().zip(state.input.clone())
         });
 
-        let mut cells: Vec<AnyElement> =
-            Vec::with_capacity(self.columns.len() + usize::from(self.expandable));
+        let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
 
         if self.expandable {
             let toggle_cell = if row.details.is_some() {
@@ -897,6 +1091,9 @@ impl Body {
                 div().w(px(EXPAND_WIDTH)).flex_shrink_0()
             };
             cells.push(toggle_cell.into_any_element());
+        }
+        if let Some(selection) = &self.selection {
+            cells.push(selection.row(&self.id, row, self.t));
         }
 
         cells.extend(self.columns.iter().zip(self.sizes.iter()).enumerate().map(
@@ -1029,9 +1226,18 @@ impl Body {
             .divided()
             .id((self.id.clone(), row.id.clone()))
             .role(Role::Row)
+            .when_some(self.selection.as_ref(), |line, selection| {
+                let chosen = selection.chosen.contains(&row.id);
+                line.aria_selected(chosen).when(chosen, |line| {
+                    line.bg(color(self.c.table_header_background))
+                        .when(self.closing_row == Some(row_index), |line| {
+                            line.rounded_b(inner_radius(self.t))
+                        })
+                })
+            })
             .child(columns_row(
                 self.sticky_first_column,
-                self.expandable,
+                self.controls(),
                 self.dir,
                 cells,
             ));
@@ -1067,6 +1273,69 @@ impl Body {
     }
 }
 
+/// The end of a column's header, which the pointer drags and the arrow keys move.
+fn resize_handle(
+    table: &ElementId,
+    column: &TableColumn,
+    size: ColumnSize,
+    name: &str,
+    given: &Entity<GivenWidths>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    let t = theme(cx);
+    let c = palette(cx);
+    let dir = direction(cx);
+    let id: ElementId = (table.clone(), format!("resize-{}", column.key)).into();
+    let focus = focus_handle(&id, window, cx);
+    let focused = focus.is_focused(window);
+    let (given, key) = (given.clone(), column.key.clone());
+    let width = given
+        .read(cx)
+        .headers
+        .borrow()
+        .get(&key)
+        .map_or_else(|| size.least(), |bounds| f32::from(bounds.size.width));
+    div()
+        .id(id)
+        .role(Role::Splitter)
+        .aria_orientation(accesskit::Orientation::Vertical)
+        .aria_label(SharedString::from(name.to_owned()))
+        .aria_numeric_value(f64::from(width.round()))
+        .track_focus(&focus.tab_index(0).tab_stop(true))
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .end_in(dir, px(0.0))
+        .w(px(HANDLE_WIDTH))
+        .cursor_col_resize()
+        .hover(|handle| handle.bg(color(c.border_focus)))
+        .when(focused, |handle| handle.bg(color(c.border_focus)))
+        .rounded(px(t.radius.sm))
+        .on_drag(
+            ColumnDrag {
+                table: table.clone(),
+                column: column.key.clone(),
+            },
+            |drag, _, _, cx| cx.new(|_| drag.clone()),
+        )
+        .on_key_down(move |event: &KeyDownEvent, _, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            let by = match along_line_key(&event.keystroke.key, dir) {
+                "left" => -KEY_STEP,
+                "right" => KEY_STEP,
+                _ => return,
+            };
+            given.update(cx, |given, cx| {
+                given.widths.insert(key.clone(), size.held(width + by));
+                cx.notify();
+            });
+            cx.stop_propagation();
+        })
+}
+
 static TABULAR_NUMS: std::sync::LazyLock<FontFeatures> =
     std::sync::LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
@@ -1074,21 +1343,25 @@ static TABULAR_NUMS: std::sync::LazyLock<FontFeatures> =
 const WHOLE_ROW: ColumnSize = ColumnSize {
     weight: 1.0,
     min: 0.0,
+    given: None,
 };
 
 /// How wide the column of the controls that expand a row is.
 const EXPAND_WIDTH: f32 = 32.0;
 
-/// The cells of a row, one after the other, the first column and the control before it in view
+/// How wide the column of the check boxes is.
+const SELECT_WIDTH: f32 = 40.0;
+
+/// The cells of a row, one after the other, the first column and the `controls` before it in view
 /// while the others scroll when it is `sticky`.
 fn columns_row(
     sticky: bool,
-    expandable: bool,
+    controls: usize,
     dir: Direction,
     cells: Vec<AnyElement>,
 ) -> AnyElement {
     if sticky {
-        let lead = (1 + usize::from(expandable)).min(cells.len());
+        let lead = (1 + controls).min(cells.len());
         pinned(PinEdge::Leading(dir), lead, cells).into_any_element()
     } else {
         div()
@@ -1111,10 +1384,14 @@ fn cell(t: &tokens::Theme, dir: Direction, end: bool, size: ColumnSize) -> Div {
         .when(end, |cell| {
             cell.justify_end().font_features(TABULAR_NUMS.clone())
         })
-        .flex_grow(size.weight)
-        .flex_shrink(1.0)
-        .flex_basis(px(0.0))
-        .min_w(px(size.min))
+        .map(|cell| match size.given {
+            Some(width) => cell.flex_none().w(px(width)),
+            None => cell
+                .flex_grow(size.weight)
+                .flex_shrink(1.0)
+                .flex_basis(px(0.0))
+                .min_w(px(size.min)),
+        })
         .px(px(t.space.s3))
         .py(px(t.space.s2))
 }
@@ -1197,7 +1474,11 @@ impl RenderOnce for Table {
             column_weights(&visible_columns, &self.rows)
                 .into_iter()
                 .zip(mins)
-                .map(|(weight, min)| ColumnSize { weight, min })
+                .map(|(weight, min)| ColumnSize {
+                    weight,
+                    min,
+                    given: None,
+                })
                 .collect()
         };
         let sizes = match &self.rows {
@@ -1221,8 +1502,92 @@ impl RenderOnce for Table {
             }
             Rows::Kept(_) => measure(window),
         };
-        let expand_width = if self.expandable { EXPAND_WIDTH } else { 0.0 };
-        let min_width = expand_width + sizes.iter().map(|size| size.min).sum::<f32>();
+        let given = window.use_keyed_state((self.id.clone(), "widths"), cx, |_, _| {
+            GivenWidths::default()
+        });
+        let mut sizes = sizes;
+        if self.resizable_columns {
+            let given = given.read(cx);
+            for (size, (_, column)) in sizes.iter_mut().zip(&visible_columns) {
+                let width = given.widths.get(&column.key);
+                size.given = width.map(|width| size.held(*width));
+            }
+            // With no column left to share it, the last takes the room there is.
+            if sizes.iter().all(|size| size.given.is_some())
+                && let Some(last) = sizes.last_mut()
+                && let Some(width) = last.given.take()
+            {
+                last.min = width;
+            }
+        }
+        let controls = usize::from(self.expandable) + usize::from(self.selectable);
+        let controls_width = if self.expandable { EXPAND_WIDTH } else { 0.0 }
+            + if self.selectable { SELECT_WIDTH } else { 0.0 };
+        let min_width = controls_width + sizes.iter().map(|size| size.least()).sum::<f32>();
+
+        // The rows of the page shown, among those the filters let through.
+        let active_filters = !self.filters.is_empty();
+        let rows = match self.rows {
+            Rows::Given(rows) if active_filters => Rows::Given(
+                rows.into_iter()
+                    .filter(|row| row_matches_filters(row, &self.columns, &self.filters))
+                    .collect(),
+            ),
+            rows => rows,
+        };
+        let page_size = self.page_size.filter(|size| *size > 0);
+        let own_page = window.use_keyed_state((self.id.clone(), "page"), cx, |_, _| 1_usize);
+        let total = self.total_rows.unwrap_or(rows.len());
+        let page_count = page_size.map_or(1, |size| total.div_ceil(size).max(1));
+        let page = clamp_page(self.page.unwrap_or_else(|| *own_page.read(cx)), page_count);
+        let rows = match (page_size, self.total_rows) {
+            // The app gives the rows of a page alone where it says how many there are.
+            (Some(size), None) => {
+                let range = page_range(rows.len(), page, size);
+                Rows::Given(match rows {
+                    Rows::Given(rows) => rows[range].to_vec(),
+                    Rows::Kept(rows) => {
+                        rows.shown(range.end);
+                        range.filter_map(|index| rows.row(index)).collect()
+                    }
+                })
+            }
+            _ => rows,
+        };
+        let footer = (page_count > 1).then(|| {
+            let (controlled, on_change) = (self.page.is_some(), self.on_page_change.clone());
+            div()
+                .flex()
+                .flex_row_in(dir)
+                .flex_shrink_0()
+                .justify_end()
+                .px(px(t.space.s3))
+                .py(px(t.space.s2))
+                .border_t(px(t.border.width_thin))
+                .border_color(color(c.table_border))
+                .child(
+                    Pagination::new((self.id.clone(), "pages"), page_count)
+                        .value(page)
+                        .on_change(move |page, window, cx| {
+                            if !controlled {
+                                own_page.update(cx, |own, cx| {
+                                    *own = *page;
+                                    cx.notify();
+                                });
+                            }
+                            if let Some(on_change) = &on_change {
+                                on_change(*page, window, cx);
+                            }
+                        }),
+                )
+        });
+
+        let selection = self.selectable.then(|| Selection {
+            chosen: self.selected_rows.iter().cloned().collect(),
+            selected: self.selected_rows.into(),
+            row_label: self.select_row_label.unwrap_or(l.select_row),
+            on_change: self.on_selected_rows_change,
+        });
 
         // Optional column visibility toggle toolbar.
         let column_toolbar = self.column_toggle.then(|| {
@@ -1242,6 +1607,7 @@ impl RenderOnce for Table {
                 .border_b(px(t.border.width_thin))
                 .border_color(color(c.table_border))
                 .bg(color(c.table_header_background))
+                .rounded_t(inner_radius(t))
                 .child(
                     div()
                         .flex()
@@ -1305,10 +1671,39 @@ impl RenderOnce for Table {
                 )
         });
 
-        let mut headers = Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
+        let mut headers = Vec::with_capacity(visible_columns.len() + controls);
         if self.expandable {
             headers.push(div().w(px(EXPAND_WIDTH)).flex_shrink_0().into_any_element());
         }
+        if let Some(selection) = &selection {
+            let rows = rows.ids();
+            let chosen = rows
+                .iter()
+                .filter(|id| selection.chosen.contains(*id))
+                .count();
+            let name = self.select_all_label.unwrap_or(l.select_all);
+            let (selected, on_change) = (selection.selected.clone(), selection.on_change.clone());
+            let all = chosen > 0 && chosen == rows.len();
+            let toggle = move |window: &mut Window, cx: &mut App| {
+                if let Some(on_change) = &on_change {
+                    on_change(&toggle_all(&selected, &rows), window, cx);
+                }
+            };
+            let id: ElementId = (self.id.clone(), "select-all").into();
+            headers.push(
+                select_cell(t)
+                    .child(if chosen > 0 && !all {
+                        some_selected(id, name, toggle, window, cx).into_any_element()
+                    } else {
+                        checkbox(id, all)
+                            .accessibility_label(name)
+                            .on_change(move |_, window, cx| toggle(window, cx))
+                            .into_any_element()
+                    })
+                    .into_any_element(),
+            );
+        }
+        let resize_label = self.resize_column_label.unwrap_or(l.resize_column);
         headers.extend(visible_columns.iter().zip(&sizes).enumerate().map(
             |(column_index, ((_, column), &size))| {
                 let direction = sort
@@ -1364,6 +1759,24 @@ impl RenderOnce for Table {
                 } else {
                     header.child(div().truncate().child(column.label.clone()))
                 };
+                if self.resizable_columns {
+                    let headers = given.read(cx).headers.clone();
+                    let key = column.key.clone();
+                    header = header
+                        .relative()
+                        .on_prepaint(move |bounds, _, _| {
+                            headers.borrow_mut().insert(key.clone(), bounds);
+                        })
+                        .child(resize_handle(
+                            &self.id,
+                            column,
+                            size,
+                            &format!("{resize_label}: {}", column.label),
+                            &given,
+                            window,
+                            cx,
+                        ));
+                }
                 a11y_flags(
                     header
                         .id((self.id.clone(), format!("header-{}", column.key)))
@@ -1390,9 +1803,12 @@ impl RenderOnce for Table {
         let filter_row = self.filterable.then(|| {
             let filter_label = self.filter_column_label.clone().unwrap_or(l.filter_column);
             let mut filter_cells: Vec<AnyElement> =
-                Vec::with_capacity(visible_columns.len() + usize::from(self.expandable));
+                Vec::with_capacity(visible_columns.len() + controls);
             if self.expandable {
                 filter_cells.push(div().w(px(EXPAND_WIDTH)).flex_shrink_0().into_any_element());
+            }
+            if self.selectable {
+                filter_cells.push(select_cell(t).into_any_element());
             }
             for ((_, column), &size) in visible_columns.iter().zip(&sizes) {
                 if column.filterable {
@@ -1477,7 +1893,7 @@ impl RenderOnce for Table {
                 .bg(color(c.table_header_background))
                 .child(columns_row(
                     self.sticky_first_column,
-                    self.expandable,
+                    controls,
                     dir,
                     filter_cells,
                 ))
@@ -1504,6 +1920,10 @@ impl RenderOnce for Table {
             columns: visible_columns.into(),
             sizes: sizes.into(),
             sticky_first_column: self.sticky_first_column,
+            selection,
+            closing_row: (footer.is_none() && group_col_index.is_none())
+                .then(|| rows.len().checked_sub(1))
+                .flatten(),
             t,
             c,
             dir,
@@ -1517,11 +1937,10 @@ impl RenderOnce for Table {
             editing,
         });
 
-        let active_filters = !self.filters.is_empty();
         let can_virtualize =
             !self.expandable && group_col_index.is_none() && !self.editable && !active_filters;
 
-        let (count, rows): (usize, Vec<AnyElement>) = match (&self.empty, self.rows) {
+        let (count, rows): (usize, Vec<AnyElement>) = match (&self.empty, rows) {
             (Some(empty), Rows::Given(ref given)) if given.is_empty() => (
                 0,
                 vec![
@@ -1599,14 +2018,7 @@ impl RenderOnce for Table {
                 (count, vec![virtual_rows.into_any_element()])
             }
             (_, Rows::Given(given)) => {
-                let filtered: Vec<TableRow> = if active_filters {
-                    given
-                        .into_iter()
-                        .filter(|row| row_matches_filters(row, &self.columns, &self.filters))
-                        .collect()
-                } else {
-                    given
-                };
+                let filtered = given;
                 if filtered.is_empty()
                     && let Some(empty) = &self.empty
                 {
@@ -1689,10 +2101,11 @@ impl RenderOnce for Table {
                     .flex()
                     .role(Role::Row)
                     .bg(color(c.table_header_background))
+                    .when(!self.column_toggle, |line| line.rounded_t(inner_radius(t)))
                     .typography(t.typography.label)
                     .child(columns_row(
                         self.sticky_first_column,
-                        self.expandable,
+                        controls,
                         dir,
                         headers,
                     )),
@@ -1758,6 +2171,23 @@ impl RenderOnce for Table {
             .text_color(color(c.table_text))
             .typography(t.typography.body)
             .when(ring, |table| table.focus_ring_style(window, cx))
+            .when(self.resizable_columns, |table| {
+                let id = self.id.clone();
+                table.on_drag_move(move |event: &DragMoveEvent<ColumnDrag>, _, cx| {
+                    let drag = event.drag(cx).clone();
+                    if drag.table != id {
+                        return;
+                    }
+                    given.update(cx, |given, cx| {
+                        let header = given.headers.borrow().get(&drag.column).copied();
+                        if let Some(header) = header {
+                            let width = dragged_width(header, event.event.position, dir);
+                            given.widths.insert(drag.column, width);
+                            cx.notify();
+                        }
+                    });
+                })
+            })
             .when_some(column_toolbar, |table, bar| table.child(bar))
             .child(
                 // The frame does not scroll, and holds the scrollbars over what does.
@@ -1772,6 +2202,7 @@ impl RenderOnce for Table {
                         frame.scrollbar(&handle, ScrollbarAxis::Both)
                     }),
             );
+        table = table.children(footer);
         // The app's style, after the table's own.
         table.style().refine(&self.style);
         table
@@ -1820,6 +2251,39 @@ mod tests {
 
         let updated = upsert_filter(&filters, &"name".into(), "".into());
         assert_eq!(updated, []);
+    }
+
+    #[test]
+    fn the_box_for_all_rows_leaves_those_of_other_pages() {
+        let ids = |ids: &[&'static str]| -> Vec<SharedString> {
+            ids.iter().map(|id| (*id).into()).collect()
+        };
+        let shown = ids(&["3", "4"]);
+        assert_eq!(toggle_all(&ids(&["1"]), &shown), ids(&["1", "3", "4"]));
+        assert_eq!(toggle_all(&ids(&["4", "1"]), &shown), ids(&["4", "1", "3"]));
+        assert_eq!(toggle_all(&ids(&["4", "1", "3"]), &shown), ids(&["1"]));
+        assert_eq!(toggle_all(&ids(&["1"]), &[]), ids(&["1"]));
+    }
+
+    #[test]
+    fn a_page_has_its_rows_and_the_last_what_is_left() {
+        assert_eq!(page_range(25, 1, 10), 0..10);
+        assert_eq!(page_range(25, 3, 10), 20..25);
+        assert_eq!(page_range(0, 1, 10), 0..0);
+    }
+
+    #[test]
+    fn a_column_is_dragged_no_narrower_than_its_words() {
+        let size = ColumnSize {
+            weight: 10.0,
+            min: 110.0,
+            given: None,
+        };
+        assert_eq!(size.held(20.0), 110.0);
+        assert_eq!(size.held(200.4), 200.0);
+        assert_eq!(size.held(9000.0), MAX_COLUMN);
+        let short = ColumnSize { min: 40.0, ..size };
+        assert_eq!(short.held(20.0), MIN_COLUMN);
     }
 
     #[test]

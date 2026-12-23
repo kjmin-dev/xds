@@ -1,7 +1,7 @@
 //! List: tables, list rows in a card, and compact rows to select.
 
 use acme_tokens as tokens;
-use gpui_kit::{Context, Div, ParentElement as _, Styled as _, div, px};
+use gpui_kit::{Context, Div, ParentElement as _, SharedString, Styled as _, div, px};
 
 use crate::Avatar;
 use crate::Badge;
@@ -26,6 +26,19 @@ use crate::text;
 use super::DesignPreview;
 use super::Look;
 use super::section;
+
+/// Whom the members table shows, four at a time.
+const MEMBERS: [[&str; 3]; 9] = [
+    ["Ada Lovelace", "Owner", "London"],
+    ["Alan Turing", "Editor", "Manchester"],
+    ["Barbara Liskov", "Editor", "Boston"],
+    ["Edsger Dijkstra", "Viewer", "Rotterdam"],
+    ["Grace Hopper", "Editor", "Arlington"],
+    ["Katherine Johnson", "Viewer", "Hampton"],
+    ["Margaret Hamilton", "Owner", "Cambridge"],
+    ["Radia Perlman", "Viewer", "Seattle"],
+    ["Tim Berners-Lee", "Viewer", "Geneva"],
+];
 
 /// What the files table shows, and the values its rows are sorted by: the size in bytes and the
 /// day as YYYY-MM-DD, beside the text of their cells. The same as the web preview's.
@@ -115,6 +128,7 @@ const FOLDERS: [(&str, tokens::Icon); 3] = [
 pub(super) struct State {
     file_sort: TableSort,
     folder: usize,
+    members: Vec<SharedString>,
 }
 
 impl Default for State {
@@ -122,6 +136,7 @@ impl Default for State {
         Self {
             file_sort: TableSort::new("modified", SortDirection::Descending),
             folder: 0,
+            members: vec!["member-2".into()],
         }
     }
 }
@@ -190,6 +205,28 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
             .sticky_header(true)
             .sticky_first_column(true)
             .h(px(t.space.s16 * 4.0)),
+        )
+        .child(
+            Table::new(
+                "members",
+                "Members",
+                [
+                    TableColumn::new("name", "Name"),
+                    TableColumn::new("role", "Role"),
+                    TableColumn::new("city", "City"),
+                ],
+            )
+            .rows(MEMBERS.iter().enumerate().map(|(index, cells)| {
+                TableRow::new(format!("member-{}", index + 1), cells.iter().copied())
+            }))
+            .selectable(true)
+            .selected_rows(state.members.clone())
+            .on_selected_rows_change(cx.listener(|this, rows: &[SharedString], _, cx| {
+                this.list.members = rows.to_vec();
+                cx.notify();
+            }))
+            .page_size(4)
+            .resizable_columns(true),
         )
         .child(
             // Rows bring their own padding, and the dividers run edge to edge.

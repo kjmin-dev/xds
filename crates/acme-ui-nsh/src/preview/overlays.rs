@@ -126,8 +126,13 @@ pub(super) fn render() -> AnyElement {
             move || {
                 dynamic(move || {
                     CommandPalette::new(vec![
-                        CommandPaletteItem::new("new", "New File").shortcut("Cmd+N"),
-                        CommandPaletteItem::new("save", "Save All").shortcut("Cmd+S"),
+                        CommandPaletteItem::new("new", "New File")
+                            .group("Files")
+                            .shortcut("Cmd+N"),
+                        CommandPaletteItem::new("save", "Save All")
+                            .group("Files")
+                            .shortcut("Cmd+S"),
+                        CommandPaletteItem::new("theme", "Toggle Theme").group("Preferences"),
                     ])
                     .open(show_palette.get())
                     .on_open_change(move |next| show_palette.set(next))

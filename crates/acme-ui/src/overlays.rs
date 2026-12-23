@@ -1021,6 +1021,7 @@ pub struct Select {
     default_open: bool,
     /// The icon at the end of the field: a time picker's is a clock.
     field_icon: tokens::Icon,
+    field_size: ControlSize,
 }
 
 type ValuesHandler = Rc<dyn Fn(&Vec<SharedString>, &mut Window, &mut App)>;
@@ -1070,6 +1071,7 @@ impl Select {
             on_values_change: None,
             default_open: false,
             field_icon: tokens::Icon::ChevronsUpDown,
+            field_size: ControlSize::Md,
         }
     }
 
@@ -1147,6 +1149,12 @@ impl Select {
         self.field_icon = icon;
         self
     }
+
+    /// How high the field is, where another component draws it.
+    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+        self.field_size = size;
+        self
+    }
 }
 
 /// The box of a select, which opens its list. The popover tells it through `Selectable` whether
@@ -1164,6 +1172,7 @@ struct SelectField {
     /// Where the box was last drawn as wide, which is how wide the list is.
     width: Rc<Cell<Pixels>>,
     icon: tokens::Icon,
+    size: ControlSize,
 }
 
 impl Selectable for SelectField {
@@ -1207,7 +1216,7 @@ impl RenderOnce for SelectField {
             })
             .items_center()
             .gap(px(t.space.s2))
-            .h(ControlSize::Md.height(t))
+            .h(self.size.height(t))
             // As far from the edge as the text of a text field is.
             .px(px(t.space.s3))
             .child(
@@ -1340,6 +1349,7 @@ impl Select {
             open: false,
             width: width.clone(),
             icon: self.field_icon,
+            size: self.field_size,
         };
         let control = if self.disabled {
             field.into_any_element()

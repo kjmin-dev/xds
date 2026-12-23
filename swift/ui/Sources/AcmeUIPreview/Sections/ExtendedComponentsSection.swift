@@ -57,6 +57,7 @@ struct ExtendedComponentsSection: View {
                 AcmeTagInput(
                     label: "Reviewers",
                     values: tags,
+                    suggestions: ["design-systems", "accessibility", "ios", "android"],
                     placeholder: "Add a tag...",
                     onValuesChange: { tags = $0 }
                 )

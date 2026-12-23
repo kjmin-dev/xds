@@ -19,6 +19,7 @@ use crate::components::media::{IconSize, icon};
 use crate::components::table_columns::{Columns, LEADING_WIDTH};
 use crate::defaults::defaults;
 use crate::labels::labels;
+use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, input, sizes, theme, token_color};
 
 /// One tab item inside [`Tabs`].
@@ -828,7 +829,7 @@ impl IntoElement for Sidebar {
             let row_count = rows.len();
             let row_h = s.control_md;
             let list_h = ((row_count as f32) * row_h).min(360.0).max(row_h);
-            list(row_count, move |pos: Position| match &rows[pos.index()] {
+            rows_of(row_count, move |pos: Position| match &rows[pos.index()] {
                 SidebarRow::Title(title) => text(title.clone())
                     .px(px(t.space.s2))
                     .py(px(t.space.s1))
@@ -909,6 +910,8 @@ impl SplitterPanel {
         }
     }
 
+    /// The least the pane is resized to, in points, as the splitter's `sizes` are: 100 unless
+    /// it is given.
     pub const fn min_size(mut self, min_size: f32) -> Self {
         self.min_size = min_size;
         self
@@ -997,6 +1000,7 @@ impl IntoElement for Splitter {
             group = group.child(
                 nsh_base::resizable_panel()
                     .size(init_sz)
+                    .min_size(px(panel.min_size.max(0.0)))
                     .child(panel.content),
             );
         }
@@ -1072,6 +1076,18 @@ impl TableCellEdit {
     }
 }
 
+/// What a cell says, at the end of its column where that is of numbers.
+fn cell_text(value: SharedString, column: &TableColumn, t: &tokens::Theme) -> impl IntoElement {
+    let said = text(value)
+        .typography(t.typography.body)
+        .text_color(token_color(|c| c.text_primary));
+    if column.numeric {
+        said.text_end()
+    } else {
+        said
+    }
+}
+
 /// Column definition for [`Table`].
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct TableColumn {
@@ -1080,6 +1096,7 @@ pub struct TableColumn {
     pub width: Option<f32>,
     #[prop(default)]
     pub sortable: bool,
+    /// Lines the column's texts up at its end, as numbers are read.
     #[prop(default)]
     pub numeric: bool,
     /// Enables a per-column filter input when the table is `filterable`.
@@ -1117,6 +1134,7 @@ impl TableColumn {
         self
     }
 
+    /// Lines the column's texts up at its end, as numbers are read.
     pub const fn numeric(mut self, numeric: bool) -> Self {
         self.numeric = numeric;
         self
@@ -1534,6 +1552,39 @@ impl IntoElement for Table {
         let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
         let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
 
+        // The rows the filters let through, and of those the ones of the page shown, by their
+        // places. With `total_rows` the app gives the rows of one page alone.
+        let page_size = self.page_size.filter(|size| *size > 0);
+        let total_rows = self.total_rows;
+        let page_sig = signal(self.page.max(1));
+        let matching: Memo<Rc<[usize]>> = {
+            let (rows, columns) = (rows.clone(), columns.clone());
+            computed(move || {
+                filters_sig.with(|filters| {
+                    (0..rows.len())
+                        .filter(|&at| {
+                            filters.is_empty()
+                                || nsh_row_matches_filters(&rows[at], &columns, filters)
+                        })
+                        .collect()
+                })
+            })
+        };
+        let pages = computed(move || {
+            let count = total_rows.unwrap_or_else(|| matching.with(|rows| rows.len()));
+            page_size.map_or(1, |size| count.div_ceil(size).max(1))
+        });
+        let shown: Memo<Rc<[usize]>> = computed(move || {
+            let rows = matching.get();
+            match page_size {
+                Some(size) if total_rows.is_none() => {
+                    let from = (page_sig.get().min(pages.get()) - 1) * size;
+                    rows.iter().copied().skip(from).take(size).collect()
+                }
+                _ => rows,
+            }
+        });
+
         let selectable = self.selectable;
         let expandable = self.expandable;
         let filterable = self.filterable;
@@ -1716,9 +1767,10 @@ impl IntoElement for Table {
                     let on_sel_all = on_select.clone();
                     let shown_rows = rows.clone();
                     let all_selected = move || {
+                        let shown = shown.get();
                         selected.with(|ids| {
-                            !shown_rows.is_empty()
-                                && shown_rows.iter().all(|row| ids.contains(&row.id))
+                            !shown.is_empty()
+                                && shown.iter().all(|&at| ids.contains(&shown_rows[at].id))
                         })
                     };
                     leading.push(
@@ -1728,10 +1780,10 @@ impl IntoElement for Table {
                                 Checkbox::following(all_selected)
                                     .name(select_all_label.clone())
                                     .on_change(move |checked| {
-                                        // Only these rows: an app that gives a page at a time
-                                        // keeps what is chosen on the others.
+                                        // Only these rows: what is chosen on other pages stays.
+                                        let shown = shown.get_untracked();
                                         change_ids(selected, on_sel_all.as_ref(), |ids| {
-                                            let these = all_rows.iter().map(|row| &row.id);
+                                            let these = shown.iter().map(|&at| &all_rows[at].id);
                                             if checked {
                                                 ids.add(these.cloned());
                                             } else {
@@ -1761,6 +1813,9 @@ impl IntoElement for Table {
                                 .typography(t.typography.label)
                                 .text_color(token_color(|c| c.text_secondary)),
                         );
+                    if col.numeric {
+                        cell = cell.justify_end();
+                    }
                     if !resizable {
                         cell = layout.sized(cell, col);
                     }
@@ -1913,18 +1968,11 @@ impl IntoElement for Table {
                 .and_then(|key| cols.iter().position(|col| &col.id == key));
             dynamic(move || {
                 let hidden_now = hidden_sig.get();
-                let filters_now = filters_sig.get();
                 let expanded_now = expanded.get();
                 let active_edit = editing_cell.get();
 
-                let filtered: Vec<&TableRow> = if filters_now.is_empty() {
-                    rows_ref.iter().collect()
-                } else {
-                    rows_ref
-                        .iter()
-                        .filter(|row| nsh_row_matches_filters(row, &cols, &filters_now))
-                        .collect()
-                };
+                let shown_now = shown.get();
+                let filtered: Vec<&TableRow> = shown_now.iter().map(|&at| &rows_ref[at]).collect();
 
                 if filtered.is_empty() {
                     return view()
@@ -2136,18 +2184,10 @@ impl IntoElement for Table {
                                         editing_cell
                                             .set(Some((start_row.clone(), start_col.clone())));
                                     })
-                                    .child(
-                                        text(val)
-                                            .typography(t.typography.body)
-                                            .text_color(token_color(|c| c.text_primary)),
-                                    ),
+                                    .child(cell_text(val, col, t)),
                             );
                         } else {
-                            cell = cell.child(
-                                text(val)
-                                    .typography(t.typography.body)
-                                    .text_color(token_color(|c| c.text_primary)),
-                            );
+                            cell = cell.child(cell_text(val, col, t));
                         }
                         cells.push((col, cell.into_element()));
                     }
@@ -2244,15 +2284,19 @@ impl IntoElement for Table {
             } else {
                 0.0
             };
-            let list_h = (row_count as f32)
-                .mul_add(row_h, above_h)
-                .min(360.0)
-                .max(row_h);
+            let list_h = move || {
+                let count = shown.with(|rows| rows.len());
+                px((count as f32).mul_add(row_h, above_h).min(360.0).max(row_h))
+            };
             let cols = columns;
             let rows_ref = rows;
             let hidden_now = hidden_sig.get_untracked();
-            let listed = list(row_count, move |pos: Position| {
-                let row = &rows_ref[pos.index()];
+            let drawn = move || shown.with(|rows| rows.len());
+            let listed = rows_of(drawn, move |pos: Position| {
+                let Some(row) = shown.with(|rows| rows.get(pos.index()).map(|&at| &rows_ref[at]))
+                else {
+                    return view();
+                };
                 let row_id = row.id.clone();
                 let mut leading = Vec::new();
                 let mut cells = Vec::new();
@@ -2298,21 +2342,14 @@ impl IntoElement for Table {
                         .get(col_idx)
                         .cloned()
                         .unwrap_or_else(|| SharedString::from(""));
-                    let cell = layout.sized(
-                        view().child(
-                            text(val)
-                                .typography(t.typography.body)
-                                .text_color(token_color(|c| c.text_primary)),
-                        ),
-                        col,
-                    );
+                    let cell = layout.sized(view().child(cell_text(val, col, t)), col);
                     cells.push((col, cell.into_element()));
                 }
                 layout.fill(line, leading, cells)
             })
             .estimated_item_size(px(row_h))
             .w_full()
-            .h(px(list_h));
+            .h(list_h);
             match header_row {
                 Some(header) => listed.header(header).into_element(),
                 None => listed.into_element(),
@@ -2321,20 +2358,30 @@ impl IntoElement for Table {
 
         container = container.child(layout.scrolled(body, shown_columns));
 
-        if let Some(page_size) = self.page_size {
-            let total = self.total_rows.unwrap_or(row_count);
-            let pages = total.div_ceil(page_size.max(1)).max(1);
-            let mut pager = Pagination::new(pages).value(self.page);
-            if let Some(cb) = self.on_page_change {
-                pager = pager.on_change(move |p| cb(p));
-            }
-            container = container.child(
+        if page_size.is_some() {
+            let on_page_change = self.on_page_change;
+            container = container.child(dynamic(move || {
+                let count = pages.get();
+                if count == 1 {
+                    return view().into_element();
+                }
+                let on_page_change = on_page_change.clone();
                 view()
                     .flex_row()
                     .justify_end()
                     .p(px(t.space.s2))
-                    .child(pager),
-            );
+                    .child(
+                        Pagination::new(count)
+                            .value(page_sig.get_untracked().min(count))
+                            .on_change(move |page| {
+                                page_sig.set(page);
+                                if let Some(cb) = &on_page_change {
+                                    cb(page);
+                                }
+                            }),
+                    )
+                    .into_element()
+            }));
         }
 
         apply_style(container, self.style).into_element()
@@ -2537,7 +2584,7 @@ impl IntoElement for TreeView {
         });
 
         let row_h = s.control_sm;
-        let tree_list = list(
+        let tree_list = rows_of(
             move || flat.get().len(),
             move |pos: Position| {
                 let rows = flat.get();

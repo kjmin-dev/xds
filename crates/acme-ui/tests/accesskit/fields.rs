@@ -1,0 +1,366 @@
+//! Drives the fields that are made of others, and the buttons that keep a state of their own.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use acme_ui::{
+    Collapsible, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, TagInput, button,
+    text,
+};
+use gpui_kit::accesskit::Role;
+use gpui_kit::{AnyWindowHandle, ParentElement as _, SharedString, Styled as _, div, px};
+
+use super::layout::{drawn, enter, focused, rect, stage, walk};
+use super::{Harness, all_nodes, middle_of};
+
+type Log<T> = Rc<RefCell<Vec<T>>>;
+
+fn press(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) {
+    let at = middle_of(harness, window, role, label);
+    harness.click(window, at, 1);
+    harness.settle(window, 2);
+}
+
+/// The names of the nodes of a role, in their order.
+fn named(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .filter(|node| node.role() == role)
+        .filter_map(|node| node.label())
+        .collect()
+}
+
+fn type_text(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
+    harness.with_input(window, |field| field.replace_text_in_range(None, text));
+    harness.settle(window, 2);
+}
+
+fn check_copy_button(harness: &mut Harness) {
+    // behavior: CopyButton.confirmsCopy
+    let copied = Log::<String>::default();
+    let window = {
+        let copied = copied.clone();
+        stage(harness, move |_, _| {
+            let copied = copied.clone();
+            CopyButton::new("copy", "xds-token")
+                .label("Copy token")
+                .copied_label("Token copied")
+                .copied_duration(5000)
+                .on_copy(move |value, _, _| copied.borrow_mut().push(value.to_string()))
+        })
+    };
+    press(harness, window, Role::Button, "Copy token");
+    assert_eq!(*copied.borrow(), ["xds-token"]);
+    assert_eq!(named(harness, window, Role::Button), ["Token copied"]);
+    assert_eq!(named(harness, window, Role::Status), ["Token copied"]);
+    // A second copy starts the time again.
+    harness.cx.advance_clock(Duration::from_secs(3));
+    press(harness, window, Role::Button, "Token copied");
+    harness.cx.advance_clock(Duration::from_secs(3));
+    harness.settle(window, 1);
+    assert_eq!(named(harness, window, Role::Button), ["Token copied"]);
+    harness.cx.advance_clock(Duration::from_secs(3));
+    harness.settle(window, 1);
+    assert_eq!(named(harness, window, Role::Button), ["Copy token"]);
+    harness.close(window);
+}
+
+fn check_collapsible(harness: &mut Harness) {
+    let window = stage(harness, |_, _| {
+        div()
+            .child(
+                Collapsible::new("notes", "Notes")
+                    .default_open(true)
+                    .child(text("Body of the notes")),
+            )
+            .child(Collapsible::new("locked", "Locked").disabled(true))
+    });
+    let height = |harness: &mut Harness| {
+        let next = drawn(harness, window, Role::Button, "Locked");
+        next.top
+    };
+    let open = height(harness);
+    press(harness, window, Role::Button, "Notes");
+    let closed = height(harness);
+    assert!(closed < open, "a press closes it");
+    enter(harness, window);
+    assert_eq!(focused(harness, window), "Notes");
+    walk(harness, window, &["enter"]);
+    assert_eq!(height(harness), open, "Enter opens it");
+    walk(harness, window, &["space"]);
+    assert_eq!(height(harness), closed, "Space closes it");
+    // A disabled one is no stop of the Tab key.
+    assert_eq!(walk(harness, window, &["tab"]), ["Notes"]);
+    harness.close(window);
+}
+
+/// A date and time picker held to three days, and what it reports.
+fn picker(harness: &mut Harness, value: Option<&'static str>) -> (AnyWindowHandle, Log<String>) {
+    let reported = Log::<String>::default();
+    let window = {
+        let reported = reported.clone();
+        stage(harness, move |_, _| {
+            let reported = reported.clone();
+            let mut picker = DateTimePicker::new("publish", "Publish")
+                .min("2026-03-10T10:00")
+                .max("2026-03-12T17:30")
+                .use24_hour(true)
+                .on_value_change(move |value, _, _| reported.borrow_mut().push(value.to_string()));
+            if let Some(value) = value {
+                picker = picker.default_value(value);
+            }
+            div().w(px(520.0)).child(picker)
+        })
+    };
+    (window, reported)
+}
+
+/// The box of the time: named by its label, unlike the day's, which says its day first.
+fn open_times(harness: &mut Harness, window: AnyWindowHandle) -> Vec<String> {
+    press(harness, window, Role::ComboBox, "Publish time");
+    named(harness, window, Role::ListBoxOption)
+}
+
+fn open_days(harness: &mut Harness, window: AnyWindowHandle) {
+    let field = named(harness, window, Role::Button)
+        .into_iter()
+        .find(|name| name.ends_with("Publish date"))
+        .expect("the field of the day");
+    press(harness, window, Role::Button, &field);
+}
+
+/// A day of March 2026 in the open calendar, whose name is in the language of the system.
+fn day_of(harness: &Harness, window: AnyWindowHandle, number: &str) -> (Role, String) {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .filter_map(|node| Some((node.role(), node.label()?)))
+        .find(|(_, label)| {
+            let mut numbers = label.split(|c: char| !c.is_ascii_digit());
+            label.contains("2026") && numbers.any(|part| part == number)
+        })
+        .expect("a day of the calendar")
+}
+
+fn check_date_time_picker(harness: &mut Harness) {
+    // behavior: DateTimePicker.picksDateAndTime
+    // behavior: DateTimePicker.staysInRange
+    // behavior: DateTimePicker.hourCycle
+    let (window, reported) = picker(harness, Some("2026-03-11T20:00"));
+    // Between the ends of the range, the whole day, on a 24-hour clock.
+    let times = open_times(harness, window);
+    assert_eq!(times.first().map(String::as_str), Some("00:00"));
+    assert_eq!(times.last().map(String::as_str), Some("23:30"));
+    walk(harness, window, &["escape"]);
+    open_days(harness, window);
+    let (role, day) = day_of(harness, window, "12");
+    press(harness, window, role, &day);
+    assert_eq!(*reported.borrow(), ["2026-03-12T17:30"], "held to the end");
+    let times = open_times(harness, window);
+    assert_eq!(times.last().map(String::as_str), Some("17:30"));
+    walk(harness, window, &["home", "enter"]);
+    assert_eq!(
+        reported.borrow().last().map(String::as_str),
+        Some("2026-03-12T00:00"),
+        "the day stays as the time is chosen"
+    );
+    harness.close(window);
+
+    // A day chosen first takes nine in the morning, here held to the start of the range.
+    let (window, reported) = picker(harness, None);
+    open_days(harness, window);
+    let (role, day) = day_of(harness, window, "11");
+    press(harness, window, role, &day);
+    assert_eq!(*reported.borrow(), ["2026-03-11T09:00"]);
+    harness.close(window);
+
+    let window = stage(harness, |_, _| {
+        div().w(px(520.0)).child(
+            DateTimePicker::new("publish", "Publish")
+                .value("2026-03-11T20:00")
+                .disabled(true),
+        )
+    });
+    assert_eq!(open_times(harness, window), Vec::<String>::new());
+    harness.close(window);
+}
+
+fn check_tag_input(harness: &mut Harness) {
+    // behavior: TagInput.addsTyped
+    // behavior: TagInput.suggests
+    let changes = Log::<Vec<SharedString>>::default();
+    let duplicates = Rc::new(Cell::new(false));
+    let window = {
+        let (changes, duplicates) = (changes.clone(), duplicates.clone());
+        stage(harness, move |_, _| {
+            let changes = changes.clone();
+            div().w(px(400.0)).child(
+                TagInput::new("tags", "Tags")
+                    .default_values(["Rust"])
+                    .suggestions(["Kotlin", "React", "Rust", "Swift"])
+                    .max_tags(4)
+                    .allow_duplicates(duplicates.get())
+                    .remove_label("Drop {name}")
+                    .on_values_change(move |values, _, _| {
+                        changes.borrow_mut().push(values.to_vec());
+                    }),
+            )
+        })
+    };
+    let last = |changes: &Log<Vec<SharedString>>| -> Vec<String> {
+        let changes = changes.borrow();
+        let last = changes.last().cloned().unwrap_or_default();
+        last.iter().map(ToString::to_string).collect()
+    };
+    let offered = |harness: &Harness| named(harness, window, Role::ListBoxOption);
+    assert_eq!(offered(harness), Vec::<String>::new());
+    let field = drawn(harness, window, Role::TextInput, "Tags");
+    harness.click(
+        window,
+        gpui_kit::point(px(field.left as f32 + 4.0), px(field.top as f32 + 8.0)),
+        1,
+    );
+    harness.settle(window, 3);
+    assert_eq!(offered(harness), ["Kotlin", "React", "Swift"]);
+
+    // Refused, and left in the field.
+    type_text(harness, window, "rust");
+    assert_eq!(offered(harness), Vec::<String>::new());
+    walk(harness, window, &["enter"]);
+    assert_eq!(changes.borrow().len(), 0);
+    duplicates.set(true);
+    harness.settle(window, 2);
+    walk(harness, window, &["enter"]);
+    assert_eq!(last(&changes), ["Rust", "rust"]);
+    duplicates.set(false);
+    harness.settle(window, 2);
+    walk(harness, window, &["backspace"]);
+    assert_eq!(last(&changes), ["Rust"]);
+
+    // A comma ends a tag.
+    type_text(harness, window, "Go");
+    type_text(harness, window, ",");
+    assert_eq!(last(&changes), ["Rust", "Go"]);
+
+    // The keys reach the suggestions from the field.
+    type_text(harness, window, "t");
+    assert_eq!(offered(harness), ["Kotlin", "React", "Swift"]);
+    walk(harness, window, &["down", "down", "enter"]);
+    assert_eq!(last(&changes), ["Rust", "Go", "React"]);
+    walk(harness, window, &["escape"]);
+    assert_eq!(offered(harness), Vec::<String>::new());
+    walk(harness, window, &["up"]);
+    assert_eq!(offered(harness), ["Kotlin", "Swift"]);
+    press(harness, window, Role::ListBoxOption, "Kotlin");
+    assert_eq!(last(&changes), ["Rust", "Go", "React", "Kotlin"]);
+    // Four are the most.
+    assert_eq!(offered(harness), Vec::<String>::new());
+    press(harness, window, Role::Button, "Drop Go");
+    assert_eq!(last(&changes), ["Rust", "React", "Kotlin"]);
+    assert!(rect(harness, window, Role::Button, "Drop Go").is_none());
+    harness.close(window);
+}
+
+/// Where a line of the palette is drawn, by the text of its node.
+fn top_of(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) -> f64 {
+    drawn(harness, window, role, label).top
+}
+
+fn check_command_palette(harness: &mut Harness) {
+    // behavior: CommandPalette.groupsCommands
+    // behavior: CommandPalette.searchesCommands
+    let (open, picked) = (Rc::new(Cell::new(false)), Log::<String>::default());
+    let window = {
+        let (open, picked) = (open.clone(), picked.clone());
+        stage(harness, move |_, _| {
+            let (asked, picked) = (open.clone(), picked.clone());
+            let item = |id: &'static str, label: &'static str, group: &'static str| {
+                CommandPaletteItem::new(id, label).group(group)
+            };
+            div().child(button("before", "Before")).child(
+                CommandPalette::new(
+                    "palette",
+                    open.get(),
+                    "Commands",
+                    [
+                        item("new", "New file", "Files"),
+                        item("locked", "Locked file", "Files").disabled(true),
+                        item("deploy", "Deploy app", "Ops").description("To production"),
+                        item("cafe", "Open Café", "Files"),
+                    ],
+                )
+                .empty("Nothing")
+                .on_open_change(move |ask, _, _| asked.set(ask))
+                .on_select(move |id, _, _| picked.borrow_mut().push(id.to_string())),
+            )
+        })
+    };
+    let options = |harness: &Harness| named(harness, window, Role::ListBoxOption);
+    assert_eq!(options(harness), Vec::<String>::new());
+
+    // Its shortcut opens it, and the focus is in its field.
+    enter(harness, window);
+    let shortcut = if cfg!(target_os = "macos") {
+        "cmd-k"
+    } else {
+        "ctrl-k"
+    };
+    walk(harness, window, &[shortcut]);
+    assert!(open.get(), "the shortcut asks to open it");
+    harness.settle(window, 2);
+    let listed = ["New file", "Locked file", "Open Café", "Deploy app"];
+    assert_eq!(options(harness), listed, "group by group");
+    let tops = listed.map(|label| top_of(harness, window, Role::ListBoxOption, label));
+    assert!(tops.is_sorted());
+    // The name of the second group is in the room between the last of the first and its own.
+    let row = tops[1] - tops[0];
+    assert!(tops[3] - tops[2] > row + 8.0, "{tops:?}");
+
+    // The keys, past what cannot be chosen, in the order of the list.
+    walk(harness, window, &["down", "enter"]);
+    assert_eq!(*picked.borrow(), ["cafe"]);
+    assert!(!open.get(), "choosing asks to close it");
+    harness.settle(window, 2);
+    assert_eq!(focused(harness, window), "Before", "the focus is back");
+
+    // What is typed narrows them, whatever its case and accents, and by their other texts.
+    walk(harness, window, &[shortcut]);
+    harness.settle(window, 2);
+    type_text(harness, window, "CAFE");
+    assert_eq!(options(harness), ["Open Café"]);
+    walk(
+        harness,
+        window,
+        &["backspace", "backspace", "backspace", "backspace"],
+    );
+    type_text(harness, window, "production");
+    assert_eq!(options(harness), ["Deploy app"]);
+    type_text(harness, window, "x");
+    assert_eq!(options(harness), Vec::<String>::new());
+    walk(harness, window, &["enter"]);
+    assert_eq!(picked.borrow().len(), 1, "there is nothing to choose");
+    walk(harness, window, &["escape"]);
+    assert!(!open.get(), "Escape asks to close it");
+    harness.settle(window, 2);
+
+    // It starts anew, and the pointer chooses too.
+    open.set(true);
+    harness.settle(window, 3);
+    assert_eq!(options(harness).len(), 4);
+    press(harness, window, Role::ListBoxOption, "Locked file");
+    assert!(open.get() && picked.borrow().len() == 1);
+    press(harness, window, Role::ListBoxOption, "Deploy app");
+    assert_eq!(picked.borrow().last().map(String::as_str), Some("deploy"));
+    assert!(!open.get());
+    harness.close(window);
+}
+
+pub fn check(harness: &mut Harness) {
+    check_command_palette(harness);
+    check_copy_button(harness);
+    check_collapsible(harness);
+    check_date_time_picker(harness);
+    check_tag_input(harness);
+}

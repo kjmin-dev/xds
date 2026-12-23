@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Time-of-day picker opening selectable step intervals as full list rows in a bottom sheet.
+/// Time-of-day picker opening selectable step intervals as full list rows in a bottom sheet. The
+/// times are on the clock of the locale in effect.
 public struct AcmeTimePicker: View {
     private let label: String?
     @Binding private var value: TimeOfDay?
@@ -14,6 +15,7 @@ public struct AcmeTimePicker: View {
 
     @State private var isOpen = false
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
 
     public init(
         label: String? = nil,
@@ -44,7 +46,7 @@ public struct AcmeTimePicker: View {
     public var body: some View {
         PickerTriggerField(
             label: label,
-            displayText: value?.formatted12,
+            displayText: value?.formatted(locale: locale),
             placeholder: placeholder,
             description: description,
             error: error,
@@ -61,7 +63,7 @@ public struct AcmeTimePicker: View {
                             ForEach(times) { time in
                                 let selected = time == value
                                 AcmeListRow(
-                                    title: time.formatted12,
+                                    title: time.formatted(locale: locale),
                                     selected: selected,
                                     onPress: {
                                         value = time

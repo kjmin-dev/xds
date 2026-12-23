@@ -1,20 +1,27 @@
 import { space } from "@acme/tokens";
 import { useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { DatePicker, type IsoDate } from "./DatePicker.tsx";
+import { localDay } from "./calendarDays.ts";
+import { DatePicker } from "./DatePicker.tsx";
+import { clockLocale, dateTimeParts, timeLimits, withDay, withTime } from "./dateTimeValue.ts";
 import { useDefaults } from "./defaults.ts";
 import { PartText as Text } from "./Text.tsx";
-import { type IsoTime, TimePicker } from "./TimePicker.tsx";
+import { TimePicker } from "./TimePicker.tsx";
 
 export type DateTimePickerSize = "sm" | "md";
 
 export type DateTimePickerProps = {
   label: string;
+  /** The chosen moment, local, as `YYYY-MM-DDTHH:mm`. */
   value?: string;
   defaultValue?: string;
+  /** The first moment that can be chosen, in the form of `value`. */
   min?: string;
+  /** The last moment that can be chosen. */
   max?: string;
+  /** Minutes from one time offered to the next. 30 unless set. */
   step?: number;
+  /** Shows the times on a 24-hour clock, and not on the one of the device's locale. */
   use24Hour?: boolean;
   placeholder?: string;
   description?: string;
@@ -38,14 +45,11 @@ const styles = StyleSheet.create({
   },
 });
 
-function parseDateTime(value: string | undefined): { date: string; time: string } {
-  if (!value) return { date: "", time: "" };
-  const [rawDate = "", rawTime = ""] = value.split("T");
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : "";
-  const timeMatch = /^(\d{2}:\d{2})/.exec(rawTime);
-  return { date, time: timeMatch?.[1] ?? "" };
-}
-
+/**
+ * A day and a time of that day, chosen in fields beside each other. On the first and the last
+ * day the times end where `min` and `max` do, and what is reported is never outside them. A day
+ * chosen first takes nine o'clock, and a time chosen first is today's.
+ */
 export function DateTimePicker(props: DateTimePickerProps) {
   const defaults = useDefaults("DateTimePicker");
   const {
@@ -66,12 +70,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const controlled = props.value !== undefined;
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const current = controlled ? (props.value ?? "") : uncontrolled;
-  const parts = parseDateTime(current);
-  const minParts = parseDateTime(min);
-  const maxParts = parseDateTime(max);
+  const { day, time } = dateTimeParts(current);
+  const range = { min, max };
+  const times = timeLimits(day, range);
 
-  const update = (nextDate: string, nextTime: string) => {
-    const next = nextDate ? `${nextDate}T${nextTime || "00:00"}` : "";
+  const update = (next: string) => {
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
   };
@@ -83,24 +86,24 @@ export function DateTimePicker(props: DateTimePickerProps) {
         <View style={styles.slot}>
           <DatePicker
             label={`${label} date`}
-            value={(parts.date || undefined) as IsoDate | undefined}
-            min={(minParts.date || undefined) as IsoDate | undefined}
-            max={(maxParts.date || undefined) as IsoDate | undefined}
+            value={day}
+            min={dateTimeParts(min).day}
+            max={dateTimeParts(max).day}
             placeholder={placeholder}
             disabled={disabled}
-            onChange={(date) => update(date, parts.time || "09:00")}
+            onChange={(next) => update(withDay(current, next, range))}
           />
         </View>
         <View style={styles.slot}>
           <TimePicker
             label={`${label} time`}
-            value={(parts.time || undefined) as IsoTime | undefined}
-            min={(minParts.time || undefined) as IsoTime | undefined}
-            max={(maxParts.time || undefined) as IsoTime | undefined}
+            value={time}
+            min={times.min}
+            max={times.max}
             step={step}
-            locale={use24Hour ? "en-GB" : undefined}
+            locale={clockLocale(use24Hour)}
             disabled={disabled}
-            onChange={(time) => update(parts.date || "2026-01-01", time)}
+            onChange={(next) => update(withTime(current, next, localDay(new Date()), range))}
           />
         </View>
       </View>

@@ -2,7 +2,9 @@
 import {
   DATE_TIME_PICKER_PARTS,
   type DateTimePickerBaseProps,
-  formatDateTimeValue,
+  chooseDateTime,
+  type DateTimeParts,
+  dateTimeLimits,
   type IsoDate,
   type IsoTime,
   parseDateTimeValue,
@@ -36,13 +38,14 @@ const current = computed(() => (props.value !== undefined ? props.value : uncont
 const parts = computed(() => parseDateTimeValue(current.value));
 const minParts = computed(() => parseDateTimeValue(props.min));
 const maxParts = computed(() => parseDateTimeValue(props.max));
+const limits = computed(() => dateTimeLimits(parts.value.date, props.min, props.max));
 const resolvedSize = computed(() => defaults.value.size ?? "md");
 const describedBy = computed(() =>
   props.error ? errorId : props.description ? descriptionId : undefined,
 );
 
-const update = (nextDate: string, nextTime: string) => {
-  const next = formatDateTimeValue(nextDate, nextTime);
+const update = (chosen: Partial<DateTimeParts>) => {
+  const next = chooseDateTime(parts.value, chosen, props.min, props.max);
   if (props.value === undefined) uncontrolled.value = next;
   emit("valueChange", next);
 };
@@ -68,19 +71,19 @@ const update = (nextDate: string, nextTime: string) => {
           :max="(maxParts.date || undefined) as IsoDate | undefined"
           :placeholder="placeholder"
           :disabled="disabled"
-          @update:value="update($event, parts.time || '09:00')"
+          @update:value="update({ date: $event })"
         />
       </div>
       <div :class="DATE_TIME_PICKER_PARTS.slot">
         <TimePicker
           :label="`${label} time`"
           :value="(parts.time || undefined) as IsoTime | undefined"
-          :min="(minParts.time || undefined) as IsoTime | undefined"
-          :max="(maxParts.time || undefined) as IsoTime | undefined"
+          :min="limits.min as IsoTime | undefined"
+          :max="limits.max as IsoTime | undefined"
           :step="step"
           :locale="use24Hour ? 'en-GB' : undefined"
           :disabled="disabled"
-          @update:value="update(parts.date || '2026-01-01', $event)"
+          @update:value="update({ time: $event })"
         />
       </div>
     </div>

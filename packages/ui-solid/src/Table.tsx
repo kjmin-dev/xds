@@ -1,5 +1,6 @@
 import {
   clampColumnWidth,
+  columnGrowth,
   classes,
   columnSort,
   createRowScroller,
@@ -177,9 +178,10 @@ export function Table(props: TableProps) {
     if (!header) return;
     event.preventDefault();
     const startX = event.clientX;
+    const growth = columnGrowth(header);
     const startWidth = columnWidths()[key] ?? header.getBoundingClientRect().width;
     const onMove = (moveEvent: PointerEvent) => {
-      const next = clampColumnWidth(startWidth + (moveEvent.clientX - startX));
+      const next = clampColumnWidth(startWidth + growth * (moveEvent.clientX - startX));
       setColumnWidths((prev) => ({ ...prev, [key]: next }));
     };
     const onUp = () => {
@@ -195,7 +197,8 @@ export function Table(props: TableProps) {
     event.preventDefault();
     const header = event.currentTarget.parentElement;
     const current = columnWidths()[key] ?? header?.getBoundingClientRect().width ?? 160;
-    const delta = event.key === "ArrowRight" ? 16 : -16;
+    const step = event.key === "ArrowRight" ? 16 : -16;
+    const delta = header ? step * columnGrowth(header) : step;
     setColumnWidths((prev) => ({ ...prev, [key]: clampColumnWidth(current + delta) }));
   };
 

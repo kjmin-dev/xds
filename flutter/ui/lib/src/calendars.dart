@@ -87,6 +87,7 @@ class _DateNames {
 
   late final medium = DateFormat.yMMMd(locale);
   late final time = DateFormat.jm(locale);
+  late final time24 = DateFormat.Hm(locale);
   late final full = DateFormat.yMMMMEEEEd(locale);
   late final month = DateFormat.yMMMM(locale);
   late final number = DateFormat.d(locale);
@@ -98,11 +99,27 @@ class _DateNames {
 }
 
 /// A time of day, [minutes] after midnight, as a TimePicker shows it: in hours and minutes on
-/// the clock of the locale in effect ("9:30 AM", "09:30"). Formatted in UTC, so no time zone
-/// moves it.
-String shortTime(BuildContext context, int minutes) =>
-    _DateNames.of(context).time
-        .format(DateTime.utc(2000, 1, 1, minutes ~/ 60, minutes % 60));
+/// the clock of the locale in effect ("9:30 AM", "09:30"), or on 24 hours under a [Clock24].
+/// Formatted in UTC, so no time zone moves it.
+String shortTime(BuildContext context, int minutes) {
+  final names = _DateNames.of(context);
+  final clock24 =
+      context.dependOnInheritedWidgetOfExactType<Clock24>()?.on ?? false;
+  return (clock24 ? names.time24 : names.time).format(
+    DateTime.utc(2000, 1, 1, minutes ~/ 60, minutes % 60),
+  );
+}
+
+/// Shows the times of the pickers under it on a 24-hour clock where [on], whatever clock the
+/// locale has: how a DateTimePicker hands `use24Hour` to the TimePicker it is made of.
+class Clock24 extends InheritedWidget {
+  const Clock24({super.key, required this.on, required super.child});
+
+  final bool on;
+
+  @override
+  bool updateShouldNotify(Clock24 oldWidget) => on != oldWidget.on;
+}
 
 class DatePicker extends StatefulWidget {
   const DatePicker({

@@ -462,6 +462,7 @@ pub struct DatePicker {
     next_label: Option<SharedString>,
     on_change: Option<DateHandler>,
     default_open: bool,
+    size: ControlSize,
 }
 
 impl DatePicker {
@@ -483,6 +484,7 @@ impl DatePicker {
             next_label: None,
             on_change: None,
             default_open: false,
+            size: ControlSize::Md,
         }
     }
 
@@ -555,6 +557,12 @@ impl DatePicker {
         self.default_open = open;
         self
     }
+
+    /// How high the field is, where another component draws it.
+    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
 }
 
 /// The box of a date picker, which opens its calendar. The popover tells it through
@@ -568,6 +576,7 @@ struct DateField {
     note: Option<SharedString>,
     invalid: bool,
     disabled: bool,
+    size: ControlSize,
     open: bool,
 }
 
@@ -614,7 +623,7 @@ impl RenderOnce for DateField {
             })
             .items_center()
             .gap(px(t.space.s2))
-            .h(ControlSize::Md.height(t))
+            .h(self.size.height(t))
             .px(px(t.space.s3))
             .child(
                 div()
@@ -1331,6 +1340,8 @@ pub(crate) struct CalendarField {
     pub(crate) description: Option<SharedString>,
     pub(crate) error: Option<SharedString>,
     pub(crate) disabled: bool,
+    /// How high the field is.
+    pub(crate) size: ControlSize,
     pub(crate) previous_label: SharedString,
     pub(crate) next_label: SharedString,
     pub(crate) default_open: bool,
@@ -1352,6 +1363,7 @@ impl CalendarField {
             note: self.error.clone().or_else(|| self.description.clone()),
             invalid: self.error.is_some(),
             disabled: self.disabled,
+            size: self.size,
             open: false,
         };
         let note_id: ElementId = (self.id.clone(), "note").into();
@@ -1424,6 +1436,7 @@ impl DatePicker {
             description: self.description,
             error: self.error,
             disabled: self.disabled,
+            size: self.size,
             previous_label: self.previous_label.unwrap_or(labels.previous_month),
             next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,

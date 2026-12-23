@@ -1,3 +1,5 @@
+import { todayIso } from "./date-picker.ts";
+
 export type DateTimePickerSize = "sm" | "md";
 
 export type DateTimePickerBaseProps = {
@@ -43,4 +45,53 @@ export function formatDateTimeValue(date: string, time: string): string {
   if (!date && !time) return "";
   if (!date) return "";
   return `${date}T${time || "00:00"}`;
+}
+
+/** The time a day is given that is chosen before any time is. */
+const DEFAULT_TIME = "09:00";
+
+/** The ends of the range as whole values: a day alone takes in all of its times. */
+function rangeOf(min: string | undefined, max: string | undefined) {
+  const [first, last] = [parseDateTimeValue(min), parseDateTimeValue(max)];
+  return {
+    min: first.date && `${first.date}T${first.time || "00:00"}`,
+    max: last.date && `${last.date}T${last.time || "23:59"}`,
+  };
+}
+
+/**
+ * The first and the last time to offer for `date`: those of `min` and `max` on their own days.
+ * On the days between, and without a day, any time is in the range.
+ */
+export function dateTimeLimits(
+  date: string,
+  min: string | undefined,
+  max: string | undefined,
+): { min: string | undefined; max: string | undefined } {
+  const [first, last] = [parseDateTimeValue(min), parseDateTimeValue(max)];
+  return {
+    min: (date && date === first.date && first.time) || undefined,
+    max: (date && date === last.date && last.time) || undefined,
+  };
+}
+
+/**
+ * The value once a day or a time was chosen: the other part stays as it was in `current`. A day
+ * chosen first takes nine in the morning, and a time chosen first today. Held between `min` and
+ * `max`.
+ */
+export function chooseDateTime(
+  current: DateTimeParts,
+  chosen: Partial<DateTimeParts>,
+  min?: string,
+  max?: string,
+  today: string = todayIso(),
+): string {
+  const date = chosen.date || current.date || today;
+  const time = chosen.time || current.time || DEFAULT_TIME;
+  const value = formatDateTimeValue(date, time);
+  const range = rangeOf(min, max);
+  // Of one length and from the year down, they sort as the moments do.
+  if (range.min && value < range.min) return range.min;
+  return range.max && value > range.max ? range.max : value;
 }

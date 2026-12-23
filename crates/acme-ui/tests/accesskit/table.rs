@@ -4,16 +4,17 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use acme_ui::{Table, TableColumn, TableData, TableFilter, TableRow};
-use gpui_kit::accesskit::Role;
+use acme_ui::{Direction, Table, TableColumn, TableData, TableFilter, TableRow};
+use gpui_kit::accesskit::{Role, Toggled};
 use gpui_kit::{
     AnyWindowHandle, InteractiveElement as _, Modifiers, ParentElement as _, PlatformInput,
-    ScrollDelta, ScrollEvent, StatefulInteractiveElement as _, Styled as _, TouchPhase, div, point,
-    px,
+    ScrollDelta, ScrollEvent, SharedString, StatefulInteractiveElement as _, Styled as _,
+    TouchPhase, div, point, px,
 };
 
 use super::Harness;
-use super::layout::{Rect, drawn, enter, focused, rect, rtl, stage};
+use super::layout::{Rect, drawn, enter, focused, rect, rtl, stage, walk};
+use super::{Node, all_nodes, middle_of};
 
 const CITIES: [&str; 3] = ["Constantinople", "Ulaanbaatar", "Rio"];
 
@@ -346,7 +347,195 @@ fn check_filters_at_rest(harness: &mut Harness) {
     harness.close(window);
 }
 
+fn press(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) {
+    let at = middle_of(harness, window, role, label);
+    harness.click(window, at, 1);
+    harness.settle(window, 2);
+}
+
+/// Whether a check box is checked, or neither.
+fn toggled(harness: &Harness, window: AnyWindowHandle, label: &str) -> Option<Toggled> {
+    let tree = harness.tree(window);
+    let named = |node: &Node<'_>| node.label().as_deref() == Some(label);
+    let mut nodes = all_nodes(&tree).into_iter();
+    let node = nodes.find(|node| node.role() == Role::CheckBox && named(node))?;
+    node.toggled()
+}
+
+fn check_selection(harness: &mut Harness) {
+    // behavior: Table.selectsRows
+    // Rows the table is given, and those the app keeps, long enough to draw only those in view.
+    for count in [3, 300] {
+        let selected = Rc::new(RefCell::new(vec![SharedString::from("elsewhere")]));
+        let window = {
+            let selected = selected.clone();
+            stage(harness, move |_, _| {
+                let changed = selected.clone();
+                wide(count)
+                    .selectable(true)
+                    .selected_rows(selected.borrow().clone())
+                    .select_row_label("Choose")
+                    .select_all_label("Choose all")
+                    .on_selected_rows_change(move |rows, _, _| {
+                        *changed.borrow_mut() = rows.to_vec();
+                    })
+                    .h(px(400.0))
+            })
+        };
+        let ids = || -> Vec<String> { selected.borrow().iter().map(ToString::to_string).collect() };
+        assert_eq!(toggled(harness, window, "Choose all"), Some(Toggled::False));
+        press(harness, window, Role::CheckBox, "Choose Ada001");
+        assert_eq!(ids(), ["elsewhere", "1"]);
+        assert_eq!(
+            toggled(harness, window, "Choose Ada001"),
+            Some(Toggled::True)
+        );
+        assert_eq!(toggled(harness, window, "Choose all"), Some(Toggled::Mixed));
+        press(harness, window, Role::CheckBox, "Choose all");
+        assert_eq!(ids().len(), 1 + count);
+        assert_eq!(toggled(harness, window, "Choose all"), Some(Toggled::True));
+        press(harness, window, Role::CheckBox, "Choose all");
+        assert_eq!(ids(), ["elsewhere"], "those the table does not show stay");
+        // From the keyboard too, by the same box.
+        press(harness, window, Role::CheckBox, "Choose Ada002");
+        enter(harness, window);
+        for _ in 0..4 {
+            if focused(harness, window) == "Choose all" {
+                break;
+            }
+            walk(harness, window, &["tab"]);
+        }
+        walk(harness, window, &["space"]);
+        assert_eq!(ids().len(), 1 + count);
+        harness.close(window);
+    }
+}
+
+fn check_pages(harness: &mut Harness) {
+    // behavior: Table.paginates
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let (page, total) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
+    let window = {
+        let (asked, page, total) = (asked.clone(), page.clone(), total.clone());
+        stage(harness, move |_, _| {
+            let asked = asked.clone();
+            let mut table = wide(25)
+                .page_size(10)
+                .on_page_change(move |page, _, _| asked.borrow_mut().push(page));
+            if let Some(page) = page.get() {
+                table = table.page(page);
+            }
+            if let Some(total) = total.get() {
+                table = table.total_rows(total);
+            }
+            table
+        })
+    };
+    let shown = |harness: &mut Harness| -> Vec<usize> {
+        (0..25)
+            .filter(|index| rect(harness, window, Role::Cell, &format!("Ada{index:03}")).is_some())
+            .collect()
+    };
+    assert_eq!(shown(harness), (0..10).collect::<Vec<_>>());
+    let next = labels_of(harness, window, Role::Button)
+        .pop()
+        .expect("the step on");
+    // By itself, and telling the app.
+    press(harness, window, Role::Button, &next);
+    assert_eq!(shown(harness), (10..20).collect::<Vec<_>>());
+    press(harness, window, Role::Button, &next);
+    assert_eq!(shown(harness), (20..25).collect::<Vec<_>>());
+    assert_eq!(*asked.borrow(), [2, 3]);
+    // The page is the app's once it gives one, and one past the end is the last.
+    page.set(Some(1));
+    harness.settle(window, 2);
+    press(harness, window, Role::Button, &next);
+    assert_eq!(shown(harness), (0..10).collect::<Vec<_>>());
+    page.set(Some(9));
+    harness.settle(window, 2);
+    assert_eq!(shown(harness), (20..25).collect::<Vec<_>>());
+    // The app gives the rows of a page alone, and says how many there are.
+    total.set(Some(250));
+    harness.settle(window, 2);
+    assert_eq!(shown(harness).len(), 25);
+    assert!(rect(harness, window, Role::Button, "25").is_some());
+    harness.close(window);
+}
+
+/// The names of what can be pressed, in order.
+fn labels_of(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .filter(|node| node.role() == role)
+        .filter_map(|node| node.label())
+        .collect()
+}
+
+fn check_resizing(harness: &mut Harness) {
+    // behavior: Table.resizesColumns
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let right_to_left = direction.is_rtl();
+        rtl(harness, right_to_left);
+        let window = stage(harness, |_, _| {
+            wide(4)
+                .resizable_columns(true)
+                .resize_column_label("Resize")
+        });
+        let width = |harness: &mut Harness, label: &str| {
+            let header = header(harness, window, label);
+            header.right - header.left
+        };
+        let before = width(harness, "Name");
+        let handle = middle_of(harness, window, Role::Splitter, "Resize: Name");
+        let by = if right_to_left { -60.0 } else { 60.0 };
+        harness.mouse_down(window, handle);
+        for step in [0.2, 0.6, 1.0] {
+            harness.mouse_move(window, point(handle.x + px(by * step), handle.y), true);
+        }
+        harness.mouse_up(window, point(handle.x + px(by), handle.y));
+        harness.settle(window, 2);
+        let after = width(harness, "Name");
+        // The pointer has the middle of the handle, and the end of the column is beside it.
+        assert!((after - before - 60.0).abs() <= 4.0, "{before} to {after}");
+        let (name, row) = (
+            header(harness, window, "Name"),
+            cell(harness, window, "Ada001"),
+        );
+        assert_eq!((name.left, name.right), (row.left, row.right));
+
+        // The arrow keys, in the direction the columns run, and never through a word.
+        let (wider, narrower) = if right_to_left {
+            ("left", "right")
+        } else {
+            ("right", "left")
+        };
+        enter(harness, window);
+        for _ in 0..4 {
+            if focused(harness, window) == "Resize: Name" {
+                break;
+            }
+            walk(harness, window, &["tab"]);
+        }
+        assert_eq!(focused(harness, window), "Resize: Name");
+        let now = width(harness, "Name");
+        walk(harness, window, &[wider]);
+        assert!((width(harness, "Name") - now - 16.0).abs() <= 1.0);
+        for _ in 0..20 {
+            walk(harness, window, &[narrower]);
+        }
+        let least = width(harness, "Name");
+        let line = cell(harness, window, "Ada001");
+        assert!(least >= 72.0 && line.bottom - line.top < 48.0, "{least}");
+        harness.close(window);
+    }
+    rtl(harness, false);
+}
+
 pub fn check(harness: &mut Harness) {
+    check_selection(harness);
+    check_pages(harness);
+    check_resizing(harness);
     check_own_scroll(harness);
     check_page(harness);
     check_first_column(harness);

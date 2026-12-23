@@ -168,3 +168,29 @@ export function tableSticky(): Screen {
     ),
   ]);
 }
+
+type RowsState = { selected: string[]; asked: string };
+
+/** A table that shows its rows page by page, which are chosen and whose columns are resized. */
+export function tableRows(): Screen {
+  const { ui, el, screen } = builder<RowsState>();
+  const names = ["Ada", "Alan", "Edsger", "Grace", "Katherine"];
+  return screen({ selected: ["ada", "elsewhere"], asked: "none" }, [
+    ui.Table({
+      label: "People",
+      columns: [
+        { key: "name", label: "Name" },
+        { key: "role", label: "Role" },
+      ],
+      rows: names.map((name) => ({ id: name.toLowerCase(), cells: [name, "Engineer"] })),
+      selectable: true,
+      selectedRows: (state) => state.selected,
+      onSelectedRowsChange: (_, selected) => ({ selected }),
+      pageSize: 2,
+      onPageChange: (_, page) => ({ asked: String(page) }),
+      resizableColumns: true,
+    }),
+    el("p", {}, "Chosen: ", (state) => state.selected.join(" ")),
+    el("p", {}, "Page: ", (state) => state.asked),
+  ]);
+}

@@ -26,6 +26,11 @@
     min-width: 0;
   }
 
+  .acme-date-time-picker[data-size="sm"]
+    :is(.acme-date-picker__trigger, .acme-time-picker__trigger) {
+    min-height: var(--acme-size-control-sm);
+  }
+
   .acme-date-time-picker__description {
     margin: 0;
     color: var(--acme-color-text-secondary);

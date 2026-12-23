@@ -57,13 +57,16 @@ function commandHaystack(item: CommandPaletteItem): string {
   return folded;
 }
 
+/** The commands that hold what was typed, in the order they are listed: group by group. */
 export function filterCommands(
   commands: readonly CommandPaletteItem[],
   query: string,
 ): CommandPaletteItem[] {
   const needle = foldQuery(query);
-  if (!needle) return [...commands];
-  return commands.filter((item) => commandHaystack(item).includes(needle));
+  const found = needle
+    ? commands.filter((item) => commandHaystack(item).includes(needle))
+    : commands;
+  return groupCommands(found).flatMap((group) => group.items);
 }
 
 /** Maps each command object to its flat index in O(N) so grouped rendering avoids O(N²) `indexOf`. */

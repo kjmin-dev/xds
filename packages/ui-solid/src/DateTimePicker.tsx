@@ -2,7 +2,9 @@ import {
   DATE_TIME_PICKER_PARTS,
   type DateTimePickerBaseProps,
   classes,
-  formatDateTimeValue,
+  chooseDateTime,
+  type DateTimeParts,
+  dateTimeLimits,
   isControlled,
   type IsoDate,
   type IsoTime,
@@ -35,11 +37,12 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const parts = () => parseDateTimeValue(current());
   const minParts = () => parseDateTimeValue(props.min);
   const maxParts = () => parseDateTimeValue(props.max);
+  const limits = () => dateTimeLimits(parts().date, props.min, props.max);
   const size = () => props.size ?? defaults().size ?? "md";
   const describedBy = () => (props.error ? errorId : props.description ? descriptionId : undefined);
 
-  const update = (nextDate: string, nextTime: string) => {
-    const next = formatDateTimeValue(nextDate, nextTime);
+  const update = (chosen: Partial<DateTimeParts>) => {
+    const next = chooseDateTime(parts(), chosen, props.min, props.max);
     if (!isControlled(props, "value")) setUncontrolled(next);
     props.onValueChange?.(next);
   };
@@ -68,19 +71,19 @@ export function DateTimePicker(props: DateTimePickerProps) {
             max={(maxParts().date || undefined) as IsoDate | undefined}
             placeholder={props.placeholder}
             disabled={props.disabled}
-            onChange={(date) => update(date, parts().time || "09:00")}
+            onChange={(date) => update({ date })}
           />
         </div>
         <div class={DATE_TIME_PICKER_PARTS.slot}>
           <TimePicker
             label={`${props.label} time`}
             value={(parts().time || undefined) as IsoTime | undefined}
-            min={(minParts().time || undefined) as IsoTime | undefined}
-            max={(maxParts().time || undefined) as IsoTime | undefined}
+            min={limits().min as IsoTime | undefined}
+            max={limits().max as IsoTime | undefined}
             step={props.step ?? 30}
             locale={props.use24Hour ? "en-GB" : undefined}
             disabled={props.disabled}
-            onChange={(time) => update(parts().date || "2026-01-01", time)}
+            onChange={(time) => update({ time })}
           />
         </div>
       </div>

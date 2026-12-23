@@ -13,6 +13,7 @@ export function copyButton() {
         value: "xds-token-123",
         label: "Copy token",
         copiedLabel: "Token copied",
+        copiedDuration: 600,
         onCopy: (_, value) => ({ copied: `Copied: ${value}` }),
       }),
       ui.Text({}, (s) => s.copied),

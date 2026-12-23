@@ -3,7 +3,8 @@ use std::time::Duration;
 use acme_ui_nsh::{
     AppShell, AppShellSizeClass, CommandPalette, CommandPaletteItem, CommandPaletteShortcut,
     CopyButton, DateTimePickerSize, Menubar, NumberField, QueuedToast, ScrollArea, SizeClass,
-    Spoiler, Steps, SwipeableRow, TagInput, ToastQueue, Toolbar, ToolbarOrientation,
+    Splitter, SplitterPanel, Spoiler, Steps, SwipeableRow, TagInput, ToastQueue, Toolbar,
+    ToolbarOrientation,
 };
 use nsh_core::Command;
 use nsh_core::geometry::Axis;
@@ -19,6 +20,7 @@ const fn day(year: i32, month: u32, day: u32) -> NaiveDate {
 
 #[test]
 fn copy_button_says_that_it_copied_for_as_long_as_it_is_told() {
+    // behavior: CopyButton.confirmsCopy
     let _guard = serial();
     let mut app = mount_timed(Device::Desktop, || {
         CopyButton::new("secret")
@@ -118,6 +120,7 @@ fn a_number_field_writes_the_decimal_mark_of_its_locale() {
 
 #[test]
 fn a_tag_input_suggests_what_matches_and_adds_it() {
+    // behavior: TagInput.suggests
     let _guard = serial();
     for device in [Device::Desktop, PHONES[0], PHONES[1]] {
         let (values, on_change) = recorder::<Vec<SharedString>>();
@@ -138,6 +141,72 @@ fn a_tag_input_suggests_what_matches_and_adds_it() {
         assert_eq!(recorded(&values), Some(ids(&["Café", "Cinema"])));
         assert_eq!(app.screen().count("text:Ci"), Ok(0), "it is gone");
     }
+}
+
+#[test]
+fn a_tag_input_adds_what_is_typed_once_and_up_to_its_limit() {
+    // behavior: TagInput.addsTyped
+    let _guard = serial();
+    let (values, on_change) = recorder::<Vec<SharedString>>();
+    let mut app = mount(move || {
+        TagInput::new()
+            .placeholder("Add a topic")
+            .values(["Music"])
+            .max_tags(3)
+            .on_values_change(on_change.clone())
+            .into_element()
+    });
+    app.type_text("text:Add a topic", " Cinema ").expect("type");
+    app.press_key("enter").expect("add it");
+    assert_eq!(recorded(&values), Some(ids(&["Music", "Cinema"])));
+    app.type_text("text:Add a topic", "music").expect("type");
+    app.press_key("enter").expect("not again");
+    assert_eq!(recorded(&values), Some(ids(&["Music", "Cinema"])));
+    app.type_text("text:music", "al,")
+        .expect("it stayed in the field, and a comma ends it");
+    assert_eq!(
+        recorded(&values),
+        Some(ids(&["Music", "Cinema", "musical"]))
+    );
+    app.type_text("text:Add a topic", "Theatre").expect("type");
+    app.press_key("enter").expect("one too many");
+    assert_eq!(
+        recorded(&values),
+        Some(ids(&["Music", "Cinema", "musical"])),
+        "three are the most"
+    );
+    // Backspace is the text's first, and in the empty field it removes the last tag.
+    for _ in 0.."Theatre".len() {
+        app.press_key("backspace").expect("a letter");
+    }
+    assert_eq!(recorded(&values).map(|tags| tags.len()), Some(3));
+    app.press_key("backspace").expect("the last tag");
+    assert_eq!(recorded(&values), Some(ids(&["Music", "Cinema"])));
+}
+
+#[test]
+fn the_keys_go_through_the_suggestions_from_the_field() {
+    // behavior: TagInput.suggests
+    let _guard = serial();
+    let (values, on_change) = recorder::<Vec<SharedString>>();
+    let mut app = mount(move || {
+        TagInput::new()
+            .placeholder("Add a topic")
+            .values(["cinema"])
+            .suggestions(["Cinema", "Film", "Music", "Musical"])
+            .on_values_change(on_change.clone())
+            .into_element()
+    });
+    app.type_text("text:Add a topic", "M").expect("type");
+    assert!(!app.screen().shows("Cinema"), "chosen, whatever its case");
+    assert_eq!(app.screen().count("role:option"), Ok(3));
+    app.press_key("up").expect("round to the last");
+    app.press_key("up").expect("one back");
+    app.press_key("enter").expect("add it");
+    assert_eq!(recorded(&values), Some(ids(&["cinema", "Music"])));
+    assert!(app.screen().shows("Film"), "still open for the next");
+    app.press_key("escape").expect("close them");
+    assert_eq!(app.screen().count("role:option"), Ok(0));
 }
 
 #[test]
@@ -165,6 +234,107 @@ fn a_context_menu_opens_on_a_secondary_click_only() {
 
 fn palette(shortcut: impl Into<CommandPaletteShortcut>) -> CommandPalette {
     CommandPalette::new([CommandPaletteItem::new("new", "New File")]).shortcut(shortcut)
+}
+
+#[test]
+fn a_command_palette_lists_groups_and_the_keys_go_through_them() {
+    // behavior: CommandPalette.groupsCommands
+    // behavior: CommandPalette.searchesCommands
+    let _guard = serial();
+    let (picked, on_select) = recorder::<SharedString>();
+    let (asked, on_open_change) = recorder::<bool>();
+    let mut app = mount(move || {
+        let item = |id: &'static str, label: &'static str, group: &'static str| {
+            CommandPaletteItem::new(id, label).group(group)
+        };
+        CommandPalette::new([
+            item("new", "New file", "Files"),
+            item("locked", "Locked file", "Files").disabled(true),
+            item("deploy", "Deploy app", "Ops"),
+            item("import", "Import folder", "Files"),
+        ])
+        .placeholder("Find")
+        .on_select(on_select.clone())
+        .on_open_change(on_open_change.clone())
+        .into_element()
+    });
+    let listed = [
+        "Files",
+        "New file",
+        "Locked file",
+        "Import folder",
+        "Ops",
+        "Deploy app",
+    ];
+    let tops = listed.map(|said| at(&app, &format!("text:{said}")).origin.y);
+    assert!(
+        tops.windows(2).all(|pair| pair[0] < pair[1]),
+        "group by group: {tops:?}"
+    );
+    // Past what cannot be chosen, in the order of the list, and round at its end.
+    app.press_key("down").expect("to the next");
+    app.press_key("enter").expect("choose");
+    assert_eq!(recorded(&picked), Some("import".into()));
+    assert_eq!(recorded(&asked), Some(false), "choosing asks to close it");
+    app.press_key("up").expect("back");
+    app.press_key("up").expect("round to the last");
+    app.press_key("enter").expect("choose");
+    assert_eq!(recorded(&picked), Some("deploy".into()));
+    // Without a step, the first of what is left is chosen, and an empty group has no name.
+    app.type_text("text:Find", "FILE").expect("search");
+    assert!(app.screen().shows("Files") && !app.screen().shows("Ops"));
+    app.press_key("enter").expect("choose");
+    assert_eq!(recorded(&picked), Some("new".into()));
+}
+
+#[test]
+fn a_splitters_pane_is_no_smaller_than_its_least() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        view()
+            .w(px(600.0))
+            .h(px(200.0))
+            .child(
+                Splitter::new([
+                    SplitterPanel::new(text("Left")).min_size(160.0),
+                    SplitterPanel::new(text("Right")),
+                ])
+                .label("Resize")
+                .sizes([240.0, 360.0]),
+            )
+            .into_element()
+    });
+    let place = |app: &Headless| at(app, "text:Right").origin.x.0;
+    let before = place(&app);
+    app.drag(
+        "role:adjustable",
+        point(px(-200.0), px(0.0)),
+        DragOptions::default(),
+    )
+    .expect("drag it past the least");
+    let moved = before - place(&app);
+    assert!((moved - 80.0).abs() <= 1.0, "from 240 to 160, not {moved}");
+}
+
+#[test]
+fn a_column_of_numbers_is_lined_up_at_its_end() {
+    let _guard = serial();
+    let app = mount(|| {
+        let columns = [
+            TableColumn::new("name", "Name"),
+            TableColumn::new("size", "Size").numeric(true),
+        ];
+        let rows = [TableRow::new("a", ids(&["Ada", "42"]))];
+        view()
+            .w(px(600.0))
+            .child(Table::new(columns, rows))
+            .into_element()
+    });
+    let header = at(&app, "text:Size");
+    let cell = at(&app, "text:42");
+    let end = |bounds: &Bounds<Points>| (bounds.origin.x + bounds.size.width).0;
+    assert!((end(&header) - end(&cell)).abs() <= 1.0);
+    assert!(header.origin.x > cell.origin.x, "the header is at the end");
 }
 
 #[test]
@@ -270,6 +440,9 @@ fn a_time_picker_shows_the_clock_of_its_locale() {
 
 #[test]
 fn a_date_time_picker_keeps_to_its_bounds_and_shows_its_options() {
+    // behavior: DateTimePicker.picksDateAndTime
+    // behavior: DateTimePicker.staysInRange
+    // behavior: DateTimePicker.hourCycle
     let _guard = serial();
     let (value, on_change) = recorder::<SharedString>();
     let mut app = mount(move || {
@@ -495,6 +668,7 @@ fn a_tables_columns_are_as_wide_as_their_words_and_scroll_where_they_do_not_fit(
 
 #[test]
 fn a_tables_columns_are_dragged_and_stepped_to_other_widths() {
+    // behavior: Table.resizesColumns
     let _guard = serial();
     let mut app = mount(|| {
         wide_table()
@@ -526,6 +700,85 @@ fn a_tables_columns_are_dragged_and_stepped_to_other_widths() {
         Ok(0),
         "no handle for a finger"
     );
+}
+
+#[test]
+fn the_rows_of_a_long_list_are_those_it_is_scrolled_to() {
+    let _guard = serial();
+    let ada = |at: usize| SharedString::from(format!("Ada {at}"));
+    let seen = |app: &Headless| -> Vec<usize> {
+        let shows = |at: &usize| app.screen().shows(&format!("Ada {at}"));
+        (0..300).filter(shows).collect()
+    };
+    let scrolled = |app: &mut Headless| {
+        let from = seen(app);
+        assert_eq!(from.first(), Some(&0));
+        let list = scroller(app, false).expect("the list scrolls");
+        app.scroll(&list, px(3000.0)).expect("scroll it");
+        let to = seen(app);
+        assert!(to[0] > from[from.len() - 1], "{from:?} then {to:?}");
+    };
+    scrolled(&mut mount(move || {
+        let rows = (0..300)
+            .map(|at| TableRow::new(at.to_string(), vec![ada(at)]))
+            .collect::<Vec<_>>();
+        Table::new([TableColumn::new("name", "Name")], rows).into_element()
+    }));
+    let mut app = mount(move || {
+        let options = (0..300)
+            .map(|at| SelectOption::new(at.to_string(), ada(at)))
+            .collect::<Vec<_>>();
+        Select::new(options).placeholder("Who?").into_element()
+    });
+    app.press("text:Who?").expect("open the options");
+    scrolled(&mut app);
+}
+
+#[test]
+fn a_table_shows_a_page_of_its_rows_and_chooses_those() {
+    // behavior: Table.paginates
+    // behavior: Table.selectsRows
+    let _guard = serial();
+    // Drawn as a list that scrolls, and as rows with more to them.
+    for expandable in [false, true] {
+        let (page, on_page) = recorder::<usize>();
+        let (chosen, on_chosen) = recorder::<Vec<SharedString>>();
+        let mut app = mount(move || {
+            let rows = (0..5)
+                .map(|at| {
+                    TableRow::new(
+                        at.to_string(),
+                        vec![SharedString::from(format!("Ada {at}"))],
+                    )
+                })
+                .collect::<Vec<_>>();
+            Table::new([TableColumn::new("name", "Name")], rows)
+                .expandable(expandable)
+                .selectable(true)
+                .selected_rows(["0"])
+                .select_all_label("Choose all")
+                .select_row_label("Choose")
+                .on_selected_rows_change(on_chosen.clone())
+                .page_size(2)
+                .on_page_change(on_page.clone())
+                .into_element()
+        });
+        let shown = |app: &Headless| -> Vec<usize> {
+            (0..5)
+                .filter(|at| app.screen().shows(&format!("Ada {at}")))
+                .collect()
+        };
+        assert_eq!(shown(&app), [0, 1]);
+        app.press("label:Next page").expect("the step on");
+        assert_eq!(recorded(&page), Some(2));
+        assert_eq!(shown(&app), [2, 3]);
+        app.press("label:Choose all").expect("choose the page");
+        assert_eq!(recorded(&chosen), Some(ids(&["0", "2", "3"])));
+        app.press("label:Choose Ada 2").expect("not this one");
+        assert_eq!(recorded(&chosen), Some(ids(&["0", "3"])));
+        app.press("label:Next page").expect("to the last");
+        assert_eq!(shown(&app), [4]);
+    }
 }
 
 #[test]

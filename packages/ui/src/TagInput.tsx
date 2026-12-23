@@ -6,6 +6,11 @@ import {
   formatRemoveTagLabel,
   isControlled,
   removeTagAt,
+  revealTagSuggestion,
+  tagInputAttributes,
+  tagInputKey,
+  tagSuggestionId,
+  type TagSuggestionState,
   rootAttributes,
   rootPart,
   TAG_INPUT_PARTS,
@@ -23,6 +28,9 @@ export type TagInputProps = TagInputBaseProps &
   RootProps & {
     onValuesChange?: (values: string[]) => void;
   };
+
+const CLOSED: TagSuggestionState = { open: false, active: -1 };
+const OPEN: TagSuggestionState = { open: true, active: -1 };
 
 /** Multi-chip tag entry field with keyboard commit, removal, and optional suggestions. */
 export function TagInput(props: TagInputProps) {
@@ -49,8 +57,9 @@ export function TagInput(props: TagInputProps) {
   const [uncontrolled, setUncontrolled] = useState<string[]>([...defaultValues]);
   const current = controlled ? (props.values ?? []) : uncontrolled;
   const [draft, setDraft] = useState("");
-  const [focused, setFocused] = useState(false);
+  const [list, setList] = useState<TagSuggestionState>(CLOSED);
   const inputId = useId();
+  const listId = useId();
   const descriptionId = useId();
   const errorId = useId();
 
@@ -62,6 +71,7 @@ export function TagInput(props: TagInputProps) {
     if (!controlled) setUncontrolled(next);
     onValuesChange?.(next);
     setDraft("");
+    setList(OPEN);
   };
 
   const remove = (index: number) => {
@@ -72,19 +82,22 @@ export function TagInput(props: TagInputProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (disabled) return;
-    if (event.key === "Enter" || event.key === ",") {
-      if (draft.trim()) {
-        event.preventDefault();
-        commit(draft);
-      }
-    } else if (event.key === "Backspace" && !draft && current.length > 0) {
-      event.preventDefault();
-      remove(current.length - 1);
+    const action = tagInputKey(
+      { key: event.key, isComposing: event.nativeEvent.isComposing },
+      { draft, tags: current.length, matches: filteredSuggestions, state: list },
+    );
+    if (!action || disabled) return;
+    event.preventDefault();
+    if (action.type === "add") commit(action.tag);
+    else if (action.type === "remove-last") remove(current.length - 1);
+    else {
+      setList(action.state);
+      revealTagSuggestion(listId, action.state.active);
     }
   };
 
   const atLimit = maxTags !== undefined && current.length >= maxTags;
+  const shown = list.open && !disabled && !atLimit ? filteredSuggestions : [];
   const describedBy = error ? errorId : description ? descriptionId : undefined;
 
   return (
@@ -122,25 +135,31 @@ export function TagInput(props: TagInputProps) {
           disabled={disabled || atLimit}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onChange={(event) => setDraft(event.currentTarget.value)}
+          {...tagInputAttributes(listId, suggestions, shown, list.active)}
+          onFocus={() => setList(OPEN)}
+          onBlur={() => setList(CLOSED)}
+          onChange={(event) => {
+            setDraft(event.currentTarget.value);
+            setList(OPEN);
+          }}
           onKeyDown={onKeyDown}
         />
       </div>
-      {focused && !disabled && !atLimit && filteredSuggestions.length > 0 && (
-        <div role="listbox" aria-label={label} className={TAG_INPUT_PARTS.suggestions}>
-          {filteredSuggestions.map((item) => (
+      {shown.length > 0 && (
+        <div id={listId} role="listbox" aria-label={label} className={TAG_INPUT_PARTS.suggestions}>
+          {shown.map((item, index) => (
             <button
               key={item}
               type="button"
+              id={tagSuggestionId(listId, index)}
               role="option"
-              aria-selected={false}
+              tabIndex={-1}
+              aria-selected={index === list.active}
+              data-active={index === list.active ? "true" : undefined}
               className={TAG_INPUT_PARTS.suggestion}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                commit(item);
-              }}
+              // The focus stays in the field, for the next tag.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => commit(item)}
             >
               {item}
             </button>

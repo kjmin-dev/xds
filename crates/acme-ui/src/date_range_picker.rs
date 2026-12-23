@@ -18,6 +18,7 @@ use gpui_kit::{
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::components::ControlSize;
 use crate::date_picker::{CalendarField, CalendarLocale, Choosing};
 use crate::direction::{Direction, DirectionalExt as _};
 use crate::labels::labels;
@@ -471,6 +472,7 @@ impl DateRangePicker {
             description: self.description,
             error: self.error,
             disabled: self.disabled,
+            size: ControlSize::Md,
             previous_label: self.previous_label.unwrap_or(labels.previous_month),
             next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,

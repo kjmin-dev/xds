@@ -5,6 +5,7 @@ import type { Mount } from "../behavior.ts";
 export function describeCommandPalette(mount: Mount) {
   describe("CommandPalette", () => {
     test("filters commands, skips disabled items on arrow keys, and selects on Enter", async () => {
+      // behavior: CommandPalette.searchesCommands
       await mount("command-palette");
       await page.getByRole("button", { name: "Open palette" }).click();
       const input = page.getByRole("combobox", { name: "Command palette" });
@@ -12,6 +13,26 @@ export function describeCommandPalette(mount: Mount) {
       await input.fill("deploy");
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Picked: deploy")).toBeVisible();
+    });
+
+    test("commands are listed under the names of their groups", async () => {
+      // behavior: CommandPalette.groupsCommands
+      await mount("command-palette");
+      await page.getByRole("button", { name: "Mix groups" }).click();
+      await page.getByRole("button", { name: "Open palette" }).click();
+      const files = page.getByRole("group", { name: "Files" });
+      await expect.element(files.getByText("Files", { exact: true })).toBeVisible();
+      expect(files.getByRole("option").elements()).toHaveLength(3);
+      // The arrow keys go as the list does.
+      await userEvent.keyboard("{ArrowDown}");
+      await expect
+        .element(page.getByRole("option", { name: "Import folder" }))
+        .toHaveAttribute("aria-selected", "true");
+      expect(page.getByRole("group", { name: "Ops" }).getByRole("option").elements()).toHaveLength(
+        1,
+      );
+      await page.getByRole("combobox", { name: "Command palette" }).fill("deploy");
+      await expect.element(files).not.toBeInTheDocument();
     });
 
     test("commands that change while it is open leave what was typed, and a highlight", async () => {

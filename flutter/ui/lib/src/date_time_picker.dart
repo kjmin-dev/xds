@@ -21,6 +21,19 @@ DateTime? _parseIsoDate(String raw) {
 String _formatIsoDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
+/// The time of [bound], an ISO `YYYY-MM-DDTHH:MM`, where it falls on [date]. The other days are
+/// wholly on one side of it, so it says nothing about their times.
+String? _timeOn(String date, String? bound) {
+  final parts = bound?.split('T');
+  if (parts == null || parts.length < 2 || parts[1].length < 5) return null;
+  return parts[0] == date ? parts[1].substring(0, 5) : null;
+}
+
+/// [bound] as `YYYY-MM-DDTHH:MM`, at [time] where it is a date alone.
+String _whole(String bound, String time) => bound.length >= 16
+    ? bound.substring(0, 16)
+    : '${bound.split('T').first}T$time';
+
 /// Composes [DatePicker] and [TimePicker] to pick an ISO `YYYY-MM-DDTHH:MM` value.
 class DateTimePicker extends StatefulWidget {
   const DateTimePicker({
@@ -43,9 +56,17 @@ class DateTimePicker extends StatefulWidget {
   final String label;
   final String? value;
   final String defaultValue;
+
+  /// The first and the last date and time that may be picked, as `YYYY-MM-DDTHH:MM`. Their times
+  /// limit those of their own days alone. What is picked outside of them moves to the nearest.
   final String? min;
   final String? max;
+
+  /// Minutes from one time offered to the next.
   final int step;
+
+  /// Shows the times on a 24-hour clock, and on the locale's own clock otherwise. The value is on
+  /// 24 hours either way.
   final bool use24Hour;
   final String? placeholder;
   final String? description;
@@ -64,9 +85,16 @@ class _DateTimePickerState extends State<DateTimePicker> {
   String get _current => widget.value ?? _uncontrolled;
 
   void _update(String nextDate, String nextTime) {
-    final next = nextDate.isNotEmpty
-        ? '${nextDate}T${nextTime.isEmpty ? '00:00' : nextTime}'
-        : '';
+    var next = '${nextDate}T$nextTime';
+    // Dates and times written this way are in the order of their text.
+    if (widget.min case final min?
+        when next.compareTo(_whole(min, '00:00')) < 0) {
+      next = _whole(min, '00:00');
+    }
+    if (widget.max case final max?
+        when next.compareTo(_whole(max, '23:59')) > 0) {
+      next = _whole(max, '23:59');
+    }
     if (widget.value == null) {
       setState(() => _uncontrolled = next);
     }
@@ -86,8 +114,8 @@ class _DateTimePickerState extends State<DateTimePicker> {
     final timePart = parts.length > 1 && parts[1].length >= 5
         ? parts[1].substring(0, 5)
         : '';
-    final minParts = widget.min?.split('T');
-    final maxParts = widget.max?.split('T');
+    final firstDate = _parseIsoDate(widget.min?.split('T').first ?? '');
+    final lastDate = _parseIsoDate(widget.max?.split('T').first ?? '');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -106,12 +134,8 @@ class _DateTimePickerState extends State<DateTimePicker> {
               child: DatePicker(
                 label: '${widget.label} date',
                 value: _parseIsoDate(datePart),
-                min: minParts != null && minParts.isNotEmpty
-                    ? _parseIsoDate(minParts[0])
-                    : null,
-                max: maxParts != null && maxParts.isNotEmpty
-                    ? _parseIsoDate(maxParts[0])
-                    : null,
+                min: firstDate,
+                max: lastDate,
                 placeholder:
                     widget.placeholder ??
                     (resolvedSize == DateTimePickerSize.sm
@@ -126,26 +150,21 @@ class _DateTimePickerState extends State<DateTimePicker> {
             ),
             Expanded(
               flex: 10,
-              child: TimePicker(
-                label: '${widget.label} time',
-                value: timePart.isEmpty ? null : timePart,
-                min:
-                    minParts != null &&
-                        minParts.length > 1 &&
-                        minParts[1].length >= 5
-                    ? minParts[1].substring(0, 5)
-                    : null,
-                max:
-                    maxParts != null &&
-                        maxParts.length > 1 &&
-                        maxParts[1].length >= 5
-                    ? maxParts[1].substring(0, 5)
-                    : null,
-                step: widget.step,
-                disabled: widget.disabled,
-                onChanged: (nextTime) => _update(
-                  datePart.isEmpty ? '2026-01-01' : datePart,
-                  nextTime,
+              child: Clock24(
+                on: widget.use24Hour,
+                child: TimePicker(
+                  label: '${widget.label} time',
+                  value: timePart.isEmpty ? null : timePart,
+                  min: _timeOn(datePart, widget.min),
+                  max: _timeOn(datePart, widget.max),
+                  step: widget.step,
+                  disabled: widget.disabled,
+                  onChanged: (nextTime) => _update(
+                    datePart.isEmpty
+                        ? _formatIsoDate(DateTime.now())
+                        : datePart,
+                    nextTime,
+                  ),
                 ),
               ),
             ),

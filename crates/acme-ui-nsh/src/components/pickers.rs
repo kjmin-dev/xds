@@ -20,6 +20,7 @@ use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
 use crate::defaults::defaults;
 use crate::formats::{locale_tag, parse_time, time_of_day, twelve_hour};
 use crate::labels::labels;
+use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
 /// Folds diacritics via Unicode NFD for accent-insensitive filtering, of a Combobox's options and
@@ -285,7 +286,7 @@ impl IntoElement for Select {
             let rows = move |at: Option<usize>| {
                 let opts = listed.clone();
                 let choose = choose.clone();
-                let rows = list(count, move |pos: Position| {
+                let rows = rows_of(count, move |pos: Position| {
                     let opt = &opts[pos.index()];
                     let val = opt.value.clone();
                     let val_check = opt.value.clone();
@@ -352,7 +353,7 @@ impl IntoElement for Select {
                         .border_color(token_color(|c| c.border_default))
                         .overflow_hidden()
                         .child(
-                            list(count, move |pos: Position| {
+                            rows_of(count, move |pos: Position| {
                                 let opt = &opts[pos.index()];
                                 let val = opt.value.clone();
                                 let val_check = opt.value.clone();
@@ -677,7 +678,7 @@ impl IntoElement for Combobox {
                             let count = idxs.len();
                             let opts = opts.clone();
                             let row = row.clone();
-                            list(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
+                            rows_of(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
                                 .estimated_item_size(px(row_height))
                                 .w_full()
                                 .h(px(height(count)))
@@ -1563,7 +1564,7 @@ impl DateRangePicker {
             .position(|month| *month == (opening.year(), opening.month()))
             .unwrap_or(0);
         let count = months.len();
-        let calendar = list(count, move |pos: Position| {
+        let calendar = rows_of(count, move |pos: Position| {
             let (year, month) = months[pos.index()];
             let mut grid = view().flex_col().w_full().gap(px(t.space.s1)).child(
                 text(SharedString::from(format!("{year}-{month:02}")))

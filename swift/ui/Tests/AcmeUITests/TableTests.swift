@@ -31,6 +31,7 @@ final class TableTests: XCTestCase {
         return hosted.image(of: part.offsetBy(dx: frame.minX, dy: frame.minY))
     }
 
+    // behavior: Table.headerStaysInItsScroll
     func testStickyHeaderStaysOverRowsTheTableScrolls() throws {
         for sticky in [false, true] {
             let hosted = HostedView(
@@ -51,6 +52,7 @@ final class TableTests: XCTestCase {
         }
     }
 
+    // behavior: Table.headerStaysInPage
     func testStickyHeaderStaysInAPageUnderItsBarTillTheTableEnds() throws {
         let hosted = HostedView(
             AcmeTheme {
@@ -94,6 +96,7 @@ final class TableTests: XCTestCase {
         XCTAssertEqual(hosted.image(of: foot), headerFoot)
     }
 
+    // behavior: Table.firstColumnStays
     func testStickyFirstColumnStaysAtTheLeadingEdge() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             for sticky in [false, true] {
@@ -146,6 +149,32 @@ final class TableTests: XCTestCase {
                 XCTAssertLessThan(cell.maxX, next.minX, "runs into the next column")
             }
         }
+    }
+
+    // behavior: Table.wordsStayWhole
+    func testEveryCellIsOnOneLineAndTheTableScrollsWhereTheyDoNotFit() throws {
+        let long = "Wolfeschlegelsteinhausenbergerdorff"
+        let hosted = HostedView(
+            AcmeTheme {
+                AcmeTable(
+                    label: "People",
+                    columns: ["a", "b", "c"].map { TableColumn(key: $0, title: "Title \($0)", minWidth: 60) },
+                    rows: [
+                        TableRow(id: "1", cells: ["a": "Ada", "b": "Core", "c": "Seoul"]),
+                        TableRow(id: "2", cells: ["a": "A name of several words", "b": long, "c": "Seoul"]),
+                    ])
+            },
+            width: 320)
+        let scroll = try XCTUnwrap(hosted.scrollViews.first)
+        XCTAssertGreaterThan(scroll.contentSize.width, scroll.bounds.width + 100)
+        // The rows' texts, whether they are in view or not.
+        let texts = hosted.leaves().filter { $0.contents != nil }.map(\.bounds.size)
+        let widest = try XCTUnwrap(texts.map(\.width).max())
+        let body = UIFont.systemFont(ofSize: defaultTheme.typography.body.fontSize)
+        let word = (long as NSString).size(withAttributes: [.font: body]).width
+        XCTAssertGreaterThanOrEqual(widest, word - 2, "\(texts)")
+        XCTAssertLessThan(
+            try XCTUnwrap(texts.map(\.height).max()), body.lineHeight * 1.8, "a cell takes two lines")
     }
 
     func testStickyPartsLeaveATableAtRestAsItIs() throws {

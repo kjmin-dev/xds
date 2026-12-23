@@ -63,7 +63,8 @@ export function behaviorProblems(
       const without = new Set(
         (component.differences ?? [])
           .filter((difference) => difference.behavior === key)
-          .flatMap((difference) => difference.clients ?? []),
+          .flatMap((difference) => difference.clients ?? [])
+          .map((client) => (WEB.includes(client) ? "web" : client)),
       );
       for (const client of behavior.clients ?? all) {
         if (without.has(client) || proven[client]?.has(id)) continue;

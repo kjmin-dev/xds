@@ -15,6 +15,7 @@ import {
   type TableRow,
   type TableSort,
   Text,
+  useTheme,
   // keep-sorted end
 } from "@acme/ui-native";
 import { useState } from "react";
@@ -103,6 +104,26 @@ const INITIAL_DATAGRID_ROWS: TableRow[] = [
   },
 ];
 
+// More than fits either way, for a table that scrolls its rows and its columns in place.
+const RELEASE_COLUMNS: TableColumn[] = [
+  { key: "version", label: "Version" },
+  { key: "date", label: "Date" },
+  { key: "state", label: "State" },
+  { key: "channel", label: "Channel" },
+  { key: "downloads", label: "Downloads", align: "end" },
+];
+
+const RELEASES: TableRow[] = Array.from({ length: 30 }, (_, index) => ({
+  id: `release-${index}`,
+  cells: [
+    `1.${29 - index}.0`,
+    `Week ${index + 1}`,
+    index === 0 ? "Candidate" : "Published",
+    index === 0 ? "Preview" : "Production",
+    `${(index + 1) * 120}`,
+  ],
+}));
+
 const FOLDERS: { key: string; title: string; description?: string }[] = [
   { key: "inbox", title: "Inbox", description: "3 unread" },
   { key: "drafts", title: "Drafts" },
@@ -117,6 +138,7 @@ export function ListSection({
   notifications: boolean;
   onNotificationsChange: (checked: boolean) => void;
 }) {
+  const { space } = useTheme();
   const [folder, setFolder] = useState("inbox");
   const [fileSort, setFileSort] = useState<TableSort>({
     column: "modified",
@@ -126,6 +148,7 @@ export function ListSection({
   const [expandedRows, setExpandedRows] = useState<string[]>(["brief"]);
   const [filters, setFilters] = useState<TableFilter[]>([]);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
+  const [releases, setReleases] = useState<string[]>(["release-1"]);
 
   const handleCellEdit = ({ rowId, column, value }: TableCellEdit) => {
     const colIndex = DATAGRID_COLUMNS.findIndex((c) => c.key === column);
@@ -165,6 +188,18 @@ export function ListSection({
         editable
         onCellEdit={handleCellEdit}
         empty="No matching files."
+      />
+      {/* Its rows scroll under the header, and its columns past the first. */}
+      <Table
+        label="Releases"
+        columns={RELEASE_COLUMNS}
+        rows={RELEASES}
+        stickyHeader
+        stickyFirstColumn
+        selectable
+        selectedRows={releases}
+        onSelectedRowsChange={setReleases}
+        style={{ maxHeight: space[16] * 4 }}
       />
       <Table
         label="Shared files"

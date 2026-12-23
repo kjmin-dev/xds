@@ -26,6 +26,34 @@ class _TableSpecimenState extends State<TableSpecimen> {
       rows: const [],
       empty: 'Nothing has been shared with you yet.',
     ),
+    SizedBox(
+      height: AcmeTheme.of(context).space.s16 * 4,
+      child: Table(
+        label: 'Releases',
+        columns: const [
+          TableColumn(key: 'version', label: 'Version'),
+          TableColumn(key: 'date', label: 'Date'),
+          TableColumn(key: 'state', label: 'State'),
+          TableColumn(key: 'channel', label: 'Channel'),
+          TableColumn(key: 'downloads', label: 'Downloads', end: true),
+        ],
+        rows: [
+          for (var number = 1; number <= 30; number++)
+            TableRow(
+              id: '$number',
+              cells: [
+                '1.${30 - number}.0',
+                'Week $number',
+                'Stable',
+                'Production',
+                '${number * 120}',
+              ],
+            ),
+        ],
+        stickyHeader: true,
+        stickyFirstColumn: true,
+      ),
+    ),
   ]);
 }
 

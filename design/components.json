@@ -14099,10 +14099,11 @@
             "web-react",
             "web-solid",
             "web-vue",
-            "web-svelte"
+            "web-svelte",
+            "ios-swiftui"
           ],
           "kind": "system",
-          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. SwiftUI scrolls it sideways as well, with every cell on one line. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+          "note": "Where the columns do not fit, the browser and SwiftUI draw their own scrollbar. SwiftUI has every cell on one line; the other clients wrap a cell's text between words."
         },
         {
           "option": "descendingLabel",
@@ -14169,16 +14170,15 @@
           "note": "Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
         },
         {
-          "option": "stickyHeader",
           "clients": [
-            "mobile-react-native",
-            "desktop-gpui",
-            "kotlin-compose",
-            "dart-flutter"
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
           ],
+          "behavior": "headerStaysInPage",
           "kind": "adapts",
-          "status": "planned",
-          "note": "These clients take `stickyHeader` and `stickyFirstColumn` and do not act on them yet: the header scrolls away with the rows. On React Native, Compose and Flutter a table never scrolls sideways, so its first column is always in view."
+          "note": "The frame of the table scrolls it sideways, and the browser keeps a sticky header inside the nearest frame that scrolls either way. So with `stickyHeader` the table scrolls its own rows, in a height of up to 24rem, and its header stays there."
         }
       ],
       "a2ui": {
@@ -14387,6 +14387,20 @@
           "filters",
           "hiddenColumns"
         ]
+      },
+      "behaviors": {
+        "firstColumnStays": {
+          "note": "Where the columns do not fit beside each other the table scrolls sideways, and with `stickyFirstColumn` the first column stays at the leading edge, with the controls before it that expand and select a row."
+        },
+        "headerStaysInItsScroll": {
+          "note": "In a table that scrolls its own rows, `stickyHeader` keeps the header row and its filters over them. Without it they scroll away."
+        },
+        "headerStaysInPage": {
+          "note": "On a page that scrolls the table, `stickyHeader` keeps the header row and its filters at the top of the view, until the last row takes them along."
+        },
+        "wordsStayWhole": {
+          "note": "A column is never narrower than its longest word, so no word of a cell breaks."
+        }
       }
     },
     {

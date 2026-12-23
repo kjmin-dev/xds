@@ -112,3 +112,59 @@ export function table(): Screen {
     ],
   );
 }
+
+export const CREW_COUNT = 40;
+
+const CREW_COLUMNS = [
+  { key: "name", label: "Name" },
+  { key: "city", label: "City" },
+  { key: "team", label: "Department" },
+  { key: "role", label: "Responsibility" },
+] as const;
+
+const crew = (count: number): TableRow[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `crew-${index}`,
+    cells: [`Ada-${index}`, `Constantinople ${index}`, `Infrastructure ${index}`, "Engineering"],
+    details: "Joined early.",
+  }));
+
+type StickyState = { selectedRows: string[] };
+
+/**
+ * Tables in a narrow frame and longer than their own height: one whose header and first column
+ * stay, with the cells of controls before it, one whose do not, and one of very many rows.
+ */
+export function tableSticky(): Screen {
+  const { ui, el, screen } = builder<StickyState>();
+  const narrow = { style: { width: "320px" } };
+  return screen({ selectedRows: ["crew-1"] }, [
+    el(
+      "div",
+      narrow,
+      ui.Table({
+        label: "Crew",
+        columns: CREW_COLUMNS,
+        rows: crew(CREW_COUNT),
+        stickyHeader: true,
+        stickyFirstColumn: true,
+        filterable: true,
+        expandable: true,
+        selectable: true,
+        selectedRows: (state) => state.selectedRows,
+        onSelectedRowsChange: (_, selectedRows) => ({ selectedRows }),
+      }),
+    ),
+    el("div", narrow, ui.Table({ label: "Guests", columns: CREW_COLUMNS, rows: crew(3) })),
+    el(
+      "div",
+      narrow,
+      ui.Table({
+        label: "Archive",
+        columns: CREW_COLUMNS,
+        rows: crew(1000),
+        stickyHeader: true,
+      }),
+    ),
+  ]);
+}

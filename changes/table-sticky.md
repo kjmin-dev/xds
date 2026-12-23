@@ -1,2 +1,5 @@
-- **SwiftUI library** — `AcmeTable` keeps its header and its first column in place with `stickyHeader` and `stickyFirstColumn`, which it used to ignore, and the cells of a column have one width in the header, the filters and every row. VoiceOver reaches Close in a `BottomSheet` without a title.
-- **React Native library** — `Table` no longer tells a screen reader "Sticky layout enabled": the option has no effect there yet.
+- **Table** — `stickyHeader` and `stickyFirstColumn` work on every client. They did nothing on GPUI, Flutter, Compose, React Native and SwiftUI. The header stays with its filters, in the table's own scroll and, except on the web, on a page that scrolls the table. The first column stays with the controls before it.
+  - No word of a cell breaks any more. Where the columns do not fit beside each other the table scrolls sideways on every client, as it did on the web and SwiftUI only. In a page with the library's base styles, the web's table broke its words too, and never scrolled.
+  - A table with a height of its own scrolls its rows on GPUI, Compose, Flutter and React Native, which cut them off before. In GPUI it is then a stop of the Tab key, and the arrow keys, Page Up, Page Down, Home and End scroll it.
+  - On the web, `stickyHeader` keeps the row of filters as well, and `stickyFirstColumn` the first column of data and not only the check boxes before it.
+  - In SwiftUI the cells of a column have one width in the header, the filters and every row, and VoiceOver reaches Close in a `BottomSheet` without a title.

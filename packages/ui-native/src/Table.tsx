@@ -6,9 +6,13 @@ import {
   chevronRight,
   slidersHorizontal,
 } from "@acme/tokens/icons";
-import { memo, useMemo, useState } from "react";
+import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
+  type HostInstance,
+  Platform,
   Pressable,
+  ScrollView,
   type StyleProp,
   StyleSheet,
   TextInput,
@@ -18,7 +22,7 @@ import {
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
-import { useLatest } from "./motion.ts";
+import { scrollerOf, useAnimated, useLatest } from "./motion.ts";
 import { Pagination } from "./Pagination.tsx";
 import {
   filterTableRows,
@@ -32,9 +36,19 @@ import {
   upsertTableFilter,
   visibleTableColumns,
 } from "./tableHelpers.ts";
+import {
+  layoutColumns,
+  pinnedRange,
+  sameRoom,
+  stuckBy,
+  type TableColumnsLayout,
+  type TableRoom,
+  tableScroll,
+  widestWords,
+} from "./tableLayout.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type TableColumn = TableColumnSpec;
 
@@ -71,9 +85,16 @@ export type TableProps = {
   ascendingLabel?: string;
   /** Said after the name of a column sorted descending: `sortedDescending` of `Labels`. */
   descendingLabel?: string;
-  /** Pins the header row when scrolling vertically. Not in effect on React Native yet. */
+  /**
+   * Keeps the header row and its filters in view as the rows scroll: over the table's own rows
+   * when `style` bounds its height, and at the top of the scroll view the table is in, up to the
+   * table's last row.
+   */
   stickyHeader?: boolean;
-  /** Pins the first column when scrolling horizontally, which the table does not do here. */
+  /**
+   * Keeps the first column, with the expand and checkbox cells before it, at the leading edge
+   * where the columns do not fit and the table scrolls sideways.
+   */
   stickyFirstColumn?: boolean;
   /** Enables row multi-selection checkboxes. */
   selectable?: boolean;
@@ -127,7 +148,10 @@ export type TableProps = {
   onCellEdit?: (edit: TableCellEdit) => void;
   /** Accessible name prefix for editable cells: `editCell` of `Labels` unless set. */
   editCellLabel?: string;
-  /** Put on the component's root view, after its own style. */
+  /**
+   * Put on the component's root view, after its own style. With a height of its own (`height`,
+   * `maxHeight` or `flex`) the table scrolls its rows in it.
+   */
   style?: StyleProp<ViewStyle>;
 };
 
@@ -186,7 +210,8 @@ type EditingCell = {
 
 /**
  * Rows of data under a row of column headers, to read and compare across. The columns share
- * the width by their longest text, and a cell's text wraps. The header of a sortable column is a
+ * the width by their longest text, and a cell's text wraps between words. Where the longest words
+ * do not fit side by side, the table scrolls sideways. The header of a sortable column is a
  * button that asks for the rows sorted by it, ascending first and then the other way; the header
  * they are sorted by shows an arrow, and a screen reader hears the order after its name. The rows
  * are shown in the order given.
@@ -200,6 +225,8 @@ export function Table({
   empty,
   ascendingLabel,
   descendingLabel,
+  stickyHeader = false,
+  stickyFirstColumn = false,
   selectable = false,
   selectedRows,
   selectAllLabel,
@@ -231,6 +258,8 @@ export function Table({
   const styles = useStyles();
   const colors = useColors();
   const labels = useLabels();
+  const { space } = useTheme();
+  const control = useControl();
   const [internalPage, setInternalPage] = useState(1);
   const [internalExpandedRows, setInternalExpandedRows] = useState<string[]>([]);
   const [internalFilters, setInternalFilters] = useState<TableFilter[]>([]);
@@ -370,6 +399,29 @@ export function Table({
     [visibleColumns, visibleRows],
   );
 
+  const words = useMemo(
+    () => widestWords(visibleColumns, visibleRows),
+    [visibleColumns, visibleRows],
+  );
+  const [room, setRoom] = useState<TableRoom>();
+  const leading = (expandable ? space[8] : 0) + (selectable ? control.checkbox + 2 * space[2] : 0);
+  const layout = useMemo(
+    () => layoutColumns(weights, room, leading, stickyFirstColumn),
+    [weights, room, leading, stickyFirstColumn],
+  );
+  const scrollX = useAnimated(0);
+  const pin = useMemo((): Pin | undefined => {
+    const range = pinnedRange(layout, room, Platform.OS === "android");
+    return range && layout.pinned !== undefined
+      ? { width: layout.pinned, translateX: scrollX.interpolate(range) }
+      : undefined;
+  }, [layout, room, scrollX]);
+  const { scrolls, header: headerPlace } = tableScroll(
+    StyleSheet.flatten(style) ?? undefined,
+    stickyHeader,
+  );
+  const { frameRef, bodyRef, place, translateY } = usePageStick(stickyHeader);
+
   const hideableColumns = useMemo(
     () => columns.filter((column) => column.hideable !== false),
     [columns],
@@ -382,7 +434,8 @@ export function Table({
         key={row.id}
         row={row}
         columns={visibleColumns}
-        weights={weights}
+        cells={layout.cells}
+        pin={pin}
         selectable={selectable}
         selected={selectable && selectedSet.has(row.id)}
         selectRowLabel={resolvedSelectRow}
@@ -403,8 +456,191 @@ export function Table({
     );
   };
 
+  const headerCells = visibleColumns.map(({ column }, visibleIndex) => {
+    const flex = layout.cells[visibleIndex];
+    const direction = sort?.column === column.key ? sort.direction : undefined;
+    const color = direction ? colors.tableHeaderTextHover : colors.tableHeaderText;
+    const end = column.align === "end";
+    const title = (
+      <Text variant="label" style={[styles.header, end && styles.end, { color }]} numberOfLines={1}>
+        {column.label}
+      </Text>
+    );
+    if (!column.sortable) {
+      return (
+        <View key={column.key} role="columnheader" style={[styles.cell, flex]}>
+          {title}
+        </View>
+      );
+    }
+    const order =
+      direction === "ascending"
+        ? (ascendingLabel ?? labels.sortedAscending)
+        : direction === "descending"
+          ? (descendingLabel ?? labels.sortedDescending)
+          : undefined;
+    return (
+      <Pressable
+        key={column.key}
+        role="button"
+        aria-label={order ? `${column.label}, ${order}` : column.label}
+        onPress={() => onSortChange?.(nextSort(sort, column.key))}
+        style={({ pressed }) => [
+          styles.cell,
+          flex,
+          styles.sortable,
+          end && styles.sortableEnd,
+          pressed && { opacity: 0.6 },
+        ]}
+      >
+        {title}
+        <Icon
+          icon={
+            direction === "ascending"
+              ? arrowUp
+              : direction === "descending"
+                ? arrowDown
+                : arrowUpDown
+          }
+          size="xs"
+          color={color}
+        />
+      </Pressable>
+    );
+  });
+
+  const filterCells = visibleColumns.map(({ column }, visibleIndex) => (
+    <View key={column.key} style={[styles.filterCell, layout.cells[visibleIndex]]}>
+      {column.filterable !== false ? (
+        <TextInput
+          aria-label={`${resolvedFilterColumn} ${column.label}`}
+          value={filterByColumn.get(column.key) ?? ""}
+          onChangeText={(text) => handleFilterChange(column.key, text)}
+          placeholder={column.label}
+          placeholderTextColor={colors.fieldPlaceholder}
+          style={[
+            styles.filterInput,
+            {
+              borderColor: colors.fieldBorder,
+              backgroundColor: colors.fieldBackground,
+              color: colors.fieldText,
+            },
+          ]}
+        />
+      ) : null}
+    </View>
+  ));
+
+  // Over the rows, which go under it where it stays.
+  const header = (
+    <Animated.View
+      onLayout={(event) => place(event.nativeEvent.layout.height)}
+      style={[styles.over, translateY && { transform: [{ translateY }] }]}
+    >
+      <View role="row" style={[styles.row, { backgroundColor: colors.tableHeaderBackground }]}>
+        <Leading pin={pin} background={colors.tableHeaderBackground}>
+          {expandable ? <View role="columnheader" style={styles.expandCell} /> : null}
+          {selectable ? (
+            <View role="columnheader" style={styles.selectCell}>
+              <Checkbox
+                accessibilityLabel={resolvedSelectAll}
+                checked={allChecked}
+                indeterminate={someChecked}
+                onChange={toggleAll}
+              />
+            </View>
+          ) : null}
+          {headerCells[0]}
+        </Leading>
+        {headerCells.slice(1)}
+      </View>
+
+      {filterable ? (
+        <View
+          role="row"
+          style={[
+            styles.row,
+            styles.divided,
+            {
+              borderColor: colors.tableBorder,
+              backgroundColor: colors.tableHeaderBackground,
+            },
+          ]}
+        >
+          <Leading pin={pin} background={colors.tableHeaderBackground}>
+            {expandable ? <View style={styles.expandCell} /> : null}
+            {selectable ? <View style={styles.selectCell} /> : null}
+            {filterCells[0]}
+          </Leading>
+          {filterCells.slice(1)}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+
+  const tableRows =
+    visibleRows.length === 0 && empty !== undefined ? (
+      <View role="row" style={[styles.row, styles.divided, { borderColor: colors.tableBorder }]}>
+        <Text tone="secondary" style={styles.empty}>
+          {empty}
+        </Text>
+      </View>
+    ) : groupedRows ? (
+      groupedRows.map((group) => (
+        <View key={group.key}>
+          <View
+            role="row"
+            style={[
+              styles.groupHeader,
+              styles.divided,
+              {
+                borderColor: colors.tableBorder,
+                backgroundColor: colors.tableHeaderBackground,
+              },
+            ]}
+          >
+            <Text variant="label" style={{ color: colors.tableHeaderText }}>
+              {`${group.key} (${group.rows.length})`}
+            </Text>
+          </View>
+          {group.rows.map(renderRow)}
+        </View>
+      ))
+    ) : (
+      visibleRows.map(renderRow)
+    );
+
+  const body = (
+    <View
+      ref={bodyRef}
+      onLayout={() => place()}
+      style={
+        layout.across === undefined
+          ? scrolls && styles.shrinks
+          : [styles.whole, { width: layout.across }]
+      }
+    >
+      {headerPlace === "above" ? header : null}
+      {scrolls ? (
+        <ScrollView
+          // A table with a height of its own inside a page takes the drags on it, on Android too.
+          nestedScrollEnabled
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.shrinks}
+        >
+          {headerPlace === "inside" ? header : null}
+          {tableRows}
+        </ScrollView>
+      ) : (
+        tableRows
+      )}
+    </View>
+  );
+
   return (
     <View
+      ref={frameRef}
       role="table"
       aria-label={label}
       style={[
@@ -476,144 +712,26 @@ export function Table({
         </View>
       ) : null}
 
-      <View role="row" style={[styles.row, { backgroundColor: colors.tableHeaderBackground }]}>
-        {expandable ? <View role="columnheader" style={styles.expandCell} /> : null}
-        {selectable ? (
-          <View role="columnheader" style={styles.selectCell}>
-            <Checkbox
-              label={resolvedSelectAll}
-              checked={allChecked}
-              indeterminate={someChecked}
-              onChange={toggleAll}
-            />
-          </View>
-        ) : null}
-        {visibleColumns.map(({ column }, visibleIndex) => {
-          const flex = { flex: weights[visibleIndex] };
-          const direction = sort?.column === column.key ? sort.direction : undefined;
-          const color = direction ? colors.tableHeaderTextHover : colors.tableHeaderText;
-          const end = column.align === "end";
-          const title = (
-            <Text
-              variant="label"
-              style={[styles.header, end && styles.end, { color }]}
-              numberOfLines={1}
-            >
-              {column.label}
-            </Text>
-          );
-          if (!column.sortable) {
-            return (
-              <View key={column.key} role="columnheader" style={[styles.cell, flex]}>
-                {title}
-              </View>
-            );
-          }
-          const order =
-            direction === "ascending"
-              ? (ascendingLabel ?? labels.sortedAscending)
-              : direction === "descending"
-                ? (descendingLabel ?? labels.sortedDescending)
-                : undefined;
-          return (
-            <Pressable
-              key={column.key}
-              role="button"
-              aria-label={order ? `${column.label}, ${order}` : column.label}
-              onPress={() => onSortChange?.(nextSort(sort, column.key))}
-              style={({ pressed }) => [
-                styles.cell,
-                flex,
-                styles.sortable,
-                end && styles.sortableEnd,
-                pressed && { opacity: 0.6 },
-              ]}
-            >
-              {title}
-              <Icon
-                icon={
-                  direction === "ascending"
-                    ? arrowUp
-                    : direction === "descending"
-                      ? arrowDown
-                      : arrowUpDown
-                }
-                size="xs"
-                color={color}
-              />
-            </Pressable>
-          );
-        })}
-      </View>
+      <Ruler columns={visibleColumns} words={words} onRoom={setRoom} />
 
-      {filterable ? (
-        <View
-          role="row"
-          style={[
-            styles.row,
-            styles.divided,
-            {
-              borderColor: colors.tableBorder,
-              backgroundColor: colors.tableHeaderBackground,
-            },
-          ]}
-        >
-          {expandable ? <View style={styles.expandCell} /> : null}
-          {selectable ? <View style={styles.selectCell} /> : null}
-          {visibleColumns.map(({ column }, visibleIndex) => (
-            <View key={column.key} style={[styles.filterCell, { flex: weights[visibleIndex] }]}>
-              {column.filterable !== false ? (
-                <TextInput
-                  aria-label={`${resolvedFilterColumn} ${column.label}`}
-                  value={filterByColumn.get(column.key) ?? ""}
-                  onChangeText={(text) => handleFilterChange(column.key, text)}
-                  placeholder={column.label}
-                  placeholderTextColor={colors.fieldPlaceholder}
-                  style={[
-                    styles.filterInput,
-                    {
-                      borderColor: colors.fieldBorder,
-                      backgroundColor: colors.fieldBackground,
-                      color: colors.fieldText,
-                    },
-                  ]}
-                />
-              ) : null}
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {visibleRows.length === 0 && empty !== undefined ? (
-        <View role="row" style={[styles.row, styles.divided, { borderColor: colors.tableBorder }]}>
-          <Text tone="secondary" style={styles.empty}>
-            {empty}
-          </Text>
-        </View>
-      ) : groupedRows ? (
-        groupedRows.map((group) => (
-          <View key={group.key}>
-            <View
-              role="row"
-              style={[
-                styles.groupHeader,
-                styles.divided,
-                {
-                  borderColor: colors.tableBorder,
-                  backgroundColor: colors.tableHeaderBackground,
-                },
-              ]}
-            >
-              <Text variant="label" style={{ color: colors.tableHeaderText }}>
-                {`${group.key} (${group.rows.length})`}
-              </Text>
-            </View>
-            {group.rows.map(renderRow)}
-          </View>
-        ))
+      {layout.across === undefined ? (
+        body
       ) : (
-        visibleRows.map(renderRow)
+        <Animated.ScrollView
+          horizontal
+          directionalLockEnabled
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={1}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+            useNativeDriver: true,
+          })}
+          style={scrolls ? styles.shrinks : styles.whole}
+        >
+          {body}
+        </Animated.ScrollView>
       )}
+
       {pageSize && pageSize > 0 && pageCount > 1 ? (
         <View style={[styles.footer, { borderTopColor: colors.tableBorder }]}>
           <Pagination count={pageCount} value={activePage} onChange={handlePageChange} />
@@ -623,10 +741,174 @@ export function Table({
   );
 }
 
+/** How the cells that stay at the leading edge follow the sideways scroll, natively. */
+type Pin = { width: number; translateX: Animated.AnimatedInterpolation<number> };
+
+/** The expand and checkbox cells of a row and its first column, which stay in place together. */
+function Leading({
+  pin,
+  background,
+  children,
+}: {
+  pin: Pin | undefined;
+  /** What hides the cells that go under these. */
+  background: string;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  if (!pin) return children;
+  return (
+    <Animated.View
+      style={[
+        styles.row,
+        styles.pinned,
+        {
+          width: pin.width,
+          backgroundColor: background,
+          transform: [{ translateX: pin.translateX }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Measures, out of sight, the table's room and the least each column needs: its header and its
+ * widest words on one line, with a cell's padding. React Native answers in the layout effect, so
+ * the columns are placed before the first frame is drawn, and a new text size measures again.
+ */
+function Ruler({
+  columns,
+  words,
+  onRoom,
+}: {
+  columns: readonly IndexedColumn<TableColumn>[];
+  words: readonly (readonly string[])[];
+  onRoom: (change: (room: TableRoom | undefined) => TableRoom) => void;
+}) {
+  const styles = useStyles();
+  const ref = useRef<HostInstance>(null);
+  const measure = () => {
+    const start = ref.current?.firstElementChild;
+    const texts = ref.current?.lastElementChild;
+    if (!ref.current || !start || !texts) return;
+    const table = ref.current.getBoundingClientRect();
+    const next: TableRoom = {
+      width: table.width,
+      columns: Array.from(texts.children, (column) =>
+        Math.ceil(column.getBoundingClientRect().width),
+      ),
+      rtl: start.getBoundingClientRect().x > table.x + table.width / 2,
+    };
+    onRoom((room) => (room && sameRoom(room, next) ? room : next));
+  };
+  useLayoutEffect(measure);
+  return (
+    <View
+      ref={ref}
+      onLayout={measure}
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={styles.ruler}
+    >
+      <View collapsable={false} style={styles.start} />
+      <View collapsable={false} style={styles.texts}>
+        {columns.map(({ column }, index) => (
+          <View key={column.key} onLayout={measure} style={styles.text}>
+            <View style={column.sortable && styles.sortable}>
+              <Text variant="label" numberOfLines={1}>
+                {column.label}
+              </Text>
+              {column.sortable ? <Icon icon={arrowUpDown} size="xs" /> : null}
+            </View>
+            {words[index]?.map((word) => (
+              <Text key={word} numberOfLines={1}>
+                {word}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const NATIVE = {
+  minus: (a: Animated.Node, b: Animated.Node): Animated.Node =>
+    Animated.subtract(a as Animated.Value, b as Animated.Value),
+  positive: (a: Animated.Node): Animated.Node =>
+    (a as Animated.Value).interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 1],
+      extrapolateLeft: "clamp",
+    }),
+};
+
+/**
+ * Keeps the header at the top of the scroll view the table is in. The header follows that
+ * scroll natively, on the event the scroll view sends anyway, so it stays with the finger.
+ */
+function usePageStick(enabled: boolean) {
+  const frameRef = useRef<HostInstance>(null);
+  const bodyRef = useRef<HostInstance>(null);
+  const measured = useRef({ header: 0, from: 0, room: 0 });
+  const scrollY = useAnimated(0);
+  const from = useAnimated(0);
+  const room = useAnimated(0);
+
+  const place = (header?: number) => {
+    const now = measured.current;
+    if (header !== undefined) now.header = header;
+    const page = enabled ? scrollerOf(frameRef.current) : undefined;
+    const body = bodyRef.current?.getBoundingClientRect();
+    if (!page || !body) return;
+    const start = body.y - page.getBoundingClientRect().y + page.scrollTop;
+    const left = Math.max(0, body.height - now.header);
+    if (Math.abs(start - now.from) >= 0.5) {
+      now.from = start;
+      from.setValue(start);
+    }
+    if (Math.abs(left - now.room) >= 0.5) {
+      now.room = left;
+      room.setValue(left);
+    }
+  };
+
+  const placeRef = useLatest(place);
+  useEffect(() => {
+    const page = enabled ? scrollerOf(frameRef.current) : undefined;
+    if (!page) return;
+    scrollY.setValue(page.scrollTop);
+    const attached = Animated.attachNativeEvent(
+      page,
+      "onScroll",
+      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+      undefined,
+    );
+    // What is above the table may have changed its height, of which nothing tells the table.
+    const listener = scrollY.addListener(() => placeRef.current());
+    placeRef.current();
+    return () => {
+      scrollY.removeListener(listener);
+      attached.detach();
+    };
+  }, [enabled, placeRef, scrollY]);
+
+  const translateY = useMemo(
+    () => (enabled ? stuckBy(scrollY, from, room, NATIVE) : undefined),
+    [enabled, scrollY, from, room],
+  );
+  return { frameRef, bodyRef, place, translateY };
+}
+
 type RowProps = {
   row: TableRow;
   columns: readonly IndexedColumn<TableColumn>[];
-  weights: readonly number[];
+  cells: TableColumnsLayout["cells"];
+  pin: Pin | undefined;
   selectable: boolean;
   selected: boolean;
   selectRowLabel: string;
@@ -650,7 +932,8 @@ const Row = memo(
   ({
     row,
     columns,
-    weights,
+    cells,
+    pin,
     selectable,
     selected,
     selectRowLabel,
@@ -673,6 +956,52 @@ const Row = memo(
     const hasDetails = row.details !== undefined && row.details.length > 0;
     const rowTitle = row.cells[0] ?? row.id;
 
+    const rowCells = columns.map(({ column, index }, visibleIndex) => {
+      const cellValue = row.cells[index] ?? "";
+      const isEditable = editable && column.editable !== false;
+      const isEditing = isEditable && editingColumn === column.key;
+      const end = column.align === "end";
+      return (
+        <View key={column.key} role="cell" style={[styles.cell, cells[visibleIndex]]}>
+          {isEditing ? (
+            <TextInput
+              aria-label={`${editCellLabel} ${column.label}`}
+              value={editingDraft}
+              onChangeText={onDraftChange}
+              onSubmitEditing={onCommitEdit}
+              onBlur={onCommitEdit}
+              returnKeyType="done"
+              autoFocus
+              style={[
+                styles.editInput,
+                end && styles.end,
+                {
+                  borderColor: colors.fieldBorderFocus,
+                  backgroundColor: colors.fieldBackground,
+                  color: colors.fieldText,
+                },
+              ]}
+            />
+          ) : isEditable ? (
+            <Pressable
+              role="button"
+              aria-label={`${editCellLabel} ${column.label}: ${cellValue}`}
+              onPress={() => onStartEdit(row.id, column.key, cellValue)}
+              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+            >
+              <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
+                {cellValue}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
+              {cellValue}
+            </Text>
+          )}
+        </View>
+      );
+    });
+
     return (
       <View>
         <View
@@ -684,83 +1013,41 @@ const Row = memo(
             selected && { backgroundColor: colors.tableHeaderBackground },
           ]}
         >
-          {expandable ? (
-            <View role="cell" style={styles.expandCell}>
-              {hasDetails ? (
-                <Pressable
-                  role="button"
-                  aria-expanded={expanded}
-                  aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
-                  onPress={() => onToggleExpand(row.id)}
-                  style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
-                >
-                  <Icon
-                    icon={expanded ? chevronDown : chevronRight}
-                    size="xs"
-                    color={colors.tableHeaderText}
-                  />
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-          {selectable ? (
-            <View role="cell" style={styles.selectCell}>
-              <Checkbox
-                label={`${selectRowLabel} ${rowTitle}`}
-                checked={selected}
-                onChange={() => onToggle(row.id)}
-              />
-            </View>
-          ) : null}
-          {columns.map(({ column, index }, visibleIndex) => {
-            const cellValue = row.cells[index] ?? "";
-            const isEditable = editable && column.editable !== false;
-            const isEditing = isEditable && editingColumn === column.key;
-            const end = column.align === "end";
-            return (
-              <View
-                key={column.key}
-                role="cell"
-                style={[styles.cell, { flex: weights[visibleIndex] }]}
-              >
-                {isEditing ? (
-                  <TextInput
-                    aria-label={`${editCellLabel} ${column.label}`}
-                    value={editingDraft}
-                    onChangeText={onDraftChange}
-                    onSubmitEditing={onCommitEdit}
-                    onBlur={onCommitEdit}
-                    returnKeyType="done"
-                    autoFocus
-                    style={[
-                      styles.editInput,
-                      end && styles.end,
-                      {
-                        borderColor: colors.fieldBorderFocus,
-                        backgroundColor: colors.fieldBackground,
-                        color: colors.fieldText,
-                      },
-                    ]}
-                  />
-                ) : isEditable ? (
+          <Leading
+            pin={pin}
+            background={selected ? colors.tableHeaderBackground : colors.tableBackground}
+          >
+            {expandable ? (
+              <View role="cell" style={styles.expandCell}>
+                {hasDetails ? (
                   <Pressable
                     role="button"
-                    aria-label={`${editCellLabel} ${column.label}: ${cellValue}`}
-                    onPress={() => onStartEdit(row.id, column.key, cellValue)}
-                    style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+                    aria-expanded={expanded}
+                    aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
+                    onPress={() => onToggleExpand(row.id)}
+                    style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
                   >
-                    <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
-                      {cellValue}
-                    </Text>
+                    <Icon
+                      icon={expanded ? chevronDown : chevronRight}
+                      size="xs"
+                      color={colors.tableHeaderText}
+                    />
                   </Pressable>
-                ) : (
-                  <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
-                    {cellValue}
-                  </Text>
-                )}
+                ) : null}
               </View>
-            );
-          })}
+            ) : null}
+            {selectable ? (
+              <View role="cell" style={styles.selectCell}>
+                <Checkbox
+                  accessibilityLabel={`${selectRowLabel} ${rowTitle}`}
+                  checked={selected}
+                  onChange={() => onToggle(row.id)}
+                />
+              </View>
+            ) : null}
+            {rowCells[0]}
+          </Leading>
+          {rowCells.slice(1)}
         </View>
         {expandable && expanded && hasDetails ? (
           <View
@@ -782,7 +1069,7 @@ const Row = memo(
   },
 );
 
-const useStyles = themed(({ border, font, radius, space }) =>
+const useStyles = themed(({ border, font, radius, size, space }) =>
   StyleSheet.create({
     // A card's corners: a table is a card of rows.
     frame: {
@@ -819,6 +1106,17 @@ const useStyles = themed(({ border, font, radius, space }) =>
       paddingVertical: space[1],
     },
     row: { flexDirection: "row" },
+    // Drawn over what goes under them as the table scrolls: the first cells of a row over its
+    // others, and the header over those too.
+    pinned: { zIndex: 1 },
+    over: { zIndex: 2 },
+    shrinks: { flexGrow: 0, flexShrink: 1 },
+    whole: { flexGrow: 0, flexShrink: 0 },
+    ruler: { position: "absolute", top: 0, left: 0, right: 0, height: 0, opacity: 0 },
+    start: { position: "absolute", top: 0, start: 0, width: 0, height: 0 },
+    // As wide as any row of columns, so that no text is measured cut short.
+    texts: { position: "absolute", top: 0, start: 0, width: 100_000, flexDirection: "row" },
+    text: { alignItems: "flex-start", paddingHorizontal: space[3] },
     divided: { borderTopWidth: border.width.thin },
     expandCell: {
       width: space[8],
@@ -831,6 +1129,7 @@ const useStyles = themed(({ border, font, radius, space }) =>
       alignItems: "center",
     },
     selectCell: {
+      width: size.touch.checkbox + 2 * space[2],
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: space[2],
@@ -873,7 +1172,13 @@ const useStyles = themed(({ border, font, radius, space }) =>
       paddingVertical: space[2],
     },
     header: { flexShrink: 1 },
-    sortable: { flexDirection: "row", alignItems: "center", gap: space[1] },
+    // Over the start of its column, as the header of a column that does not sort is.
+    sortable: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      gap: space[1],
+    },
     // The arrow before the text, so the text lines up with the numbers under it.
     sortableEnd: { flexDirection: "row-reverse" },
     end: { textAlign: "right", fontVariant: ["tabular-nums"] },

@@ -1571,7 +1571,8 @@ impl IntoElement for Table {
         let sticky_header = self.sticky_header;
         let layout = Columns::new(
             self.sticky_first_column,
-            resizable,
+            &columns,
+            &rows,
             usize::from(expandable) + usize::from(selectable),
         );
         let shown_columns = {
@@ -2259,7 +2260,9 @@ impl IntoElement for Table {
                     .flex_row()
                     .items_center()
                     .w_full()
-                    .h(px(row_h))
+                    // Higher where a text takes more than one line.
+                    .min_h(px(row_h))
+                    .py(px(t.space.s1))
                     .border_b_1()
                     .border_color(token_color(|c| c.table_border))
                     .hover(|st| st.bg(token_color(|c| c.list_row_background_hover)));

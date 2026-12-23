@@ -1,6 +1,8 @@
 package acme.ui
 
 import acme.tokens.IconName
+import acme.tokens.Space
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +41,17 @@ private fun fileColumns(sortable: Boolean) = listOf(
     TableColumn("modified", "Modified", sortable = sortable),
 )
 
+private val releaseColumns = listOf(
+    TableColumn("version", "Version"),
+    TableColumn("date", "Date"),
+    TableColumn("state", "State"),
+    TableColumn("downloads", "Downloads", end = true),
+)
+
+private val releaseRows = (1..30).map {
+    TableRow("$it", listOf("1.${30 - it}.0", "Week $it", "Stable", "${it * 120}"))
+}
+
 /** The files in the order the sort asks for, which the app keeps: the table does not sort. */
 private fun fileRows(sort: TableSort): List<TableRow> {
     val sorted = when (sort.column) {
@@ -66,6 +79,16 @@ internal fun ListSection() {
             columns = fileColumns(sortable = false),
             rows = emptyList(),
             empty = "Nothing has been shared with you yet.",
+        )
+        // Lower than its rows, which scroll under the header, and sideways beside the first
+        // column where the others do not fit.
+        Table(
+            label = "Releases",
+            columns = releaseColumns,
+            rows = releaseRows,
+            modifier = Modifier.height(Space.s16 * 4),
+            stickyHeader = true,
+            stickyFirstColumn = true,
         )
         var notify by remember { mutableStateOf(true) }
         // Flush, so the rows and the dividers run from edge to edge of the card.

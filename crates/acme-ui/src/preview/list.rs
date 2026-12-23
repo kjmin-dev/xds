@@ -166,6 +166,32 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                 .empty("Nothing has been shared with you yet."),
         )
         .child(
+            Table::new(
+                "releases",
+                "Releases",
+                [
+                    TableColumn::new("version", "Version"),
+                    TableColumn::new("date", "Date"),
+                    TableColumn::new("state", "State"),
+                    TableColumn::new("downloads", "Downloads").align_end(),
+                ],
+            )
+            .rows((1..=30).map(|number| {
+                TableRow::new(
+                    format!("release-{number}"),
+                    [
+                        format!("1.{}.0", 30 - number),
+                        format!("Week {number}"),
+                        "Stable".to_owned(),
+                        format!("{}", number * 120),
+                    ],
+                )
+            }))
+            .sticky_header(true)
+            .sticky_first_column(true)
+            .h(px(t.space.s16 * 4.0)),
+        )
+        .child(
             // Rows bring their own padding, and the dividers run edge to edge.
             card(cx)
                 .p(px(0.0))

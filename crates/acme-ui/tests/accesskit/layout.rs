@@ -37,7 +37,7 @@ impl Render for Stage {
     }
 }
 
-fn stage<E: IntoElement>(
+pub fn stage<E: IntoElement>(
     harness: &mut Harness,
     draw: impl Fn(&mut Window, &mut App) -> E + 'static,
 ) -> AnyWindowHandle {
@@ -54,14 +54,19 @@ fn stage<E: IntoElement>(
 
 /// Where a node is drawn, in points.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Rect {
-    left: f64,
-    top: f64,
-    right: f64,
-    bottom: f64,
+pub struct Rect {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
 }
 
-fn rect(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) -> Option<Rect> {
+pub fn rect(
+    harness: &mut Harness,
+    window: AnyWindowHandle,
+    role: Role,
+    label: &str,
+) -> Option<Rect> {
     let scale = harness
         .cx
         .update_window(window, |_, window, _| f64::from(window.scale_factor()))
@@ -79,7 +84,7 @@ fn rect(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str)
         })
 }
 
-fn drawn(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) -> Rect {
+pub fn drawn(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) -> Rect {
     rect(harness, window, role, label).unwrap_or_else(|| panic!("{label} is drawn"))
 }
 
@@ -95,7 +100,7 @@ fn window_size(harness: &mut Harness, window: AnyWindowHandle) -> (f64, f64) {
 }
 
 /// Goes to the first control of the window.
-fn enter(harness: &mut Harness, window: AnyWindowHandle) {
+pub fn enter(harness: &mut Harness, window: AnyWindowHandle) {
     harness
         .cx
         .update_window(window, |_, window, cx| {
@@ -106,7 +111,7 @@ fn enter(harness: &mut Harness, window: AnyWindowHandle) {
     harness.settle(window, 2);
 }
 
-fn focused(harness: &Harness, window: AnyWindowHandle) -> String {
+pub fn focused(harness: &Harness, window: AnyWindowHandle) -> String {
     focused_label(harness, window).unwrap_or_default()
 }
 
@@ -134,7 +139,7 @@ fn wheel(harness: &mut Harness, window: AnyWindowHandle, at: Point<Pixels>, delt
     harness.settle(window, 2);
 }
 
-fn rtl(harness: &mut Harness, on: bool) {
+pub fn rtl(harness: &mut Harness, on: bool) {
     harness.cx.update(|cx| {
         acme_ui::set_direction(if on { Direction::Rtl } else { Direction::Ltr }, cx);
     });

@@ -906,12 +906,13 @@ import { bell, heart, search } from "@acme/ui/icons";
       {
         name: "stickyHeader",
         type: "boolean",
-        description: "Keeps the header row visible when scrolling vertically.",
+        description: "Keeps the header row and its filters in view while the rows scroll.",
       },
       {
         name: "stickyFirstColumn",
         type: "boolean",
-        description: "Keeps the leading column visible when scrolling horizontally.",
+        description:
+          "Keeps the first column in view, with the controls before it, while the others scroll sideways.",
       },
       {
         name: "resizableColumns",

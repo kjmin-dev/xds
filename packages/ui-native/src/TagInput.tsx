@@ -10,10 +10,9 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Chip } from "./Chip.tsx";
-import { removeItemLabel } from "./comboboxMatches.ts";
 import { useDefaults } from "./defaults.ts";
 import { useLabels } from "./labels.ts";
-import { addTag, isFull, tagSuggestions } from "./tagEntry.ts";
+import { addTag, isFull, removeTagLabel, tagSuggestions } from "./tagEntry.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl } from "./theme.ts";
 
@@ -162,7 +161,7 @@ export function TagInput(props: TagInputProps) {
             key={`${tag}-${index}`}
             accessible
             role="button"
-            aria-label={removeItemLabel(removeLabel, tag)}
+            aria-label={removeTagLabel(removeLabel, tag)}
             aria-disabled={disabled}
           >
             <Chip

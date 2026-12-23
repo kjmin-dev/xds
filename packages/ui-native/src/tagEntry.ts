@@ -6,6 +6,11 @@ type TagRules = { maxTags?: number | undefined; allowDuplicates: boolean };
 const isTag = (tags: readonly string[], tag: string) =>
   tags.some((item) => item.toLowerCase() === tag.toLowerCase());
 
+/** The name of the button that removes a tag. */
+export function removeTagLabel(template: string, tag: string): string {
+  return template.replaceAll("{name}", tag);
+}
+
 /** Whether the field takes no more tags. */
 export function isFull(tags: readonly string[], maxTags: number | undefined): boolean {
   return maxTags !== undefined && tags.length >= maxTags;

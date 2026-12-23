@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockLocale, dateTimeParts, timeLimits, withDay, withTime } from "./dateTimeValue.ts";
+import {
+  clockLocale,
+  dateTimeParts,
+  dayOf,
+  timeLimits,
+  withDay,
+  withTime,
+} from "./dateTimeValue.ts";
 import { timeOptions } from "./timeOptions.ts";
 
 const TODAY = "2026-12-23";
@@ -53,4 +60,9 @@ test("a value that is not a day or a time gives none", () => {
   assert.deepEqual(dateTimeParts("2026-03-12T14:30:59"), { day: "2026-03-12", time: "14:30" });
   assert.deepEqual(dateTimeParts("soon"), { day: undefined, time: undefined });
   assert.deepEqual(dateTimeParts("2026-03-12T25:00"), { day: "2026-03-12", time: undefined });
+});
+
+test("the day it is on the device is written with all its digits", () => {
+  assert.equal(dayOf(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+  assert.equal(dayOf(new Date(2026, 10, 15)), "2026-11-15");
 });

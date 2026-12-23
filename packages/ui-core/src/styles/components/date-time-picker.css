@@ -26,8 +26,9 @@
     min-width: 0;
   }
 
-  .acme-date-time-picker[data-size="sm"]
-    :is(.acme-date-picker__trigger, .acme-time-picker__trigger) {
+  /* What opens the calendar and the times, without the names of the two pickers' own parts:
+     sharing them would eject the three together. */
+  .acme-date-time-picker[data-size="sm"] .acme-date-time-picker__slot [aria-haspopup] {
     min-height: var(--acme-size-control-sm);
   }
 

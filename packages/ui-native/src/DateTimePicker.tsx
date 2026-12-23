@@ -1,9 +1,15 @@
 import { space } from "@acme/tokens";
 import { useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { localDay } from "./calendarDays.ts";
 import { DatePicker } from "./DatePicker.tsx";
-import { clockLocale, dateTimeParts, timeLimits, withDay, withTime } from "./dateTimeValue.ts";
+import {
+  clockLocale,
+  dateTimeParts,
+  dayOf,
+  timeLimits,
+  withDay,
+  withTime,
+} from "./dateTimeValue.ts";
 import { useDefaults } from "./defaults.ts";
 import { PartText as Text } from "./Text.tsx";
 import { TimePicker } from "./TimePicker.tsx";
@@ -103,7 +109,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             step={step}
             locale={clockLocale(use24Hour)}
             disabled={disabled}
-            onChange={(next) => update(withTime(current, next, localDay(new Date()), range))}
+            onChange={(next) => update(withTime(current, next, dayOf(new Date()), range))}
           />
         </View>
       </View>

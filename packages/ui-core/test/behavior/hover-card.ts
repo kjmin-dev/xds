@@ -16,6 +16,9 @@ export function describeHoverCard(mount: Mount) {
       await tab();
       await expect.element(owner()).toHaveFocus();
       await expect.element(profile()).toBeVisible();
+      // The card listens for the focus leaving it from the frame after the one it opens in. Keys
+      // pressed by a test can go through the whole card before that, which no hand does.
+      await wait(50);
     }
 
     test("keeps interactive content open across the trigger and surface", async () => {

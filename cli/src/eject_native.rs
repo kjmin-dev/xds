@@ -455,6 +455,31 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "PickerParts.swift",
     ),
     (
+        "formatDurationMs",
+        "swift/ui/Sources/AcmeUI/Internal/Durations.swift",
+        "Durations.swift",
+    ),
+    (
+        "FeedArrival",
+        "swift/ui/Sources/AcmeUI/Internal/FeedArrival.swift",
+        "FeedArrival.swift",
+    ),
+    (
+        "longPressOpens",
+        "swift/ui/Sources/AcmeUI/Internal/LongPressOpens.swift",
+        "LongPressOpens.swift",
+    ),
+    (
+        "ModalFocus",
+        "swift/ui/Sources/AcmeUI/Internal/ModalFocus.swift",
+        "ModalFocus.swift",
+    ),
+    (
+        "PanRegion",
+        "swift/ui/Sources/AcmeUI/Internal/PanRegion.swift",
+        "PanRegion.swift",
+    ),
+    (
         "ModalOverlayPresenter",
         "swift/ui/Sources/AcmeUI/Internal/OverlayHost.swift",
         "OverlayHost.swift",

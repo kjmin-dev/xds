@@ -52,6 +52,8 @@ public struct AcmeSpinner: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "Loading")
+        .accessibilityLabel(label ?? "")
+        // It is announced only with a label: what it stands in says that it loads.
+        .accessibilityHidden(label == nil)
     }
 }

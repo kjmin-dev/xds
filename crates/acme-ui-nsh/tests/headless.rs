@@ -9,12 +9,12 @@ use std::sync::{Arc, Mutex};
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    Accordion, AccordionItem, Banner, BannerTone, BottomSheet, Collapsible, ColorPicker, Combobox,
-    CountBadge, DatePicker, DateRange, DateRangePicker, DateTimePicker, DesignPreview, Direction,
-    FileUpload, IconSize, Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate,
-    NavigationRail, Popover, PreviewSection, Select, SelectOption, StepItem, Surface, TabBar,
-    TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs, TimePicker, Toast, TopBar, TreeNode,
-    TreeView, UploadFile, button, checkbox, color, direction, follow_system_mode, icon,
+    Accordion, AccordionItem, Banner, BannerTone, BottomSheet, Calendar, Collapsible, ColorPicker,
+    Combobox, CountBadge, DatePicker, DateRange, DateRangePicker, DateTimePicker, DesignPreview,
+    Direction, FileUpload, IconSize, Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate,
+    NavigationRail, Popover, PreviewSection, Select, SelectOption, StatCard, StepItem, Surface,
+    TabBar, TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs, TimePicker, Toast, TopBar,
+    TreeNode, TreeView, UploadFile, button, checkbox, color, direction, follow_system_mode, icon,
     icon_filled, init, input, labels, set_contrast, set_density, set_direction, set_input,
     set_labels, set_locale, set_mode, sizes, switch, text, token_color,
 };
@@ -270,6 +270,55 @@ fn reactive_theme_direction_and_labels() {
     app.set_environment("dark", |env| env.color_scheme = ColorScheme::Dark)
         .expect("switch to dark");
     assert!(app.screen().shows("Theme OK"));
+}
+
+#[test]
+fn parts_are_named_in_the_apps_language_and_nothing_is_said_for_the_app() {
+    let _guard = serial();
+    let app = mount(|| {
+        set_locale(tokens::LabelLocale::Ko, false);
+        view()
+            .child(
+                DateTimePicker::new()
+                    .label("출시")
+                    .value("2026-03-12T14:00")
+                    .use24_hour(true),
+            )
+            .child(StatCard::new("방문", "120").sparkline([1.0, 3.0, 2.0]))
+            .child(Select::new([SelectOption::new("a", "가")]))
+            .child(Table::new([TableColumn::new("name", "이름")], []))
+            .into_element()
+    });
+    let screen = app.screen();
+    for (name, value) in [("출시 날짜", "2026-03-12"), ("출시 시간", "14:00")] {
+        let node = screen.accessibility(Some(&format!("role:button[{name}]")));
+        let node = node.expect("one").expect("in sight");
+        assert_eq!(node.value.as_deref(), Some(value), "{name}");
+    }
+    assert_eq!(screen.count("label:방문 추이"), Ok(1));
+    assert!(screen.shows("선택…"));
+    assert!(!screen.shows("No rows"));
+}
+
+#[test]
+fn a_calendars_days_are_under_their_day_of_the_week() {
+    let _guard = serial();
+    let app = mount(|| {
+        Calendar::new("Release date")
+            .value(NaiveDate::from_ymd_opt(2026, 6, 15))
+            .into_element()
+    });
+    let screen = app.screen();
+    let left = |text: &str| {
+        let id = screen.id(&format!("text:{text}")).expect("the text");
+        let node = screen.layout_nodes().into_iter().find(|node| node.id == id);
+        let bounds = node.expect("its place").bounds;
+        bounds.origin.x.0 + bounds.size.width.0 / 2.0
+    };
+    // The 15th of June 2026 is a Monday, and the 21st a Sunday.
+    for (name, day) in [("Mon", "15"), ("Wed", "17"), ("Sun", "21")] {
+        assert!((left(name) - left(day)).abs() < 1.0, "{name} over {day}");
+    }
 }
 
 #[test]

@@ -96,7 +96,7 @@ public struct AcmeDateTimePicker: View {
 
     @State private var uncontrolled: String
     @Environment(\.acmeTheme) private var theme
-    @Environment(\.acmeDefaults) private var defaults
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.locale) private var locale
 
     public init(
@@ -150,7 +150,6 @@ public struct AcmeDateTimePicker: View {
     }
 
     public var body: some View {
-        let resolvedSize = size ?? defaults.dateTimePicker.size ?? .md
         let chosen = DateTimeValue.parts(current)
         let times = DateTimeValue.times(on: chosen.day, min: min, max: max)
 
@@ -173,15 +172,15 @@ public struct AcmeDateTimePicker: View {
             AcmeText(label, variant: .label, tone: .primary)
             HStack(spacing: theme.space.s2) {
                 AcmeDatePicker(
-                    label: "\(label) date",
+                    label: labels.dateField.replacingOccurrences(of: "{name}", with: label),
                     value: dateBinding,
                     min: DateTimeValue.parts(min).day,
                     max: DateTimeValue.parts(max).day,
-                    placeholder: placeholder ?? (resolvedSize == .sm ? "Date" : "Select date"),
+                    placeholder: placeholder,
                     disabled: disabled
                 )
                 AcmeTimePicker(
-                    label: "\(label) time",
+                    label: labels.timeField.replacingOccurrences(of: "{name}", with: label),
                     value: timeBinding,
                     min: times.first,
                     max: times.last,

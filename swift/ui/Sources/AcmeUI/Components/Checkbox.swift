@@ -22,6 +22,16 @@ public struct AcmeCheckbox: View {
         self.disabled = disabled
     }
 
+    /// What the system's toggle stands for: two that differ are mixed. A press sets both, and is
+    /// one press of this checkbox.
+    private var states: [Binding<Bool>] {
+        guard indeterminate else { return [$checked] }
+        return [
+            Binding(get: { true }, set: { _ in checked.toggle() }),
+            Binding(get: { false }, set: { _ in }),
+        ]
+    }
+
     public var body: some View {
         let c = theme.colors
         let inactive = disabled || !isEnabled
@@ -73,9 +83,12 @@ public struct AcmeCheckbox: View {
         }
         .buttonStyle(.plain)
         .disabled(inactive)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(indeterminate ? "Mixed" : (checked ? "Checked" : "Unchecked"))
-        .accessibilityAddTraits(.isButton)
+        // The system's own toggle, which it reads in its language.
+        .accessibilityRepresentation {
+            Toggle(sources: states, isOn: \.self) {
+                Text(label)
+            }
+            .disabled(inactive)
+        }
     }
 }

@@ -17,6 +17,7 @@ use crate::color;
 use crate::defaults;
 use crate::direction;
 use crate::icon;
+use crate::labels;
 use crate::palette;
 use crate::theme;
 
@@ -157,7 +158,7 @@ impl RenderOnce for NativeSelect {
         let display_text = selected_label
             .clone()
             .or(self.placeholder)
-            .unwrap_or_else(|| "Select…".into());
+            .unwrap_or_else(|| labels(cx).choose);
         let is_placeholder = selected_label.is_none();
 
         let border_color = if self.error.is_some() {
@@ -171,6 +172,7 @@ impl RenderOnce for NativeSelect {
             .id((self.id.clone(), "trigger"))
             .role(Role::ComboBox)
             .aria_label(self.label.clone())
+            .aria_value(display_text.clone())
             .flex()
             .flex_row_in(dir)
             .items_center()

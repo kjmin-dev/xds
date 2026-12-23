@@ -1,4 +1,6 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { nameLabel } from "./labels-core.ts";
+import { useLabels } from "./labels.ts";
 import { Sparkline } from "./Sparkline.tsx";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors } from "./theme.ts";
@@ -60,6 +62,7 @@ export function StatCard({
       : deltaTone === "danger"
         ? colors.statusDanger
         : colors.textSecondary;
+  const labels = useLabels();
   const sparkTone =
     deltaTone === "success" ? "success" : deltaTone === "danger" ? "danger" : "accent";
 
@@ -86,7 +89,7 @@ export function StatCard({
           ) : null}
         </View>
         {sparkline && sparkline.length > 0 ? (
-          <Sparkline data={sparkline} label={`${label} trend`} tone={sparkTone} />
+          <Sparkline data={sparkline} label={nameLabel(labels.trend, label)} tone={sparkTone} />
         ) : null}
       </View>
       {description ? (

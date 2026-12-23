@@ -20,6 +20,7 @@ final class ComponentLabels {
     this.breadcrumb,
     this.browseFiles,
     this.cancel,
+    this.choose,
     this.clear,
     this.close,
     this.collapse,
@@ -30,6 +31,7 @@ final class ComponentLabels {
     this.confirm,
     this.copied,
     this.copy,
+    this.dateField,
     this.decrement,
     this.dismiss,
     this.done,
@@ -88,6 +90,10 @@ final class ComponentLabels {
     this.sortedDescending,
     this.sources,
     this.start,
+    this.stateCollapsed,
+    this.stateExpanded,
+    this.stateLoading,
+    this.stateSelected,
     this.statusError,
     this.statusPending,
     this.statusRunning,
@@ -96,8 +102,10 @@ final class ComponentLabels {
     this.stepProgress,
     this.stop,
     this.system,
+    this.timeField,
     this.toolInput,
     this.toolOutput,
+    this.trend,
     this.user,
     this.zoom,
     // keep-sorted end
@@ -114,6 +122,7 @@ final class ComponentLabels {
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
     cancel: preset.cancel,
+    choose: preset.choose,
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
@@ -124,6 +133,7 @@ final class ComponentLabels {
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
+    dateField: preset.dateField,
     decrement: preset.decrement,
     dismiss: preset.dismiss,
     done: preset.done,
@@ -182,6 +192,10 @@ final class ComponentLabels {
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
+    stateCollapsed: preset.stateCollapsed,
+    stateExpanded: preset.stateExpanded,
+    stateLoading: preset.stateLoading,
+    stateSelected: preset.stateSelected,
     statusError: preset.statusError,
     statusPending: preset.statusPending,
     statusRunning: preset.statusRunning,
@@ -190,8 +204,10 @@ final class ComponentLabels {
     stepProgress: preset.stepProgress,
     stop: preset.stop,
     system: preset.system,
+    timeField: preset.timeField,
     toolInput: preset.toolInput,
     toolOutput: preset.toolOutput,
+    trend: preset.trend,
     user: preset.user,
     zoom: preset.zoom,
     // keep-sorted end
@@ -218,6 +234,7 @@ final class ComponentLabels {
   final String? breadcrumb;
   final String? browseFiles;
   final String? cancel;
+  final String? choose;
   final String? clear;
   final String? close;
   final String? collapse;
@@ -228,6 +245,7 @@ final class ComponentLabels {
   final String? confirm;
   final String? copied;
   final String? copy;
+  final String? dateField;
   final String? decrement;
   final String? dismiss;
   final String? done;
@@ -286,6 +304,10 @@ final class ComponentLabels {
   final String? sortedDescending;
   final String? sources;
   final String? start;
+  final String? stateCollapsed;
+  final String? stateExpanded;
+  final String? stateLoading;
+  final String? stateSelected;
   final String? statusError;
   final String? statusPending;
   final String? statusRunning;
@@ -294,8 +316,10 @@ final class ComponentLabels {
   final String? stepProgress;
   final String? stop;
   final String? system;
+  final String? timeField;
   final String? toolInput;
   final String? toolOutput;
+  final String? trend;
   final String? user;
   final String? zoom;
   // keep-sorted end
@@ -310,6 +334,7 @@ final class ComponentLabels {
     breadcrumb,
     browseFiles,
     cancel,
+    choose,
     clear,
     close,
     collapse,
@@ -320,6 +345,7 @@ final class ComponentLabels {
     confirm,
     copied,
     copy,
+    dateField,
     decrement,
     dismiss,
     done,
@@ -378,6 +404,10 @@ final class ComponentLabels {
     sortedDescending,
     sources,
     start,
+    stateCollapsed,
+    stateExpanded,
+    stateLoading,
+    stateSelected,
     statusError,
     statusPending,
     statusRunning,
@@ -386,8 +416,10 @@ final class ComponentLabels {
     stepProgress,
     stop,
     system,
+    timeField,
     toolInput,
     toolOutput,
+    trend,
     user,
     zoom,
     // keep-sorted end
@@ -403,6 +435,7 @@ final class ComponentLabels {
     String? breadcrumb,
     String? browseFiles,
     String? cancel,
+    String? choose,
     String? clear,
     String? close,
     String? collapse,
@@ -413,6 +446,7 @@ final class ComponentLabels {
     String? confirm,
     String? copied,
     String? copy,
+    String? dateField,
     String? decrement,
     String? dismiss,
     String? done,
@@ -471,6 +505,10 @@ final class ComponentLabels {
     String? sortedDescending,
     String? sources,
     String? start,
+    String? stateCollapsed,
+    String? stateExpanded,
+    String? stateLoading,
+    String? stateSelected,
     String? statusError,
     String? statusPending,
     String? statusRunning,
@@ -479,8 +517,10 @@ final class ComponentLabels {
     String? stepProgress,
     String? stop,
     String? system,
+    String? timeField,
     String? toolInput,
     String? toolOutput,
+    String? trend,
     String? user,
     String? zoom,
     // keep-sorted end
@@ -494,6 +534,7 @@ final class ComponentLabels {
     breadcrumb: breadcrumb ?? this.breadcrumb,
     browseFiles: browseFiles ?? this.browseFiles,
     cancel: cancel ?? this.cancel,
+    choose: choose ?? this.choose,
     clear: clear ?? this.clear,
     close: close ?? this.close,
     collapse: collapse ?? this.collapse,
@@ -504,6 +545,7 @@ final class ComponentLabels {
     confirm: confirm ?? this.confirm,
     copied: copied ?? this.copied,
     copy: copy ?? this.copy,
+    dateField: dateField ?? this.dateField,
     decrement: decrement ?? this.decrement,
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
@@ -562,6 +604,10 @@ final class ComponentLabels {
     sortedDescending: sortedDescending ?? this.sortedDescending,
     sources: sources ?? this.sources,
     start: start ?? this.start,
+    stateCollapsed: stateCollapsed ?? this.stateCollapsed,
+    stateExpanded: stateExpanded ?? this.stateExpanded,
+    stateLoading: stateLoading ?? this.stateLoading,
+    stateSelected: stateSelected ?? this.stateSelected,
     statusError: statusError ?? this.statusError,
     statusPending: statusPending ?? this.statusPending,
     statusRunning: statusRunning ?? this.statusRunning,
@@ -570,8 +616,10 @@ final class ComponentLabels {
     stepProgress: stepProgress ?? this.stepProgress,
     stop: stop ?? this.stop,
     system: system ?? this.system,
+    timeField: timeField ?? this.timeField,
     toolInput: toolInput ?? this.toolInput,
     toolOutput: toolOutput ?? this.toolOutput,
+    trend: trend ?? this.trend,
     user: user ?? this.user,
     zoom: zoom ?? this.zoom,
     // keep-sorted end
@@ -607,6 +655,7 @@ final class BuiltInLabels {
     required this.breadcrumb,
     required this.browseFiles,
     required this.cancel,
+    required this.choose,
     required this.clear,
     required this.close,
     required this.collapse,
@@ -617,6 +666,7 @@ final class BuiltInLabels {
     required this.confirm,
     required this.copied,
     required this.copy,
+    required this.dateField,
     required this.decrement,
     required this.dismiss,
     required this.done,
@@ -675,6 +725,10 @@ final class BuiltInLabels {
     required this.sortedDescending,
     required this.sources,
     required this.start,
+    required this.stateCollapsed,
+    required this.stateExpanded,
+    required this.stateLoading,
+    required this.stateSelected,
     required this.statusError,
     required this.statusPending,
     required this.statusRunning,
@@ -683,8 +737,10 @@ final class BuiltInLabels {
     required this.stepProgress,
     required this.stop,
     required this.system,
+    required this.timeField,
     required this.toolInput,
     required this.toolOutput,
+    required this.trend,
     required this.user,
     required this.zoom,
     // keep-sorted end
@@ -700,6 +756,7 @@ final class BuiltInLabels {
     breadcrumb: 'Breadcrumb',
     browseFiles: 'Choose files',
     cancel: 'Cancel',
+    choose: 'Select…',
     clear: 'Clear',
     close: 'Close',
     collapse: 'Collapse',
@@ -710,6 +767,7 @@ final class BuiltInLabels {
     confirm: 'Confirm',
     copied: 'Copied',
     copy: 'Copy',
+    dateField: '{name} date',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
@@ -768,6 +826,10 @@ final class BuiltInLabels {
     sortedDescending: 'Sorted descending',
     sources: 'Sources',
     start: 'Start',
+    stateCollapsed: 'Collapsed',
+    stateExpanded: 'Expanded',
+    stateLoading: 'Loading',
+    stateSelected: 'Selected',
     statusError: 'Error',
     statusPending: 'Pending',
     statusRunning: 'Running',
@@ -776,8 +838,10 @@ final class BuiltInLabels {
     stepProgress: 'Step {index} of {length}',
     stop: 'Stop',
     system: 'System',
+    timeField: '{name} time',
     toolInput: 'Input',
     toolOutput: 'Output',
+    trend: '{name} trend',
     user: 'User',
     zoom: 'Zoom',
     // keep-sorted end
@@ -792,6 +856,7 @@ final class BuiltInLabels {
   final String breadcrumb;
   final String browseFiles;
   final String cancel;
+  final String choose;
   final String clear;
   final String close;
   final String collapse;
@@ -802,6 +867,7 @@ final class BuiltInLabels {
   final String confirm;
   final String copied;
   final String copy;
+  final String dateField;
   final String decrement;
   final String dismiss;
   final String done;
@@ -860,6 +926,10 @@ final class BuiltInLabels {
   final String sortedDescending;
   final String sources;
   final String start;
+  final String stateCollapsed;
+  final String stateExpanded;
+  final String stateLoading;
+  final String stateSelected;
   final String statusError;
   final String statusPending;
   final String statusRunning;
@@ -868,8 +938,10 @@ final class BuiltInLabels {
   final String stepProgress;
   final String stop;
   final String system;
+  final String timeField;
   final String toolInput;
   final String toolOutput;
+  final String trend;
   final String user;
   final String zoom;
   // keep-sorted end
@@ -892,6 +964,7 @@ final class BuiltInLabels {
     'breadcrumb': breadcrumb,
     'browseFiles': browseFiles,
     'cancel': cancel,
+    'choose': choose,
     'clear': clear,
     'close': close,
     'collapse': collapse,
@@ -902,6 +975,7 @@ final class BuiltInLabels {
     'confirm': confirm,
     'copied': copied,
     'copy': copy,
+    'dateField': dateField,
     'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
@@ -960,6 +1034,10 @@ final class BuiltInLabels {
     'sortedDescending': sortedDescending,
     'sources': sources,
     'start': start,
+    'stateCollapsed': stateCollapsed,
+    'stateExpanded': stateExpanded,
+    'stateLoading': stateLoading,
+    'stateSelected': stateSelected,
     'statusError': statusError,
     'statusPending': statusPending,
     'statusRunning': statusRunning,
@@ -968,8 +1046,10 @@ final class BuiltInLabels {
     'stepProgress': stepProgress,
     'stop': stop,
     'system': system,
+    'timeField': timeField,
     'toolInput': toolInput,
     'toolOutput': toolOutput,
+    'trend': trend,
     'user': user,
     'zoom': zoom,
     // keep-sorted end
@@ -985,6 +1065,7 @@ final class BuiltInLabels {
     String? breadcrumb,
     String? browseFiles,
     String? cancel,
+    String? choose,
     String? clear,
     String? close,
     String? collapse,
@@ -995,6 +1076,7 @@ final class BuiltInLabels {
     String? confirm,
     String? copied,
     String? copy,
+    String? dateField,
     String? decrement,
     String? dismiss,
     String? done,
@@ -1053,6 +1135,10 @@ final class BuiltInLabels {
     String? sortedDescending,
     String? sources,
     String? start,
+    String? stateCollapsed,
+    String? stateExpanded,
+    String? stateLoading,
+    String? stateSelected,
     String? statusError,
     String? statusPending,
     String? statusRunning,
@@ -1061,8 +1147,10 @@ final class BuiltInLabels {
     String? stepProgress,
     String? stop,
     String? system,
+    String? timeField,
     String? toolInput,
     String? toolOutput,
+    String? trend,
     String? user,
     String? zoom,
     // keep-sorted end
@@ -1077,6 +1165,7 @@ final class BuiltInLabels {
       breadcrumb: breadcrumb,
       browseFiles: browseFiles,
       cancel: cancel,
+      choose: choose,
       clear: clear,
       close: close,
       collapse: collapse,
@@ -1087,6 +1176,7 @@ final class BuiltInLabels {
       confirm: confirm,
       copied: copied,
       copy: copy,
+      dateField: dateField,
       decrement: decrement,
       dismiss: dismiss,
       done: done,
@@ -1145,6 +1235,10 @@ final class BuiltInLabels {
       sortedDescending: sortedDescending,
       sources: sources,
       start: start,
+      stateCollapsed: stateCollapsed,
+      stateExpanded: stateExpanded,
+      stateLoading: stateLoading,
+      stateSelected: stateSelected,
       statusError: statusError,
       statusPending: statusPending,
       statusRunning: statusRunning,
@@ -1153,8 +1247,10 @@ final class BuiltInLabels {
       stepProgress: stepProgress,
       stop: stop,
       system: system,
+      timeField: timeField,
       toolInput: toolInput,
       toolOutput: toolOutput,
+      trend: trend,
       user: user,
       zoom: zoom,
       // keep-sorted end
@@ -1172,6 +1268,7 @@ final class BuiltInLabels {
     breadcrumb: inner.breadcrumb ?? breadcrumb,
     browseFiles: inner.browseFiles ?? browseFiles,
     cancel: inner.cancel ?? cancel,
+    choose: inner.choose ?? choose,
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
     collapse: inner.collapse ?? collapse,
@@ -1182,6 +1279,7 @@ final class BuiltInLabels {
     confirm: inner.confirm ?? confirm,
     copied: inner.copied ?? copied,
     copy: inner.copy ?? copy,
+    dateField: inner.dateField ?? dateField,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
@@ -1240,6 +1338,10 @@ final class BuiltInLabels {
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     sources: inner.sources ?? sources,
     start: inner.start ?? start,
+    stateCollapsed: inner.stateCollapsed ?? stateCollapsed,
+    stateExpanded: inner.stateExpanded ?? stateExpanded,
+    stateLoading: inner.stateLoading ?? stateLoading,
+    stateSelected: inner.stateSelected ?? stateSelected,
     statusError: inner.statusError ?? statusError,
     statusPending: inner.statusPending ?? statusPending,
     statusRunning: inner.statusRunning ?? statusRunning,
@@ -1248,8 +1350,10 @@ final class BuiltInLabels {
     stepProgress: inner.stepProgress ?? stepProgress,
     stop: inner.stop ?? stop,
     system: inner.system ?? system,
+    timeField: inner.timeField ?? timeField,
     toolInput: inner.toolInput ?? toolInput,
     toolOutput: inner.toolOutput ?? toolOutput,
+    trend: inner.trend ?? trend,
     user: inner.user ?? user,
     zoom: inner.zoom ?? zoom,
     // keep-sorted end
@@ -1266,6 +1370,7 @@ final class BuiltInLabels {
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
     cancel: preset.cancel,
+    choose: preset.choose,
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
@@ -1276,6 +1381,7 @@ final class BuiltInLabels {
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
+    dateField: preset.dateField,
     decrement: preset.decrement,
     dismiss: preset.dismiss,
     done: preset.done,
@@ -1334,6 +1440,10 @@ final class BuiltInLabels {
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
+    stateCollapsed: preset.stateCollapsed,
+    stateExpanded: preset.stateExpanded,
+    stateLoading: preset.stateLoading,
+    stateSelected: preset.stateSelected,
     statusError: preset.statusError,
     statusPending: preset.statusPending,
     statusRunning: preset.statusRunning,
@@ -1342,8 +1452,10 @@ final class BuiltInLabels {
     stepProgress: preset.stepProgress,
     stop: preset.stop,
     system: preset.system,
+    timeField: preset.timeField,
     toolInput: preset.toolInput,
     toolOutput: preset.toolOutput,
+    trend: preset.trend,
     user: preset.user,
     zoom: preset.zoom,
     // keep-sorted end

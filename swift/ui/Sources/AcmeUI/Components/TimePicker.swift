@@ -8,13 +8,14 @@ public struct AcmeTimePicker: View {
     private let minTime: TimeOfDay
     private let maxTime: TimeOfDay
     private let step: Int
-    private let placeholder: String
+    private let placeholder: String?
     private let description: String?
     private let error: String?
     private let disabled: Bool
 
     @State private var isOpen = false
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.locale) private var locale
 
     public init(
@@ -23,7 +24,7 @@ public struct AcmeTimePicker: View {
         min: TimeOfDay = TimeOfDay(hour: 0, minute: 0),
         max: TimeOfDay = TimeOfDay(hour: 23, minute: 59),
         step: Int = 30,
-        placeholder: String = "Choose a time",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         disabled: Bool = false
@@ -44,6 +45,7 @@ public struct AcmeTimePicker: View {
     }
 
     public var body: some View {
+        let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
             label: label,
             displayText: value?.formatted(locale: locale),

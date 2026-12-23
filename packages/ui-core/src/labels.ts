@@ -29,6 +29,7 @@ export const DEFAULT_LABELS = {
   breadcrumb: "Breadcrumb",
   browseFiles: "Choose files",
   cancel: "Cancel",
+  choose: "Select…",
   clear: "Clear",
   close: "Close",
   collapse: "Collapse",
@@ -39,6 +40,7 @@ export const DEFAULT_LABELS = {
   confirm: "Confirm",
   copied: "Copied",
   copy: "Copy",
+  dateField: "{name} date",
   decrement: "Decrease",
   dismiss: "Dismiss",
   done: "Done",
@@ -97,6 +99,10 @@ export const DEFAULT_LABELS = {
   sortedDescending: "Sorted descending",
   sources: "Sources",
   start: "Start",
+  stateCollapsed: "Collapsed",
+  stateExpanded: "Expanded",
+  stateLoading: "Loading",
+  stateSelected: "Selected",
   statusError: "Error",
   statusPending: "Pending",
   statusRunning: "Running",
@@ -105,8 +111,10 @@ export const DEFAULT_LABELS = {
   stepProgress: "Step {index} of {length}",
   stop: "Stop",
   system: "System",
+  timeField: "{name} time",
   toolInput: "Input",
   toolOutput: "Output",
+  trend: "{name} trend",
   user: "User",
   zoom: "Zoom",
   // keep-sorted end
@@ -194,3 +202,7 @@ export function resolveProvidedLabels(
   const base = locale !== undefined ? labelsForLocale(locale) : outer;
   return mergeLabels(base, value);
 }
+
+/** A label that names a part after what it belongs to: `{name}` in the template is that name. */
+export const nameLabel = (template: string, name: string): string =>
+  template.replaceAll("{name}", name);

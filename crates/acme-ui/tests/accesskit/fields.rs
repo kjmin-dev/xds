@@ -5,7 +5,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use acme_ui::{
-    Collapsible, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, TagInput, button,
+    Collapsible, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, Labels,
+    NativeSelect, StatCard, TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels,
     text,
 };
 use gpui_kit::accesskit::Role;
@@ -357,10 +358,47 @@ fn check_command_palette(harness: &mut Harness) {
     harness.close(window);
 }
 
+/// The parts a component is made of, and what it shows for the app, are in the app's language.
+fn check_labels(harness: &mut Harness) {
+    harness
+        .cx
+        .update(|cx| set_labels(Labels::for_locale("ko-KR"), cx));
+    let window = stage(harness, |_, _| {
+        div()
+            .w(px(480.0))
+            .child(DateTimePicker::new("release", "출시"))
+            .child(StatCard::new("방문", "120").sparkline([1.0, 3.0, 2.0]))
+            .child(NativeSelect::new("size", "크기", []))
+            .child(Tracker::new(
+                "상태",
+                [
+                    TrackerSegment::new("1", TrackerTone::Success),
+                    TrackerSegment::new("2", TrackerTone::Danger).label("중단"),
+                ],
+            ))
+    });
+    let said: Vec<String> = all_nodes(&harness.tree(window))
+        .into_iter()
+        .flat_map(|node| [node.label(), node.value()])
+        .flatten()
+        .collect();
+    for part in ["출시 날짜", "출시 시간", "방문 추이", "선택…", "중단"] {
+        assert!(
+            said.iter().any(|text| text.contains(part)),
+            "{part}: {said:?}"
+        );
+    }
+    // A segment is named only when the app does.
+    assert!(!said.iter().any(|text| text == "Operational"), "{said:?}");
+    harness.cx.update(|cx| set_labels(Labels::default(), cx));
+    harness.close(window);
+}
+
 pub fn check(harness: &mut Harness) {
     check_command_palette(harness);
     check_copy_button(harness);
     check_collapsible(harness);
     check_date_time_picker(harness);
     check_tag_input(harness);
+    check_labels(harness);
 }

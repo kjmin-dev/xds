@@ -148,7 +148,7 @@ public struct AcmeDatePicker: View {
     @Binding private var value: CalendarDate?
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
-    private let placeholder: String
+    private let placeholder: String?
     private let description: String?
     private let error: String?
     private let previousLabel: String?
@@ -167,7 +167,7 @@ public struct AcmeDatePicker: View {
         value: Binding<CalendarDate?>,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
-        placeholder: String = "Choose a date",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         previousLabel: String? = nil,
@@ -193,6 +193,7 @@ public struct AcmeDatePicker: View {
     }
 
     public var body: some View {
+        let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
             label: label,
             displayText: value?.formattedMedium(locale: locale),
@@ -232,11 +233,12 @@ public struct AcmeDatePickerCalendarContent: View {
     private let today: CalendarDate
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
-    private let previousLabel: String
-    private let nextLabel: String
+    private let previousLabel: String?
+    private let nextLabel: String?
     private let onSelect: (CalendarDate) -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.locale) private var locale
 
     public init(
@@ -245,8 +247,8 @@ public struct AcmeDatePickerCalendarContent: View {
         today: CalendarDate = .today,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
-        previousLabel: String = "Previous month",
-        nextLabel: String = "Next month",
+        previousLabel: String? = nil,
+        nextLabel: String? = nil,
         onSelect: @escaping (CalendarDate) -> Void
     ) {
         self._displayedMonth = displayedMonth
@@ -267,7 +269,7 @@ public struct AcmeDatePickerCalendarContent: View {
             HStack {
                 AcmeIconButton(
                     icon: .chevronLeft,
-                    label: previousLabel,
+                    label: previousLabel ?? labels.previousMonth,
                     variant: .ghost,
                     size: .sm
                 ) {
@@ -291,7 +293,7 @@ public struct AcmeDatePickerCalendarContent: View {
 
                 AcmeIconButton(
                     icon: .chevronRight,
-                    label: nextLabel,
+                    label: nextLabel ?? labels.nextMonth,
                     variant: .ghost,
                     size: .sm
                 ) {

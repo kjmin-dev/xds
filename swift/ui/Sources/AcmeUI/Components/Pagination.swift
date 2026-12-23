@@ -93,7 +93,7 @@ public struct AcmePagination: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Page \(page)")
+                    .accessibilityLabel("\(page)")
                     .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
 
                 case .gap:

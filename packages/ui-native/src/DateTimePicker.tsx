@@ -10,7 +10,8 @@ import {
   withDay,
   withTime,
 } from "./dateTimeValue.ts";
-import { useDefaults } from "./defaults.ts";
+import { nameLabel } from "./labels-core.ts";
+import { useLabels } from "./labels.ts";
 import { PartText as Text } from "./Text.tsx";
 import { TimePicker } from "./TimePicker.tsx";
 
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
  * chosen first takes nine o'clock, and a time chosen first is today's.
  */
 export function DateTimePicker(props: DateTimePickerProps) {
-  const defaults = useDefaults("DateTimePicker");
+  const labels = useLabels();
   const {
     label,
     defaultValue = "",
@@ -72,7 +73,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
     onValueChange,
     style,
   } = props;
-  const size = props.size ?? defaults.size ?? "md";
   const controlled = props.value !== undefined;
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const current = controlled ? (props.value ?? "") : uncontrolled;
@@ -86,12 +86,12 @@ export function DateTimePicker(props: DateTimePickerProps) {
   };
 
   return (
-    <View style={[styles.root, style]} accessibilityLabel={`${label} (${size})`}>
+    <View style={[styles.root, style]}>
       <Text variant="label">{label}</Text>
       <View style={styles.row}>
         <View style={styles.slot}>
           <DatePicker
-            label={`${label} date`}
+            label={nameLabel(labels.dateField, label)}
             value={day}
             min={dateTimeParts(min).day}
             max={dateTimeParts(max).day}
@@ -102,7 +102,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         </View>
         <View style={styles.slot}>
           <TimePicker
-            label={`${label} time`}
+            label={nameLabel(labels.timeField, label)}
             value={time}
             min={times.min}
             max={times.max}

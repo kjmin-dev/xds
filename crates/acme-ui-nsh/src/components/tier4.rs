@@ -994,7 +994,7 @@ impl IntoElement for NativeSelect {
         let display_text = selected_label
             .clone()
             .or_else(|| self.placeholder.clone())
-            .unwrap_or_else(|| SharedString::from("Select..."));
+            .unwrap_or_else(|| labels().choose);
         let has_error = self.error.is_some();
 
         let trigger = nsh_base::button()

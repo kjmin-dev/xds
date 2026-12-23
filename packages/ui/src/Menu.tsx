@@ -30,6 +30,7 @@ import {
   useRef,
 } from "react";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { useMergedProps } from "./merged-props.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
@@ -212,13 +213,14 @@ type MenuRowProps = {
  * `onSelect` is not drawn, and the machine calls the one in `items` when it is chosen.
  */
 const MenuRow = memo(({ item, itemProps }: MenuRowProps) => {
+  const labels = useLabels();
   return (
     <div {...itemProps} className={menuItemClass(item.danger)}>
       {item.icon && <Icon icon={item.icon} size="sm" className="acme-menu__item-icon" />}
       <span className="flex-1">{item.label}</span>
       {item.shortcut && <kbd className="acme-menu__shortcut">{item.shortcut}</kbd>}
       {/* Named, so a screen reader hears the state that the check shows. */}
-      {item.selected && <Icon icon={check} size="sm" label="Selected" />}
+      {item.selected && <Icon icon={check} size="sm" label={labels.stateSelected} />}
     </div>
   );
 }, sameRowProps);

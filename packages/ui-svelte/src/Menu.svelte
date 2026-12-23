@@ -42,6 +42,7 @@
   import * as menu from "@zag-js/menu";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
@@ -57,6 +58,8 @@
     style,
     ...rest
   }: MenuProps = $props();
+
+  const labels = useLabels();
 
   const id = $props.id();
   const service = useMachine(menu.machine, () => ({
@@ -205,7 +208,7 @@
               {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
               <!-- Named, so a screen reader hears the state that the check shows. -->
               {#if item.selected}
-                <Icon icon={check} size="sm" label="Selected" />
+                <Icon icon={check} size="sm" label={labels().stateSelected} />
               {/if}
             </div>
           {/if}

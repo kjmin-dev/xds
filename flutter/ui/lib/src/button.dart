@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 import 'defaults.dart';
 import 'icon.dart';
 import 'indicators.dart';
+import 'labels.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -700,7 +701,7 @@ class _Action extends StatelessWidget {
       enabled: enabled,
       toggled: selected,
       label: label,
-      value: loading ? 'Loading' : null,
+      value: loading ? Labels.of(context).stateLoading : null,
       child: Pressable(
         onPressed: enabled ? onPressed : null,
         radius: corner,

@@ -416,6 +416,7 @@ export {
   type LocaleDirection,
   labelsForLocale,
   mergeLabels,
+  nameLabel,
   resolveLabelLocale,
   resolveProvidedLabels,
 } from "./labels.ts";

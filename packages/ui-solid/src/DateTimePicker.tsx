@@ -8,12 +8,14 @@ import {
   isControlled,
   type IsoDate,
   type IsoTime,
+  nameLabel,
   parseDateTimeValue,
   rootPart,
 } from "@acme/ui-core";
 import { createSignal, createUniqueId, Show } from "solid-js";
 import { DatePicker } from "./DatePicker.tsx";
 import { useDefaults } from "./Defaults.tsx";
+import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { TimePicker } from "./TimePicker.tsx";
 
@@ -28,6 +30,7 @@ const ROOT = rootPart("DateTimePicker");
 
 export function DateTimePicker(props: DateTimePickerProps) {
   const defaults = useDefaults("DateTimePicker");
+  const labels = useLabels();
   const [uncontrolled, setUncontrolled] = createSignal(props.defaultValue ?? "");
   const labelId = createUniqueId();
   const descriptionId = createUniqueId();
@@ -65,7 +68,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       <div class={DATE_TIME_PICKER_PARTS.controls}>
         <div class={DATE_TIME_PICKER_PARTS.slot}>
           <DatePicker
-            label={`${props.label} date`}
+            label={nameLabel(labels().dateField, props.label)}
             value={(parts().date || undefined) as IsoDate | undefined}
             min={(minParts().date || undefined) as IsoDate | undefined}
             max={(maxParts().date || undefined) as IsoDate | undefined}
@@ -76,7 +79,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         </div>
         <div class={DATE_TIME_PICKER_PARTS.slot}>
           <TimePicker
-            label={`${props.label} time`}
+            label={nameLabel(labels().timeField, props.label)}
             value={(parts().time || undefined) as IsoTime | undefined}
             min={limits().min as IsoTime | undefined}
             max={limits().max as IsoTime | undefined}

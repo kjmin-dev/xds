@@ -131,6 +131,7 @@ public struct AcmeButton: View {
     private let action: () -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.acmeDefaults) private var defaults
     @Environment(\.isEnabled) private var isEnabled
 
@@ -251,7 +252,7 @@ public struct AcmeButton: View {
         )
         .disabled(inactive || loading)
         .accessibilityLabel(label)
-        .accessibilityValue(loading ? "Loading" : "")
+        .accessibilityValue(loading ? labels.stateLoading : "")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

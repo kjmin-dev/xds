@@ -8,7 +8,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private let multiple: Bool
     private let singleValue: Binding<Value?>?
     private let multipleValues: Binding<[Value]>?
-    private let placeholder: String
+    private let placeholder: String?
     private let description: String?
     private let error: String?
     private let emptyLabel: String?
@@ -24,7 +24,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         label: String? = nil,
         options: [SelectOption<Value>],
         value: Binding<Value?>,
-        placeholder: String = "Search options",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         emptyLabel: String? = nil,
@@ -46,7 +46,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         label: String? = nil,
         options: [SelectOption<Value>],
         values: Binding<[Value]>,
-        placeholder: String = "Search options",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         emptyLabel: String? = nil,
@@ -206,6 +206,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     }
 
     private var multipleTriggerField: some View {
+        let placeholder = self.placeholder ?? labels.choose
         let c = theme.colors
         let inactive = disabled || !isEnabled
         let invalid = error != nil
@@ -288,6 +289,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     }
 
     public var body: some View {
+        let placeholder = self.placeholder ?? labels.choose
         Group {
             if multiple {
                 multipleTriggerField

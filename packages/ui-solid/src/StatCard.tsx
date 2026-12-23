@@ -1,5 +1,12 @@
-import { classes, rootPart, STAT_CARD_PARTS, type StatCardBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  nameLabel,
+  rootPart,
+  STAT_CARD_PARTS,
+  type StatCardBaseProps,
+} from "@acme/ui-core";
 import { Show } from "solid-js";
+import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { Sparkline } from "./Sparkline.tsx";
 
@@ -11,6 +18,7 @@ const ROOT = rootPart("StatCard");
 
 /** Displays a KPI metric with a label, tabular-numeral value, optional delta, description, and sparkline. */
 export function StatCard(props: StatCardProps) {
+  const labels = useLabels();
   const deltaTone = () => props.deltaTone ?? "neutral";
   const sparkTone = () =>
     deltaTone() === "success" ? "success" : deltaTone() === "danger" ? "danger" : "accent";
@@ -36,7 +44,7 @@ export function StatCard(props: StatCardProps) {
         <Show when={props.sparkline && props.sparkline.length > 0}>
           <Sparkline
             data={props.sparkline ?? []}
-            label={`${props.label} trend`}
+            label={nameLabel(labels().trend, props.label)}
             tone={sparkTone()}
             class={STAT_CARD_PARTS.sparkline}
           />

@@ -246,7 +246,7 @@ fun FileUpload(
                         }
                         IconButton(
                             icon = IconName.X,
-                            label = formatRemoveItemLabel(removeTemplate, file.name),
+                            label = formatNameLabel(removeTemplate, file.name),
                             onClick = {
                                 onFilesChange(files.filterIndexed { i, _ -> i != index })
                             },

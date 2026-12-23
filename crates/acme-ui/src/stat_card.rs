@@ -13,6 +13,7 @@ use crate::SparklineVariant;
 use crate::TypographyExt as _;
 use crate::color;
 use crate::direction;
+use crate::labels;
 use crate::palette;
 use crate::theme;
 
@@ -100,7 +101,7 @@ impl RenderOnce for StatCard {
             ),
         };
 
-        let spark_label = self.label.clone();
+        let spark_label = labels(cx).trend.replace("{name}", &self.label);
 
         let mut root = div()
             .flex()

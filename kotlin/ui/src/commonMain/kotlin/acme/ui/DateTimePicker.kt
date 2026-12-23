@@ -80,6 +80,7 @@ fun DateTimePicker(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalColors.current
+    val labels = LocalLabels.current
     var uncontrolled by remember { mutableStateOf(defaultValue) }
     val current = value ?: uncontrolled
     val parts = current.split("T")
@@ -107,17 +108,17 @@ fun DateTimePicker(
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
             DatePicker(
-                label = "$label date",
+                label = formatNameLabel(labels.dateField, label),
                 value = day,
                 onValueChange = { update(it, time) },
                 min = parseDateOrNull(min?.substringBefore('T')),
                 max = parseDateOrNull(max?.substringBefore('T')),
-                placeholder = placeholder ?: if (size == DateTimePickerSize.Sm) "Date" else "Select date",
+                placeholder = placeholder ?: labels.choose,
                 enabled = enabled,
                 modifier = Modifier.weight(1.3f),
             )
             TimePicker(
-                label = "$label time",
+                label = formatNameLabel(labels.timeField, label),
                 value = time,
                 onValueChange = { update(day, it) },
                 min = firstTime,

@@ -11,6 +11,7 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
+use crate::labels::labels;
 use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 use crate::variants::{CardVariant, CardVariantStyle, ChipVariant, ChipVariantStyle};
 
@@ -838,7 +839,7 @@ impl IntoElement for StatCard {
             ),
         };
 
-        let spark_label = self.label.clone();
+        let spark_label = labels().trend.replace("{name}", &self.label);
 
         let mut header = view()
             .w_full()

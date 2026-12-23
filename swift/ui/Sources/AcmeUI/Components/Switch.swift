@@ -56,9 +56,9 @@ public struct AcmeSwitch: View {
         }
         .buttonStyle(.plain)
         .disabled(inactive)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(checked ? "On" : "Off")
-        .accessibilityAddTraits(.isButton)
+        // The system's own toggle, which it reads in its language.
+        .accessibilityRepresentation {
+            Toggle(label, isOn: $checked).disabled(inactive)
+        }
     }
 }

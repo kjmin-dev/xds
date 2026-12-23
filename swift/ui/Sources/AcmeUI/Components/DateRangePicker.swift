@@ -9,7 +9,7 @@ public struct AcmeDateRangePicker: View {
     private let maxDate: CalendarDate?
     private let minLength: Int?
     private let maxLength: Int?
-    private let placeholder: String
+    private let placeholder: String?
     private let description: String?
     private let error: String?
     private let startLabel: String?
@@ -34,7 +34,7 @@ public struct AcmeDateRangePicker: View {
         max: CalendarDate? = nil,
         minLength: Int? = nil,
         maxLength: Int? = nil,
-        placeholder: String = "Choose dates",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         startLabel: String? = nil,
@@ -103,6 +103,7 @@ public struct AcmeDateRangePicker: View {
     }
 
     public var body: some View {
+        let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
             label: label,
             displayText: value?.formatted(locale: locale),
@@ -153,13 +154,14 @@ public struct AcmeDateRangeCalendarContent: View {
     private let today: CalendarDate
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
-    private let startLabel: String
-    private let endLabel: String
-    private let doneLabel: String
+    private let startLabel: String?
+    private let endLabel: String?
+    private let doneLabel: String?
     private let onSelectDay: (CalendarDate) -> Void
     private let onDone: () -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
     @Environment(\.locale) private var locale
 
     public init(
@@ -169,9 +171,9 @@ public struct AcmeDateRangeCalendarContent: View {
         today: CalendarDate = .today,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
-        startLabel: String = "Start",
-        endLabel: String = "End",
-        doneLabel: String = "Done",
+        startLabel: String? = nil,
+        endLabel: String? = nil,
+        doneLabel: String? = nil,
         onSelectDay: @escaping (CalendarDate) -> Void,
         onDone: @escaping () -> Void
     ) {
@@ -194,8 +196,8 @@ public struct AcmeDateRangeCalendarContent: View {
 
         VStack(spacing: theme.space.s3) {
             HStack(spacing: theme.space.s2) {
-                endpointSummary(title: startLabel, value: start?.formattedMedium(locale: locale) ?? "—", active: start == nil)
-                endpointSummary(title: endLabel, value: end?.formattedMedium(locale: locale) ?? "—", active: start != nil && end == nil)
+                endpointSummary(title: startLabel ?? labels.start, value: start?.formattedMedium(locale: locale) ?? "—", active: start == nil)
+                endpointSummary(title: endLabel ?? labels.end, value: end?.formattedMedium(locale: locale) ?? "—", active: start != nil && end == nil)
             }
             .padding(.horizontal, theme.space.s4)
 
@@ -233,7 +235,7 @@ public struct AcmeDateRangeCalendarContent: View {
             }
             .frame(maxHeight: 360)
 
-            AcmeButton(doneLabel, variant: .primary, size: .md, fullWidth: true, action: onDone)
+            AcmeButton(doneLabel ?? labels.done, variant: .primary, size: .md, fullWidth: true, action: onDone)
                 .padding(.horizontal, theme.space.s4)
         }
     }

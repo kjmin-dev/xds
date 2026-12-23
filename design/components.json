@@ -1728,7 +1728,7 @@
         "loading",
         "selected"
       ],
-      "accessibility": "The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.",
+      "accessibility": "The label is the accessible name. A loading button keeps its label and ignores presses, and says that it is busy (`stateLoading` from Labels where the platform has no state for it). A button given `selected` reports whether it is pressed.",
       "tokens": [
         "color.button",
         "size.control",
@@ -3904,6 +3904,14 @@
           ],
           "kind": "system",
           "note": "Deferred option overlays mount under the GPUI window root rather than the field node, so AccessKit omits an active_descendant relation from the input to the highlighted option; the listbox and option nodes remain individually accessible."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
         }
       ],
       "a2ui": {
@@ -4726,6 +4734,16 @@
           ],
           "kind": "only",
           "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
         }
       ],
       "a2ui": {
@@ -5017,6 +5035,16 @@
           ],
           "kind": "adapts",
           "note": "With `nextLabel`: taken and not used. The months of the sheet scroll, so it has no buttons that step through them."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
         }
       ],
       "a2ui": {
@@ -5157,7 +5185,7 @@
         "disabled",
         "error"
       ],
-      "accessibility": "A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation.",
+      "accessibility": "A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation. The two fields are named by the label and what they hold (`dateField` and `timeField` from Labels).",
       "tokens": [
         "color.field",
         "color.date-picker",
@@ -5268,7 +5296,19 @@
             "ios-swiftui"
           ],
           "kind": "adapts",
-          "note": "The fields of a date and of a time have one size there, high enough for a finger, so `sm` changes only the placeholder that is shown without one of the app's own."
+          "note": "The fields of a date and of a time have one size there, high enough for a finger, so `sm` and `md` look the same."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field of the date shows `choose` from Labels on Compose, Flutter and SwiftUI, and how a date is written on NSH (`YYYY-MM-DD`), until one is chosen. Elsewhere it is empty."
         }
       ]
     },
@@ -8040,7 +8080,7 @@
         "disabled",
         "selected"
       ],
-      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.",
+      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger. A selected item says so: on the web by the name of its check (`stateSelected` from Labels), elsewhere by the platform's own state.",
       "tokens": [
         "color.menu",
         "size.list-row-compact",
@@ -8831,7 +8871,19 @@
         "shows": [
           "value"
         ]
-      }
+      },
+      "differences": [
+        {
+          "option": "placeholder",
+          "clients": [
+            "desktop-gpui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen."
+        }
+      ]
     },
     {
       "name": "NavigationRail",
@@ -11605,6 +11657,16 @@
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys, Home, End and a search by typing work on the options, so they reach a row that is not drawn, and each row tells assistive technology where it is among them all."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
         }
       ],
       "a2ui": {
@@ -13234,7 +13296,7 @@
         "events": {}
       },
       "states": [],
-      "accessibility": "Groups metric label, primary value (`tabular-nums`), delta text, and optional description so assistive technology reads them in order.",
+      "accessibility": "Groups metric label, primary value (`tabular-nums`), delta text, and optional description so assistive technology reads them in order. The sparkline is an image named by the label (`trend` from Labels).",
       "tokens": [
         "color.background",
         "color.border",
@@ -15925,6 +15987,16 @@
           ],
           "kind": "adapts",
           "note": "The list is a Select's: with 500 times or more, as a step of a minute gives, it draws only the rows in view and keeps the room of the others, and the keys and a search by typing reach every time."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
         }
       ],
       "a2ui": {
@@ -17457,6 +17529,18 @@
         "AlertDialog"
       ]
     },
+    "choose": {
+      "default": "Select…",
+      "components": [
+        "Combobox",
+        "DatePicker",
+        "DateRangePicker",
+        "DateTimePicker",
+        "NativeSelect",
+        "Select",
+        "TimePicker"
+      ]
+    },
     "clear": {
       "default": "Clear",
       "components": [
@@ -17526,6 +17610,12 @@
         "CodeBlock",
         "CopyButton",
         "Message"
+      ]
+    },
+    "dateField": {
+      "default": "{name} date",
+      "components": [
+        "DateTimePicker"
       ]
     },
     "decrement": {
@@ -17889,6 +17979,31 @@
         "Slider"
       ]
     },
+    "stateCollapsed": {
+      "default": "Collapsed",
+      "components": [
+        "Accordion"
+      ]
+    },
+    "stateExpanded": {
+      "default": "Expanded",
+      "components": [
+        "Accordion"
+      ]
+    },
+    "stateLoading": {
+      "default": "Loading",
+      "components": [
+        "Button",
+        "IconButton"
+      ]
+    },
+    "stateSelected": {
+      "default": "Selected",
+      "components": [
+        "Menu"
+      ]
+    },
     "statusError": {
       "default": "Error",
       "components": [
@@ -17942,6 +18057,12 @@
         "Message"
       ]
     },
+    "timeField": {
+      "default": "{name} time",
+      "components": [
+        "DateTimePicker"
+      ]
+    },
     "toolInput": {
       "default": "Input",
       "components": [
@@ -17952,6 +18073,12 @@
       "default": "Output",
       "components": [
         "ToolCall"
+      ]
+    },
+    "trend": {
+      "default": "{name} trend",
+      "components": [
+        "StatCard"
       ]
     },
     "user": {

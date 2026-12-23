@@ -6,8 +6,11 @@
 import { check } from "@acme/tokens/icons";
 import { type MenuItem, menuItemClass } from "@acme/ui-core";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 
 defineProps<{ item: Exclude<MenuItem, "separator">; row: object }>();
+
+const labels = useLabels();
 </script>
 
 <template>
@@ -16,6 +19,6 @@ defineProps<{ item: Exclude<MenuItem, "separator">; row: object }>();
     <span class="flex-1">{{ item.label }}</span>
     <kbd v-if="item.shortcut" class="acme-menu__shortcut">{{ item.shortcut }}</kbd>
     <!-- Named, so a screen reader hears the state that the check shows. -->
-    <Icon v-if="item.selected" :icon="check" size="sm" label="Selected" />
+    <Icon v-if="item.selected" :icon="check" size="sm" :label="labels.stateSelected" />
   </div>
 </template>

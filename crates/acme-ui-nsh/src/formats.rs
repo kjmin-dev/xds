@@ -82,6 +82,18 @@ fn formatted(minutes: u32, pattern: &str, locale: Locale) -> Option<String> {
     Some(out.trim().to_owned())
 }
 
+/// The short names of the days of the week from Monday on, as the calendars lay them out.
+pub(crate) fn weekdays(tag: &str) -> [String; 7] {
+    let table = table(tag);
+    // January 2024 starts on a Monday.
+    std::array::from_fn(|day| {
+        NaiveDate::from_ymd_opt(2024, 1, day as u32 + 1).map_or_else(String::new, |day| {
+            let name = day.format_localized("%a", table).to_string();
+            name.trim().to_owned()
+        })
+    })
+}
+
 /// Two in the afternoon, whose hour tells a 12-hour clock from a 24-hour one.
 const AFTERNOON: u32 = 14 * 60;
 
@@ -260,6 +272,18 @@ mod tests {
         assert_eq!(grouped(-999.0, "ko-KR"), "-999");
         assert_eq!(grouped(f64::from(0.1_f32), "en-US"), "0.1");
         assert_eq!(grouped(-0.001, "en-US"), "0");
+    }
+
+    #[test]
+    fn the_days_of_the_week_are_the_locales_and_start_on_monday() {
+        assert_eq!(
+            weekdays("en-US"),
+            ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        );
+        assert_eq!(
+            weekdays("ko-KR"),
+            ["월", "화", "수", "목", "금", "토", "일"]
+        );
     }
 
     #[test]

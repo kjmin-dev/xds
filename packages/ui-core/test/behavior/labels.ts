@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { dateField, selectField } from "./helpers.ts";
 
 export function describeLabels(mount: Mount) {
   describe("Labels", () => {
@@ -24,6 +25,16 @@ export function describeLabels(mount: Mount) {
       await page.getByRole("button", { name: /Day/ }).click();
       await expect.element(page.getByRole("button", { name: "이전 달" })).toBeVisible();
       await expect.element(page.getByRole("button", { name: "다음 달" })).toBeVisible();
+    });
+
+    test("the parts of a field, a card and a menu are named in the app's language", async () => {
+      await mount("labels");
+      await expect.element(dateField("출시 날짜")).toBeInTheDocument();
+      await expect.element(selectField("출시 시간")).toBeInTheDocument();
+      await expect.element(page.getByRole("img", { name: "방문 추이" })).toBeInTheDocument();
+      await page.getByRole("button", { name: "보기" }).click();
+      await expect.element(page.getByRole("menuitem", { name: "목록 선택됨" })).toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "표", exact: true })).toBeVisible();
     });
   });
 }

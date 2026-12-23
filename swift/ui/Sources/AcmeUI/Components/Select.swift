@@ -28,7 +28,7 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
     private let multiple: Bool
     private let singleValue: Binding<Value?>?
     private let multipleValues: Binding<Set<Value>>?
-    private let placeholder: String
+    private let placeholder: String?
     private let description: String?
     private let error: String?
     private let disabled: Bool
@@ -41,7 +41,7 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         label: String? = nil,
         options: [SelectOption<Value>],
         value: Binding<Value?>,
-        placeholder: String = "Select an option",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         disabled: Bool = false
@@ -61,7 +61,7 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         label: String? = nil,
         options: [SelectOption<Value>],
         values: Binding<Set<Value>>,
-        placeholder: String = "Select options",
+        placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
         disabled: Bool = false
@@ -109,6 +109,7 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
     }
 
     public var body: some View {
+        let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
             label: label,
             displayText: displayText,

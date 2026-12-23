@@ -8,7 +8,8 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, rootPart, STAT_CARD_PARTS } from "@acme/ui-core";
+  import { classes, nameLabel, rootAttributes, rootPart, STAT_CARD_PARTS } from "@acme/ui-core";
+  import { useLabels } from "./labels.svelte.ts";
   import Sparkline from "./Sparkline.svelte";
 
   let {
@@ -22,6 +23,8 @@
     style,
     ...rest
   }: StatCardProps = $props();
+
+  const labels = useLabels();
 
   const sparkTone = $derived(
     deltaTone === "success" ? "success" : deltaTone === "danger" ? "danger" : "accent",
@@ -48,7 +51,7 @@
     {#if sparkline && sparkline.length > 0}
       <Sparkline
         data={sparkline}
-        label={`${label} trend`}
+        label={nameLabel(labels().trend, label)}
         tone={sparkTone}
         class={STAT_CARD_PARTS.sparkline}
       />

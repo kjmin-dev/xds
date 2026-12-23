@@ -124,7 +124,7 @@ fun PromptInput(
                         if (onRemoveAttachment != null) {
                             IconButton(
                                 icon = IconName.X,
-                                label = formatRemoveItemLabel(labels.removeItem, item.label),
+                                label = formatNameLabel(labels.removeItem, item.label),
                                 onClick = { onRemoveAttachment(item.id) },
                                 variant = ButtonVariant.Ghost,
                                 size = ControlSize.Sm,

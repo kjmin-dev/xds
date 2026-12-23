@@ -310,10 +310,12 @@ export function describeTable(mount: Mount) {
         pointer("pointerdown", 0, handle.element());
         pointer("pointermove", -60, window);
         pointer("pointerup", -60, window);
-        await expect.poll(() => Math.round(width() - before)).toBe(-60);
+        // A column is given a whole number of pixels, which the first width need not be.
+        const dragged = Math.round(before - 60);
+        await expect.poll(width).toBeCloseTo(dragged, 0);
         (handle.element() as HTMLElement).focus();
         await userEvent.keyboard(direction === "ltr" ? "{ArrowRight}" : "{ArrowLeft}");
-        await expect.poll(() => Math.round(width() - before)).toBe(-44);
+        await expect.poll(width).toBeCloseTo(dragged + 16, 0);
       },
     );
   });

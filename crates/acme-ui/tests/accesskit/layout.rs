@@ -1,22 +1,24 @@
 //! Drives the parts of a window's layout: the menus over it, the bars across it, what scrolls,
 //! what covers it, and the rows that are put in order.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
+use std::io::Cursor;
 use std::rc::Rc;
 
 use acme_ui::{
-    AppShell, AppShellSizeClass, Direction, FormWizard, FormWizardStep, Lightbox, LightboxItem,
-    Menu, MenuItem, Menubar, MenubarItem, MenubarMenu, ScrollArea, ScrollOrientation, SizeClass,
-    SortableList, SortableListItem, Spoiler, TextField, Toolbar, ToolbarOrientation, Tour,
-    TourStep, button, text, tour_target,
+    AppShell, AppShellSizeClass, BarList, BarListItem, Direction, FormWizard, FormWizardStep,
+    Lightbox, LightboxItem, Menu, MenuItem, Menubar, MenubarItem, MenubarMenu, ScrollArea,
+    ScrollOrientation, SizeClass, SortableList, SortableListItem, Spoiler, TextField, Toolbar,
+    ToolbarOrientation, Tour, TourStep, button, text, tour_target,
 };
 use gpui_kit::accesskit::{AriaCurrent, Live, Role};
 use gpui_kit::component::input::InputState;
 use gpui_kit::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Context, InteractiveElement as _,
-    IntoElement, Modifiers, ParentElement as _, Pixels, PlatformInput, Point, Render, ScrollDelta,
-    ScrollEvent, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TouchPhase, Window, div, point, px, rgb,
+    AnyElement, AnyWindowHandle, App, AppContext as _, AssetSource, Context,
+    InteractiveElement as _, IntoElement, Modifiers, ParentElement as _, Pixels, PlatformInput,
+    Point, Render, ScrollDelta, ScrollEvent, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TouchPhase, Window, div, point, px, rgb,
 };
 
 use super::{HEIGHT, Harness, WIDTH, all_nodes, focused_label, has_button, middle_of};
@@ -633,6 +635,127 @@ fn check_lightbox(harness: &mut Harness) {
     harness.close(window);
 }
 
+const BANDS: &str = "test/bands.png";
+/// The bands of [`BANDS`] from the left, an eighth, three, three and an eighth of its width.
+const COLORS: [[u8; 3]; 4] = [[0, 255, 0], [255, 0, 0], [0, 0, 255], [255, 255, 0]];
+
+/// The app's assets, with a picture among them that is made here.
+pub struct Pictures;
+
+impl AssetSource for Pictures {
+    fn load(&self, path: &str) -> gpui_kit::Result<Option<Cow<'static, [u8]>>> {
+        if path != BANDS {
+            return gpui_kit::assets::Assets.load(path);
+        }
+        let picture = image::RgbaImage::from_fn(800, 400, |x, _| {
+            let band = [100, 400, 700, 800].iter().position(|&end| x < end);
+            let [red, green, blue] = COLORS[band.unwrap_or_default()];
+            image::Rgba([red, green, blue, 255])
+        });
+        let mut bytes = Cursor::new(Vec::new());
+        picture.write_to(&mut bytes, image::ImageFormat::Png)?;
+        Ok(Some(bytes.into_inner().into()))
+    }
+
+    fn list(&self, path: &str) -> gpui_kit::Result<Vec<SharedString>> {
+        gpui_kit::assets::Assets.list(path)
+    }
+}
+
+fn check_lightbox_zoom(harness: &mut Harness) {
+    let index = Rc::new(Cell::new(0));
+    let window = {
+        let index = index.clone();
+        stage(harness, move |_, _| {
+            let moved = index.clone();
+            Lightbox::new(
+                "box",
+                true,
+                [
+                    LightboxItem::new("bands", "Bands").src(BANDS),
+                    LightboxItem::new("none", "None"),
+                ],
+            )
+            .index(index.get())
+            .on_index_change(move |to, _, _| moved.set(to))
+        })
+    };
+    harness.settle(window, 4);
+    // Where the image is drawn before it is zoomed is the stage.
+    let stage = drawn(harness, window, Role::Image, "Bands");
+    let across = |harness: &mut Harness| {
+        let middle = f64::midpoint(stage.top, stage.bottom);
+        let near = |color: [u8; 3]| {
+            COLORS
+                .iter()
+                .position(|band| (0..3).all(|part| band[part].abs_diff(color[part]) < 40))
+        };
+        [0.04, 0.3, 0.7, 0.96].map(|part| {
+            let x = stage.left + (stage.right - stage.left) * part;
+            near(pixel(harness, window, x, middle))
+        })
+    };
+    let whole = [Some(0), Some(1), Some(2), Some(3)];
+    assert_eq!(across(harness), whole, "all of the image is in the stage");
+    let above = |harness: &mut Harness| {
+        let x = f64::midpoint(stage.left, stage.right) - 40.0;
+        COLORS.contains(&pixel(harness, window, x, stage.top + 20.0))
+    };
+    assert!(!above(harness), "a wide image leaves room over it");
+
+    let zoom = middle_of(harness, window, Role::Button, "Zoom");
+    harness.click(window, zoom, 1);
+    harness.settle(window, 4);
+    assert_eq!(
+        across(harness),
+        [Some(1), Some(1), Some(2), Some(2)],
+        "twice as large, from its middle"
+    );
+    assert!(above(harness));
+    let mut pan = |x: f32| {
+        harness.dispatch_input(
+            window,
+            PlatformInput::Scroll(ScrollEvent {
+                position: point(px(480.0), px(400.0)),
+                delta: ScrollDelta::Pixels(point(px(x), px(0.0))),
+                ..ScrollEvent::default()
+            }),
+        );
+        harness.settle(window, 2);
+        across(harness)
+    };
+    assert_eq!(pan(2000.0)[0], Some(0), "its start can be reached");
+    assert_eq!(pan(-4000.0)[3], Some(3), "and its end");
+
+    // By the keys too, which turn to the other item only when the image is not zoomed.
+    let mut press = |key: &'static str, times: usize| {
+        for _ in 0..times {
+            harness.dispatch_key_press(window, key);
+        }
+        (across(harness), above(harness))
+    };
+    assert_eq!(press("left", 60).0[0], Some(0));
+    assert_eq!(press("right", 60).0[3], Some(3));
+    let (bands, covered) = press("left", 5);
+    assert_eq!(bands[3], Some(2), "it stops at the end");
+    assert!(covered);
+    assert!(
+        !press("up", 60).1,
+        "the room over the image comes into view"
+    );
+    assert!(press("down", 60).1, "and goes out of it again");
+    assert_eq!(index.get(), 0);
+
+    harness.click(window, zoom, 1);
+    harness.settle(window, 2);
+    assert_eq!(across(harness), whole);
+    // Another item has nothing to zoom into.
+    harness.dispatch_key_press(window, "right");
+    assert_eq!(index.get(), 1);
+    assert!(!has_button(harness, window, "Zoom"));
+    harness.close(window);
+}
+
 // ---------------------------------------------------------------- tour
 
 fn check_tour(harness: &mut Harness) {
@@ -1199,6 +1322,61 @@ fn check_spoiler(harness: &mut Harness) {
     harness.click(window, toggle, 1);
     harness.settle(window, 2);
     assert!((height(harness) - folded - line * 4.0).abs() < 1.0);
+    // The toggle is at the start of the line.
+    for on in [false, true] {
+        rtl(harness, on);
+        harness.settle(window, 2);
+        let part = drawn(harness, window, Role::Region, "Details");
+        let toggle = drawn(harness, window, Role::Button, "Show less");
+        let (left, right) = (toggle.left - part.left, part.right - toggle.right);
+        assert!(if on {
+            right < 1.0 && left > 1.0
+        } else {
+            left < 1.0 && right > 1.0
+        });
+    }
+    rtl(harness, false);
+    harness.close(window);
+}
+
+/// A bar starts where its label does, with its line at that end.
+fn check_bar_list(harness: &mut Harness) {
+    let window = stage(harness, |_, _| {
+        BarList::new("Traffic", [BarListItem::new("a", "A", 50.0)])
+            .max(100.0)
+            .show_values(false)
+    });
+    let colors = harness.cx.update(|cx| {
+        let palette = acme_ui::palette(cx);
+        [
+            palette.bar_list_bar,
+            palette.bar_list_fill,
+            palette.bar_list_track,
+        ]
+        .map(|color| [color.r, color.g, color.b])
+    });
+    for on in [false, true] {
+        rtl(harness, on);
+        harness.settle(window, 2);
+        let row = drawn(harness, window, Role::ListItem, "A: 50");
+        let middle = f64::midpoint(row.top, row.bottom);
+        // From the start of the line: its first point, and a part of the way along.
+        let at = [
+            1.0,
+            (row.right - row.left) * 0.4,
+            (row.right - row.left) * 0.6,
+        ]
+        .map(|along| {
+            let x = if on {
+                row.right - along
+            } else {
+                row.left + along
+            };
+            pixel(harness, window, x, middle)
+        });
+        assert_eq!(at, colors, "right to left: {on}");
+    }
+    rtl(harness, false);
     harness.close(window);
 }
 
@@ -1208,10 +1386,12 @@ pub fn check(harness: &mut Harness) {
     check_toolbar(harness);
     check_scroll_area(harness);
     check_lightbox(harness);
+    check_lightbox_zoom(harness);
     check_tour(harness);
     check_app_shell(harness);
     check_form_wizard(harness);
     check_sortable_list(harness);
     check_sorting_scrolls(harness);
     check_spoiler(harness);
+    check_bar_list(harness);
 }

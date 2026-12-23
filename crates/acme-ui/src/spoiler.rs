@@ -11,8 +11,10 @@ use gpui_kit::{
 
 use crate::ButtonVariant;
 use crate::ControlSize;
+use crate::DirectionalExt as _;
 use crate::button;
 use crate::color;
+use crate::direction;
 use crate::labels;
 use crate::palette;
 use crate::theme;
@@ -139,7 +141,7 @@ impl RenderOnce for Spoiler {
             .aria_label(self.label)
             .flex()
             .flex_col()
-            .items_start()
+            .items_start_in(direction(cx))
             .gap(px(t.space.s2))
             .child(
                 div()

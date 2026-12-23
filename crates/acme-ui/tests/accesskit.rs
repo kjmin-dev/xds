@@ -17,7 +17,7 @@ use acme_ui::{
     Combobox, DatePicker, DesignPreview, Dialog, Direction, FileUpload, Menu, MenuItem, NaiveDate,
     Popover, PreviewOverlay, QueuedToast, SearchField, Select, SelectOption, Sidebar, SidebarItem,
     SidebarSection, Slider, Table, TableColumn, TableData, TableRow, TimePicker, ToastQueue,
-    ToggleGroup, ToggleGroupOption, UploadFile, button,
+    ToggleGroup, ToggleGroupOption, UploadFile, button, tokens,
 };
 use futures_channel::oneshot;
 use gpui_kit::Result;
@@ -566,15 +566,15 @@ impl Harness {
             Arc::clone(&platform.callbacks),
             Rc::clone(&platform.inputs),
         );
-        let mut cx = VisualTestAppContext::with_asset_source(
-            Rc::new(platform),
-            Arc::new(gpui_kit::assets::Assets),
-        );
+        let mut cx =
+            VisualTestAppContext::with_asset_source(Rc::new(platform), Arc::new(layout::Pictures));
         cx.update(|cx| {
             acme_ui::init(cx);
             acme_ui::set_direction(Direction::Ltr, cx);
-            // The machine's own setting must not decide what a test sees: CI's Macs reduce motion.
-            acme_ui::set_motion(acme_tokens::MotionPreference::Standard, cx);
+            // What the system of the machine would decide otherwise.
+            acme_ui::set_contrast(tokens::Contrast::Standard, cx);
+            acme_ui::set_mode(tokens::Mode::Light, cx);
+            acme_ui::set_motion(tokens::MotionPreference::Standard, cx);
             cx.set_reduce_motion(true);
         });
         Self {
@@ -2646,7 +2646,7 @@ impl Render for LongSidebarView {
         let sections = (0..30).map(|section| {
             SidebarSection::new((0..20).map(move |place| {
                 let index = section * 20 + place;
-                SidebarItem::new(code(index), code(index), acme_ui::tokens::Icon::House)
+                SidebarItem::new(code(index), code(index), tokens::Icon::House)
             }))
             .title(format!("Section {section:02}"))
         });

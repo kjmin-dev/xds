@@ -368,12 +368,14 @@ pub fn reduced_motion(cx: &App) -> bool {
 }
 
 /// Switches every component to standard or reduced motion, stops following the system's setting,
-/// and redraws the windows.
+/// and redraws the windows. GPUI's own animations, which the components' are made of, follow the
+/// same choice.
 pub fn set_motion(motion: tokens::MotionPreference, cx: &mut App) {
     if cx.has_global::<Registered>() {
         let registered = cx.global_mut::<Registered>();
         registered.motion = motion;
         registered.follow_system_motion = false;
+        cx.set_reduce_motion(motion == tokens::MotionPreference::Reduced);
         apply_mode(mode(cx), cx);
     }
 }
@@ -530,7 +532,8 @@ mod tests {
 
     use super::{
         SYSTEM_UI_FONT, color, contrast, first_drawn, follow_appearance, follow_contrast,
-        gpui_weight, init, mode, palette, set_contrast, set_mode, set_more_contrast, set_theme,
+        gpui_weight, init, mode, palette, reduced_motion, set_contrast, set_mode,
+        set_more_contrast, set_motion, set_theme,
     };
 
     #[gpui_kit::test]
@@ -683,5 +686,16 @@ mod tests {
             std::time::Duration::from_millis(5000)
         );
         assert_eq!(reduced.press_scale, 1.0);
+    }
+
+    #[gpui_kit::test]
+    fn the_apps_choice_of_motion_holds_for_gpuis_animations(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            init(cx);
+            set_motion(tokens::MotionPreference::Reduced, cx);
+            assert!(reduced_motion(cx) && cx.reduce_motion());
+            set_motion(tokens::MotionPreference::Standard, cx);
+            assert!(!reduced_motion(cx) && !cx.reduce_motion());
+        });
     }
 }

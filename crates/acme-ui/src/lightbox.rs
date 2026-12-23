@@ -69,7 +69,8 @@ type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 /// Modal media viewer for inspecting a sequence of images or visual items. It covers the window
 /// and keeps the focus; the arrow keys and the controls at its sides move between the items and
-/// stop at the first and the last. It does not close itself: `open` decides, and
+/// stop at the first and the last. While an image is zoomed, the arrow keys move over it instead.
+/// It does not close itself: `open` decides, and
 /// `on_open_change` says when Escape, the close button or a press outside asks for it.
 ///
 /// An item's `src` is a URL, or the path of one of the app's assets.
@@ -173,6 +174,9 @@ impl RenderOnce for Lightbox {
                 (false, ScrollHandle::new())
             });
         let (zoomed, scroll) = zoom.read(cx).clone();
+
+        // The arrow keys move over a zoomed image, a line at a time.
+        let (pan, line) = (scroll.clone(), px(t.space.s10));
 
         let go = {
             let (on_change, focus) = (self.on_index_change, focus.clone());
@@ -280,11 +284,12 @@ impl RenderOnce for Lightbox {
             .children(item.src.clone().map(|src| {
                 let picture = img(src)
                     .id((self.id.clone(), "image"))
-                    .role(Role::Image)
-                    .aria_label(item.alt.clone())
                     .object_fit(ObjectFit::Contain);
+                // GPUI's image is not in the accessibility tree, so its frame stands for it.
                 let frame = div()
                     .id((self.id.clone(), format!("frame-{active}")))
+                    .role(Role::Image)
+                    .aria_label(item.alt.clone())
                     .absolute()
                     .inset_0();
                 if !zoomed {
@@ -388,6 +393,23 @@ impl RenderOnce for Lightbox {
             layer.p(px(t.space.s8)).child(surface).on_key_down(
                 move |event: &KeyDownEvent, window, cx| {
                     if event.keystroke.modifiers.modified() {
+                        return;
+                    }
+                    if zoomed {
+                        let (at, max) = (pan.offset(), pan.max_offset());
+                        let next = match event.keystroke.key.as_str() {
+                            "left" => point(at.x + line, at.y),
+                            "right" => point(at.x - line, at.y),
+                            "up" => point(at.x, at.y + line),
+                            "down" => point(at.x, at.y - line),
+                            _ => return,
+                        };
+                        pan.set_offset(point(
+                            next.x.clamp(-max.x.max(px(0.0)), px(0.0)),
+                            next.y.clamp(-max.y.max(px(0.0)), px(0.0)),
+                        ));
+                        window.refresh();
+                        cx.stop_propagation();
                         return;
                     }
                     let to = match along_line_key(&event.keystroke.key, dir) {

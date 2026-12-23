@@ -587,35 +587,39 @@ fn message_pixels(harness: &mut Harness, window: AnyWindowHandle) -> Vec<u8> {
 
 fn check_cursor(harness: &mut Harness) {
     // behavior: Message.animatesStreaming
-    let beat = Duration::from_millis(600);
+    // The first frame, and whether any differs from it through more than one beat. The clock is
+    // the test's own, however long a frame takes to draw.
     let frames = |harness: &mut Harness, streaming: bool| {
         let (window, _) = agent(harness, streaming);
         let first = message_pixels(harness, window);
-        harness.cx.advance_clock(beat);
-        harness.settle(window, 1);
-        let second = message_pixels(harness, window);
+        let moves = (0..12).any(|_| {
+            harness.settle(window, 1);
+            message_pixels(harness, window) != first
+        });
         harness.close(window);
-        (first, second)
+        (first, moves)
     };
-    let (still, later) = frames(harness, true);
-    assert!(still == later, "the cursor is still under reduced motion");
+    let (still, moves) = frames(harness, true);
+    assert!(!moves, "the cursor is still under reduced motion");
     let (whole, _) = frames(harness, false);
     assert!(still != whole, "a message being written has a cursor");
-    harness.cx.update(|cx| cx.set_reduce_motion(false));
-    let (first, second) = frames(harness, true);
-    assert!(first != second, "the cursor pulses");
-    let (first, second) = frames(harness, false);
-    assert!(first == second, "a whole message does not move");
+    harness
+        .cx
+        .update(|cx| acme_ui::set_motion(MotionPreference::Standard, cx));
+    let (_, moves) = frames(harness, true);
+    assert!(moves, "the cursor pulses");
+    let (_, moves) = frames(harness, false);
+    assert!(!moves, "a whole message does not move");
     // The app's own word on motion, where the system has none.
     harness
         .cx
         .update(|cx| acme_ui::set_motion(MotionPreference::Reduced, cx));
-    let (first, second) = frames(harness, true);
-    assert!(first == second, "the cursor is still in reduced motion");
-    harness
-        .cx
-        .update(|cx| acme_ui::set_motion(MotionPreference::Standard, cx));
-    harness.cx.update(|cx| cx.set_reduce_motion(true));
+    let (_, moves) = frames(harness, true);
+    assert!(!moves, "the cursor is still in reduced motion");
+    harness.cx.update(|cx| {
+        acme_ui::set_motion(MotionPreference::Standard, cx);
+        cx.set_reduce_motion(true);
+    });
 
     let (window, _) = agent(harness, true);
     let tree = harness.tree(window);

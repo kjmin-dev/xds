@@ -135,9 +135,11 @@
                 "label": "Run doctor"
               }
             ],
+            "chosenId": { "@path": "/command" },
             "onSelect": {
               "event": {
-                "name": "command"
+                "name": "command",
+                "context": { "command": { "@path": "/command" } }
               }
             }
           }

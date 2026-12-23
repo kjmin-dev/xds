@@ -1,5 +1,5 @@
 import { SplitButton } from "@acme/ui";
-import { send, type View } from "./helpers.tsx";
+import { report, send, type View } from "./helpers.tsx";
 
 export const view: View<"SplitButton"> = ({ props }) => (
   <SplitButton
@@ -15,6 +15,6 @@ export const view: View<"SplitButton"> = ({ props }) => (
     disabled={props.disabled}
     menuLabel={props.menuLabel}
     onPress={send(props.onPress)}
-    onSelect={send(props.onSelect)}
+    onSelect={report(props.setChosenId, props.onSelect)}
   />
 );

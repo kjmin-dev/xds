@@ -591,11 +591,11 @@ It holds a stream to three things, in the order an agent gets them wrong:
 | --- | --- | --- |
 | The messages | `envelope` (not one of A2UI 1.0's messages), `unknown-surface`, `duplicate-surface`, `unknown-catalog`, `unknown-component` (with the catalog that has it), `component-id` (not an identifier), `schema` (a prop the catalog does not give the component, or a value of the wrong kind) | error |
 | The surface | `missing-root`, `missing-child`, `cycle`, `unknown-function` (with the catalog that has it); `unreachable` | error; warning |
-| The design system | `rule` (what a component's purpose asks: one `primary` Button a view, two to five choices in a SegmentedControl, no action on a Menu's trigger), `literal-value` (a value a person changes, given as a literal with no action either, so that nobody can change it) | warning |
+| The design system | `rule` (what a component's purpose asks: one `primary` Button a view, two to five choices in a SegmentedControl, no action on a Menu's trigger), `literal-value` (a value a person changes, given as a literal with no action either, so that nobody can change it), `unread-value` (an action whose event has a value, such as which item was chosen, with no path for it, so that the agent is not told) | warning |
 
 Each finding has a JSON pointer into the messages and says what to write instead. The command exits with 1 when it finds an error, and with `--strict` when it finds a warning; `--json` prints `{ "valid", "errors", "warnings", "findings": [{ "severity", "code", "path", "surfaceId", "componentId", "component", "message" }] }` either way.
 
-The built-in catalogs, A2UI's basic catalog and its common types are compiled into `xds`, so the command reads no project and needs no network. `--catalog <file>` adds a catalog the surfaces may name beside them: the document of an extended or a narrowed catalog, as `xds a2ui catalog --json` prints it. The rules come from the `a2ui` entries of the component contract (`rules`, `view`, `value` and `shows`), so a component's purpose and its check are written in one place.
+The built-in catalogs, A2UI's basic catalog and its common types are compiled into `xds`, so the command reads no project and needs no network. `--catalog <file>` adds a catalog the surfaces may name beside them: the document of an extended or a narrowed catalog, as `xds a2ui catalog --json` prints it. The rules come from the `a2ui` entries of the component contract (`rules`, `view`, `value`, `shows` and `carries`), so a component's purpose and its check are written in one place.
 
 ### `xds a2ui examples [name]`
 

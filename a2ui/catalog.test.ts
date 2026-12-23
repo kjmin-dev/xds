@@ -116,6 +116,7 @@ describe("what the CLI compiles in", () => {
   test("the rules name components and props the catalogs have", async () => {
     const rules = JSON.parse(await readFile(join(generated, "rules.json"), "utf8")) as {
       bound: Record<string, string[]>;
+      carried: Record<string, Record<string, string>>;
       views: string[];
       rules: Record<string, unknown[]>;
     };
@@ -128,6 +129,13 @@ describe("what the CLI compiles in", () => {
     for (const [component, props] of Object.entries(rules.bound)) {
       for (const prop of props) assert.ok(has(component, prop), `${component}.${prop}`);
     }
+    for (const [component, actions] of Object.entries(rules.carried)) {
+      for (const name of Object.entries(actions).flat())
+        assert.ok(has(component, name), `${component}.${name}`);
+    }
+    // What a CopyButton copies is the agent's own, so there is no path to ask for.
+    assert.equal(rules.carried.CopyButton, undefined);
+    assert.deepEqual(rules.carried.SplitButton, { onSelect: "chosenId" });
     for (const component of [...rules.views, ...Object.keys(rules.rules)]) {
       assert.ok(component in definitions, component);
     }
@@ -202,8 +210,38 @@ describe("contract entries", () => {
       },
       /items is bound to the data model, which cannot hold its onSelect/,
     );
-    refused({ props: { label: { ...label, bind: true } } }, /only a list or an object/);
+    refused({ props: { label: { ...label, bind: true } } }, /only a list, an object or an enum/);
     refused({ props: { label }, value: "disabled", shows: ["label"] }, /shows names label/);
+  });
+
+  test("asks for the prop that holds the value of an action's event", () => {
+    const choosing: Component = {
+      ...component,
+      api: {
+        events: { onSelect: { type: "(id: string) => void" }, onPress: { type: "() => void" } },
+      },
+    };
+    const entry = (onSelect: object, value?: string) => ({
+      props: {
+        label: { type: "string" as const },
+        chosenId: { type: "string" as const },
+        onPress: { type: "action" as const },
+        onSelect: { type: "action" as const, ...onSelect },
+      },
+      ...(value ? { value } : {}),
+    });
+    checkEntry(choosing, entry({ carries: "chosenId" }, "chosenId"));
+    // The agent's own prop holds it, so the component writes nothing.
+    checkEntry(choosing, entry({ carries: "label" }));
+    checkEntry(choosing, entry({ carries: "disabled" }, "disabled"));
+    const refusedBy = (given: ReturnType<typeof entry>, message: RegExp) =>
+      assert.throws(() => checkEntry(choosing, given), message);
+    refusedBy(entry({}), /the event onSelect has a value/);
+    refusedBy(entry({ carries: "nothing" }), /carries nothing, which is not a prop or a flag/);
+    refused(
+      { props: { label: { type: "string", carries: "label" } } },
+      /only an action carries a value, and label is not one/,
+    );
   });
 
   test("takes a rule that names what the contract and the entry have", () => {

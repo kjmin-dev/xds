@@ -70,7 +70,7 @@ function Surface({ id }: { id: string }) {
 The touch catalog is for clients with a touch screen. Its BottomSheet has no web implementation, so a web app does not register it, and the agent, told which catalogs the app has, does not use it.
 
 - **Values.** A component that a person changes reads its value from a path in the surface's data model and writes it back there: a field's `value`, a Switch's `checked`, a Chip's `selected`, a Dialog's `open`, an Accordion's `expanded`.
-- **Actions.** A Button's `onPress`, a Menu item's `onSelect` and every other action send an event to the agent with the context it names. A Menu's trigger opens the menu, so the agent gives it no action of its own.
+- **Actions.** A Button's `onPress`, a Menu item's `onSelect` and every other action send an event to the agent with the context it names. An event that has a value, such as which menu item of a SplitButton was chosen or the order of a SortableList after a move, writes it first to the path of the prop the catalog names (`chosenId`, `items`), and the context reads it there. A Menu's trigger opens the menu, so the agent gives it no action of its own.
 - **Lists.** A Table's `rows` and the `options` of a Select or a Combobox are a list or a path to one: `"rows": {"@path": "/orders"}`. The agent sends the list in `updateDataModel` and replaces it there, without sending the component again. A Table's `sort`, `selectedRows` and `page` are bound the same way: a press on a sortable header, a row's checkbox or a page writes to the path, and sends `onSortChange`, `onSelectedRowsChange` or `onPageChange` where the agent gave one. The agent sorts and pages its own rows; the Table shows what it is given.
 - **Checks.** A field shows the message of a failing check as its error, and a Button with checks is disabled while one fails, as A2UI's own Button is.
 - **Theme.** The components take the app's theme, its mode and its `Defaults`, as everywhere else: an agent chooses a variant, never a color.
@@ -143,7 +143,7 @@ my-agent --dry-run | xds a2ui validate - --json --strict
 | Finding | Example |
 | --- | --- |
 | An error: the renderer would refuse the message, or draw nothing for it | A component no catalog has (with the catalog that has it, when one does), a prop the component does not take, a child that is not there, a surface with no `root` |
-| A warning: it draws, and it is not what the design system asks | Two `primary` Buttons in one view, a SegmentedControl with seven options, a Switch whose `checked` is a literal and has no action, so that nobody can turn it |
+| A warning: it draws, and it is not what the design system asks | Two `primary` Buttons in one view, a SegmentedControl with seven options, a Switch whose `checked` is a literal and has no action, so that nobody can turn it, a SplitButton whose `onSelect` has no path for the item that was chosen |
 
 `xds a2ui examples --json` prints streams that pass, the [recorded cases](#the-recorded-cases), to put beside a catalog in a prompt; `--only Table,Select` keeps those that draw one of the components. Both are tools of `xds mcp` too (`a2ui_validate`, `a2ui_examples`), so an agent that writes surfaces can check its own. [The CLI's page](cli.md#xds-a2ui-validate-file) lists the findings.
 
@@ -243,7 +243,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->28<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->32<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
 
 <!-- a2ui:cases -->
 | Case | What it shows |
@@ -253,16 +253,20 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 | `basic-content` | Text, pictures, icons, a card, tabs, a modal, dividers and chips from the basic catalog, drawn with the xds components. |
 | `basic-form` | An agent that knows only A2UI's basic catalog asks for a booking. Its fields, choices, slider, dates, checkbox and button are drawn with the xds components, with their checks. |
 | `booking` | Fields bound to the data model, a check that holds the button back until the name is given, and the form's values sent with the action. |
+| `choices` | Lists and menus whose items send one action between them. Each writes the id of the item that was chosen to the path the agent bound, and the action's context reads it. |
 | `confirm` | A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent. |
+| `conversation` | What a person does with an agent's answer: opens how it was reached, looks at another branch and rates it, then takes away an attachment and types a mention. Each is written to the data model before its action is sent. |
 | `dates` | A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model. |
 | `destination` | A combobox with its value bound: the person types part of a city's name, without its accent, and Enter chooses the first match, which an action then sends. |
 | `drawer` | A pointer panel closes through its bound open state and sends its close action. |
+| `edit-cells` | A table whose cells can be edited. The cell and its new text are written to the data model, and the agent, which keeps the rows, sends them with the text in them. |
 | `extended-components` | AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette. |
 | `library` | A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action. |
 | `links` | A link that sends an action, an external one that opens its address in a new tab, and a disabled one. |
 | `order` | Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions. |
 | `orders` | A table whose rows and a select whose options are lists in the data model, which the agent replaces without sending either again. A press on a sortable header and a selected row are written to the paths the agent bound, and reach it as actions. |
 | `reminders` | A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order. |
+| `reorder` | A sortable list whose items are in the data model. A move writes them there in the new order, with whatever else the agent keeps in them, and the action's context has them. |
 | `results` | A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results. |
 | `reviews` | A rating and a paged report bind their values to the surface data model. |
 | `ring-and-toggles` | A determinate circular progress ring and a formatting toggle group bound to the data model. |

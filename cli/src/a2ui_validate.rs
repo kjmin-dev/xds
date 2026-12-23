@@ -11,7 +11,7 @@
 //!    and every function called is one its catalog has.
 //! 3. **The design system.** What a component's purpose asks, where a program can check it
 //!    (`a2ui/generated/v1/rules.json`, written from the contract): one primary action a view,
-//!    a value a person changes bound to a path. These are warnings: such a surface is still drawn.
+//!    a value a person changes bound to a path, and so is what an action reports. These are warnings: such a surface is still drawn.
 //!
 //! The catalogs, A2UI's basic catalog and its common types are compiled in, so nothing is fetched.
 
@@ -172,6 +172,9 @@ impl Catalog {
 struct Rules {
     /// The props a person changes, by component.
     bound: BTreeMap<String, Vec<String>>,
+    /// The actions whose event has a value, by component, each with the prop that holds it: the
+    /// component writes the value to the path the prop is bound to, and then sends the action.
+    carried: BTreeMap<String, BTreeMap<String, String>>,
     /// The components that open a view of their own.
     views: BTreeSet<String>,
     by_component: BTreeMap<String, Vec<Value>>,
@@ -186,6 +189,8 @@ impl Rules {
         Ok(Self {
             bound: serde_json::from_value(document["bound"].clone())
                 .context("the A2UI rules' bound props")?,
+            carried: serde_json::from_value(document["carried"].clone())
+                .context("the A2UI rules' carried values")?,
             views,
             by_component: serde_json::from_value(document["rules"].clone())
                 .context("the A2UI rules")?,
@@ -1105,6 +1110,34 @@ impl Checker<'_> {
                 }
             }
 
+            // An action has no value of its own. Without a path for what the person did, the agent
+            // is told that something was chosen or moved, and not what.
+            for (action, prop) in self
+                .rules
+                .carried
+                .get(&component.name)
+                .into_iter()
+                .flatten()
+            {
+                let bound = component
+                    .value
+                    .get(prop)
+                    .is_some_and(|value| value.get("@path").is_some());
+                if component.value.get(action).is_some() && !bound {
+                    add(
+                        Severity::Warning,
+                        "unread-value",
+                        &format!("{}/{}", component.path, pointer_token(action)),
+                        who,
+                        format!(
+                            "`{action}` says that the person did something, and not what: bind \
+                             `{prop}` to the data model with `{{\"@path\": \"/…\"}}`, where it is \
+                             written first, and read that path in the event's `context`."
+                        ),
+                    );
+                }
+            }
+
             for rule in self
                 .rules
                 .by_component
@@ -1934,6 +1967,47 @@ mod tests {
                   "readOnly": true },
             ])),
             [] as [&str; 0]
+        );
+    }
+
+    #[test]
+    fn an_action_whose_event_has_a_value_has_a_path_for_it() {
+        let split = |id: &str, chosen: Value| {
+            let mut component = json!({
+                "id": id, "component": "SplitButton", "label": "Publish",
+                "items": [{ "id": "draft", "label": "Save as draft" }],
+                "onSelect": { "event": { "name": "publish",
+                                         "context": { "as": { "@path": "/as" } } } },
+            });
+            if !chosen.is_null() {
+                component["chosenId"] = chosen;
+            }
+            component
+        };
+        let found = found(&stream(&json!([
+            { "id": "root", "component": "Column", "@catalogId": BASIC,
+              "children": ["none", "literal", "bound", "press", "copy"] },
+            split("none", Value::Null),
+            split("literal", json!("draft")),
+            split("bound", json!({ "@path": "/as" })),
+            // The press of the button itself has no value.
+            { "id": "press", "component": "SplitButton", "label": "Publish", "items": [],
+              "onPress": { "event": { "name": "publish" } } },
+            // What is copied is the agent's own.
+            { "id": "copy", "component": "CopyButton", "value": "xds doctor",
+              "onCopy": { "event": { "name": "copied" } } },
+        ])));
+        let codes: Vec<(&str, &str)> = found
+            .iter()
+            .map(|(_, code, path)| (*code, path.as_str()))
+            .collect();
+        assert_eq!(
+            codes,
+            [
+                // By the components' IDs: the literal one, then the one with none.
+                ("unread-value", "/1/updateComponents/components/2/onSelect"),
+                ("unread-value", "/1/updateComponents/components/1/onSelect"),
+            ]
         );
     }
 

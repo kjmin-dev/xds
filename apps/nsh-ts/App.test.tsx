@@ -100,7 +100,7 @@ test("under a finger a menu and a sheet come up from the bottom edge", async () 
   const app = await preview(PHONE);
   await app.press("Menu");
   expect(app.texts()).toContain("Actions");
-  await app.press("Delete");
+  await app.press("Delete >> nth=0");
   expect(app.texts()).toContain("Chose delete");
   await app.press("Open Sheet");
   expect(app.texts()).toContain("A drag down, a tap outside or Back closes the sheet.");
@@ -119,12 +119,12 @@ test("a control shows the value the app gives back", async () => {
   expect(control("Accept terms")?.checked).toBe("true");
   await app.press("Notifications");
   expect(control("Notifications")?.checked).toBe("false");
-  await app.press("Fast");
+  await app.press("Fast >> nth=0");
   expect(control("Fast")?.checked).toBe("true");
   expect(control("Balanced")?.checked).toBe("false");
   await app.press("Month");
   expect(control("Month")?.selected).toBe(true);
-  await app.press("Italic");
+  await app.press("Italic >> nth=0");
   expect(control("Italic")?.pressed).toBe("true");
   expect(control("Bold")?.pressed).toBe("true");
   await app.press("South Korea");
@@ -177,7 +177,7 @@ test("a prompt is sent with Return and answered at the end of the feed", async (
   await app.type(placeholder, "Ship it");
   // The composer keeps its text and its focus while the app hands each key back.
   expect(app.value("text:Ship it")).toBe("Ship it");
-  await app.keyboard.press("enter");
+  await app.keyboard.press("Enter");
   expect(app.shows("text:Ship it")).toBe(true);
   await app.waitFor("text:/in dark\\.$/");
   // The reader leaves the end, and the control takes them back to it.

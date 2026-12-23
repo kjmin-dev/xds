@@ -4485,6 +4485,11 @@ export const CASES: readonly Case[] = [
                   "description": "Name your workspace."
                 },
                 {
+                  "id": "team",
+                  "title": "Team",
+                  "optional": true
+                },
+                {
                   "id": "review",
                   "title": "Review",
                   "description": "Confirm settings."
@@ -4508,6 +4513,11 @@ export const CASES: readonly Case[] = [
                   "id": "tokens",
                   "label": "Tokens",
                   "description": "Compile DTCG tokens"
+                },
+                {
+                  "id": "review",
+                  "label": "Review",
+                  "disabled": true
                 },
                 {
                   "id": "tests",
@@ -4584,6 +4594,21 @@ export const CASES: readonly Case[] = [
       {
         "role": "combobox",
         "name": "Region"
+      },
+      {
+        "role": "button",
+        "name": "Move down Tokens",
+        "disabled": false
+      },
+      {
+        "role": "button",
+        "name": "Move up Review",
+        "disabled": true
+      },
+      {
+        "role": "button",
+        "name": "Move down Review",
+        "disabled": true
       }
     ],
     "steps": [],

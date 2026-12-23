@@ -2772,6 +2772,11 @@
                   "description": "Name your workspace."
                 },
                 {
+                  "id": "team",
+                  "title": "Team",
+                  "optional": true
+                },
+                {
                   "id": "review",
                   "title": "Review",
                   "description": "Confirm settings."
@@ -2795,6 +2800,11 @@
                   "id": "tokens",
                   "label": "Tokens",
                   "description": "Compile DTCG tokens"
+                },
+                {
+                  "id": "review",
+                  "label": "Review",
+                  "disabled": true
                 },
                 {
                   "id": "tests",

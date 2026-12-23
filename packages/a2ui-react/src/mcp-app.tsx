@@ -346,7 +346,6 @@ export function XdsMcpApp({
         paddingLeft: insets.left,
       }
     : undefined;
-  const surfaces = <Surfaces processor={processor} />;
   return (
     <div
       ref={setElement}
@@ -359,8 +358,11 @@ export function XdsMcpApp({
       style={style}
     >
       {/* The components' own words, a dialog's close button or a calendar's months, in the
-          host's language where xds has it. */}
-      {context.locale ? <Labels locale={context.locale}>{surfaces}</Labels> : surfaces}
+          host's language where xds has it. Also before the host has named one, so that the
+          surfaces are not drawn anew, without what a person typed in them, once it does. */}
+      <Labels locale={context.locale}>
+        <Surfaces processor={processor} />
+      </Labels>
     </div>
   );
 }

@@ -186,3 +186,56 @@ test("a list bound to a path that holds no list, or more than rows, draws what i
   await page.getByRole("option", { name: "Seven" }).click();
   expect(surface.dataModel.get("/number")).toBe("7");
 });
+
+test("a wizard's step the agent marks optional says so, and a row it disables keeps its place", async () => {
+  const processor = new MessageProcessor<ReactCatalogComponent>([xdsBasicCatalog, xdsCatalog]);
+  processor.processMessages([
+    { version: "1.0", createSurface: { surfaceId: "items", catalogId: XDS_CATALOG_ID } },
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: "items",
+        components: [
+          {
+            id: "root",
+            component: "Column",
+            "@catalogId": basicCatalog.id,
+            children: ["wizard", "list"],
+          },
+          {
+            id: "wizard",
+            component: "FormWizard",
+            label: "Setup",
+            currentStep: 0,
+            steps: [
+              { id: "name", title: "Name" },
+              { id: "team", title: "Team", optional: true },
+            ],
+          },
+          {
+            id: "list",
+            component: "SortableList",
+            label: "Stages",
+            items: [
+              { id: "build", label: "Build" },
+              { id: "review", label: "Review", disabled: true },
+              { id: "ship", label: "Ship" },
+            ],
+          },
+        ],
+      },
+    },
+  ] as Parameters<MessageProcessor["processMessages"]>[0]);
+  const container = document.body.appendChild(document.createElement("main"));
+  root = createRoot(container);
+  const surface = processor.model.surfacesMap.get("items");
+  if (!surface) throw new Error("the surface was not created");
+  flushSync(() => root?.render(<A2uiSurface surface={surface} />));
+  const steps = page.getByRole("region", { name: "Setup" }).getByRole("listitem");
+  await expect.element(steps.nth(1)).toHaveTextContent("2TeamOptional");
+  await expect.element(steps.nth(0)).toHaveTextContent("1Name");
+  const move = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect.element(move("Move up Review")).toBeDisabled();
+  await expect.element(move("Move down Review")).toBeDisabled();
+  await expect.element(move("Move down Build")).toBeEnabled();
+});

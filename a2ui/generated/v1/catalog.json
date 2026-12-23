@@ -1667,6 +1667,9 @@
               },
               "description": {
                 "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "optional": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean"
               }
             },
             "required": [
@@ -3104,6 +3107,9 @@
                   },
                   "description": {
                     "$ref": "common_types.json#/$defs/DynamicString"
+                  },
+                  "disabled": {
+                    "$ref": "common_types.json#/$defs/DynamicBoolean"
                   }
                 },
                 "required": [

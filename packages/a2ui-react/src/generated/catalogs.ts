@@ -1686,6 +1686,9 @@ export const CORE_CATALOG: CatalogDocument = {
               },
               "description": {
                 "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "optional": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean"
               }
             },
             "required": [
@@ -3123,6 +3126,9 @@ export const CORE_CATALOG: CatalogDocument = {
                   },
                   "description": {
                     "$ref": "common_types.json#/$defs/DynamicString"
+                  },
+                  "disabled": {
+                    "$ref": "common_types.json#/$defs/DynamicBoolean"
                   }
                 },
                 "required": [
@@ -5891,6 +5897,7 @@ export type ResolvedProps = {
     id?: string;
     title?: string;
     description?: string;
+    optional?: boolean;
   }[];
     currentStep?: number;
     previousLabel?: string;
@@ -6224,6 +6231,7 @@ export type ResolvedProps = {
     id?: string;
     label?: string;
     description?: string;
+    disabled?: boolean;
   }[];
     moveUpLabel?: string;
     moveDownLabel?: string;

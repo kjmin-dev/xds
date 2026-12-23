@@ -161,6 +161,34 @@ opt-level = 3
 
 # @endif
 
+# @if template
+# The CLI's tests render and parse the files of every combination of targets, some two thousand
+# projects, which took five minutes of every CI job that runs them without optimizations. Debug
+# assertions and overflow checks stay on. Only the crates that work goes through are named, so
+# that a build without a cache grows by little. Not at level 1: up to there a crate borrows the
+# generic code that another has compiled, and that one is not optimized.
+[profile.dev.package.xds]
+opt-level = 2
+
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+
+[profile.dev.package.serde_json]
+opt-level = 2
+
+[profile.dev.package.sha2]
+opt-level = 2
+
+[profile.dev.package.toml]
+opt-level = 2
+
+[profile.dev.package.toml_parser]
+opt-level = 2
+
+[profile.dev.package.winnow]
+opt-level = 2
+
+# @endif
 [profile.release]
 lto = "thin"
 codegen-units = 1

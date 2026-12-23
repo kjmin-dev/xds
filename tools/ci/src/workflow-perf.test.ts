@@ -192,3 +192,37 @@ test("Swift CI scripts avoid wholemodule RAM spikes and simctl bootstatus stalls
     "never boot iOS Simulator before xcodebuild compilation (blocks CoreSimulatorService and starves compilation)",
   );
 });
+
+test("ci.yml does not repeat in one job what another does in the same run", () => {
+  // Both NSH apps are made with crates/acme-ui-nsh, whose lint and tests take over three minutes.
+  const nshTs = ciJobs.get("nsh-ts") ?? "";
+  assert.match(
+    nshTs,
+    /if: contains\(fromJSON\(needs\.plan\.outputs\.jobs\), 'nsh'\)\n\s+run: mise run \/\/nsh-ts:typecheck\n/,
+  );
+  assert.match(
+    nshTs,
+    /run: mise run check:nsh-ts\n(?:\s+#.*\n)*\s+if: "!contains\(fromJSON\(needs\.plan\.outputs\.jobs\), 'nsh'\)"/,
+  );
+
+  // mise-action's cache follows the image and the tools it is asked for. library-flutter never
+  // runs on main, so it has one only while both are those of a job that does.
+  const read = (job: string, key: string) =>
+    ciJobs.get(job)?.match(new RegExp(`^\\s+${key}:\\s*(.+)$`, "m"))?.[1];
+  for (const key of ["runs-on", "install_args"]) {
+    assert.ok(read("flutter", key), `the flutter job has no ${key}`);
+    assert.equal(read("library-flutter", key), read("flutter", key), key);
+  }
+});
+
+test("Cargo.toml optimizes the crates the CLI's combination tests spend their time in", () => {
+  // Without it one test takes five minutes, in the rust, cli and desktop jobs alike. Level 1 does
+  // not do: up to there a crate reuses generic code that another compiled without optimizations.
+  const cargo = readFileSync(join(root, "Cargo.toml"), "utf8");
+  for (const crate of ["xds", "serde_json", "toml", "toml_parser", "winnow"]) {
+    assert.ok(
+      cargo.includes(`[profile.dev.package.${crate}]\nopt-level = 2\n`),
+      `Cargo.toml must build ${crate} with opt-level = 2 in the dev profile`,
+    );
+  }
+});

@@ -180,6 +180,7 @@ private struct AppShellDrawer<Content: View>: View {
                 .accessibilityLabel(closeLabel)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onClose)
+                .accessibilitySortPriority(-1)
 
             VStack(alignment: .leading, spacing: 0) {
                 content()

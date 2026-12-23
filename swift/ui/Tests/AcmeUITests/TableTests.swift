@@ -1,0 +1,162 @@
+import SwiftUI
+import UIKit
+import XCTest
+
+@testable import AcmeUI
+
+@MainActor
+final class TableTests: XCTestCase {
+    private func table(
+        rows: Int, stickyHeader: Bool = false, stickyFirstColumn: Bool = false,
+        selectable: Bool = false, filterable: Bool = false
+    ) -> AcmeTable {
+        AcmeTable(
+            label: "Orders",
+            columns: (0..<6).map { TableColumn(key: "\($0)", title: "Column \($0)") },
+            rows: (0..<rows).map { row in
+                TableRow(
+                    id: "\(row)",
+                    cells: Dictionary(uniqueKeysWithValues: (0..<6).map { ("\($0)", "\(row)-\($0)") }))
+            },
+            stickyHeader: stickyHeader,
+            stickyFirstColumn: stickyFirstColumn,
+            selectable: selectable,
+            filterable: filterable
+        )
+    }
+
+    /// What is drawn in a part of the scroll view that is seen, away from its rounded corners.
+    private func image(_ hosted: HostedView, of view: UIView, _ part: CGRect) -> Data? {
+        let frame = view.convert(view.bounds, to: hosted.window)
+        return hosted.image(of: part.offsetBy(dx: frame.minX, dy: frame.minY))
+    }
+
+    func testStickyHeaderStaysOverRowsTheTableScrolls() throws {
+        for sticky in [false, true] {
+            let hosted = HostedView(
+                AcmeTheme { table(rows: 1000, stickyHeader: sticky, filterable: true).frame(height: 400) })
+            let scroll = try XCTUnwrap(hosted.scrollViews.first)
+            // The header row and its filters.
+            let header = CGRect(x: 20, y: 4, width: 330, height: 76)
+            let under = CGRect(x: 20, y: 120, width: 330, height: 200)
+            let (before, rows) = (image(hosted, of: scroll, header), image(hosted, of: scroll, under))
+            scroll.contentOffset.y = 20_010
+            hosted.settle()
+            XCTAssertEqual(image(hosted, of: scroll, header) == before, sticky)
+            XCTAssertNotEqual(image(hosted, of: scroll, under), rows, "the rows went on")
+            XCTAssertLessThan(hosted.leaves().count, 1200, "only those near the view are drawn")
+
+            hosted.scrollToEnd(scroll)
+            XCTAssertEqual(image(hosted, of: scroll, header) == before, sticky)
+        }
+    }
+
+    func testStickyHeaderStaysInAPageUnderItsBarTillTheTableEnds() throws {
+        let hosted = HostedView(
+            AcmeTheme {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 200)
+                        table(rows: 200, stickyHeader: true)
+                        Color.clear.frame(height: 2000)
+                    }
+                }
+            })
+        hosted.window.rootViewController?.additionalSafeAreaInsets.top = 60
+        hosted.settle()
+        let page = try XCTUnwrap(hosted.scrollViews.first)
+        let table = try XCTUnwrap(hosted.scrollViews.last)
+        let bar = page.adjustedContentInset.top
+        let before = image(hosted, of: table, CGRect(x: 20, y: 4, width: 330, height: 36))
+        let headerHeight = defaultTheme.sizes(for: .touch).targetMin + 1
+        let headerFoot = image(
+            hosted, of: table, CGRect(x: 20, y: headerHeight - 32, width: 330, height: 26))
+        let height = page.contentSize.height
+
+        page.contentOffset.y = 3000
+        hosted.settle()
+        let top = CGRect(x: 20, y: bar + 4, width: 330, height: 36)
+        XCTAssertEqual(hosted.image(of: top), before)
+        XCTAssertEqual(page.contentSize.height, height, accuracy: 1)
+        XCTAssertLessThan(hosted.leaves().count, 1200)
+
+        // The last rows take it along out of the page.
+        for _ in 0..<2 {
+            // Again once the last rows are drawn, and the table knows its height to the point.
+            page.contentOffset.y = 200 + table.bounds.height - bar - 34
+            hosted.settle()
+        }
+        XCTAssertNotEqual(hosted.image(of: top), before)
+        // What is left of the table at the top is the foot of its header, titles and all.
+        let frame = table.convert(table.bounds, to: hosted.window)
+        XCTAssertEqual(frame.maxY, bar + 34, accuracy: 0.5)
+        let foot = CGRect(x: 20, y: bar + 2, width: 330, height: 26)
+        XCTAssertEqual(hosted.image(of: foot), headerFoot)
+    }
+
+    func testStickyFirstColumnStaysAtTheLeadingEdge() throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            for sticky in [false, true] {
+                let hosted = HostedView(
+                    AcmeTheme {
+                        table(rows: 5, stickyHeader: true, stickyFirstColumn: sticky, selectable: true)
+                            .frame(height: 300)
+                    }
+                    .environment(\.layoutDirection, direction))
+                let scroll = try XCTUnwrap(hosted.scrollViews.first)
+                let mirrored = direction == .rightToLeft
+                let width = scroll.bounds.width
+                // The checkboxes and the first column, in the header and in every row.
+                let first = CGRect(x: mirrored ? width - 130 : 10, y: 10, width: 120, height: 230)
+                let rest = CGRect(x: mirrored ? 10 : 180, y: 10, width: 200, height: 230)
+                let (before, others) = (image(hosted, of: scroll, first), image(hosted, of: scroll, rest))
+                scroll.contentOffset.x += mirrored ? -170 : 170
+                hosted.settle()
+                XCTAssertEqual(image(hosted, of: scroll, first) == before, sticky, "\(direction)")
+                XCTAssertNotEqual(image(hosted, of: scroll, rest), others, "the others went on")
+            }
+        }
+    }
+
+    func testColumnsLineUpWhateverIsInThem() throws {
+        let hosted = HostedView(
+            AcmeTheme {
+                AcmeTable(
+                    label: "Orders",
+                    columns: ["a", "b", "c"].map { TableColumn(key: $0, title: "Title \($0)", minWidth: 60) },
+                    rows: [
+                        TableRow(id: "1", cells: ["a": "1", "b": "2", "c": "3"]),
+                        TableRow(id: "2", cells: ["a": "A much longer cell", "b": "2", "c": "3"]),
+                        TableRow(id: "3", cells: ["a": "1", "b": "Also long", "c": "3"]),
+                    ])
+            })
+        let scroll = try XCTUnwrap(hosted.scrollViews.first)
+        let texts = hosted.leaves(in: scroll.convert(scroll.bounds, to: hosted.window))
+            .map { $0.convert($0.bounds, to: hosted.window.layer) }
+        let rows = Dictionary(grouping: texts) { Int($0.midY / 20) }.values.map { row in
+            row.sorted { $0.minX < $1.minX }
+        }
+        XCTAssertEqual(rows.count, 4)
+        for row in rows {
+            XCTAssertEqual(row.count, 3)
+            for (cell, other) in zip(row, rows[0]) {
+                XCTAssertEqual(cell.minX, other.minX, accuracy: 1, "\(rows)")
+            }
+            for (cell, next) in zip(row, row.dropFirst()) {
+                XCTAssertLessThan(cell.maxX, next.minX, "runs into the next column")
+            }
+        }
+    }
+
+    func testStickyPartsLeaveATableAtRestAsItIs() throws {
+        func rest(sticky: Bool) throws -> Data? {
+            let hosted = HostedView(
+                AcmeTheme {
+                    table(rows: 8, stickyHeader: sticky, stickyFirstColumn: sticky, selectable: true, filterable: true)
+                })
+            let scroll = try XCTUnwrap(hosted.scrollViews.first)
+            return image(hosted, of: scroll, scroll.bounds.insetBy(dx: 20, dy: 2))
+        }
+        XCTAssertEqual(try rest(sticky: true), try rest(sticky: false))
+    }
+}

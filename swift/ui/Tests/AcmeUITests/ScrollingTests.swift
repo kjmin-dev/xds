@@ -6,6 +6,23 @@ import XCTest
 
 @MainActor
 final class ScrollingTests: XCTestCase {
+    func testSheetIsClosedWithOneButtonWhetherItHasATitle() throws {
+        for title in [nil, "Actions"] {
+            var closed = 0
+            let hosted = HostedView(
+                AcmeTheme {
+                    AcmeBottomSheetOverlay(title: title, onDismiss: { closed += 1 }) {
+                        AcmeText("Content")
+                    }
+                })
+            let said = hosted.elements.compactMap(\.accessibilityLabel)
+            XCTAssertEqual(said.filter { $0 == "Close" }.count, 1, "\(said)")
+            XCTAssertEqual(said.first, title ?? "Content", "\(said)")
+            try hosted.press("Close")
+            XCTAssertEqual(closed, 1)
+        }
+    }
+
     func testSheetReachesTheEdgeOfTheScreenUnderTheHomeIndicator() throws {
         let hosted = HostedView(
             AcmeTheme(colorScheme: .light) {

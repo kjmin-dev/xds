@@ -116,6 +116,27 @@ public struct ContainersSection: View {
                     sort: sort,
                     onSortChange: { sort = $0 }
                 )
+
+                AcmeTable(
+                    label: "Releases",
+                    columns: [
+                        TableColumn(key: "version", title: "Version"),
+                        TableColumn(key: "date", title: "Date", minWidth: 130),
+                        TableColumn(key: "state", title: "State"),
+                        TableColumn(key: "downloads", title: "Downloads", numeric: true),
+                    ],
+                    rows: (1...30).map { number in
+                        TableRow(
+                            id: "\(number)",
+                            cells: [
+                                "version": "1.\(30 - number).0", "date": "Week \(number)",
+                                "state": "Stable", "downloads": "\(number * 120)",
+                            ])
+                    },
+                    stickyHeader: true,
+                    stickyFirstColumn: true
+                )
+                .frame(height: theme.space.s16 * 4)
             }
         }
     }

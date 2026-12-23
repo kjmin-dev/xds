@@ -103,7 +103,7 @@ Inspect the design preview in both light and dark modes on every client you modi
 
 | Client | How to open or render a specific section |
 | --- | --- |
-| Web (React / Solid / Vue / Svelte) | `mise run //web:dev` (`:5173`), `//web-solid:dev` (`:5174`), `//web-vue:dev` (`:5175`), `//web-svelte:dev` (`:5176`) → `/design#buttons` with `?theme=light\|dark`, `?contrast=more`, `?open=menu\|popover\|select\|datepicker\|daterange\|dialog\|drawer\|toast\|tooltip` |
+| Web (React / Solid / Vue / Svelte) | `mise run //web:dev` (`:5173`), `//web-solid:dev` (`:5174`), `//web-vue:dev` (`:5175`), `//web-svelte:dev` (`:5176`) → `/design#buttons` with `?theme=light\|dark`, `?contrast=more`, `?open=menu\|popover\|select\|datepicker\|daterange\|dialog\|drawer\|lightbox\|toast\|tooltip\|tour` |
 | GPUI desktop | `cargo run --package acme-desktop -- --design --dark --scroll 800` (`--more-contrast`, `--rtl`, `--open <overlay>`); `mise run //desktop:render` draws PNGs into `target/preview` |
 | NSH | `cargo run --package acme-nsh -- --design --dark` (`--more-contrast`, `--rtl`); the toolbar's Pointer / Touch switch draws the touch form on a desktop; `mise run //nsh:ios` and `//nsh:android` run it on a phone (after `mise run //nsh:setup`) |
 | NSH in TSX | `mise run //nsh-ts:design` (pass `--dark`, `--more-contrast`, `--compact`, `--rtl`, `--touch` via `ACME_LAUNCH_ARGS`) or `mise run //nsh-ts:dev`; `mise run //nsh-ts:test` presses through it headless as a desktop and as a phone |

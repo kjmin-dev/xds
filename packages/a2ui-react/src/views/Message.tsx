@@ -1,5 +1,5 @@
 import { Message } from "@acme/ui";
-import { children, send, type View } from "./helpers.tsx";
+import { children, report, send, type View } from "./helpers.tsx";
 
 export const view: View<"Message"> = ({ props, buildChild }) => (
   <Message
@@ -11,10 +11,10 @@ export const view: View<"Message"> = ({ props, buildChild }) => (
     branchIndex={props.branchIndex}
     branchCount={props.branchCount}
     feedback={props.feedback}
-    onBranchChange={props.onBranchChange ? () => void props.onBranchChange?.() : undefined}
+    onBranchChange={report(props.setBranchIndex, props.onBranchChange)}
     onCopy={send(props.onCopy)}
     onRegenerate={send(props.onRegenerate)}
-    onFeedback={props.onFeedback ? () => void props.onFeedback?.() : undefined}
+    onFeedback={props.onFeedback && report(props.setFeedback, props.onFeedback)}
   >
     {children(buildChild, props.children)}
   </Message>

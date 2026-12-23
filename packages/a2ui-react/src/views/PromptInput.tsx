@@ -1,5 +1,5 @@
 import { PromptInput } from "@acme/ui";
-import { items, send, type View } from "./helpers.tsx";
+import { items, report, send, type View } from "./helpers.tsx";
 
 export const view: View<"PromptInput"> = ({ props }) => (
   <PromptInput
@@ -28,20 +28,21 @@ export const view: View<"PromptInput"> = ({ props }) => (
     submitLabel={props.submitLabel}
     stopLabel={props.stopLabel}
     attachLabel={props.attachLabel}
-    onChange={(next) => {
-      props.setValue(next);
-      void props.onChange?.();
-    }}
-    onSubmit={props.onSubmit ? () => void props.onSubmit?.() : undefined}
+    onChange={report(props.setValue, props.onChange)}
+    onSubmit={send(props.onSubmit)}
     onStop={send(props.onStop)}
-    onModelChange={(next) => {
-      props.setModel(next);
-      void props.onModelChange?.();
-    }}
+    onModelChange={report(props.setModel, props.onModelChange)}
     onAttach={send(props.onAttach)}
     onRemoveAttachment={
-      props.onRemoveAttachment ? () => void props.onRemoveAttachment?.() : undefined
+      props.onRemoveAttachment &&
+      ((id) =>
+        report(
+          props.setAttachments,
+          props.onRemoveAttachment,
+        )(items(props.attachments).filter((a, i) => (a.id ?? String(i)) !== id)))
     }
-    onTrigger={props.onTrigger ? () => void props.onTrigger?.() : undefined}
+    onTrigger={(trigger, query) =>
+      report(props.setTyping, props.onTrigger)({ trigger: trigger as "@" | "/", query })
+    }
   />
 );

@@ -1,5 +1,5 @@
 import { Reasoning } from "@acme/ui";
-import { given, items, type View } from "./helpers.tsx";
+import { given, items, report, type View } from "./helpers.tsx";
 
 export const view: View<"Reasoning"> = ({ props }) => (
   <Reasoning
@@ -15,6 +15,6 @@ export const view: View<"Reasoning"> = ({ props }) => (
     durationMs={props.durationMs}
     {...given({ open: props.open })}
     defaultOpen={props.defaultOpen}
-    onOpenChange={props.onOpenChange ? () => void props.onOpenChange?.() : undefined}
+    onOpenChange={report(props.setOpen, props.onOpenChange)}
   />
 );

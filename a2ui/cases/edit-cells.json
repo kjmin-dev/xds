@@ -1,0 +1,115 @@
+{
+  "name": "edit-cells",
+  "title": "A table a person edits",
+  "description": "A table whose cells can be edited. The cell and its new text are written to the data model, and the agent, which keeps the rows, sends them with the text in them.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "edit-cells",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "rows": [
+            {
+              "id": "1",
+              "cells": ["Ada Lovelace", "Engineer"]
+            },
+            {
+              "id": "2",
+              "cells": ["Grace Hopper", "Architect"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "edit-cells",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["people"]
+          },
+          {
+            "id": "people",
+            "component": "Table",
+            "label": "People",
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name"
+              },
+              {
+                "key": "role",
+                "label": "Role",
+                "editable": true
+              }
+            ],
+            "rows": {
+              "@path": "/rows"
+            },
+            "cellEdit": {
+              "@path": "/edit"
+            },
+            "onCellEdit": {
+              "event": {
+                "name": "editCell",
+                "context": {
+                  "edit": {
+                    "@path": "/edit"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "table",
+      "name": "People"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Edit cell: Role, Architect"
+      }
+    },
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Edit cell: Role, Grace Hopper"
+      },
+      "text": "Admiral"
+    },
+    {
+      "press": "Enter"
+    }
+  ],
+  "actions": [
+    {
+      "name": "editCell",
+      "context": {
+        "edit": {
+          "rowId": "2",
+          "column": "role",
+          "value": "Admiral"
+        }
+      }
+    }
+  ],
+  "data": {
+    "/edit": {
+      "rowId": "2",
+      "column": "role",
+      "value": "Admiral"
+    }
+  }
+}

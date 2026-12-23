@@ -1,5 +1,5 @@
 import { ToolCall } from "@acme/ui";
-import { given, type View } from "./helpers.tsx";
+import { given, report, type View } from "./helpers.tsx";
 
 export const view: View<"ToolCall"> = ({ props }) => (
   <ToolCall
@@ -10,6 +10,6 @@ export const view: View<"ToolCall"> = ({ props }) => (
     durationMs={props.durationMs}
     {...given({ open: props.open })}
     defaultOpen={props.defaultOpen}
-    onOpenChange={props.onOpenChange ? () => void props.onOpenChange?.() : undefined}
+    onOpenChange={report(props.setOpen, props.onOpenChange)}
   />
 );

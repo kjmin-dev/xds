@@ -1,0 +1,237 @@
+{
+  "name": "choices",
+  "title": "Which one was chosen",
+  "description": "Lists and menus whose items send one action between them. Each writes the id of the item that was chosen to the path the agent bound, and the action's context reads it.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "choices",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "paletteOpen": true
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "choices",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["split", "ranking", "sources", "palette"]
+          },
+          {
+            "id": "split",
+            "component": "SplitButton",
+            "label": "Publish",
+            "items": [
+              {
+                "id": "draft",
+                "label": "Save as draft"
+              },
+              {
+                "id": "schedule",
+                "label": "Schedule publish"
+              }
+            ],
+            "chosenId": {
+              "@path": "/publishAs"
+            },
+            "onPress": {
+              "event": {
+                "name": "publish"
+              }
+            },
+            "onSelect": {
+              "event": {
+                "name": "publishAs",
+                "context": {
+                  "as": {
+                    "@path": "/publishAs"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ranking",
+            "component": "BarList",
+            "label": "Top pages",
+            "items": [
+              {
+                "id": "home",
+                "label": "Home",
+                "value": 420
+              },
+              {
+                "id": "docs",
+                "label": "Docs",
+                "value": 310
+              }
+            ],
+            "chosenId": {
+              "@path": "/page"
+            },
+            "onSelect": {
+              "event": {
+                "name": "openPage",
+                "context": {
+                  "page": {
+                    "@path": "/page"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "sources",
+            "component": "Sources",
+            "label": "Cited sources",
+            "variant": "list",
+            "items": [
+              {
+                "id": "spec",
+                "title": "A2UI specification",
+                "domain": "a2ui.org"
+              },
+              {
+                "id": "tokens",
+                "title": "Design tokens",
+                "domain": "example.com"
+              }
+            ],
+            "chosenId": {
+              "@path": "/source"
+            },
+            "onSelect": {
+              "event": {
+                "name": "openSource",
+                "context": {
+                  "source": {
+                    "@path": "/source"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "palette",
+            "component": "CommandPalette",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "open": {
+              "@path": "/paletteOpen"
+            },
+            "label": "Quick actions",
+            "commands": [
+              {
+                "id": "doctor",
+                "label": "Run doctor"
+              },
+              {
+                "id": "theme",
+                "label": "Change theme"
+              }
+            ],
+            "chosenId": {
+              "@path": "/command"
+            },
+            "onSelect": {
+              "event": {
+                "name": "runCommand",
+                "context": {
+                  "command": {
+                    "@path": "/command"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "dialog",
+      "name": "Quick actions"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "option",
+        "name": "Change theme"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "More actions"
+      }
+    },
+    {
+      "click": {
+        "role": "menuitem",
+        "name": "Schedule publish"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Docs",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "A2UI specification",
+        "exact": false
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "dialog",
+      "name": "Quick actions",
+      "absent": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "runCommand",
+      "context": {
+        "command": "theme"
+      }
+    },
+    {
+      "name": "publishAs",
+      "context": {
+        "as": "schedule"
+      }
+    },
+    {
+      "name": "openPage",
+      "context": {
+        "page": "docs"
+      }
+    },
+    {
+      "name": "openSource",
+      "context": {
+        "source": "spec"
+      }
+    }
+  ],
+  "data": {
+    "/publishAs": "schedule",
+    "/page": "docs",
+    "/source": "spec",
+    "/command": "theme",
+    "/paletteOpen": false
+  }
+}

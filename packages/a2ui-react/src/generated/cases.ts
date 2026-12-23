@@ -1201,6 +1201,248 @@ export const CASES: readonly Case[] = [
     }
   },
   {
+    "name": "choices",
+    "title": "Which one was chosen",
+    "description": "Lists and menus whose items send one action between them. Each writes the id of the item that was chosen to the path the agent bound, and the action's context reads it.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "choices",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "paletteOpen": true
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "choices",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "split",
+                "ranking",
+                "sources",
+                "palette"
+              ]
+            },
+            {
+              "id": "split",
+              "component": "SplitButton",
+              "label": "Publish",
+              "items": [
+                {
+                  "id": "draft",
+                  "label": "Save as draft"
+                },
+                {
+                  "id": "schedule",
+                  "label": "Schedule publish"
+                }
+              ],
+              "chosenId": {
+                "@path": "/publishAs"
+              },
+              "onPress": {
+                "event": {
+                  "name": "publish"
+                }
+              },
+              "onSelect": {
+                "event": {
+                  "name": "publishAs",
+                  "context": {
+                    "as": {
+                      "@path": "/publishAs"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "ranking",
+              "component": "BarList",
+              "label": "Top pages",
+              "items": [
+                {
+                  "id": "home",
+                  "label": "Home",
+                  "value": 420
+                },
+                {
+                  "id": "docs",
+                  "label": "Docs",
+                  "value": 310
+                }
+              ],
+              "chosenId": {
+                "@path": "/page"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "openPage",
+                  "context": {
+                    "page": {
+                      "@path": "/page"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "sources",
+              "component": "Sources",
+              "label": "Cited sources",
+              "variant": "list",
+              "items": [
+                {
+                  "id": "spec",
+                  "title": "A2UI specification",
+                  "domain": "a2ui.org"
+                },
+                {
+                  "id": "tokens",
+                  "title": "Design tokens",
+                  "domain": "example.com"
+                }
+              ],
+              "chosenId": {
+                "@path": "/source"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "openSource",
+                  "context": {
+                    "source": {
+                      "@path": "/source"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "palette",
+              "component": "CommandPalette",
+              "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+              "open": {
+                "@path": "/paletteOpen"
+              },
+              "label": "Quick actions",
+              "commands": [
+                {
+                  "id": "doctor",
+                  "label": "Run doctor"
+                },
+                {
+                  "id": "theme",
+                  "label": "Change theme"
+                }
+              ],
+              "chosenId": {
+                "@path": "/command"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "runCommand",
+                  "context": {
+                    "command": {
+                      "@path": "/command"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "dialog",
+        "name": "Quick actions"
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "option",
+          "name": "Change theme"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "More actions"
+        }
+      },
+      {
+        "click": {
+          "role": "menuitem",
+          "name": "Schedule publish"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Docs",
+          "exact": false
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "A2UI specification",
+          "exact": false
+        }
+      }
+    ],
+    "after": [
+      {
+        "role": "dialog",
+        "name": "Quick actions",
+        "absent": true
+      }
+    ],
+    "actions": [
+      {
+        "name": "runCommand",
+        "context": {
+          "command": "theme"
+        }
+      },
+      {
+        "name": "publishAs",
+        "context": {
+          "as": "schedule"
+        }
+      },
+      {
+        "name": "openPage",
+        "context": {
+          "page": "docs"
+        }
+      },
+      {
+        "name": "openSource",
+        "context": {
+          "source": "spec"
+        }
+      }
+    ],
+    "data": {
+      "/publishAs": "schedule",
+      "/page": "docs",
+      "/source": "spec",
+      "/command": "theme",
+      "/paletteOpen": false
+    }
+  },
+  {
     "name": "confirm",
     "title": "A dialog",
     "description": "A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent.",
@@ -1307,6 +1549,300 @@ export const CASES: readonly Case[] = [
     ],
     "data": {
       "/dialog/open": false
+    }
+  },
+  {
+    "name": "conversation",
+    "title": "An answer and a reply to it",
+    "description": "What a person does with an agent's answer: opens how it was reached, looks at another branch and rates it, then takes away an attachment and types a mention. Each is written to the data model before its action is sent.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "conversation",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "branch": 1,
+            "prompt": "",
+            "files": [
+              {
+                "id": "brief",
+                "label": "brief.pdf"
+              },
+              {
+                "id": "logo",
+                "label": "logo.svg"
+              }
+            ],
+            "toolOpen": false,
+            "thinkingOpen": false
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "conversation",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "thinking",
+                "tool",
+                "answer",
+                "prompt"
+              ]
+            },
+            {
+              "id": "thinking",
+              "component": "Reasoning",
+              "title": "Reasoning",
+              "steps": [
+                {
+                  "id": "read",
+                  "label": "Read the brief",
+                  "status": "done"
+                }
+              ],
+              "open": {
+                "@path": "/thinkingOpen"
+              },
+              "onOpenChange": {
+                "event": {
+                  "name": "thinking",
+                  "context": {
+                    "open": {
+                      "@path": "/thinkingOpen"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "tool",
+              "component": "ToolCall",
+              "name": "search_files",
+              "status": "success",
+              "input": "{ \"query\": \"brief\" }",
+              "open": {
+                "@path": "/toolOpen"
+              },
+              "onOpenChange": {
+                "event": {
+                  "name": "tool",
+                  "context": {
+                    "open": {
+                      "@path": "/toolOpen"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "answer",
+              "component": "Message",
+              "role": "assistant",
+              "content": "Two pages are enough.",
+              "branchIndex": {
+                "@path": "/branch"
+              },
+              "branchCount": 3,
+              "feedback": {
+                "@path": "/feedback"
+              },
+              "onBranchChange": {
+                "event": {
+                  "name": "branch",
+                  "context": {
+                    "branch": {
+                      "@path": "/branch"
+                    }
+                  }
+                }
+              },
+              "onFeedback": {
+                "event": {
+                  "name": "rate",
+                  "context": {
+                    "feedback": {
+                      "@path": "/feedback"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "prompt",
+              "component": "PromptInput",
+              "label": "Message assistant",
+              "value": {
+                "@path": "/prompt"
+              },
+              "attachments": {
+                "@path": "/files"
+              },
+              "typing": {
+                "@path": "/typing"
+              },
+              "onRemoveAttachment": {
+                "event": {
+                  "name": "detach",
+                  "context": {
+                    "files": {
+                      "@path": "/files"
+                    }
+                  }
+                }
+              },
+              "onTrigger": {
+                "event": {
+                  "name": "suggest",
+                  "context": {
+                    "typing": {
+                      "@path": "/typing"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "button",
+        "name": "Helpful",
+        "pressed": false
+      },
+      {
+        "role": "button",
+        "name": "search_files",
+        "exact": false,
+        "expanded": false
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Reasoning"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "search_files",
+          "exact": false
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Previous branch"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Helpful"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Remove brief.pdf"
+        }
+      },
+      {
+        "fill": {
+          "role": "textbox",
+          "name": "Message assistant"
+        },
+        "text": "Ask @gr"
+      }
+    ],
+    "after": [
+      {
+        "role": "button",
+        "name": "Reasoning",
+        "expanded": true
+      },
+      {
+        "role": "button",
+        "name": "search_files",
+        "exact": false,
+        "expanded": true
+      },
+      {
+        "role": "button",
+        "name": "Helpful",
+        "pressed": true
+      },
+      {
+        "role": "button",
+        "name": "Remove brief.pdf",
+        "absent": true
+      },
+      {
+        "role": "button",
+        "name": "Remove logo.svg"
+      }
+    ],
+    "actions": [
+      {
+        "name": "thinking",
+        "context": {
+          "open": true
+        }
+      },
+      {
+        "name": "tool",
+        "context": {
+          "open": true
+        }
+      },
+      {
+        "name": "branch",
+        "context": {
+          "branch": 0
+        }
+      },
+      {
+        "name": "rate",
+        "context": {
+          "feedback": "up"
+        }
+      },
+      {
+        "name": "detach",
+        "context": {
+          "files": [
+            {
+              "id": "logo",
+              "label": "logo.svg"
+            }
+          ]
+        }
+      },
+      {
+        "name": "suggest",
+        "context": {
+          "typing": {
+            "trigger": "@",
+            "query": "gr"
+          }
+        }
+      }
+    ],
+    "data": {
+      "/branch": 0,
+      "/feedback": "up",
+      "/prompt": "Ask @gr",
+      "/toolOpen": true,
+      "/thinkingOpen": true
     }
   },
   {
@@ -1735,6 +2271,129 @@ export const CASES: readonly Case[] = [
     }
   },
   {
+    "name": "edit-cells",
+    "title": "A table a person edits",
+    "description": "A table whose cells can be edited. The cell and its new text are written to the data model, and the agent, which keeps the rows, sends them with the text in them.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "edit-cells",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "rows": [
+              {
+                "id": "1",
+                "cells": [
+                  "Ada Lovelace",
+                  "Engineer"
+                ]
+              },
+              {
+                "id": "2",
+                "cells": [
+                  "Grace Hopper",
+                  "Architect"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "edit-cells",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "people"
+              ]
+            },
+            {
+              "id": "people",
+              "component": "Table",
+              "label": "People",
+              "columns": [
+                {
+                  "key": "name",
+                  "label": "Name"
+                },
+                {
+                  "key": "role",
+                  "label": "Role",
+                  "editable": true
+                }
+              ],
+              "rows": {
+                "@path": "/rows"
+              },
+              "cellEdit": {
+                "@path": "/edit"
+              },
+              "onCellEdit": {
+                "event": {
+                  "name": "editCell",
+                  "context": {
+                    "edit": {
+                      "@path": "/edit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "table",
+        "name": "People"
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Edit cell: Role, Architect"
+        }
+      },
+      {
+        "fill": {
+          "role": "textbox",
+          "name": "Edit cell: Role, Grace Hopper"
+        },
+        "text": "Admiral"
+      },
+      {
+        "press": "Enter"
+      }
+    ],
+    "actions": [
+      {
+        "name": "editCell",
+        "context": {
+          "edit": {
+            "rowId": "2",
+            "column": "role",
+            "value": "Admiral"
+          }
+        }
+      }
+    ],
+    "data": {
+      "/edit": {
+        "rowId": "2",
+        "column": "role",
+        "value": "Admiral"
+      }
+    }
+  },
+  {
     "name": "extended-components",
     "title": "Extended workflow components",
     "description": "AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette.",
@@ -1879,9 +2538,17 @@ export const CASES: readonly Case[] = [
                   "label": "Run doctor"
                 }
               ],
+              "chosenId": {
+                "@path": "/command"
+              },
               "onSelect": {
                 "event": {
-                  "name": "command"
+                  "name": "command",
+                  "context": {
+                    "command": {
+                      "@path": "/command"
+                    }
+                  }
                 }
               }
             }
@@ -2812,6 +3479,132 @@ export const CASES: readonly Case[] = [
         "tue",
         "thu"
       ]
+    }
+  },
+  {
+    "name": "reorder",
+    "title": "A list put in another order",
+    "description": "A sortable list whose items are in the data model. A move writes them there in the new order, with whatever else the agent keeps in them, and the action's context has them.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "reorder",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "steps": [
+              {
+                "id": "tokens",
+                "label": "Tokens",
+                "owner": "ada"
+              },
+              {
+                "id": "tests",
+                "label": "Tests",
+                "owner": "grace"
+              },
+              {
+                "id": "docs",
+                "label": "Docs",
+                "owner": "alan"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "reorder",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "steps"
+              ]
+            },
+            {
+              "id": "steps",
+              "component": "SortableList",
+              "label": "Build steps",
+              "items": {
+                "@path": "/steps"
+              },
+              "onReorder": {
+                "event": {
+                  "name": "reorderSteps",
+                  "context": {
+                    "steps": {
+                      "@path": "/steps"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "button",
+        "name": "Move up Tokens",
+        "disabled": true
+      },
+      {
+        "role": "button",
+        "name": "Move down Docs",
+        "disabled": true
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Move down Tokens"
+        }
+      }
+    ],
+    "after": [
+      {
+        "role": "button",
+        "name": "Move up Tests",
+        "disabled": true
+      },
+      {
+        "role": "button",
+        "name": "Move up Tokens",
+        "disabled": false
+      }
+    ],
+    "actions": [
+      {
+        "name": "reorderSteps",
+        "context": {
+          "steps": [
+            {
+              "id": "tests",
+              "label": "Tests",
+              "owner": "grace"
+            },
+            {
+              "id": "tokens",
+              "label": "Tokens",
+              "owner": "ada"
+            },
+            {
+              "id": "docs",
+              "label": "Docs",
+              "owner": "alan"
+            }
+          ]
+        }
+      }
+    ],
+    "data": {
+      "/steps/0/id": "tests"
     }
   },
   {
@@ -3977,9 +4770,17 @@ export const CASES: readonly Case[] = [
                   "name": "publish"
                 }
               },
+              "chosenId": {
+                "@path": "/publishAs"
+              },
               "onSelect": {
                 "event": {
-                  "name": "publish_alt"
+                  "name": "publish_alt",
+                  "context": {
+                    "as": {
+                      "@path": "/publishAs"
+                    }
+                  }
                 }
               }
             },
@@ -4345,7 +5146,24 @@ export const CASES: readonly Case[] = [
             "lightboxOpen": false,
             "lightboxIndex": 0,
             "tourOpen": false,
-            "tourStep": 0
+            "tourStep": 0,
+            "buildSteps": [
+              {
+                "id": "tokens",
+                "label": "Tokens",
+                "description": "Compile DTCG tokens"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "disabled": true
+              },
+              {
+                "id": "tests",
+                "label": "Tests",
+                "description": "Run contract checks"
+              }
+            ]
           }
         }
       },
@@ -4508,23 +5326,9 @@ export const CASES: readonly Case[] = [
               "id": "sortable",
               "component": "SortableList",
               "label": "Build steps",
-              "items": [
-                {
-                  "id": "tokens",
-                  "label": "Tokens",
-                  "description": "Compile DTCG tokens"
-                },
-                {
-                  "id": "review",
-                  "label": "Review",
-                  "disabled": true
-                },
-                {
-                  "id": "tests",
-                  "label": "Tests",
-                  "description": "Run contract checks"
-                }
-              ]
+              "items": {
+                "@path": "/buildSteps"
+              }
             },
             {
               "id": "scroll_area",

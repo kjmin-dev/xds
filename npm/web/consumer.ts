@@ -33,6 +33,7 @@ import { chromium } from "playwright";
 import type * as Vite from "vite";
 import type { InlineConfig, ViteDevServer } from "vite";
 import {
+  CHROME,
   type Captured,
   type CaptureFilter,
   capture,
@@ -647,7 +648,7 @@ async function devServer(dir: string, config: InlineConfig = {}) {
 
 const tarballs = await pack();
 const servers: ViteDevServer[] = [];
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(CHROME);
 let differences = 0;
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });

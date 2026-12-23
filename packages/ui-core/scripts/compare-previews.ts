@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
 import {
+  CHROME,
   type Captured,
   capture,
   compareCaptures,
@@ -67,7 +68,7 @@ if (outArgument > 0 && !outRaw) {
 const tolerance = strict ? undefined : TOLERANCE;
 
 const servers: ViteDevServer[] = [];
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(CHROME);
 let differences = 0;
 try {
   const apps = [];
@@ -85,52 +86,52 @@ try {
     apps.push({ ...app, url: `http://localhost:${address.port}` });
   }
   await rm(out, { recursive: true, force: true });
-  const page = await browser.newPage({ deviceScaleFactor: 1 });
-  const compare = await browser.newPage();
-  for (const width of WIDTHS) {
-    for (const theme of THEMES) {
-      // One app at a time, so that neither waits on the other's work.
-      const captured: (Captured & { url: string })[] = [];
-      for (const app of apps)
-        captured.push({ ...app, shots: await capture(page, app.url, width, theme) });
-      const [first, ...rest] = captured;
-      if (!first) continue;
-      const dir = join(out, `${width}-${theme}`);
-      const label = `${width} ${theme}`;
-      for (const other of rest) {
-        let retaken = { first, other };
-        // A difference is taken again up to twice, so that a late frame or image decode does not
-        // flake CI, and only what differs: all of it again takes longer than CI gives the job.
-        for (let retake = 1; retake <= 2; retake++) {
-          const again = await differingCaptures(compare, retaken.first, retaken.other, tolerance);
-          if (again.sections.length + again.overlays.length === 0) break;
-          const tab = await browser.newPage({ deviceScaleFactor: 1 });
-          const pair = [];
-          for (const { url } of [first, other]) {
-            pair.push(await capture(tab, url, width, theme, "", again));
-          }
-          await tab.close();
-          const [mine, theirs] = pair;
-          if (!mine || !theirs) break;
-          // Taken together, so the pair replaces both sides, for this comparison only.
-          retaken = {
-            first: { ...retaken.first, shots: new Map([...retaken.first.shots, ...mine]) },
-            other: { ...retaken.other, shots: new Map([...retaken.other.shots, ...theirs]) },
-          };
-        }
-        const found = await compareCaptures(
-          compare,
-          retaken.first,
-          retaken.other,
-          dir,
-          label,
-          false,
-          tolerance,
-        );
-        differences += found;
+  const [first, ...rest] = apps;
+  if (!first) throw new Error("no app to compare");
+  /** Compares every app with the first in one width and mode, on a page of its own. */
+  const compareView = async (width: number, theme: string) => {
+    const page = await browser.newPage({ deviceScaleFactor: 1 });
+    const compare = await browser.newPage();
+    const dir = join(out, `${width}-${theme}`);
+    const label = `${width} ${theme}`;
+    let found = 0;
+    const reference = { ...first, shots: await capture(page, first.url, width, theme) };
+    for (const app of rest) {
+      const other = { ...app, shots: await capture(page, app.url, width, theme) };
+      let retaken: { first: Captured; other: Captured } = { first: reference, other };
+      // A difference is taken again up to twice, so that a late frame or image decode does not
+      // flake CI, and only what differs: all of it again takes longer than CI gives the job.
+      for (let retake = 1; retake <= 2; retake++) {
+        const again = await differingCaptures(compare, retaken.first, retaken.other, tolerance);
+        if (again.sections.length + again.overlays.length === 0) break;
+        const tab = await browser.newPage({ deviceScaleFactor: 1 });
+        const mine = await capture(tab, first.url, width, theme, "", again);
+        const theirs = await capture(tab, app.url, width, theme, "", again);
+        await tab.close();
+        // Taken together, so the pair replaces both sides, for this comparison only.
+        retaken = {
+          first: { ...retaken.first, shots: new Map([...retaken.first.shots, ...mine]) },
+          other: { ...retaken.other, shots: new Map([...retaken.other.shots, ...theirs]) },
+        };
       }
+      found += await compareCaptures(
+        compare,
+        retaken.first,
+        retaken.other,
+        dir,
+        label,
+        false,
+        tolerance,
+      );
     }
-  }
+    return found;
+  };
+  // Most of a capture is waiting for the page to be still, so the views are taken side by side.
+  // Within a view the apps take turns, so that neither waits on the other's work.
+  const found = await Promise.all(
+    WIDTHS.flatMap((width) => THEMES.map((theme) => compareView(width, theme))),
+  );
+  differences = found.reduce((sum, count) => sum + count, 0);
 } finally {
   await browser.close();
   await Promise.all(servers.map((server) => server.close()));

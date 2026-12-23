@@ -7,6 +7,13 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { OVERLAYS } from "../src/preview/page.ts";
 
+/**
+ * How Chrome is started to take the captures. Drawn on the GPU, the edges of a curve or a letter
+ * depend on what else the GPU has to do, so that the same page comes out in several ways on a
+ * busy machine. Drawn on the CPU it comes out the same, byte for byte.
+ */
+export const CHROME = { channel: "chrome", args: ["--disable-gpu-rasterization"] };
+
 export const WIDTHS = [1280, 390];
 export const THEMES = ["light", "dark"];
 

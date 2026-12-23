@@ -180,8 +180,10 @@ test("a prompt is sent with Return and answered at the end of the feed", async (
   await app.keyboard.press("Enter");
   expect(app.shows("text:Ship it")).toBe(true);
   await app.waitFor("text:/in dark\\.$/");
-  // The reader leaves the end, and the control takes them back to it.
-  await app.scroll("label:Agent session", -200);
+  expect(app.shows("Jump to latest")).toBe(false);
+  // The reader leaves the end, and the control takes them back to it. A message leads to the
+  // feed around it; the feed's own label would lead to the page.
+  await app.scroll("text:Ship it", -200);
   await app.press("Jump to latest");
   expect(app.shows("Jump to latest")).toBe(false);
 });

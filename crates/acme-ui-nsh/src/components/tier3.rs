@@ -678,7 +678,8 @@ impl IntoElement for Conversation {
         });
 
         let feed_ref = element_ref();
-        let height = signal(0.0_f32);
+        // Its messages' height, once they are measured.
+        let height = signal(None::<f32>);
         effect(move || {
             // The app says the feed is at its end, and the scroll is not there.
             if given.get() == Some(true) && !own.get_untracked() {
@@ -731,7 +732,7 @@ impl IntoElement for Conversation {
                 });
             })
             .on_content_size_change(move |size: &Size<Points>| {
-                height.set(size.height.0);
+                height.set(Some(size.height.0));
                 metrics.with(|now| now.content = size.height.0);
                 let now = metrics.get();
                 // The list follows an end it is at by itself. One that is on its way there, or
@@ -747,10 +748,12 @@ impl IntoElement for Conversation {
                 metrics.with(|now| now.viewport = at.size.height.0);
             })
             .w_full()
-            // As tall as its messages where nothing gives it a height, and it scrolls in less.
+            // As tall as its messages where nothing gives it a height, and it scrolls in less. It
+            // opens as tall as it may be: from no height it would open scrolled to an end that is
+            // gone once it has one, and be moved back from there twice, by the list and by itself.
             .flex_grow(1.0)
             .flex_shrink(1.0)
-            .h(move || px(height.get()))
+            .h(move || height.get().map_or_else(|| window().height, px))
             .min_h(px(0.0));
 
         let jump_label = self.jump_to_latest_label.unwrap_or(lbl.jump_to_latest);

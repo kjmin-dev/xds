@@ -187,6 +187,53 @@ fn a_conversation_takes_the_apps_word_on_where_it_is() {
 }
 
 #[test]
+fn a_conversation_that_fits_is_as_tall_as_its_messages_and_at_its_end() {
+    let _guard = serial();
+    for device in DEVICES {
+        for rows in [false, true] {
+            let (at_bottom, on_at_bottom) = recorder::<bool>();
+            let mut app = mount_on(device, move || {
+                let count = signal(2_usize);
+                let feed = Conversation::new("Chat").on_at_bottom_change(on_at_bottom.clone());
+                // Messages the feed holds itself, or rows it makes.
+                let feed = if rows {
+                    feed.count(count).render_item(message)
+                } else {
+                    feed.child(view().flex_col().child(each(
+                        move || (0..count.get()).collect::<Vec<_>>(),
+                        |index: &usize| *index,
+                        |_, index| message(index.get()),
+                    )))
+                };
+                scroll()
+                    .child(feed)
+                    .child(button("Add").on_press(move || count.set(count.get_untracked() + 1)))
+                    .into_element()
+            });
+            let whole = |app: &Headless, messages: usize| {
+                let feed = chat_bounds(app);
+                // The first message's author, over its text.
+                let first = placed(app).first().expect("a text").1.origin.y.0;
+                let above = first - feed.origin.y.0;
+                assert!(
+                    (0.0..40.0).contains(&above) && at_end(app),
+                    "{messages} messages on {device:?}, rows: {rows}: {above} above, {} below",
+                    tail(app)
+                );
+                let newest = format!("Message {}", messages - 1);
+                let texts = app.screen().texts();
+                assert!(texts.iter().any(|text| text.starts_with(&newest)));
+                assert!(!app.screen().shows("Jump to latest"), "all of it shows");
+            };
+            whole(&app, 2);
+            app.press("text:Add").expect("a message arrives");
+            whole(&app, 3);
+            assert_eq!(recorded(&at_bottom), None, "it never left its end");
+        }
+    }
+}
+
+#[test]
 fn a_long_conversation_makes_the_messages_near_the_view_and_keeps_its_place() {
     let _guard = serial();
     for device in DEVICES {

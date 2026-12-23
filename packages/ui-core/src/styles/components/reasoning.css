@@ -5,9 +5,9 @@
   .acme-reasoning {
     display: flex;
     flex-direction: column;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     overflow: hidden;
   }
 
@@ -82,7 +82,7 @@
   }
 
   .acme-reasoning__panel {
-    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     padding: var(--acme-space-3);
   }
 
@@ -120,7 +120,37 @@
     background-color: var(--acme-color-status-success);
   }
 
+  /* Not by color alone: a step that has not begun is an empty circle. */
+  .acme-reasoning__step[data-status="pending"] .acme-reasoning__step-dot {
+    border: var(--acme-border-width-thin) solid var(--acme-color-text-secondary);
+    background-color: transparent;
+  }
+
   .acme-reasoning__step-text {
     min-width: 0;
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-reasoning__step-detail {
+    display: block;
+    color: var(--acme-color-text-secondary);
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  @media (forced-colors: active) {
+    .acme-reasoning__step-dot {
+      background-color: CanvasText;
+    }
+
+    .acme-reasoning__step[data-status="running"] .acme-reasoning__step-dot {
+      background-color: Highlight;
+    }
+
+    .acme-reasoning__step[data-status="pending"] .acme-reasoning__step-dot {
+      border-color: CanvasText;
+      background-color: Canvas;
+    }
   }
 }

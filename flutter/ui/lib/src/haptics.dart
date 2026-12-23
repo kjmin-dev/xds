@@ -7,5 +7,5 @@ enum AcmeHaptic { selection, impactLight, notificationSuccess }
 Future<void> triggerAcmeHaptic(AcmeHaptic kind) => switch (kind) {
   AcmeHaptic.selection => HapticFeedback.selectionClick(),
   AcmeHaptic.impactLight => HapticFeedback.lightImpact(),
-  AcmeHaptic.notificationSuccess => HapticFeedback.mediumImpact(),
+  AcmeHaptic.notificationSuccess => HapticFeedback.successNotification(),
 };

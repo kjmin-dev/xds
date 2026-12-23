@@ -17,6 +17,7 @@ mod api_contract;
 pub mod components;
 mod defaults;
 mod direction;
+mod formats;
 mod labels;
 pub mod native;
 pub mod preview;
@@ -132,6 +133,7 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::tier4::SwipeableRow>()
         .register::<native::tier4::Toolbar>()
         .register::<native::tier4::Tour>()
+        .register::<native::tier4::TourTarget>()
         .register::<native::tier4::WheelPicker>()
         .register::<native::typography::CodeBlock>()
         .register::<native::typography::Divider>()
@@ -268,6 +270,7 @@ pub use components::overlays::AlertDialog;
 pub use components::overlays::AlertDialogTone;
 pub use components::overlays::CommandPalette;
 pub use components::overlays::CommandPaletteItem;
+pub use components::overlays::CommandPaletteShortcut;
 pub use components::overlays::Dialog;
 pub use components::overlays::Drawer;
 pub use components::overlays::DrawerSide;
@@ -322,6 +325,7 @@ pub use components::tier3::DiffLine;
 pub use components::tier3::DiffLineType;
 pub use components::tier3::DiffView;
 pub use components::tier3::DiffViewLayout;
+pub use components::tier3::Items;
 pub use components::tier3::Message;
 pub use components::tier3::MessageFeedback;
 pub use components::tier3::MessageRole;
@@ -338,6 +342,7 @@ pub use components::tier3::SourcesVariant;
 pub use components::tier3::ToolCall;
 pub use components::tier3::ToolCallStatus;
 pub use components::tier4::AppShell;
+pub use components::tier4::AppShellSizeClass;
 pub use components::tier4::AspectRatio;
 pub use components::tier4::AspectRatioPreset;
 pub use components::tier4::Fab;
@@ -357,6 +362,7 @@ pub use components::tier4::NativeSelectOption;
 pub use components::tier4::PullToRefresh;
 pub use components::tier4::ScrollArea;
 pub use components::tier4::ScrollOrientation;
+pub use components::tier4::SizeClass;
 pub use components::tier4::SortableList;
 pub use components::tier4::SortableListItem;
 pub use components::tier4::Spoiler;
@@ -374,6 +380,7 @@ pub use components::tier4::Tour;
 pub use components::tier4::TourStep;
 pub use components::tier4::WheelOption;
 pub use components::tier4::WheelPicker;
+pub use components::tier4::tour_target;
 pub use components::tier4::trigger_haptic;
 pub use components::typography::CodeBlock;
 pub use components::typography::Divider;

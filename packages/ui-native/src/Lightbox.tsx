@@ -1,6 +1,7 @@
 import { chevronLeft, chevronRight, image, x } from "@acme/tokens/icons";
 import { useState } from "react";
 import {
+  I18nManager,
   Image,
   Modal,
   Pressable,
@@ -14,6 +15,8 @@ import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
+import { itemStep } from "./lightboxItems.ts";
+import { useReducedMotion } from "./motion.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
 
@@ -71,6 +74,8 @@ export function Lightbox({
   const labels = useLabels();
   const insets = useSafeAreaInsets();
   const [zoomed, setZoomed] = useState(false);
+  const reduced = useReducedMotion();
+  const rtl = I18nManager.isRTL;
 
   if (!open || items.length === 0) return null;
 
@@ -87,14 +92,21 @@ export function Lightbox({
     onOpenChange?.(false);
   };
 
-  const stepBy = (delta: number) => {
-    const next = (safeIndex + delta + items.length) % items.length;
+  const previous = itemStep(safeIndex, -1, items.length);
+  const next = itemStep(safeIndex, 1, items.length);
+  const goTo = (to: number | undefined) => {
+    if (to === undefined) return;
     setZoomed(false);
-    onIndexChange?.(next);
+    onIndexChange?.(to);
   };
 
   return (
-    <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={close}>
+    <Modal
+      transparent
+      statusBarTranslucent
+      animationType={reduced ? "none" : "fade"}
+      onRequestClose={close}
+    >
       <View
         role="dialog"
         aria-modal
@@ -137,17 +149,19 @@ export function Lightbox({
           <View style={styles.stage}>
             {items.length > 1 && (
               <IconButton
-                icon={chevronLeft}
+                icon={rtl ? chevronRight : chevronLeft}
                 label={resolvedPrevious}
+                disabled={previous === undefined}
                 variant="secondary"
                 size="sm"
-                onPress={() => stepBy(-1)}
+                onPress={() => goTo(previous)}
               />
             )}
 
             <Pressable
               role="button"
-              aria-label={labels.zoom}
+              aria-label={current.alt}
+              accessibilityHint={labels.zoom}
               onPress={() => setZoomed((value) => !value)}
               style={[styles.mediaWrap, { backgroundColor: colors.thumbnailBackground }]}
             >
@@ -170,11 +184,12 @@ export function Lightbox({
 
             {items.length > 1 && (
               <IconButton
-                icon={chevronRight}
+                icon={rtl ? chevronLeft : chevronRight}
                 label={resolvedNext}
+                disabled={next === undefined}
                 variant="secondary"
                 size="sm"
-                onPress={() => stepBy(1)}
+                onPress={() => goTo(next)}
               />
             )}
           </View>

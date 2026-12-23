@@ -8,15 +8,19 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Refineable as _,
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Window, div, px,
+    Window, accesskit, div, px,
 };
 
 use crate::Badge;
 use crate::BadgeTone;
 use crate::ButtonVariant;
 use crate::ControlSize;
+use crate::Direction;
 use crate::DirectionalExt as _;
 use crate::TypographyExt as _;
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_flags;
+use crate::a11y::readable;
 use crate::button;
 use crate::color;
 use crate::controls::IconSize;
@@ -157,20 +161,20 @@ impl RenderOnce for AgentApproval {
             .unwrap_or_default();
 
         let (accent_color, risk_icon, risk_label) = match tone {
-            AgentApprovalTone::Low => (c.approval_low, tokens::Icon::Shield, "Low risk"),
+            AgentApprovalTone::Low => (c.approval_low, tokens::Icon::Shield, lbl.risk_low),
             AgentApprovalTone::Medium => (
                 c.approval_medium,
                 tokens::Icon::TriangleAlert,
-                "Medium risk",
+                lbl.risk_medium,
             ),
-            AgentApprovalTone::High => (c.approval_high, tokens::Icon::CircleAlert, "High risk"),
+            AgentApprovalTone::High => (c.approval_high, tokens::Icon::CircleAlert, lbl.risk_high),
         };
 
         let status_badge = match self.status {
             AgentApprovalStatus::Pending => None,
-            AgentApprovalStatus::Approved => Some((BadgeTone::Success, "Approved")),
-            AgentApprovalStatus::Rejected => Some((BadgeTone::Danger, "Rejected")),
-            AgentApprovalStatus::Edited => Some((BadgeTone::Accent, "Edited")),
+            AgentApprovalStatus::Approved => Some((BadgeTone::Success, lbl.approved)),
+            AgentApprovalStatus::Rejected => Some((BadgeTone::Danger, lbl.rejected)),
+            AgentApprovalStatus::Edited => Some((BadgeTone::Accent, lbl.edited)),
         };
 
         let approve_label = self.approve_label.unwrap_or(lbl.approve);
@@ -207,18 +211,29 @@ impl RenderOnce for AgentApproval {
                     .flex_row_in(dir)
                     .items_center()
                     .gap(px(t.space.s2))
-                    .child(
+                    .child(readable(
+                        (self.id.clone(), "risk"),
+                        risk_label,
                         div()
                             .typography(t.typography.footnote)
-                            .text_color(color(accent_color))
-                            .child(risk_label),
-                    )
+                            .text_color(color(accent_color)),
+                    ))
                     .when_some(status_badge, |el, (badge_tone, text)| {
                         el.child(
-                            div()
-                                .id((self.id.clone(), "status"))
-                                .role(Role::Status)
-                                .child(Badge::new(text).tone(badge_tone)),
+                            // Said when the decision is taken. What macOS says of a live
+                            // region is its value.
+                            a11y_flags(
+                                div()
+                                    .id((self.id.clone(), "status"))
+                                    .role(Role::Status)
+                                    .child(Badge::new(text.clone()).tone(badge_tone)),
+                                NodeFlags {
+                                    live: Some(accesskit::Live::Polite),
+                                    label: Some(text.clone()),
+                                    value: Some(text),
+                                    ..NodeFlags::default()
+                                },
+                            ),
                         )
                     }),
             );
@@ -234,19 +249,25 @@ impl RenderOnce for AgentApproval {
             .rounded(px(t.radius.md))
             .border(px(t.border.width_thin))
             .border_color(color(c.border_default))
-            .border_l(px(t.space.s1))
+            .map(|card| match dir {
+                Direction::Ltr => card.border_l(px(t.space.s1)),
+                Direction::Rtl => card.border_r(px(t.space.s1)),
+            })
             .bg(color(c.background_surface))
             .child(header)
             .when_some(self.description, |el, description| {
-                el.child(
+                el.child(readable(
+                    (self.id.clone(), "description"),
+                    description,
                     div()
                         .typography(t.typography.body)
-                        .text_color(color(c.text_secondary))
-                        .child(description),
-                )
+                        .text_color(color(c.text_secondary)),
+                ))
             })
             .when_some(self.details, |el, details| {
-                el.child(
+                el.child(readable(
+                    (self.id.clone(), "details"),
+                    details,
                     div()
                         .p(px(t.space.s3))
                         .rounded(px(t.radius.sm))
@@ -255,9 +276,8 @@ impl RenderOnce for AgentApproval {
                         .bg(color(c.kbd_background))
                         .typography(t.typography.detail)
                         .font_family(mono)
-                        .text_color(color(c.text_primary))
-                        .child(details),
-                )
+                        .text_color(color(c.text_primary)),
+                ))
             });
 
         if self.status == AgentApprovalStatus::Pending {

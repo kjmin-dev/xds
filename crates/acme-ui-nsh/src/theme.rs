@@ -1,10 +1,11 @@
 //! Zero-overhead design-token theme bridge for Native Shell (NSH).
 //!
-//! Colors are resolved into [`AdaptiveColor`] whenever the app follows the OS appearance,
-//! so switching the system between light and dark mode runs natively inside the platform
-//! backend with zero Rust re-renders and zero mount-batch churn. Explicit mode, theme,
-//! contrast, density, motion, or input overrides update a single engine-scoped reactive
-//! signal so only subscribing leaf bindings re-evaluate.
+//! Colors are resolved into an [`AdaptiveColor`], and a mode the app pins is handed to NSH as
+//! the appearance it shows, so a switch between light and dark, the system's or the app's,
+//! repaints natively whatever views read the colors: none is made again for it. An explicit
+//! theme, contrast, density, motion, or input updates an engine-scoped signal of its own, and
+//! the views that read it as they are made follow it under a `dynamic(...)` or in a binding
+//! (`.bg(|| token_color(...))`).
 //!
 //! The same components run on the desktops, where a pointer presses them, and on iOS and
 //! Android, where a finger does: [`input`] says which, and the sizes and the presentation of
@@ -52,7 +53,7 @@ impl Default for ThemeTokensState {
     }
 }
 
-/// Explicit color mode override; `None` follows the OS appearance natively via [`AdaptiveColor`].
+/// Explicit color mode override; `None` follows the OS appearance.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct ModeState(Option<tokens::Mode>);
 
@@ -205,14 +206,31 @@ pub fn mode() -> tokens::Mode {
     }
 }
 
-/// Pins the color mode to light or dark, stopping OS appearance tracking.
+/// Pins the color mode to light or dark, stopping OS appearance tracking. What the platform
+/// draws itself (the status bar, an alert, a glass surface) follows too.
 pub fn set_mode(mode: tokens::Mode) {
-    set_global_if_changed(ModeState(Some(mode)));
+    pin_mode(Some(mode));
 }
 
-/// Returns color mode to following the OS appearance natively via [`AdaptiveColor`].
+/// Returns color mode to following the OS appearance.
 pub fn follow_system_mode() {
-    set_global_if_changed(ModeState(None));
+    pin_mode(None);
+}
+
+/// Keeps the mode for [`mode`], and has NSH show the app in it: the light or the dark half of
+/// every [`AdaptiveColor`] that is mounted, so that a view that read [`token_color`] once, as
+/// it was made, changes with the mode as well.
+fn pin_mode(mode: Option<tokens::Mode>) {
+    if let Some(state) = try_global::<ModeState>()
+        && state.get_untracked().0 != mode
+    {
+        state.set(ModeState(mode));
+        set_color_scheme(match mode {
+            Some(tokens::Mode::Light) => Appearance::Light,
+            Some(tokens::Mode::Dark) => Appearance::Dark,
+            None => Appearance::System,
+        });
+    }
 }
 
 /// The active contrast setting.
@@ -336,46 +354,26 @@ pub fn palette() -> &'static tokens::Colors {
     colors_for(tokens_state, contrast_level, active_mode)
 }
 
-/// Resolves a semantic color token into an [`AdaptiveColor`].
+/// Resolves a semantic color token into an [`AdaptiveColor`], for the theme and the contrast.
 ///
-/// When following the OS appearance (`mode == None`), both light and dark values are packed
-/// into the returned [`AdaptiveColor`] so OS dark-mode changes repaint natively without
-/// re-evaluating Rust closures.
+/// It holds the light and the dark value whichever the mode is, so a change of the mode, the
+/// system's or one the app pins, repaints natively without re-evaluating Rust closures.
 #[must_use]
 pub fn token_color(pick: fn(&tokens::Colors) -> tokens::Color) -> AdaptiveColor {
-    let tokens_state = get_global::<ThemeTokensState>();
-    let contrast_level = contrast();
-    match get_global::<ModeState>().0 {
-        Some(explicit) => AdaptiveColor::from(color(pick(colors_for(
-            tokens_state,
-            contrast_level,
-            explicit,
-        )))),
-        None => adaptive(
-            pick(colors_for(
-                tokens_state,
-                contrast_level,
-                tokens::Mode::Light,
-            )),
-            pick(colors_for(tokens_state, contrast_level, tokens::Mode::Dark)),
-        ),
-    }
+    adaptive_colors(pick)
 }
 
 /// Resolves a [`tokens::ColorToken`] enum into an [`AdaptiveColor`].
 #[must_use]
 pub fn resolve_color_token(tok: tokens::ColorToken) -> AdaptiveColor {
+    adaptive_colors(|colors| colors.color(tok))
+}
+
+fn adaptive_colors(pick: impl Fn(&tokens::Colors) -> tokens::Color) -> AdaptiveColor {
     let tokens_state = get_global::<ThemeTokensState>();
     let contrast_level = contrast();
-    match get_global::<ModeState>().0 {
-        Some(explicit) => AdaptiveColor::from(color(
-            colors_for(tokens_state, contrast_level, explicit).color(tok),
-        )),
-        None => adaptive(
-            colors_for(tokens_state, contrast_level, tokens::Mode::Light).color(tok),
-            colors_for(tokens_state, contrast_level, tokens::Mode::Dark).color(tok),
-        ),
-    }
+    let of = |mode| pick(colors_for(tokens_state, contrast_level, mode));
+    adaptive(of(tokens::Mode::Light), of(tokens::Mode::Dark))
 }
 
 /// Returns a single [`Hsla`] for the active mode without subscribing when untracked.

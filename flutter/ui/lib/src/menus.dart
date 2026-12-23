@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'calendars.dart' show shortTime;
+import 'choice_rows.dart';
 import 'diacritics.dart' show stripDiacritics;
 import 'fields.dart';
 import 'icon.dart';
@@ -735,48 +736,30 @@ class _ChoicesState extends State<_Choices> {
       radio: entry.radio,
       checkbox: entry.checkbox,
       focusNode: nodes?[i],
-      onPressed: entry.disabled
-          ? null
-          : () {
-              // Several are chosen one after another, so the list stays open.
-              if (!entry.checkbox) _close();
-              entry.onSelected?.call();
-            },
+      onPressed: entry.disabled ? null : () => _choose(entry),
     );
   }
 
-  Widget _items(
-    BuildContext context, [
-    List<FocusNode>? nodes,
-    bool virtual = false,
-  ]) {
-    final theme = AcmeTheme.of(context);
-    return Semantics(
-      container: true,
-      role: SemanticsRole.menu,
-      label: widget.label,
-      explicitChildNodes: true,
-      child: virtual
-          ? ListView.builder(
-              itemCount: widget.entries.length,
-              itemBuilder: (_, i) => _buildEntry(theme, i, nodes),
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < widget.entries.length; i++)
-                  _buildEntry(theme, i, nodes),
-              ],
-            ),
-    );
+  void _choose(_ChoiceEntry entry) {
+    // Several are chosen one after another, so the list stays open.
+    if (!entry.checkbox) _close();
+    entry.onSelected?.call();
   }
+
+  Widget _menu(Widget rows) => Semantics(
+    container: true,
+    role: SemanticsRole.menu,
+    label: widget.label,
+    explicitChildNodes: true,
+    child: rows,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
     if (!_pointer) {
       final isOpen = _sheet && !widget.disabled;
-      final isLarge = widget.entries.length >= 50;
+      final isLarge = widget.entries.length >= lazyRowsFrom;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -787,14 +770,29 @@ class _ChoicesState extends State<_Choices> {
             title: widget.label,
             tall: isLarge,
             onClose: _close,
-            child: isOpen
-                ? _items(context, null, isLarge)
-                : const SizedBox.shrink(),
+            child: !isOpen
+                ? const SizedBox.shrink()
+                : _menu(
+                    isLarge
+                        ? ListView.builder(
+                            // The sheet keeps clear of the screen's edges itself.
+                            padding: EdgeInsets.zero,
+                            itemCount: widget.entries.length,
+                            itemBuilder: (_, i) => _buildEntry(theme, i),
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < widget.entries.length; i++)
+                                _buildEntry(theme, i),
+                            ],
+                          ),
+                  ),
           ),
         ],
       );
     }
-    final theme = AcmeTheme.of(context);
     final around = PressGroups.of(context);
     return RawMenuAnchor(
       controller: _controller,
@@ -841,8 +839,9 @@ class _ChoicesState extends State<_Choices> {
               entries: widget.entries,
               maxHeight: math.max(0, up ? above : below),
               onClose: _close,
-              builder: (context, nodes) =>
-                  _items(context, nodes, widget.entries.length >= 50),
+              onChoose: _choose,
+              rowBuilder: (nodes, i) => _buildEntry(theme, i, nodes),
+              frame: _menu,
             ),
           ),
         );
@@ -856,25 +855,42 @@ class _PointerMenuPopup extends StatefulWidget {
     required this.entries,
     required this.maxHeight,
     required this.onClose,
-    required this.builder,
+    required this.onChoose,
+    required this.rowBuilder,
+    required this.frame,
   });
   final List<_ChoiceEntry> entries;
   final double maxHeight;
   final VoidCallback onClose;
-  final Widget Function(BuildContext context, List<FocusNode> nodes) builder;
+  final ValueChanged<_ChoiceEntry> onChoose;
+  final Widget Function(List<FocusNode> nodes, int index) rowBuilder;
+  final Widget Function(Widget rows) frame;
 
   @override
   State<_PointerMenuPopup> createState() => _PointerMenuPopupState();
 }
 
 class _PointerMenuPopupState extends State<_PointerMenuPopup> {
+  /// Has the focus while the row the keys have reached is not in the tree, so that the keys are
+  /// still heard here.
   final FocusNode _fallback = FocusNode();
   final List<FocusNode> _nodes = [];
+  final _rows = GlobalKey<ChoiceRowsState>();
+  late final int _initial;
+
+  /// The entry the keys have reached. Its row takes the focus once it is built, which is after
+  /// the next key when they repeat fast.
+  int? _current;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
     _syncNodes();
+    _initial = math.max(
+      0,
+      widget.entries.indexWhere((entry) => entry.selected && !entry.disabled),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusInitial();
     });
@@ -888,11 +904,28 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
 
   void _syncNodes() {
     while (_nodes.length < widget.entries.length) {
-      _nodes.add(FocusNode());
+      final index = _nodes.length, node = FocusNode();
+      // The focus also moves by Tab or a screen reader.
+      node.addListener(() {
+        if (node.hasFocus) _current = index;
+      });
+      _nodes.add(node);
     }
     while (_nodes.length > widget.entries.length) {
       _nodes.removeLast().dispose();
     }
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _leaving = false;
+  }
+
+  @override
+  void deactivate() {
+    _leaving = true;
+    super.deactivate();
   }
 
   @override
@@ -906,14 +939,25 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
 
   List<int> get _enabledIndices => [
     for (var i = 0; i < widget.entries.length; i++)
-      if (!widget.entries[i].separator && !widget.entries[i].disabled) i,
+      if (!widget.entries[i].disabled) i,
   ];
 
   void _focusIndex(int index) {
-    final node = _nodes[index];
-    node.requestFocus();
-    if (node.context case final ctx?) {
-      Scrollable.ensureVisible(ctx);
+    _current = index;
+    final built = _rows.currentState?.reveal(index) ?? false;
+    (built ? _nodes[index] : _fallback).requestFocus();
+  }
+
+  void _rowBuilt(int index) {
+    if (index == _current && _fallback.hasPrimaryFocus) {
+      _nodes[index].requestFocus();
+    }
+  }
+
+  void _rowGone(int index) {
+    // Scrolled out of the tree. The focus would go to whichever row had it before.
+    if (!_leaving && index < _nodes.length && _nodes[index].hasFocus) {
+      _fallback.requestFocus();
     }
   }
 
@@ -923,14 +967,13 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
       _fallback.requestFocus();
       return;
     }
-    final selected = enabled.where((i) => widget.entries[i].selected);
-    _focusIndex(selected.isNotEmpty ? selected.first : enabled.first);
+    _focusIndex(enabled.contains(_initial) ? _initial : enabled.first);
   }
 
   void _move(int delta) {
     final enabled = _enabledIndices;
     if (enabled.isEmpty) return;
-    final current = enabled.indexWhere((i) => _nodes[i].hasFocus);
+    final current = enabled.indexOf(_current ?? -1);
     final next = current < 0
         ? (delta > 0 ? enabled.first : enabled.last)
         : enabled[(current + delta) % enabled.length];
@@ -941,6 +984,13 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
     final enabled = _enabledIndices;
     if (enabled.isEmpty) return;
     _focusIndex(first ? enabled.first : enabled.last);
+  }
+
+  void _activate() {
+    if (_current case final index? when index < widget.entries.length) {
+      final entry = widget.entries[index];
+      if (!entry.disabled) widget.onChoose(entry);
+    }
   }
 
   @override
@@ -954,27 +1004,46 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
         const SingleActivator(LogicalKeyboardKey.home): () => _focusEdge(true),
         const SingleActivator(LogicalKeyboardKey.end): () => _focusEdge(false),
       },
-      child: Focus(
-        focusNode: _fallback,
-        autofocus: true,
-        child: Container(
-          constraints: BoxConstraints(maxHeight: widget.maxHeight),
-          decoration: BoxDecoration(
-            color: c.menuBackground,
-            border: Border.all(
-              color: c.menuBorder,
-              width: theme.border.widthThin,
-            ),
-            borderRadius: BorderRadius.circular(theme.radius.md),
-            boxShadow: [theme.shadow.overlay.toBoxShadow()],
+      child: Actions(
+        // A row that has the focus answers this itself.
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _activate();
+              return null;
+            },
           ),
-          padding: EdgeInsets.all(theme.space.s1),
-          child: widget.entries.length >= 50
-              ? SizedBox(
-                  height: widget.maxHeight,
-                  child: widget.builder(context, _nodes),
-                )
-              : SingleChildScrollView(child: widget.builder(context, _nodes)),
+        },
+        child: Focus(
+          focusNode: _fallback,
+          autofocus: true,
+          child: Container(
+            constraints: BoxConstraints(maxHeight: widget.maxHeight),
+            decoration: BoxDecoration(
+              color: c.menuBackground,
+              border: Border.all(
+                color: c.menuBorder,
+                width: theme.border.widthThin,
+              ),
+              borderRadius: BorderRadius.circular(theme.radius.md),
+              boxShadow: [theme.shadow.overlay.toBoxShadow()],
+            ),
+            padding: EdgeInsets.all(theme.space.s1),
+            child: widget.frame(
+              ChoiceRows(
+                key: _rows,
+                itemCount: widget.entries.length,
+                itemBuilder: (i) => widget.rowBuilder(_nodes, i),
+                minExtent: (i) => widget.entries[i].separator
+                    ? theme.border.widthThin
+                    : theme.sizes.listRowCompact,
+                maxHeight: widget.maxHeight,
+                initial: _initial,
+                onBuilt: _rowBuilt,
+                onGone: _rowGone,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1082,6 +1151,9 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   String _query = '';
   int? _highlighted;
   double _width = 0;
+
+  /// The open list with a pointer. What is typed gets a list of its own, at its top.
+  var _rows = GlobalKey<ChoiceRowsState>();
 
   bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
   bool get _multiple => widget.values != null;
@@ -1269,14 +1341,26 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         ? (step > 0 ? enabled.first : enabled.last)
         : enabled[(current + step) % enabled.length];
     setState(() => _highlighted = next);
+    _rows.currentState?.reveal(next);
   }
 
-  Widget _list(
-    BuildContext context, {
-    required bool compact,
-    int? highlighted,
-    bool virtual = false,
-  }) {
+  void _typed(String text) {
+    setState(() {
+      _text = text;
+      _typing = true;
+      _highlighted = null;
+      _rows = GlobalKey();
+    });
+    if (!_overlay.isShowing) _open();
+    // The first match that can be chosen may be under many that cannot.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_active case final index?) _rows.currentState?.reveal(index);
+    });
+  }
+
+  /// With a pointer, [maxHeight] is that of the list, which scrolls by itself.
+  Widget _list(BuildContext context, {int? highlighted, double? maxHeight}) {
     final theme = AcmeTheme.of(context);
     final shown = _shown;
     if (shown.isEmpty) {
@@ -1311,8 +1395,18 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       role: SemanticsRole.menu,
       label: widget.label,
       explicitChildNodes: true,
-      child: virtual
+      child: maxHeight != null
+          ? ChoiceRows(
+              key: _rows,
+              itemCount: shown.length,
+              itemBuilder: buildOption,
+              minExtent: (_) => theme.sizes.listRowCompact,
+              maxHeight: maxHeight,
+            )
+          : shown.length >= lazyRowsFrom
           ? ListView.builder(
+              // The sheet keeps clear of the screen's edges itself.
+              padding: EdgeInsets.zero,
               itemCount: shown.length,
               itemBuilder: (_, i) => buildOption(i),
             )
@@ -1416,11 +1510,11 @@ class _ComboboxState<T> extends State<Combobox<T>> {
           BottomSheet(
             open: _sheet && !widget.disabled,
             title: widget.label,
-            tall: _shown.length >= 50,
+            tall: _shown.length >= lazyRowsFrom,
             onClose: _close,
             child: _sheet && !widget.disabled
                 ? Column(
-                    mainAxisSize: _shown.length >= 50
+                    mainAxisSize: _shown.length >= lazyRowsFrom
                         ? MainAxisSize.max
                         : MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1444,12 +1538,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                         autofocus: !widget.defaultOpen,
                         leading: const Icon(IconName.search, size: IconSize.sm),
                       ),
-                      if (_shown.length >= 50)
-                        Expanded(
-                          child: _list(context, compact: false, virtual: true),
-                        )
+                      if (_shown.length >= lazyRowsFrom)
+                        Expanded(child: _list(context))
                       else
-                        _list(context, compact: false),
+                        _list(context),
                     ],
                   )
                 : const SizedBox.shrink(),
@@ -1458,6 +1550,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       );
     }
     final showing = _overlay.isShowing;
+    final maxHeight = theme.sizes.listRowCompact * 8 + theme.space.s2;
     final chosen = _multiple ? _chosenOptions : null;
     final around = PressGroups.of(context);
     return TapRegion(
@@ -1501,9 +1594,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                               child: Container(
                                 width: _width,
                                 constraints: BoxConstraints(
-                                  maxHeight:
-                                      theme.sizes.listRowCompact * 8 +
-                                      theme.space.s2,
+                                  maxHeight: maxHeight,
                                 ),
                                 decoration: BoxDecoration(
                                   color: c.menuBackground,
@@ -1519,12 +1610,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                                   ],
                                 ),
                                 padding: EdgeInsets.all(theme.space.s1),
-                                child: SingleChildScrollView(
-                                  child: _list(
-                                    context,
-                                    compact: true,
-                                    highlighted: _active,
-                                  ),
+                                child: _list(
+                                  context,
+                                  highlighted: _active,
+                                  maxHeight: maxHeight,
                                 ),
                               ),
                             ),
@@ -1548,14 +1637,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                         child: FieldInput(
                           label: widget.label,
                           value: _text,
-                          onChanged: (text) {
-                            setState(() {
-                              _text = text;
-                              _typing = true;
-                              _highlighted = null;
-                            });
-                            if (!_overlay.isShowing) _open();
-                          },
+                          onChanged: _typed,
                           onSubmit: (_) {
                             if (_active case final index?) {
                               _choose(_shown[index]);

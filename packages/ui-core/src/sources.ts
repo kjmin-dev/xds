@@ -27,6 +27,7 @@ export const SOURCES_PARTS = {
   title: "acme-sources__title",
   domain: "acme-sources__domain",
   snippet: "acme-sources__snippet",
+  preview: "acme-sources__preview",
 } as const;
 
 export function sourceDomain(item: SourceItem): string | undefined {
@@ -37,4 +38,12 @@ export function sourceDomain(item: SourceItem): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Whether an inline citation has a preview. A source with neither a domain nor a snippet has only
+ * its title, which the citation shows already.
+ */
+export function hasSourcePreview(item: SourceItem): boolean {
+  return Boolean(item.snippet || sourceDomain(item));
 }

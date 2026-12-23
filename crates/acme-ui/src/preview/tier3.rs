@@ -1,18 +1,11 @@
-use gpui_kit::{App, Div, ParentElement as _};
+use gpui_kit::{Context, Div, ParentElement as _};
 
 use crate::AgentApproval;
 use crate::AgentApprovalStatus;
 use crate::AgentApprovalTone;
-use crate::Conversation;
 use crate::DiffLine;
 use crate::DiffView;
 use crate::DiffViewLayout;
-use crate::Message;
-use crate::MessageFeedback;
-use crate::MessageRole;
-use crate::PromptAttachment;
-use crate::PromptInput;
-use crate::PromptOption;
 use crate::Reasoning;
 use crate::ReasoningStep;
 use crate::ReasoningStepStatus;
@@ -22,35 +15,11 @@ use crate::SourcesVariant;
 use crate::ToolCall;
 use crate::ToolCallStatus;
 
-use super::{Look, section};
+use super::{DesignPreview, Look, conversation, prompt_input, section};
 
-pub fn render(look: Look, _cx: &App) -> Div {
+pub fn render(preview: &DesignPreview, look: Look, cx: &mut Context<DesignPreview>) -> Div {
     section("Tier 3 AI & Agentic UI", look.t)
-        .child(
-            Conversation::new("preview-tier3-conversation", "Assistant conversation")
-                .at_bottom(false)
-                .child(
-                    Message::new(
-                        "preview-tier3-msg-user",
-                        MessageRole::User,
-                        "Refactor the token compiler to emit contrast ratios.",
-                    )
-                    .author("You")
-                    .timestamp("10:42 AM"),
-                )
-                .child(
-                    Message::new(
-                        "preview-tier3-msg-assistant",
-                        MessageRole::Assistant,
-                        "I inspected the token compiler and prepared a diff with updated contrast checks.",
-                    )
-                    .author("Acme Agent")
-                    .timestamp("10:42 AM")
-                    .branch_index(0)
-                    .branch_count(2)
-                    .feedback(MessageFeedback::Up),
-                ),
-        )
+        .child(conversation::render(preview, look, cx))
         .child(
             Reasoning::new(
                 "preview-tier3-reasoning",
@@ -60,8 +29,7 @@ pub fn render(look: Look, _cx: &App) -> Div {
                     ReasoningStep::new("r2", "Compute WCAG AA contrast pairs")
                         .detail("Verified 128 foreground/background pairs")
                         .status(ReasoningStepStatus::Done),
-                    ReasoningStep::new("r3", "Generate patch")
-                        .status(ReasoningStepStatus::Active),
+                    ReasoningStep::new("r3", "Generate patch").status(ReasoningStepStatus::Running),
                 ],
             )
             .summary("3 steps")
@@ -118,17 +86,19 @@ pub fn render(look: Look, _cx: &App) -> Div {
             .variant(SourcesVariant::List),
         )
         .child(
-            PromptInput::new(
-                "preview-tier3-prompt",
-                "Message Acme Agent",
-                "Verify dark mode contrast as well",
+            // With a pointer each citation shows its source.
+            Sources::new(
+                "preview-tier3-citations",
+                "Citations",
+                [
+                    SourceItem::new("c1", "WCAG 2.2 Contrast Guidelines")
+                        .domain("w3.org")
+                        .snippet("Minimum contrast ratio of 4.5:1 for normal text."),
+                    SourceItem::new("c2", "Notes of the last review"),
+                ],
             )
-            .placeholder("Ask anything…")
-            .models([
-                PromptOption::new("fast", "Fast"),
-                PromptOption::new("pro", "Pro"),
-            ])
-            .model("pro")
-            .attachments([PromptAttachment::new("a1", "contrast.ts")]),
+            .variant(SourcesVariant::Inline)
+            .on_select(|_, _, _| {}),
         )
+        .child(prompt_input::render(preview, cx))
 }

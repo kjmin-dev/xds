@@ -21,9 +21,10 @@ export function LightboxDemo() {
   const [index, setIndex] = useState(0);
 
   return (
-    <div>
+    // The viewer fills the frame, so the frame has to be tall enough to hold a picture.
+    <div className="flex min-h-96 items-start">
       <Button variant="secondary" onPress={() => setOpen(true)}>
-        Open Lightbox
+        Open the slides
       </Button>
       <Lightbox
         open={open}

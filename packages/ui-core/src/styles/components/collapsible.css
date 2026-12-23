@@ -7,7 +7,7 @@
     flex-direction: column;
     border: var(--acme-border-width-thin) solid var(--acme-color-accordion-border);
     border-radius: var(--acme-radius-md);
-    background-color: var(--acme-color-accordion-background);
+    background-color: var(--acme-color-background-surface);
     overflow: hidden;
   }
 
@@ -21,7 +21,7 @@
     padding: var(--acme-space-2) var(--acme-space-3);
     border: none;
     background: transparent;
-    color: var(--acme-color-accordion-text);
+    color: var(--acme-color-text-primary);
     font-size: var(--acme-typography-body-strong-size);
     font-weight: var(--acme-typography-body-strong-weight);
     line-height: var(--acme-typography-body-strong-line-height);
@@ -37,7 +37,7 @@
 
   @media (hover: hover) {
     .acme-collapsible__trigger:not(:disabled):hover {
-      background-color: var(--acme-color-accordion-hover);
+      background-color: var(--acme-color-accordion-header-background-hover);
     }
   }
 

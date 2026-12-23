@@ -52,7 +52,13 @@ export function Inputs() {
         value={code()}
         onChange={(event) => code.set(event.value)}
       />
-      <TagInput label="Tags" values={tags()} onValuesChange={(event) => tags.set(event.value)} />
+      <TagInput
+        label="Tags"
+        placeholder="Add a tag"
+        suggestions={["compose", "flutter", "nsh", "react", "rust", "swift"]}
+        values={tags()}
+        onValuesChange={(event) => tags.set(event.value)}
+      />
       <FileUpload
         label="Attachments"
         files={files()}

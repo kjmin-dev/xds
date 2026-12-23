@@ -8,6 +8,7 @@ export const view: View<"SortableList"> = ({ props }) => (
       id: item.id ?? String(index),
       label: item.label ?? "",
       description: item.description,
+      disabled: item.disabled,
     }))}
     disabled={props.disabled}
     moveUpLabel={props.moveUpLabel}

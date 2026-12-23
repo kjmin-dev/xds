@@ -27,3 +27,9 @@ test("barListRows supports explicit max and descending sort", () => {
   assert.equal(rows[1]?.item.id, "a");
   assert.equal(rows[1]?.percent, 10);
 });
+
+test("a value without words of its own is written as the page's language writes numbers", () => {
+  const [row] = barListRows([{ id: "a", label: "Direct", value: 12345.678 }]);
+  const format = new Intl.NumberFormat(navigator.language, { maximumFractionDigits: 2 });
+  assert.equal(row?.displayValue, format.format(12345.678));
+});

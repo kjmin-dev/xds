@@ -27,6 +27,7 @@ import { chromium, type Page } from "playwright";
 import type * as Vite from "vite";
 import type { InlineConfig, ViteDevServer } from "vite";
 import {
+  CHROME,
   type Captured,
   compareCaptures,
   THEMES,
@@ -239,7 +240,7 @@ const cases = options.full
     });
 
 const servers: ViteDevServer[] = [];
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(CHROME);
 let differences = 0;
 try {
   const library = await listen(await devServer(app, { root: app }), servers);

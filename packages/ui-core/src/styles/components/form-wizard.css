@@ -43,7 +43,7 @@
     border-radius: var(--acme-radius-sm);
     font-size: var(--acme-typography-detail-size);
     color: var(--acme-color-text-secondary);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
   }
 
   .acme-form-wizard__step[aria-current="step"] {
@@ -74,6 +74,13 @@
     color: var(--acme-color-text-on-accent);
   }
 
+  /* Beside the title, and quieter, whatever the state of the step. */
+  .acme-form-wizard__optional {
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-footnote-weight);
+    color: var(--acme-color-text-secondary);
+  }
+
   .acme-form-wizard__body {
     display: flex;
     flex-direction: column;
@@ -98,7 +105,7 @@
     margin: 0;
     padding: var(--acme-space-2) var(--acme-space-3);
     border-radius: var(--acme-radius-sm);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     font-size: var(--acme-typography-detail-size);
     color: var(--acme-color-text-secondary);
   }
@@ -112,48 +119,7 @@
     border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
   }
 
-  .acme-form-wizard__previous,
-  .acme-form-wizard__next,
-  .acme-form-wizard__complete {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--acme-size-control-sm);
-    padding: 0 var(--acme-space-3);
-    border-radius: var(--acme-radius-sm);
-    font-size: var(--acme-typography-label-size);
-    font-weight: var(--acme-typography-label-weight);
-    line-height: var(--acme-typography-label-line-height);
-    cursor: pointer;
-    outline: none;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
-    background-color: var(--acme-color-background-surface);
-    color: var(--acme-color-text-primary);
-  }
-
-  .acme-form-wizard__next,
-  .acme-form-wizard__complete {
-    border-color: transparent;
-    background-color: var(--acme-color-accent-default);
-    color: var(--acme-color-text-on-accent);
-  }
-
-  .acme-form-wizard__previous:disabled,
-  .acme-form-wizard__next:disabled,
-  .acme-form-wizard__complete:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .acme-form-wizard__previous:focus-visible,
-  .acme-form-wizard__next:focus-visible,
-  .acme-form-wizard__complete:focus-visible {
-    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
-  }
-
   @media (forced-colors: active) {
-    .acme-form-wizard__next,
-    .acme-form-wizard__complete,
     .acme-form-wizard__step[aria-current="step"] .acme-form-wizard__step-index {
       background-color: Highlight;
       color: HighlightText;

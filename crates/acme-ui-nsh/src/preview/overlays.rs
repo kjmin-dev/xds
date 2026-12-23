@@ -80,7 +80,8 @@ pub(super) fn render() -> AnyElement {
         ));
     }
 
-    let toast_sample = Toast::new("Changes saved");
+    // Kept, to be looked at: a toast leaves by itself.
+    let toast_sample = Toast::new("Changes saved").duration(0);
     let toast_queue = ToastQueue::new(vec![QueuedToast::new("t1", "Build finished")]);
 
     let modals = view()
@@ -119,15 +120,18 @@ pub(super) fn render() -> AnyElement {
                     .child(acme_text("Inspector body"))
             },
         ))
+        // Mounted while it is closed, to hear its shortcut.
         .child(when(
-            move || show_palette.get(),
+            move || pointer,
             move || {
-                CommandPalette::new(vec![
-                    CommandPaletteItem::new("new", "New File").shortcut("Cmd+N"),
-                    CommandPaletteItem::new("save", "Save All").shortcut("Cmd+S"),
-                ])
-                .open(true)
-                .on_open_change(move |next| show_palette.set(next))
+                dynamic(move || {
+                    CommandPalette::new(vec![
+                        CommandPaletteItem::new("new", "New File").shortcut("Cmd+N"),
+                        CommandPaletteItem::new("save", "Save All").shortcut("Cmd+S"),
+                    ])
+                    .open(show_palette.get())
+                    .on_open_change(move |next| show_palette.set(next))
+                })
             },
         ));
 

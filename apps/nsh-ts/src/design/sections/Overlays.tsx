@@ -86,7 +86,7 @@ export function Overlays() {
       <Text variant="detail" tone="secondary">
         {chosen()}
       </Text>
-      <Toast open={toast()} message="Changes saved" onClose={() => toast.set(false)} />
+      <Toast open={toast()} duration={0} message="Changes saved" onClose={() => toast.set(false)} />
       <ToastQueue
         toasts={queue()}
         onClose={(event) => queue.set(queue().filter((item) => item.id !== event.value))}

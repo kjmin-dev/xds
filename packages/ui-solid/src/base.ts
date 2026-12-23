@@ -18,6 +18,7 @@ export { PlaceRow } from "./ListRow.tsx";
 export { TooltipBeside } from "./Tooltip.tsx";
 export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
 export { keepChecked, keepValue } from "./controlled.ts";
+export { createConversationFeed } from "./conversation-feed.ts";
 export { modalPopover } from "./modal-popover.ts";
 export { createPicture } from "./picture.ts";
 export { Portal } from "./portal.tsx";
@@ -27,7 +28,16 @@ export { createItemProps } from "./rows.ts";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
 export { createVirtualRows } from "./virtual-rows.ts";
 export { withStyle } from "./zag-style.ts";
-export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
+export {
+  blackHex,
+  border,
+  type ColorName,
+  type IconName,
+  motion,
+  normalizeHex,
+  space,
+  typography,
+} from "@acme/tokens";
 export {
   arrowDown,
   arrowUp,
@@ -43,6 +53,7 @@ export {
   copy,
   externalLink,
   fileText,
+  gripVertical,
   type IconGlyph,
   image,
   paperclip,
@@ -65,6 +76,7 @@ export {
   captureFocusOrigin,
   type ComponentLabels,
   type ControlSize,
+  countLabel,
   DEFAULT_LABELS,
   focusWithoutRing,
   type IconSize,
@@ -76,6 +88,7 @@ export {
   leaveEscapeToFields,
   moveRovingFocus,
   onFormReset,
+  opensOnPress,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,

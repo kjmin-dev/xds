@@ -6,7 +6,7 @@ export type TrackerSegment = {
   id: string;
   /** Semantic status tone for the segment block. */
   tone: TrackerTone;
-  /** Optional tooltip and accessible label for the segment. */
+  /** What the block says to assistive technology, and under the pointer. */
   label?: string;
 };
 

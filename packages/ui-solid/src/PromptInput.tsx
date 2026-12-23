@@ -7,8 +7,10 @@ import {
   detectPromptTrigger,
   formatRemoveAttachmentLabel,
   rootPart,
+  submitsPrompt,
 } from "@acme/ui-core";
 import { For, Show } from "solid-js";
+import { keepValue } from "./controlled.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -36,19 +38,18 @@ export function PromptInput(props: PromptInputProps) {
   const resolvedAttach = () => props.attachLabel ?? labels().attach;
 
   const handleInput = (event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
-    const next = event.currentTarget.value;
+    const field = event.currentTarget;
+    const { value: next, selectionStart: caret } = field;
     props.onChange?.(next);
-    if (props.onTrigger) {
-      const match = detectPromptTrigger(next, event.currentTarget.selectionStart ?? next.length);
-      if (match) props.onTrigger(match.trigger, match.query);
-    }
+    const match = detectPromptTrigger(next, caret);
+    if (match) props.onTrigger?.(match.trigger, match.query);
+    keepValue(field, () => props.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      if (submittable()) props.onSubmit?.(props.value);
-    }
+    if (!submitsPrompt(event)) return;
+    event.preventDefault();
+    if (submittable()) props.onSubmit?.(props.value);
   };
 
   return (
@@ -64,12 +65,12 @@ export function PromptInput(props: PromptInputProps) {
           <For each={props.attachments}>
             {(item) => (
               <span class={PROMPT_INPUT_PARTS.attachment}>
-                <span class={PROMPT_INPUT_PARTS.attachmentName}>{item.name}</span>
+                <span class={PROMPT_INPUT_PARTS.attachmentLabel}>{item.label}</span>
                 <Show when={props.onRemoveAttachment}>
                   <button
                     type="button"
                     class={PROMPT_INPUT_PARTS.attachmentRemove}
-                    aria-label={formatRemoveAttachmentLabel(labels().removeItem, item.name)}
+                    aria-label={formatRemoveAttachmentLabel(labels().removeItem, item.label)}
                     disabled={props.disabled}
                     onClick={() => props.onRemoveAttachment?.(item.id)}
                   >
@@ -81,16 +82,18 @@ export function PromptInput(props: PromptInputProps) {
           </For>
         </div>
       </Show>
-      <textarea
-        class={PROMPT_INPUT_PARTS.textarea}
-        aria-label={props.label}
-        placeholder={props.placeholder}
-        disabled={props.disabled}
-        rows={2}
-        value={props.value}
-        onInput={handleInput}
-        onKeyDown={handleKeyDown}
-      />
+      <div class={PROMPT_INPUT_PARTS.field} data-text={props.value}>
+        <textarea
+          class={PROMPT_INPUT_PARTS.textarea}
+          aria-label={props.label}
+          placeholder={props.placeholder}
+          disabled={props.disabled}
+          rows={2}
+          value={props.value}
+          onInput={handleInput}
+          onKeyDown={handleKeyDown}
+        />
+      </div>
       <div class={PROMPT_INPUT_PARTS.toolbar}>
         <div class={PROMPT_INPUT_PARTS.leading}>
           <Show when={props.onAttach}>
@@ -107,7 +110,7 @@ export function PromptInput(props: PromptInputProps) {
           <Show when={props.models && props.models.length > 0}>
             <select
               class={PROMPT_INPUT_PARTS.model}
-              aria-label="Model"
+              aria-label={labels().model}
               disabled={props.disabled}
               value={props.model ?? props.models?.[0]?.value ?? ""}
               onChange={(event) => props.onModelChange?.(event.currentTarget.value)}

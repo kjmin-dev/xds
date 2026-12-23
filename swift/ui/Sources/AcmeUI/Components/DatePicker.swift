@@ -14,6 +14,7 @@ public struct AcmeCalendarMonthGrid: View {
     private let onSelect: (CalendarDate) -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
 
     public init(
         year: Int,
@@ -69,7 +70,7 @@ public struct AcmeCalendarMonthGrid: View {
         VStack(alignment: .leading, spacing: theme.space.s2) {
             if showMonthTitle {
                 AcmeText(
-                    CalendarDate.monthTitle(year: year, month: month),
+                    CalendarDate.monthTitle(year: year, month: month, locale: locale),
                     variant: .bodyStrong,
                     tone: .inherit,
                     color: c.datePickerHeading
@@ -130,7 +131,7 @@ public struct AcmeCalendarMonthGrid: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(disabled)
-                        .accessibilityLabel(date.formattedMedium)
+                        .accessibilityLabel(date.formattedMedium(locale: locale))
                         .accessibilityAddTraits(isEndpoint ? [.isButton, .isSelected] : .isButton)
                     } else {
                         Color.clear.frame(height: daySide)
@@ -158,6 +159,7 @@ public struct AcmeDatePicker: View {
     @State private var isOpen = false
     @State private var displayedMonth: CalendarDate
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
     @Environment(\.acmeLabels) private var labels
 
     public init(
@@ -193,7 +195,7 @@ public struct AcmeDatePicker: View {
     public var body: some View {
         PickerTriggerField(
             label: label,
-            displayText: value?.formattedMedium,
+            displayText: value?.formattedMedium(locale: locale),
             placeholder: placeholder,
             description: description,
             error: error,
@@ -235,6 +237,7 @@ public struct AcmeDatePickerCalendarContent: View {
     private let onSelect: (CalendarDate) -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.locale) private var locale
 
     public init(
         displayedMonth: Binding<CalendarDate>,
@@ -276,7 +279,8 @@ public struct AcmeDatePickerCalendarContent: View {
                 AcmeText(
                     CalendarDate.monthTitle(
                         year: displayedMonth.year,
-                        month: displayedMonth.month
+                        month: displayedMonth.month,
+                        locale: locale
                     ),
                     variant: .bodyStrong,
                     tone: .inherit,
@@ -295,7 +299,7 @@ public struct AcmeDatePickerCalendarContent: View {
                 }
             }
 
-            let weekdayColumns = CalendarDate.weekdaySymbols.enumerated().map { index, symbol in
+            let weekdayColumns = CalendarDate.weekdaySymbols(locale: locale).enumerated().map { index, symbol in
                 (id: "\(index)-\(symbol)", symbol: symbol)
             }
             LazyVGrid(columns: columns, spacing: 0) {

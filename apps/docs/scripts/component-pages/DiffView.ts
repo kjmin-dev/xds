@@ -21,7 +21,8 @@ export const DiffViewPage: Component = {
     {
       name: "lines",
       type: "DiffLine[]",
-      description: "Required. Context, added, and removed lines.",
+      description:
+        "Required. Context, added, and removed lines: `type`, `content`, `oldLine` and `newLine`.",
     },
     { name: "filename", type: "string", description: "Optional header filename." },
     {
@@ -36,5 +37,5 @@ export const DiffViewPage: Component = {
     },
   ],
   demo: "web",
-  preview: "AI & Agentic",
+  preview: "DiffView",
 };

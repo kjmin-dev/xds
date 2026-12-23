@@ -1,0 +1,2 @@
+- **SwiftUI library** — `AcmeTable` keeps its header and its first column in place with `stickyHeader` and `stickyFirstColumn`, which it used to ignore, and the cells of a column have one width in the header, the filters and every row. VoiceOver reaches Close in a `BottomSheet` without a title.
+- **React Native library** — `Table` no longer tells a screen reader "Sticky layout enabled": the option has no effect there yet.

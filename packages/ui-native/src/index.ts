@@ -269,6 +269,7 @@ export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./To
 export { ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export { Tour, type TourProps, type TourStep } from "./Tour.tsx";
+export { TourTarget, type TourTargetProps } from "./TourTarget.tsx";
 export {
   Tracker,
   type TrackerProps,

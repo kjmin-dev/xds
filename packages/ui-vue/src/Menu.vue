@@ -6,7 +6,6 @@
 // The trigger reports that it opens a menu and whether the menu is open. The arrow keys move
 // the highlight and Enter chooses.
 import { space } from "@acme/tokens";
-import { check } from "@acme/tokens/icons";
 import {
   contextMenuKey,
   contextRegionPress,
@@ -16,7 +15,6 @@ import {
   layoutRect,
   leaveEscapeToFields,
   type MenuBaseProps,
-  menuItemClass,
   opensOnPress,
   readCssPx,
   underlayLayerStyle,
@@ -24,7 +22,7 @@ import {
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
-import Icon from "./Icon.vue";
+import MenuRow from "./MenuRow.vue";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -182,25 +180,7 @@ const content = computed(() =>
               v-bind="api.getSeparatorProps()"
               class="acme-menu__separator"
             />
-            <div
-              v-else
-              v-memo="[
-                itemProps(index, item.disabled),
-                item.label,
-                item.icon,
-                item.shortcut,
-                item.selected,
-                item.danger,
-              ]"
-              v-bind="itemProps(index, item.disabled)"
-              :class="menuItemClass(item.danger)"
-            >
-              <Icon v-if="item.icon" :icon="item.icon" size="sm" class="acme-menu__item-icon" />
-              <span class="flex-1">{{ item.label }}</span>
-              <kbd v-if="item.shortcut" class="acme-menu__shortcut">{{ item.shortcut }}</kbd>
-              <!-- Named, so a screen reader hears the state that the check shows. -->
-              <Icon v-if="item.selected" :icon="check" size="sm" label="Selected" />
-            </div>
+            <MenuRow v-else :item="item" :row="itemProps(index, item.disabled)" />
           </template>
         </div>
       </div>

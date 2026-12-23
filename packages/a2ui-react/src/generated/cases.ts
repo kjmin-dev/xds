@@ -4213,6 +4213,7 @@ export const CASES: readonly Case[] = [
                 {
                   "id": "s1",
                   "label": "Inspect tokens",
+                  "detail": "approval, diff and message",
                   "status": "done"
                 },
                 {
@@ -4311,7 +4312,20 @@ export const CASES: readonly Case[] = [
         "name": "Token diff"
       }
     ],
-    "steps": [],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Reasoning 2 steps 1.2s"
+        }
+      }
+    ],
+    "after": [
+      {
+        "role": "region",
+        "name": "Reasoning 2 steps 1.2s"
+      }
+    ],
     "actions": []
   },
   {
@@ -4330,7 +4344,7 @@ export const CASES: readonly Case[] = [
             "spoilerExpanded": false,
             "lightboxOpen": false,
             "lightboxIndex": 0,
-            "tourOpen": true,
+            "tourOpen": false,
             "tourStep": 0
           }
         }
@@ -4471,6 +4485,11 @@ export const CASES: readonly Case[] = [
                   "description": "Name your workspace."
                 },
                 {
+                  "id": "team",
+                  "title": "Team",
+                  "optional": true
+                },
+                {
                   "id": "review",
                   "title": "Review",
                   "description": "Confirm settings."
@@ -4494,6 +4513,11 @@ export const CASES: readonly Case[] = [
                   "id": "tokens",
                   "label": "Tokens",
                   "description": "Compile DTCG tokens"
+                },
+                {
+                  "id": "review",
+                  "label": "Review",
+                  "disabled": true
                 },
                 {
                   "id": "tests",
@@ -4570,6 +4594,21 @@ export const CASES: readonly Case[] = [
       {
         "role": "combobox",
         "name": "Region"
+      },
+      {
+        "role": "button",
+        "name": "Move down Tokens",
+        "disabled": false
+      },
+      {
+        "role": "button",
+        "name": "Move up Review",
+        "disabled": true
+      },
+      {
+        "role": "button",
+        "name": "Move down Review",
+        "disabled": true
       }
     ],
     "steps": [],
@@ -4879,6 +4918,111 @@ export const CASES: readonly Case[] = [
       "/selected": [
         "readme"
       ]
+    }
+  },
+  {
+    "name": "tour",
+    "title": "A tour",
+    "description": "A walk through a screen, over it. Its step and whether it is open are bound, and finishing it sends its action.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "tour",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "open": true,
+            "step": 0
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "tour",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "heading",
+                "walk"
+              ]
+            },
+            {
+              "id": "heading",
+              "component": "Text",
+              "text": "Your new workspace"
+            },
+            {
+              "id": "walk",
+              "component": "Tour",
+              "open": {
+                "@path": "/open"
+              },
+              "currentStep": {
+                "@path": "/step"
+              },
+              "steps": [
+                {
+                  "id": "projects",
+                  "title": "Projects come first",
+                  "description": "Everything you make belongs to a project."
+                },
+                {
+                  "id": "people",
+                  "title": "Then the people",
+                  "description": "Invite them once a project has something to show."
+                }
+              ],
+              "onComplete": {
+                "event": {
+                  "name": "tourCompleted"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "dialog",
+        "name": "Projects come first"
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Next",
+          "exact": true
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Finish",
+          "exact": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "role": "dialog",
+        "name": "Then the people",
+        "absent": true
+      }
+    ],
+    "actions": [
+      {
+        "name": "tourCompleted"
+      }
+    ],
+    "data": {
+      "/open": false,
+      "/step": 1
     }
   }
 ];

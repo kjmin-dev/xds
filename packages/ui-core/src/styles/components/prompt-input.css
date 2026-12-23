@@ -33,14 +33,14 @@
     gap: var(--acme-space-1);
     padding: 2px var(--acme-space-2);
     border-radius: var(--acme-radius-full);
-    background-color: var(--acme-color-background-subtle);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    background-color: var(--acme-color-chip-background);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     font-size: var(--acme-typography-footnote-size);
     line-height: var(--acme-typography-footnote-line-height);
     color: var(--acme-color-text-primary);
   }
 
-  .acme-prompt-input__attachment-name {
+  .acme-prompt-input__attachment-label {
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -66,17 +66,46 @@
     box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
   }
 
+  /*
+   * The field is as tall as its text, from two lines to eight. An invisible copy of the text lies
+   * under the text area and gives the cell they share its height: `field-sizing: content` would do
+   * without it, and is not in every browser an app may be opened in.
+   */
+  .acme-prompt-input__field {
+    --prompt-input-line: calc(
+      var(--acme-typography-body-size) * var(--acme-typography-body-line-height)
+    );
+    display: grid;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-prompt-input__field::after {
+    /* The space gives an empty last line its height. */
+    content: attr(data-text) " ";
+    visibility: hidden;
+  }
+
+  .acme-prompt-input__field::after,
+  .acme-prompt-input__textarea {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: calc(2 * var(--prompt-input-line));
+    max-height: calc(8 * var(--prompt-input-line));
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
   .acme-prompt-input__textarea {
     width: 100%;
-    min-height: 44px;
-    padding: 0;
     border: none;
     background: transparent;
     color: var(--acme-color-text-primary);
-    font-family: inherit;
-    font-size: var(--acme-typography-body-size);
-    line-height: var(--acme-typography-body-line-height);
-    resize: vertical;
+    font: inherit;
+    resize: none;
     outline: none;
   }
 
@@ -105,7 +134,7 @@
     width: var(--acme-size-control-sm);
     height: var(--acme-size-control-sm);
     padding: 0;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-sm);
     background-color: transparent;
     color: var(--acme-color-text-secondary);
@@ -121,9 +150,9 @@
   .acme-prompt-input__model {
     min-height: var(--acme-size-control-sm);
     padding: 0 var(--acme-space-2);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-sm);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-primary);
     font-size: var(--acme-typography-label-size);
     line-height: var(--acme-typography-label-line-height);

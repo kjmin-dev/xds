@@ -33,6 +33,14 @@ final class ComponentTests: XCTestCase {
         XCTAssertEqual(range.dayCount, 5)
     }
 
+    func testCodeBlockLinesKeepTheirIdentityWhileCodeStreamsIn() {
+        let before = AcmeCodeBlock.lines(of: "let a = 1\nlet b")
+        let after = AcmeCodeBlock.lines(of: "let a = 1\nlet b = 2\n")
+        XCTAssertEqual(after.map(\.text), ["let a = 1", "let b = 2", ""])
+        XCTAssertEqual(after.prefix(2).map(\.id), before.map(\.id))
+        XCTAssertEqual(Set(after.map(\.id)).count, 3)
+    }
+
     func testTimeOfDayStepsRespectBoundsAndInterval() {
         let steps = TimeOfDay.steps(
             min: TimeOfDay(hour: 9, minute: 0),

@@ -45,6 +45,7 @@ public struct AcmeBarList: View {
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeDefaults) private var defaults
+    @Environment(\.locale) private var locale
 
     public init(
         label: String,
@@ -93,13 +94,6 @@ public struct AcmeBarList: View {
         resolvedSize == .sm ? .detail : .body
     }
 
-    private static func formatNumber(_ value: Double) -> String {
-        if value.isFinite && value.rounded() == value && abs(value) < 1e15 {
-            return String(Int64(value))
-        }
-        return String(value)
-    }
-
     public var body: some View {
         let c = theme.colors
         let ordered = sort ? items.sorted { $0.value > $1.value } : items
@@ -116,7 +110,7 @@ public struct AcmeBarList: View {
             ForEach(ordered) { item in
                 let safeValue = item.value.isFinite ? Swift.max(0.0, item.value) : 0.0
                 let ratio = peak > 0 ? Swift.min(1.0, Swift.max(0.0, safeValue / peak)) : 0.0
-                let displayValue = item.formattedValue ?? Self.formatNumber(item.value)
+                let displayValue = item.formattedValue ?? item.value.formatted(.number.locale(locale))
 
                 if let onSelect {
                     SwiftUI.Button {

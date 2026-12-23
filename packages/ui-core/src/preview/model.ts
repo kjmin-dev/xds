@@ -23,6 +23,12 @@ export type On<S, A extends readonly unknown[] = []> = (
   ...args: A
 ) => Partial<S> | undefined;
 
+/**
+ * A function the component calls while it draws, with a place in a long list: given the state and
+ * the component's arguments, it returns what is there (`renderItem`) or its key (`itemKey`).
+ */
+export type Call<S, A extends readonly unknown[], R> = (state: S, ...args: A) => R;
+
 /** Something drawn in one place: text, a node, or text that follows the state. */
 export type Child<S> = string | number | PreviewNode<S> | ((state: S) => string | number);
 
@@ -96,8 +102,9 @@ export type Screen = {
 
 // The props of the data are derived from Components, with a mark standing for the framework
 // node: a slot takes children, a callback (a prop named `on` and a capital, as isCallback reads
-// it) takes an On, and any other prop a Live value, an object such as a date range as a whole
-// or field by field. A wrong name or a wrong value is a type error where the screen is written.
+// it) takes an On, a function the component draws with (`render` and a capital, and `itemKey`) a
+// Call, and any other prop a Live value, an object such as a date range as a whole or field by
+// field. A wrong name or a wrong value is a type error where the screen is written.
 // A node is a prop of the component itself or a child, never a field of a list item or of an
 // object: Svelte hands a component a node only as a snippet prop, and a snippet that draws
 // components can only be written in a template.
@@ -107,7 +114,11 @@ type Args<F> = F extends (...args: infer A) => unknown ? A : never;
 type Fields<P, S, Top extends boolean> = {
   [K in keyof P]: K extends `on${Capitalize<string>}`
     ? On<S, Args<NonNullable<P[K]>>>
-    : Field<P[K], S, Top>;
+    : K extends `render${Capitalize<string>}`
+      ? Call<S, Args<NonNullable<P[K]>>, Slot<S>>
+      : K extends "itemKey"
+        ? Call<S, Args<NonNullable<P[K]>>, string>
+        : Field<P[K], S, Top>;
 };
 type Field<T, S, Top extends boolean> = [NonNullable<T>] extends [SlotMark]
   ? Top extends true
@@ -221,6 +232,9 @@ export function isNode(value: unknown): value is PreviewNode {
 /** Whether a prop of this name is a callback: `onPress`, `onChange`, `onSelect`. */
 export const isCallback = (key: string) => /^on[A-Z]/.test(key);
 
+/** Whether a prop of this name draws a node for the component's arguments: `renderItem`. */
+export const isRender = (key: string) => /^render[A-Z]/.test(key);
+
 const isRecord = (value: unknown): value is Props =>
   typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
@@ -247,17 +261,29 @@ function callback(on: On<State, unknown[]>, host: Host<unknown>) {
   };
 }
 
+/** What a render prop of the data draws for the component's arguments. */
+export function rendered(
+  value: unknown,
+  host: Pick<Host<unknown>, "state">,
+  args: readonly unknown[],
+): Slot<State> {
+  return (value as Call<State, readonly unknown[], Slot<State>>)(host.state, ...args);
+}
+
 /**
  * The value a component gets for a prop of the data: a function of the state is called with
- * it, and what it returns is resolved in turn; a callback is bound to the state; and a node,
- * or a list with a node in it, is drawn. A value with none of these inside is returned as it
+ * it, and what it returns is resolved in turn; a callback is bound to the state, as is a function
+ * the component draws with; and a node, or a list with a node in it, is drawn. A value with none of these inside is returned as it
  * is, so a list of options keeps its identity from one draw to the next.
  */
 export function resolve(value: unknown, key: string, host: Host<unknown>): unknown {
   if (typeof value === "function") {
-    return isCallback(key)
-      ? callback(value as On<State, unknown[]>, host)
-      : resolve((value as (state: State) => unknown)(host.state), key, host);
+    if (isCallback(key)) return callback(value as On<State, unknown[]>, host);
+    if (isRender(key)) return (...args: unknown[]) => host.draw(rendered(value, host, args));
+    if (key === "itemKey") {
+      return (index: number) => (value as Call<State, [number], string>)(host.state, index);
+    }
+    return resolve((value as (state: State) => unknown)(host.state), key, host);
   }
   if (isNode(value)) return host.draw(value);
   if (Array.isArray(value)) {
@@ -280,7 +306,7 @@ export function resolve(value: unknown, key: string, host: Host<unknown>): unkno
  * does for a prop written inline.
  */
 export function isStatic(value: unknown, key = ""): boolean {
-  if (typeof value === "function") return isCallback(key);
+  if (typeof value === "function") return isCallback(key) || isRender(key) || key === "itemKey";
   if (isNode(value)) return false;
   if (Array.isArray(value)) return value.every((item) => isStatic(item));
   if (isRecord(value)) return Object.entries(value).every(([name, item]) => isStatic(item, name));

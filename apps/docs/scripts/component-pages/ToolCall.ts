@@ -31,5 +31,5 @@ export const ToolCallPage: Component = {
     },
   ],
   demo: "web",
-  preview: "AI & Agentic",
+  preview: "ToolCall",
 };

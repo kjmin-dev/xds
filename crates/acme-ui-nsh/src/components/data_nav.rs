@@ -14,11 +14,12 @@ use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
-use crate::components::controls::checkbox;
+use crate::components::controls::Checkbox;
 use crate::components::media::{IconSize, icon};
+use crate::components::table_columns::{Columns, LEADING_WIDTH};
 use crate::defaults::defaults;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, sizes, theme, token_color};
+use crate::theme::{Input, TypographyExt as _, input, sizes, theme, token_color};
 
 /// One tab item inside [`Tabs`].
 pub struct TabItem {
@@ -531,7 +532,7 @@ impl IntoElement for Steps {
             .unwrap_or_default();
         let active = signal(self.value);
         let on_change = self.on_change;
-        let _done_lbl = self.completed_label.unwrap_or(l.step_completed);
+        let completed_label = self.completed_label.unwrap_or(l.step_completed);
 
         let mut container = match layout {
             StepsLayout::Horizontal => view().flex_row().items_start().gap(px(t.space.s4)),
@@ -579,6 +580,12 @@ impl IntoElement for Steps {
                     }),
                 );
 
+            // The check of a completed step has no words, so its name says it.
+            let name = step.description.as_ref().map_or_else(
+                || step.title.clone(),
+                |description| SharedString::from(format!("{}, {description}", step.title)),
+            );
+            let completed = SharedString::from(format!("{name}, {completed_label}"));
             let mut text_col = view().flex_col().gap(px(2.0)).child(
                 text(step.title)
                     .typography(t.typography.label)
@@ -593,6 +600,13 @@ impl IntoElement for Steps {
             }
 
             let step_btn = nsh_base::button()
+                .accessibility_label(move || {
+                    Some(if idx < active.get() {
+                        completed.clone()
+                    } else {
+                        name.clone()
+                    })
+                })
                 .flex_row()
                 .items_center()
                 .gap(px(t.space.s2))
@@ -1193,7 +1207,7 @@ pub struct Table {
     rows: Vec<TableRow>,
     sort: Option<TableSort>,
     empty: Option<SharedString>,
-    sticky_header: bool,
+    sticky_header: Option<bool>,
     sticky_first_column: bool,
     resizable_columns: bool,
     resize_column_label: Option<SharedString>,
@@ -1238,7 +1252,7 @@ impl Table {
             rows: rows.into_iter().collect(),
             sort: None,
             empty: None,
-            sticky_header: true,
+            sticky_header: None,
             sticky_first_column: false,
             resizable_columns: false,
             resize_column_label: None,
@@ -1288,16 +1302,22 @@ impl Table {
         self
     }
 
+    /// Keeps the header in view while the rows scroll. Over a list of rows it does so unless this
+    /// is false; a table that expands, filters, groups or edits is drawn whole and scrolls with
+    /// its page, at whose top the header stays where this is true.
     pub const fn sticky_header(mut self, sticky: bool) -> Self {
-        self.sticky_header = sticky;
+        self.sticky_header = Some(sticky);
         self
     }
 
+    /// Keeps the first column in view while the others scroll sideways, where they do not fit.
     pub const fn sticky_first_column(mut self, sticky: bool) -> Self {
         self.sticky_first_column = sticky;
         self
     }
 
+    /// Lets a pointer drag the columns to other widths by the ends of the header's cells. A
+    /// finger has no such handle.
     pub const fn resizable_columns(mut self, resizable: bool) -> Self {
         self.resizable_columns = resizable;
         self
@@ -1506,12 +1526,10 @@ impl IntoElement for Table {
         let columns: Rc<[TableColumn]> = Rc::from(self.columns);
         let rows: Rc<[TableRow]> = Rc::from(self.rows);
         let sort_sig = signal(self.sort);
-        let selected: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.selected_rows.into_iter().collect()));
-        let expanded: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.expanded_rows.into_iter().collect()));
+        let selected: Signal<Rc<Ids>> = signal(Rc::new(self.selected_rows.into_iter().collect()));
+        let expanded: Signal<Rc<Ids>> = signal(Rc::new(self.expanded_rows.into_iter().collect()));
         let filters_sig = signal(self.filters);
-        let hidden_sig: Signal<Rc<HashSet<SharedString>>> =
+        let hidden_sig: Signal<Rc<Ids>> =
             signal(Rc::new(self.hidden_columns.into_iter().collect()));
         let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
         let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
@@ -1538,13 +1556,35 @@ impl IntoElement for Table {
         let edit_cell_label = self.edit_cell_label.unwrap_or(l.edit_cell);
         let empty_text = self.empty.unwrap_or_else(|| SharedString::from("No rows"));
 
-        let _extra = (
-            self.sticky_header,
+        let select_row_label = self.select_row_label.unwrap_or(l.select_row);
+        // The first cell says which row it is.
+        let row_name = move |row: &TableRow| {
+            SharedString::from(format!(
+                "{select_row_label} {}",
+                row.cells.first().unwrap_or(&row.id)
+            ))
+        };
+
+        // A finger has no handle to drag an edge by.
+        let resizable = self.resizable_columns && input() == Input::Pointer;
+        let resize_column_label = self.resize_column_label.unwrap_or(l.resize_column);
+        let sticky_header = self.sticky_header;
+        let layout = Columns::new(
             self.sticky_first_column,
-            self.resizable_columns,
-            self.resize_column_label,
-            self.select_row_label,
+            resizable,
+            usize::from(expandable) + usize::from(selectable),
         );
+        let shown_columns = {
+            let columns = columns.clone();
+            move || {
+                let hidden_now = hidden_sig.get();
+                columns
+                    .iter()
+                    .filter(|col| !hidden_now.contains(&col.id))
+                    .cloned()
+                    .collect::<Vec<_>>()
+            }
+        };
 
         let use_rich_mode =
             expandable || filterable || column_toggle || editable || group_by.is_some();
@@ -1624,18 +1664,7 @@ impl IntoElement for Table {
                             token_color(|c| c.accent_subtle)
                         })
                         .on_press(move |(): &()| {
-                            let next_set = hidden_sig.with_untracked(|cur| {
-                                let mut set = (**cur).clone();
-                                if !set.remove(&col_id) {
-                                    set.insert(col_id.clone());
-                                }
-                                set
-                            });
-                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                            hidden_sig.set(Rc::new(next_set));
-                            if let Some(cb) = &on_h {
-                                cb(next_vec);
-                            }
+                            change_ids(hidden_sig, on_h.as_ref(), |ids| ids.toggle(&col_id));
                         });
                     if !is_hidden {
                         chip = chip.child(
@@ -1665,44 +1694,52 @@ impl IntoElement for Table {
             let rows = rows.clone();
             let on_sort = on_sort.clone();
             let on_select = on_select.clone();
-            move |hidden_now: &HashSet<SharedString>| {
-                let mut header = view()
+            move |hidden_now: &Ids| {
+                let line = view()
                     .flex_row()
                     .items_center()
                     .w_full()
                     .h(px(s.control_md))
-                    .px(px(t.space.s3))
                     .bg(token_color(|c| c.table_header_background))
                     .border_b_1()
                     .border_color(token_color(|c| c.table_border));
+                let mut leading = Vec::new();
+                let mut cells = Vec::new();
 
                 if expandable {
-                    header = header.child(view().w(px(32.0)));
+                    leading.push(view().w(px(LEADING_WIDTH)).into_element());
                 }
 
                 if selectable {
                     let all_rows = rows.clone();
                     let on_sel_all = on_select.clone();
-                    let all_selected = selected
-                        .with_untracked(|v| !all_rows.is_empty() && v.len() == all_rows.len());
-                    header = header.child(
-                        view().w(px(32.0)).child(
-                            checkbox(all_selected)
-                                .label(select_all_label.clone())
-                                .on_change(move |checked| {
-                                    let next_vec: Vec<SharedString> = if checked {
-                                        all_rows.iter().map(|r| r.id.clone()).collect()
-                                    } else {
-                                        Vec::new()
-                                    };
-                                    let next_set: HashSet<SharedString> =
-                                        next_vec.iter().cloned().collect();
-                                    selected.set(Rc::new(next_set));
-                                    if let Some(cb) = &on_sel_all {
-                                        cb(next_vec);
-                                    }
-                                }),
-                        ),
+                    let shown_rows = rows.clone();
+                    let all_selected = move || {
+                        selected.with(|ids| {
+                            !shown_rows.is_empty()
+                                && shown_rows.iter().all(|row| ids.contains(&row.id))
+                        })
+                    };
+                    leading.push(
+                        view()
+                            .w(px(LEADING_WIDTH))
+                            .child(
+                                Checkbox::following(all_selected)
+                                    .name(select_all_label.clone())
+                                    .on_change(move |checked| {
+                                        // Only these rows: an app that gives a page at a time
+                                        // keeps what is chosen on the others.
+                                        change_ids(selected, on_sel_all.as_ref(), |ids| {
+                                            let these = all_rows.iter().map(|row| &row.id);
+                                            if checked {
+                                                ids.add(these.cloned());
+                                            } else {
+                                                ids.remove(these);
+                                            }
+                                        });
+                                    }),
+                            )
+                            .into_element(),
                     );
                 }
 
@@ -1723,10 +1760,8 @@ impl IntoElement for Table {
                                 .typography(t.typography.label)
                                 .text_color(token_color(|c| c.text_secondary)),
                         );
-                    if let Some(w) = col.width {
-                        cell = cell.w(px(w));
-                    } else {
-                        cell = cell.flex_1();
+                    if !resizable {
+                        cell = layout.sized(cell, col);
                     }
                     if sortable {
                         cell = cell.on_press(move |(): &()| {
@@ -1752,57 +1787,61 @@ impl IntoElement for Table {
                             }
                         });
                     }
-                    header = header.child(cell);
+                    let cell = if resizable {
+                        let label =
+                            SharedString::from(format!("{resize_column_label}: {}", col.label));
+                        let around = view().flex_row().items_center().child(cell.flex_1());
+                        layout
+                            .resizable(layout.sized(around, col), col, label)
+                            .into_element()
+                    } else {
+                        cell.into_element()
+                    };
+                    cells.push((col, cell));
                 }
-                header.into_element()
+                layout.fill(line, leading, cells).into_element()
             }
         };
 
-        if column_toggle {
-            container = container.child(dynamic(move || {
+        let mut header = view().flex_col().w_full();
+        header = if column_toggle {
+            header.child(dynamic(move || {
                 let hidden_now = hidden_sig.get();
                 build_header(&hidden_now)
-            }));
+            }))
         } else {
             let hidden_now = hidden_sig.get_untracked();
-            container = container.child(build_header(&hidden_now));
-        }
+            header.child(build_header(&hidden_now))
+        };
 
         // Per-column filter row.
         if filterable {
             let cols_for_filter = columns.clone();
             let on_filters_cb = on_filters.clone();
             let filter_lbl = filter_column_label;
-            container = container.child(dynamic(move || {
+            header = header.child(dynamic(move || {
                 let hidden_now = hidden_sig.get();
-                let mut frow = view()
+                let line = view()
                     .flex_row()
                     .items_center()
-                    .gap(px(t.space.s2))
                     .w_full()
-                    .px(px(t.space.s3))
                     .py(px(t.space.s1))
                     .bg(token_color(|c| c.table_header_background))
                     .border_b_1()
                     .border_color(token_color(|c| c.table_border));
 
-                if expandable {
-                    frow = frow.child(view().w(px(32.0)));
-                }
-                if selectable {
-                    frow = frow.child(view().w(px(32.0)));
+                let mut leading = Vec::new();
+                let mut cells = Vec::new();
+                for _ in 0..usize::from(expandable) + usize::from(selectable) {
+                    leading.push(view().w(px(LEADING_WIDTH)).into_element());
                 }
 
                 for col in cols_for_filter.iter() {
                     if hidden_now.contains(&col.id) {
                         continue;
                     }
-                    let mut cell = view();
-                    if let Some(w) = col.width {
-                        cell = cell.w(px(w));
-                    } else {
-                        cell = cell.flex_1();
-                    }
+                    // The gap to the next field is the cell's own, so the columns stay in line.
+                    let mut cell = layout.sized(view(), col).pe(px(t.space.s2));
                     if col.filterable {
                         let col_id = col.id.clone();
                         let current_val = filters_sig.with_untracked(|fs| {
@@ -1844,11 +1883,25 @@ impl IntoElement for Table {
                                 ),
                         );
                     }
-                    frow = frow.child(cell);
+                    cells.push((col, cell.into_element()));
                 }
-                frow.into_element()
+                layout.fill(line, leading, cells).into_element()
             }));
         }
+        // Drawn whole, the table scrolls with the page, and its header stays at the page's top.
+        // Drawn row by row in a list of its own, it is above that list or its first row.
+        let (above, header_row) =
+            if use_rich_mode || sticky_header != Some(false) || rows.is_empty() {
+                let above = layout.beside(header.into_element(), shown_columns.clone());
+                let stays = use_rich_mode && sticky_header == Some(true);
+                (
+                    Some(if stays { above.sticky().top_0() } else { above }),
+                    None,
+                )
+            } else {
+                (None, Some(header))
+            };
+        container = container.children(above);
 
         let row_count = rows.len();
         let body = if use_rich_mode {
@@ -1887,16 +1940,17 @@ impl IntoElement for Table {
                 let render_row = |row: &TableRow| -> AnyElement {
                     let row_id = row.id.clone();
                     let is_expanded = expandable && expanded_now.contains(&row_id);
-                    let mut line = view()
+                    let line = view()
                         .flex_row()
                         .items_center()
                         .w_full()
                         .min_h(px(s.list_row))
-                        .px(px(t.space.s3))
                         .py(px(t.space.s1))
                         .border_b_1()
                         .border_color(token_color(|c| c.table_border))
                         .hover(|st| st.bg(token_color(|c| c.list_row_background_hover)));
+                    let mut leading = Vec::new();
+                    let mut cells = Vec::new();
 
                     if expandable {
                         if row.details.is_some() {
@@ -1912,65 +1966,58 @@ impl IntoElement for Table {
                             } else {
                                 tokens::Icon::ChevronRight
                             };
-                            line = line.child(
-                                view().w(px(32.0)).items_center().justify_center().child(
-                                    nsh_base::button()
-                                        .accessibility_label(Some(lbl))
-                                        .size(px(24.0))
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(px(t.radius.sm))
-                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                        .on_press(move |(): &()| {
-                                            let next_set = expanded.with_untracked(|cur| {
-                                                let mut set = (**cur).clone();
-                                                if !set.remove(&toggle_id) {
-                                                    set.insert(toggle_id.clone());
-                                                }
-                                                set
-                                            });
-                                            let next_vec: Vec<SharedString> =
-                                                next_set.iter().cloned().collect();
-                                            expanded.set(Rc::new(next_set));
-                                            if let Some(cb) = &on_exp {
-                                                cb(next_vec);
-                                            }
-                                        })
-                                        .child(
-                                            icon(chevron)
-                                                .icon_size(IconSize::Sm)
-                                                .text_color(token_color(|c| c.text_secondary)),
-                                        ),
-                                ),
+                            leading.push(
+                                view()
+                                    .w(px(LEADING_WIDTH))
+                                    .items_center()
+                                    .justify_center()
+                                    .child(
+                                        nsh_base::button()
+                                            .accessibility_label(Some(lbl))
+                                            .size(px(24.0))
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded(px(t.radius.sm))
+                                            .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                            .on_press(move |(): &()| {
+                                                change_ids(expanded, on_exp.as_ref(), |ids| {
+                                                    ids.toggle(&toggle_id);
+                                                });
+                                            })
+                                            .child(
+                                                icon(chevron)
+                                                    .icon_size(IconSize::Sm)
+                                                    .text_color(token_color(|c| c.text_secondary)),
+                                            ),
+                                    )
+                                    .into_element(),
                             );
                         } else {
-                            line = line.child(view().w(px(32.0)));
+                            leading.push(view().w(px(LEADING_WIDTH)).into_element());
                         }
                     }
 
                     if selectable {
                         let sel_id = row_id.clone();
-                        let is_sel = selected.with_untracked(|v| v.contains(&sel_id));
+                        let shown_id = row_id.clone();
+                        let is_sel = move || selected.with(|ids| ids.contains(&shown_id));
                         let on_sel = on_select.clone();
-                        line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
-                            move |checked| {
-                                let next_set = selected.with_untracked(|cur| {
-                                    let mut set = (**cur).clone();
-                                    if checked {
-                                        set.insert(sel_id.clone());
-                                    } else {
-                                        set.remove(&sel_id);
-                                    }
-                                    set
-                                });
-                                let next_vec: Vec<SharedString> =
-                                    next_set.iter().cloned().collect();
-                                selected.set(Rc::new(next_set));
-                                if let Some(cb) = &on_sel {
-                                    cb(next_vec);
-                                }
-                            },
-                        )));
+                        leading.push(
+                            view()
+                                .w(px(LEADING_WIDTH))
+                                .child(Checkbox::following(is_sel).name(row_name(row)).on_change(
+                                    move |checked| {
+                                        change_ids(selected, on_sel.as_ref(), |ids| {
+                                            if checked {
+                                                ids.add([sel_id.clone()]);
+                                            } else {
+                                                ids.remove([&sel_id]);
+                                            }
+                                        });
+                                    },
+                                ))
+                                .into_element(),
+                        );
                     }
 
                     for (col_idx, col) in cols.iter().enumerate() {
@@ -1988,12 +2035,8 @@ impl IntoElement for Table {
                                 .as_ref()
                                 .is_some_and(|(r, c)| r == &row_id && c == &col.id);
 
-                        let mut cell = view().flex_row().items_center().gap(px(t.space.s1));
-                        if let Some(w) = col.width {
-                            cell = cell.w(px(w));
-                        } else {
-                            cell = cell.flex_1();
-                        }
+                        let mut cell =
+                            layout.sized(view().flex_row().items_center().gap(px(t.space.s1)), col);
 
                         if is_editing {
                             let commit_row = row_id.clone();
@@ -2105,8 +2148,9 @@ impl IntoElement for Table {
                                     .text_color(token_color(|c| c.text_primary)),
                             );
                         }
-                        line = line.child(cell);
+                        cells.push((col, cell.into_element()));
                     }
+                    let line = layout.fill(line, leading, cells);
 
                     if is_expanded && let Some(details) = &row.details {
                         view()
@@ -2116,7 +2160,7 @@ impl IntoElement for Table {
                             .child(
                                 view()
                                     .w_full()
-                                    .ps(px(32.0 + t.space.s3))
+                                    .ps(px(LEADING_WIDTH + t.space.s3))
                                     .pe(px(t.space.s3))
                                     .py(px(t.space.s2))
                                     .bg(token_color(|c| c.table_header_background))
@@ -2193,44 +2237,53 @@ impl IntoElement for Table {
                 .into_element()
         } else {
             let row_h = s.list_row;
-            let list_h = ((row_count as f32) * row_h).min(360.0).max(row_h);
+            // A header that scrolls with the rows takes the room of one.
+            let above_h = if header_row.is_some() {
+                s.control_md
+            } else {
+                0.0
+            };
+            let list_h = (row_count as f32)
+                .mul_add(row_h, above_h)
+                .min(360.0)
+                .max(row_h);
             let cols = columns;
             let rows_ref = rows;
             let hidden_now = hidden_sig.get_untracked();
-            list(row_count, move |pos: Position| {
+            let listed = list(row_count, move |pos: Position| {
                 let row = &rows_ref[pos.index()];
                 let row_id = row.id.clone();
-                let mut line = view()
+                let mut leading = Vec::new();
+                let mut cells = Vec::new();
+                let line = view()
                     .flex_row()
                     .items_center()
                     .w_full()
                     .h(px(row_h))
-                    .px(px(t.space.s3))
                     .border_b_1()
                     .border_color(token_color(|c| c.table_border))
                     .hover(|st| st.bg(token_color(|c| c.list_row_background_hover)));
 
                 if selectable {
-                    let is_sel = selected.with_untracked(|v| v.contains(&row_id));
+                    let shown_id = row_id.clone();
+                    let is_sel = move || selected.with(|ids| ids.contains(&shown_id));
                     let on_sel = on_select.clone();
-                    line = line.child(view().w(px(32.0)).child(checkbox(is_sel).on_change(
-                        move |checked| {
-                            let next_set = selected.with_untracked(|cur| {
-                                let mut set = (**cur).clone();
-                                if checked {
-                                    set.insert(row_id.clone());
-                                } else {
-                                    set.remove(&row_id);
-                                }
-                                set
-                            });
-                            let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                            selected.set(Rc::new(next_set));
-                            if let Some(cb) = &on_sel {
-                                cb(next_vec);
-                            }
-                        },
-                    )));
+                    leading.push(
+                        view()
+                            .w(px(LEADING_WIDTH))
+                            .child(Checkbox::following(is_sel).name(row_name(row)).on_change(
+                                move |checked| {
+                                    change_ids(selected, on_sel.as_ref(), |ids| {
+                                        if checked {
+                                            ids.add([row_id.clone()]);
+                                        } else {
+                                            ids.remove([&row_id]);
+                                        }
+                                    });
+                                },
+                            ))
+                            .into_element(),
+                    );
                 }
 
                 for (col_idx, col) in cols.iter().enumerate() {
@@ -2242,27 +2295,28 @@ impl IntoElement for Table {
                         .get(col_idx)
                         .cloned()
                         .unwrap_or_else(|| SharedString::from(""));
-                    let mut cell = view().child(
-                        text(val)
-                            .typography(t.typography.body)
-                            .text_color(token_color(|c| c.text_primary)),
+                    let cell = layout.sized(
+                        view().child(
+                            text(val)
+                                .typography(t.typography.body)
+                                .text_color(token_color(|c| c.text_primary)),
+                        ),
+                        col,
                     );
-                    if let Some(w) = col.width {
-                        cell = cell.w(px(w));
-                    } else {
-                        cell = cell.flex_1();
-                    }
-                    line = line.child(cell);
+                    cells.push((col, cell.into_element()));
                 }
-                line
+                layout.fill(line, leading, cells)
             })
             .estimated_item_size(px(row_h))
             .w_full()
-            .h(px(list_h))
-            .into_element()
+            .h(px(list_h));
+            match header_row {
+                Some(header) => listed.header(header).into_element(),
+                None => listed.into_element(),
+            }
         };
 
-        container = container.child(body);
+        container = container.child(layout.scrolled(body, shown_columns));
 
         if let Some(page_size) = self.page_size {
             let total = self.total_rows.unwrap_or(row_count);
@@ -2281,6 +2335,69 @@ impl IntoElement for Table {
         }
 
         apply_style(container, self.style).into_element()
+    }
+}
+
+/// The ids a [`Table`] or a [`TreeView`] keeps (the chosen rows, the open ones), as the app
+/// gives and hears them: in the order they were added, as on every other client. The set finds
+/// one at once, whatever their number, for the rows that ask whether they are among them.
+#[derive(Clone, Default, PartialEq)]
+struct Ids {
+    order: Vec<SharedString>,
+    set: HashSet<SharedString>,
+}
+
+impl FromIterator<SharedString> for Ids {
+    fn from_iter<I: IntoIterator<Item = SharedString>>(ids: I) -> Self {
+        let mut kept = Self::default();
+        kept.add(ids);
+        kept
+    }
+}
+
+impl Ids {
+    fn contains(&self, id: &SharedString) -> bool {
+        self.set.contains(id)
+    }
+
+    /// Adds those that are not there yet at the end, in the order given.
+    fn add(&mut self, ids: impl IntoIterator<Item = SharedString>) {
+        for id in ids {
+            if self.set.insert(id.clone()) {
+                self.order.push(id);
+            }
+        }
+    }
+
+    fn remove<'a>(&mut self, ids: impl IntoIterator<Item = &'a SharedString>) {
+        for id in ids {
+            self.set.remove(id);
+        }
+        self.order.retain(|id| self.set.contains(id));
+    }
+
+    /// Takes one away, or adds it at the end.
+    fn toggle(&mut self, id: &SharedString) {
+        if self.contains(id) {
+            self.remove([id]);
+        } else {
+            self.add([id.clone()]);
+        }
+    }
+}
+
+/// Changes the ids of `kept` and reports them all.
+fn change_ids(
+    kept: Signal<Rc<Ids>>,
+    report: Option<&Rc<dyn Fn(Vec<SharedString>)>>,
+    change: impl FnOnce(&mut Ids),
+) {
+    let mut next = kept.with_untracked(|ids| (**ids).clone());
+    change(&mut next);
+    let ids = next.order.clone();
+    kept.set(Rc::new(next));
+    if let Some(report) = report {
+        report(ids);
     }
 }
 
@@ -2323,12 +2440,7 @@ struct FlatTreeRow {
     has_children: bool,
 }
 
-fn flatten_tree(
-    nodes: &[TreeNode],
-    expanded: &HashSet<SharedString>,
-    depth: usize,
-    out: &mut Vec<FlatTreeRow>,
-) {
+fn flatten_tree(nodes: &[TreeNode], expanded: &Ids, depth: usize, out: &mut Vec<FlatTreeRow>) {
     for node in nodes {
         let has_children = !node.children.is_empty();
         out.push(FlatTreeRow {
@@ -2408,10 +2520,8 @@ impl IntoElement for TreeView {
         let t = theme();
         let s = sizes();
         let nodes: Rc<[TreeNode]> = Rc::from(self.nodes);
-        let expanded: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.expanded.into_iter().collect()));
-        let selected: Signal<Rc<HashSet<SharedString>>> =
-            signal(Rc::new(self.selected.into_iter().collect()));
+        let expanded: Signal<Rc<Ids>> = signal(Rc::new(self.expanded.into_iter().collect()));
+        let selected: Signal<Rc<Ids>> = signal(Rc::new(self.selected.into_iter().collect()));
         let multiple = self.multiple;
         let on_exp = self.on_expanded_change;
         let on_sel = self.on_selected_change;
@@ -2461,22 +2571,13 @@ impl IntoElement for TreeView {
                     })
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
                     .on_press(move |(): &()| {
-                        let next_set = selected.with_untracked(|cur| {
+                        change_ids(selected, on_sel.as_ref(), |ids| {
                             if multiple {
-                                let mut set = (**cur).clone();
-                                if !set.remove(&id_select) {
-                                    set.insert(id_select.clone());
-                                }
-                                set
+                                ids.toggle(&id_select);
                             } else {
-                                HashSet::from([id_select.clone()])
+                                *ids = Ids::from_iter([id_select.clone()]);
                             }
                         });
-                        let next_vec: Vec<SharedString> = next_set.iter().cloned().collect();
-                        selected.set(Rc::new(next_set));
-                        if let Some(cb) = &on_sel {
-                            cb(next_vec);
-                        }
                     });
 
                 if has_children {
@@ -2486,19 +2587,7 @@ impl IntoElement for TreeView {
                             .items_center()
                             .justify_center()
                             .on_press(move |(): &()| {
-                                let next_set = expanded.with_untracked(|cur| {
-                                    let mut set = (**cur).clone();
-                                    if !set.remove(&id_toggle) {
-                                        set.insert(id_toggle.clone());
-                                    }
-                                    set
-                                });
-                                let next_vec: Vec<SharedString> =
-                                    next_set.iter().cloned().collect();
-                                expanded.set(Rc::new(next_set));
-                                if let Some(cb) = &on_exp {
-                                    cb(next_vec);
-                                }
+                                change_ids(expanded, on_exp.as_ref(), |ids| ids.toggle(&id_toggle));
                             })
                             .child(icon(tokens::Icon::ChevronRight).icon_size(IconSize::Sm)),
                     );

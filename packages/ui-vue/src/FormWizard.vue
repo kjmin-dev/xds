@@ -1,92 +1,103 @@
 <script setup lang="ts">
+// Multi-step form container pairing step indicators with validation-gated navigation.
 import {
   clampWizardStep,
+  countLabel,
   FORM_WIZARD_PARTS,
   type FormWizardBaseProps,
+  keepWizardFocus,
   rootPart,
+  wizardStepStatus,
 } from "@acme/ui-core";
-import { computed, useSlots } from "vue";
+import { computed, useTemplateRef } from "vue";
+import Button from "./Button.vue";
 import { useLabels } from "./labels.ts";
 
 export type { FormWizardStep } from "@acme/ui-core";
 export type FormWizardProps = FormWizardBaseProps;
 
-const props = withDefaults(defineProps<FormWizardProps>(), {
-  canAdvance: true,
-  previousLabel: undefined,
-  nextLabel: undefined,
-  completeLabel: undefined,
-  summary: undefined,
-});
+const {
+  label,
+  steps,
+  currentStep,
+  canAdvance = true,
+  previousLabel,
+  nextLabel,
+  completeLabel,
+  summary,
+} = defineProps<FormWizardProps>();
 const emit = defineEmits<{
   stepChange: [step: number];
   complete: [];
 }>();
-const slots = useSlots();
+const slots = defineSlots<{ default?(): unknown }>();
 const labels = useLabels();
+const root = useTemplateRef<HTMLDivElement>("root");
 
-const safeStep = computed(() => clampWizardStep(props.currentStep, props.steps.length));
-const activeStep = computed(() => props.steps[safeStep.value]);
-const isFirst = computed(() => safeStep.value <= 0);
-const isLast = computed(() => props.steps.length === 0 || safeStep.value >= props.steps.length - 1);
+const current = computed(() => clampWizardStep(currentStep, steps.length));
+const active = computed(() => steps[current.value]);
+const last = computed(() => current.value >= steps.length - 1);
+
+const back = () => {
+  keepWizardFocus(root.value, current.value - 1);
+  emit("stepChange", current.value - 1);
+};
+const forward = () => {
+  if (last.value) emit("complete");
+  else emit("stepChange", current.value + 1);
+};
 </script>
 
 <template>
-  <div role="region" :aria-label="label" :class="rootPart('FormWizard')">
+  <div ref="root" role="region" :aria-label="label" :class="rootPart('FormWizard')">
     <div :class="FORM_WIZARD_PARTS.header">
       <p v-if="steps.length > 0" :class="FORM_WIZARD_PARTS.progress" role="status">
-        Step {{ safeStep + 1 }} of {{ steps.length }}
+        {{ countLabel(labels.stepProgress, current, steps.length) }}
       </p>
       <ol :class="FORM_WIZARD_PARTS.steps">
         <li
           v-for="(step, index) in steps"
           :key="step.id"
           :class="FORM_WIZARD_PARTS.step"
-          :aria-current="index === safeStep ? 'step' : undefined"
-          :data-status="index < safeStep ? 'complete' : index === safeStep ? 'current' : 'upcoming'"
+          :aria-current="index === current ? 'step' : undefined"
+          :data-status="wizardStepStatus(index, current)"
         >
           <span :class="FORM_WIZARD_PARTS.stepIndex">{{ index + 1 }}</span>
           <span :class="FORM_WIZARD_PARTS.stepTitle">{{ step.title }}</span>
+          <span v-if="step.optional" :class="FORM_WIZARD_PARTS.optional">{{
+            labels.optional
+          }}</span>
         </li>
       </ol>
     </div>
     <div :class="FORM_WIZARD_PARTS.body">
-      <h3 v-if="activeStep" :class="FORM_WIZARD_PARTS.heading">{{ activeStep.title }}</h3>
-      <p v-if="activeStep?.description" :class="FORM_WIZARD_PARTS.description">
-        {{ activeStep.description }}
+      <h3 v-if="active" :class="FORM_WIZARD_PARTS.heading">{{ active.title }}</h3>
+      <p v-if="active?.description" :class="FORM_WIZARD_PARTS.description">
+        {{ active.description }}
       </p>
-      <div v-if="slots.default" :class="FORM_WIZARD_PARTS.content">
-        <slot />
-      </div>
+      <div v-if="slots.default" :class="FORM_WIZARD_PARTS.content"><slot /></div>
       <p v-if="summary" :class="FORM_WIZARD_PARTS.summary">{{ summary }}</p>
     </div>
     <div :class="FORM_WIZARD_PARTS.footer">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         :class="FORM_WIZARD_PARTS.previous"
-        :disabled="isFirst"
-        @click="emit('stepChange', safeStep - 1)"
+        :disabled="current === 0"
+        @press="back"
       >
         {{ previousLabel ?? labels.back }}
-      </button>
-      <button
-        v-if="isLast"
-        type="button"
-        :class="FORM_WIZARD_PARTS.complete"
+      </Button>
+      <!-- One button through every step, so that it keeps the focus as the last one renames it. -->
+      <Button
+        variant="primary"
+        size="sm"
+        :class="last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next"
         :disabled="!canAdvance"
-        @click="emit('complete')"
+        @press="forward"
       >
-        {{ completeLabel ?? labels.complete }}
-      </button>
-      <button
-        v-else
-        type="button"
-        :class="FORM_WIZARD_PARTS.next"
-        :disabled="!canAdvance"
-        @click="emit('stepChange', safeStep + 1)"
-      >
-        {{ nextLabel ?? "Next" }}
-      </button>
+        {{ last ? (completeLabel ?? labels.complete) : (nextLabel ?? labels.next) }}
+      </Button>
     </div>
   </div>
 </template>

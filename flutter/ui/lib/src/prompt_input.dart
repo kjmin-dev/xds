@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'button.dart';
-import 'choices.dart';
 import 'fields.dart';
 import 'labels.dart';
+import 'menus.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
+import 'tokens/types.dart';
 
 /// Selectable model option in a [PromptInput].
 @immutable
@@ -29,7 +30,11 @@ final class PromptAttachment {
 typedef PromptTriggerCallback = void Function(String trigger, String query);
 
 /// Multiline composer for AI prompts with model selector, attachments, trigger detection, and
-/// submit/stop action.
+/// submit/stop action. It grows with its text from two lines to eight, then scrolls.
+///
+/// With a pointer, Enter calls [onSubmit] and Shift+Enter starts a line; on touch, Enter starts a
+/// line. [onTrigger] is called as `@` or `/` starts the word before the caret, with what is typed
+/// after it.
 class PromptInput extends StatelessWidget {
   const PromptInput({
     super.key,
@@ -72,15 +77,18 @@ class PromptInput extends StatelessWidget {
   final ValueChanged<String>? onRemoveAttachment;
   final PromptTriggerCallback? onTrigger;
 
-  void _handleChanged(String next) {
-    onChanged?.call(next);
-    if (onTrigger != null) {
-      final token = next.split(' ').last;
-      if (token.startsWith('/') || token.startsWith('@')) {
-        onTrigger!(token.substring(0, 1), token.substring(1));
-      }
-    }
+  static final _trigger = RegExp(r'(?:^|\s)([@/])(\S*)$');
+
+  void _edited(TextEditingValue edit) {
+    final caret = edit.selection.isValid
+        ? edit.selection.extentOffset
+        : edit.text.length;
+    final word = _trigger.firstMatch(edit.text.substring(0, caret));
+    if (word != null) onTrigger?.call(word[1]!, word[2]!);
   }
+
+  bool _canSubmit(String text) =>
+      !disabled && !streaming && onSubmit != null && text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +96,7 @@ class PromptInput extends StatelessWidget {
     final c = theme.colors;
     final labels = Labels.of(context);
     final corner = BorderRadius.circular(theme.radius.md);
+    final chosen = models.where((option) => option.value == model).firstOrNull;
 
     return Container(
       padding: EdgeInsets.all(theme.space.s3),
@@ -111,12 +120,7 @@ class PromptInput extends StatelessWidget {
               children: [
                 for (final item in attachments)
                   Container(
-                    padding: EdgeInsets.only(
-                      left: theme.space.s2,
-                      right: theme.space.s1,
-                      top: theme.space.s1,
-                      bottom: theme.space.s1,
-                    ),
+                    padding: EdgeInsetsDirectional.only(start: theme.space.s3),
                     decoration: BoxDecoration(
                       color: c.backgroundBase,
                       borderRadius: BorderRadius.circular(theme.radius.full),
@@ -129,11 +133,15 @@ class PromptInput extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       spacing: theme.space.s1,
                       children: [
-                        Text(
-                          item.label,
-                          style: theme.text(
-                            theme.typography.footnote,
-                            c.textPrimary,
+                        Flexible(
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.text(
+                              theme.typography.footnote,
+                              c.textPrimary,
+                            ),
                           ),
                         ),
                         if (onRemoveAttachment != null)
@@ -152,17 +160,23 @@ class PromptInput extends StatelessWidget {
                   ),
               ],
             ),
-          TextField(
+          FieldFrame(
             label: label,
-            value: value,
-            onChanged: _handleChanged,
-            placeholder: placeholder,
-            disabled: disabled,
-            multiline: true,
-            rows: 2,
-            onSubmit: !streaming && !disabled && value.trim().isNotEmpty
-                ? onSubmit
-                : null,
+            child: FieldInput(
+              label: label,
+              value: value,
+              onChanged: (text) => onChanged?.call(text),
+              onEdited: _edited,
+              onEnter: theme.input == Input.pointer
+                  ? (text) {
+                      if (_canSubmit(text)) onSubmit!(text);
+                    }
+                  : null,
+              placeholder: placeholder,
+              disabled: disabled,
+              rows: 2,
+              maxRows: 8,
+            ),
           ),
           Row(
             spacing: theme.space.s2,
@@ -176,27 +190,43 @@ class PromptInput extends StatelessWidget {
                   variant: ButtonVariant.ghost,
                   size: ControlSize.sm,
                 ),
-              if (models.isNotEmpty)
-                Expanded(
-                  child: Wrap(
-                    spacing: theme.space.s1,
-                    runSpacing: theme.space.s1,
-                    children: [
-                      for (final option in models)
-                        Chip(
-                          label: option.label,
-                          onPressed: disabled
-                              ? null
-                              : () => onModelChanged?.call(option.value),
-                          variant: ChipVariant.standard,
-                          selected: option.value == model,
-                          disabled: disabled,
+              Expanded(
+                child: models.isEmpty
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Menu(
+                          label: labels.model,
+                          items: [
+                            for (final option in models)
+                              MenuItem(
+                                label: option.label,
+                                selected: option.value == model,
+                                onSelected: () =>
+                                    onModelChanged?.call(option.value),
+                              ),
+                          ],
+                          trigger: (open) {
+                            final off = disabled || onModelChanged == null;
+                            return Semantics(
+                              label: [labels.model, ?chosen?.label].join(', '),
+                              button: true,
+                              enabled: !off,
+                              onTap: off ? null : open,
+                              excludeSemantics: true,
+                              child: Button(
+                                label: chosen?.label ?? labels.model,
+                                onPressed: off ? null : open,
+                                disabled: off,
+                                variant: ButtonVariant.ghost,
+                                size: ControlSize.sm,
+                                iconEnd: IconName.chevronDown,
+                              ),
+                            );
+                          },
                         ),
-                    ],
-                  ),
-                )
-              else
-                const Spacer(),
+                      ),
+              ),
               if (streaming)
                 Button(
                   label: stopLabel ?? labels.stop,
@@ -209,15 +239,11 @@ class PromptInput extends StatelessWidget {
               else
                 Button(
                   label: submitLabel ?? labels.send,
-                  onPressed:
-                      disabled || value.trim().isEmpty || onSubmit == null
-                      ? null
-                      : () => onSubmit!(value),
+                  onPressed: _canSubmit(value) ? () => onSubmit!(value) : null,
                   variant: ButtonVariant.primary,
                   size: ControlSize.sm,
                   iconStart: IconName.send,
-                  disabled:
-                      disabled || value.trim().isEmpty || onSubmit == null,
+                  disabled: !_canSubmit(value),
                 ),
             ],
           ),

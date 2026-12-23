@@ -94,34 +94,74 @@ const ROOT_CSS_ATTRS = [
   "class",
 ];
 
+// What a theme's stylesheet, as the tokens' own, may give the root other values under.
+const ROOT_CSS_MEDIA = [
+  "(prefers-reduced-motion: reduce)",
+  "(prefers-contrast: more)",
+  "(prefers-color-scheme: dark)",
+  "(pointer: coarse)",
+];
+
 const rootCssCache = new Map<string, string>();
 let cachedRootFontSize: number | undefined;
 let observedRoot: Element | undefined;
 let rootCssObserver: MutationObserver | undefined;
+let rootCssListeners: AbortController | undefined;
 
-/**
- * Clears the cached `:root` CSS custom property values read by `readCssPx` and `readCssMs`.
- * Intended for tests or manual invalidation outside attribute mutations.
- */
-export function clearCssPropertyCache(): void {
+function forgetRootCss(): void {
   rootCssCache.clear();
   cachedRootFontSize = undefined;
+}
+
+/**
+ * Clears the cached `:root` CSS custom property values read by `readCssPx` and `readCssMs`. They
+ * are read again by themselves after a change to the root's attributes, to the stylesheets of the
+ * page or to a preference of the person's; call this after a change that shows in none of these,
+ * such as a rule a script adds to a stylesheet already there, or to `adoptedStyleSheets`.
+ */
+export function clearCssPropertyCache(): void {
+  forgetRootCss();
   rootCssObserver?.disconnect();
   rootCssObserver = undefined;
+  rootCssListeners?.abort();
+  rootCssListeners = undefined;
   observedRoot = undefined;
 }
 
+function onLoad(event: Event): void {
+  const { localName } = event.target as Element;
+  // Not an image or a frame, of which a page loads many.
+  if (localName === "link" || localName === "style") forgetRootCss();
+}
+
 function ensureRootCssObserver(root: Element): void {
-  if (observedRoot === root) return;
+  if (observedRoot === root) {
+    // A change made just before, in the same task, which the observer has not been told of yet.
+    if (rootCssObserver?.takeRecords().length) forgetRootCss();
+    return;
+  }
   clearCssPropertyCache();
   observedRoot = root;
+  rootCssListeners = new AbortController();
+  const { signal } = rootCssListeners;
+  // A <link> or a <style> loads after it is added, and its event does not bubble.
+  document.addEventListener("load", onLoad, { capture: true, signal });
+  for (const query of ROOT_CSS_MEDIA) {
+    // An app's tests may stand in for matchMedia with less than a browser has.
+    globalThis.matchMedia?.(query)?.addEventListener?.("change", forgetRootCss, { signal });
+  }
   if (typeof MutationObserver === "undefined") return;
   try {
-    const observer = new MutationObserver(() => {
-      rootCssCache.clear();
-      cachedRootFontSize = undefined;
-    });
+    const observer = new MutationObserver(forgetRootCss);
     observer.observe(root, { attributes: true, attributeFilter: ROOT_CSS_ATTRS });
+    // A stylesheet taken away, turned off or rewritten.
+    observer.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled", "media"],
+    });
     rootCssObserver = observer;
   } catch {
     // Non-DOM mock roots in unit tests cannot be observed by a real MutationObserver.

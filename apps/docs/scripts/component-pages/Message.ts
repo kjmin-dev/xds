@@ -19,9 +19,17 @@ export const MessagePage: Component = {
       description: "Required. Message sender role.",
     },
     { name: "content", type: "string", description: "Required. Message body text." },
-    { name: "author", type: "string", description: "Optional display author name." },
+    {
+      name: "author",
+      type: "string",
+      description: "Who it is from. The role's label (`user`, `assistant`, `system`) unless set.",
+    },
     { name: "timestamp", type: "string", description: "Optional timestamp string." },
-    { name: "streaming", type: "boolean", description: "Marks the message as actively streaming." },
+    {
+      name: "streaming",
+      type: "boolean",
+      description: "Still arriving: a cursor pulses after the text.",
+    },
     { name: "branchIndex", type: "number", description: "Zero-based active branch index." },
     { name: "branchCount", type: "number", description: "Total number of response branches." },
     { name: "feedback", type: '"up" | "down"', description: "Selected feedback state." },
@@ -40,5 +48,5 @@ export const MessagePage: Component = {
     },
   ],
   demo: "web",
-  preview: "AI & Agentic",
+  preview: "Message",
 };

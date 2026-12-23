@@ -15,6 +15,8 @@ import {
   type Host,
   isCallback,
   isNode,
+  isRender,
+  rendered,
   resolve,
   type Screen,
   type Slot,
@@ -323,7 +325,7 @@ const COMPONENTS = {
 // with another type, or requires one the data may leave out, with the names of those props.
 // It has to be empty.
 type Misfit<N extends ComponentName> = Misfits<
-  Camelized<Components<Drawn>[N]>,
+  Camelized<Components<Drawn, Drawn>[N]>,
   Taken<(typeof COMPONENTS)[N]>
 >;
 ({}) satisfies { [N in ComponentName as [Misfit<N>] extends [never] ? never : N]: Misfit<N> };
@@ -388,13 +390,16 @@ export const Preview = defineComponent({
         const type = (components?.[name] ?? COMPONENTS[name]) as Component & { props?: Props };
         const declared = new Set(Object.keys(type.props ?? {}));
         const props: Props = {};
-        const slots: Record<string, () => VNodeChild> = {};
+        const slots: Record<string, (scope: Props) => VNodeChild> = {};
         for (const [key, value] of Object.entries(given)) {
           if (key === "onChange") {
             const model = MODELS.find((name) => declared.has(name));
             props[model ? `onUpdate:${model}` : key] = resolve(value, key, host);
           } else if (isCallback(key) || declared.has(camelize(key)) || isAttribute(key)) {
             props[key] = resolve(value, key, host);
+          } else if (isRender(key)) {
+            // A scoped slot, whose props are what another framework passes as arguments.
+            slots[key] = (scope) => host.draw(rendered(value, host, Object.values(scope)));
           } else slots[key] = () => host.draw(value as Slot<State>);
         }
         if (children.length > 0) slots.default = () => host.draw(children);

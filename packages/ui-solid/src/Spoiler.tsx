@@ -1,5 +1,13 @@
-import { classes, rootPart, SPOILER_PARTS, type SpoilerBaseProps } from "@acme/ui-core";
-import { createSignal, createUniqueId, type Element } from "solid-js";
+import {
+  classes,
+  isControlled,
+  rootPart,
+  SPOILER_PARTS,
+  type SpoilerBaseProps,
+  watchSpoiler,
+} from "@acme/ui-core";
+import { createEffect, createSignal, createUniqueId, type Element, Show } from "solid-js";
+import { createControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 
@@ -11,17 +19,22 @@ export type SpoilerProps = SpoilerBaseProps &
 
 const ROOT = rootPart("Spoiler");
 
+/**
+ * Cuts long content off after a number of lines, with a toggle that shows the rest. Content that
+ * fits has no toggle. Without `expanded` it keeps its own state, from `defaultExpanded`.
+ */
 export function Spoiler(props: SpoilerProps) {
   const labels = useLabels();
   const contentId = createUniqueId();
-  const [internal, setInternal] = createSignal(Boolean(props.defaultExpanded));
-  const isExpanded = () => (props.expanded !== undefined ? props.expanded : internal());
-
-  const toggle = () => {
-    const next = !isExpanded();
-    if (props.expanded === undefined) setInternal(next);
-    props.onExpandedChange?.(next);
-  };
+  const [content, setContent] = createSignal<HTMLDivElement>();
+  const [clamped, setClamped] = createSignal(false);
+  const expanded = createControllable({
+    controlled: () => isControlled(props, "expanded"),
+    value: () => props.expanded ?? false,
+    defaultValue: () => props.defaultExpanded ?? false,
+    onChange: (next) => props.onExpandedChange?.(next),
+  });
+  createEffect(content, (element) => (element ? watchSpoiler(element, setClamped) : undefined));
 
   return (
     <div
@@ -30,26 +43,29 @@ export function Spoiler(props: SpoilerProps) {
       aria-label={props.label}
       class={classes(ROOT, props.class)}
       style={props.style}
-      data-expanded={isExpanded() ? "true" : "false"}
+      data-expanded={expanded.value() ? "true" : "false"}
     >
       <div
+        ref={setContent}
         id={contentId}
         class={SPOILER_PARTS.content}
         style={{ "--acme-spoiler-max-lines": String(props.maxLines ?? 3) }}
       >
         {props.children}
       </div>
-      <button
-        type="button"
-        class={SPOILER_PARTS.toggle}
-        aria-expanded={isExpanded() ? "true" : "false"}
-        aria-controls={contentId}
-        onClick={toggle}
-      >
-        {isExpanded()
-          ? (props.collapseLabel ?? labels().showLess)
-          : (props.expandLabel ?? labels().showMore)}
-      </button>
+      <Show when={clamped()}>
+        <button
+          type="button"
+          class={SPOILER_PARTS.toggle}
+          aria-expanded={expanded.value() ? "true" : "false"}
+          aria-controls={contentId}
+          onClick={() => expanded.set(!expanded.value())}
+        >
+          {expanded.value()
+            ? (props.collapseLabel ?? labels().showLess)
+            : (props.expandLabel ?? labels().showMore)}
+        </button>
+      </Show>
     </div>
   );
 }

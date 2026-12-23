@@ -1,0 +1,1 @@
+- **Component contract** — `design/components.json` lists what a component does under `behaviors` and the fields of its item types under `api.types`. Every client proves each behavior with a test of its own, and an option that a Rust builder takes and drops fails the checks.

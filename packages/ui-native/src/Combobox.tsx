@@ -225,6 +225,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
             label={label}
             rows={shown}
             rowKey={optionKey}
+            rowKind={optionKind}
             renderRow={(option, index) => (
               <MenuRow
                 role={multiple ? "checkbox" : "button"}
@@ -281,6 +282,10 @@ const ComboboxTag = memo(({ index, label, removeLabel, disabled, onRemove }: Com
 const EMPTY_VALUES: readonly never[] = [];
 
 const optionKey = (option: SelectOption<string>) => option.value;
+
+// A description wraps as the sheet's width lets it, so its row has to be measured.
+const optionKind = (option: SelectOption<string>) =>
+  option.description ? undefined : ("line" as const);
 
 const useStyles = themed(({ radius, size, space }) => {
   const control = size.touch;

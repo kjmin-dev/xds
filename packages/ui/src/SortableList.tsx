@@ -1,7 +1,9 @@
-import { arrowDown, arrowUp } from "@acme/tokens/icons";
+import { arrowDown, arrowUp, gripVertical } from "@acme/tokens/icons";
 import {
   classes,
-  reorderSortableIds,
+  dragSortableRow,
+  moveSortableRow,
+  nextSortablePlace,
   rootAttributes,
   rootPart,
   SORTABLE_LIST_PARTS,
@@ -15,10 +17,14 @@ export type { SortableListItem } from "@acme/ui-core";
 
 export type SortableListProps = SortableListBaseProps &
   RootProps & {
+    /** Called with the ids in their new order, once for each move. */
     onReorder?: (ids: string[]) => void;
   };
 
-/** Reorderable list providing accessible move-up and move-down controls. */
+/**
+ * A list whose rows a person puts in order: by dragging one by its handle, or with the buttons
+ * at its end, which are what the keyboard and a screen reader use. A disabled row keeps its place.
+ */
 export function SortableList(props: SortableListProps) {
   const labels = useLabels();
   const {
@@ -32,9 +38,6 @@ export function SortableList(props: SortableListProps) {
     style,
   } = props;
 
-  const resolvedUp = moveUpLabel ?? labels.moveUp;
-  const resolvedDown = moveDownLabel ?? labels.moveDown;
-
   return (
     <ul
       {...rootAttributes(props)}
@@ -43,13 +46,23 @@ export function SortableList(props: SortableListProps) {
       style={style}
     >
       {items.map((item, index) => {
-        const itemDisabled = disabled || Boolean(item.disabled);
+        const still = disabled || Boolean(item.disabled);
         return (
           <li
             key={item.id}
             className={SORTABLE_LIST_PARTS.item}
-            data-disabled={itemDisabled ? "true" : undefined}
+            data-value={item.id}
+            data-disabled={still ? "true" : undefined}
           >
+            <span
+              aria-hidden="true"
+              className={SORTABLE_LIST_PARTS.handle}
+              onPointerDown={
+                still ? undefined : (event) => dragSortableRow(event, items, onReorder)
+              }
+            >
+              <Icon icon={gripVertical} size="sm" />
+            </span>
             <div className={SORTABLE_LIST_PARTS.text}>
               <span className={SORTABLE_LIST_PARTS.label}>{item.label}</span>
               {item.description && (
@@ -59,19 +72,23 @@ export function SortableList(props: SortableListProps) {
             <div className={SORTABLE_LIST_PARTS.actions}>
               <button
                 type="button"
-                className={SORTABLE_LIST_PARTS.moveButton}
-                aria-label={`${resolvedUp} ${item.label}`}
-                disabled={itemDisabled || index === 0}
-                onClick={() => onReorder?.(reorderSortableIds(items, index, index - 1))}
+                className={classes(SORTABLE_LIST_PARTS.moveButton, SORTABLE_LIST_PARTS.moveUp)}
+                aria-label={`${moveUpLabel ?? labels.moveUp} ${item.label}`}
+                disabled={still || nextSortablePlace(items, index, -1) === undefined}
+                onClick={(event) =>
+                  moveSortableRow(event.currentTarget, items, index, -1, onReorder)
+                }
               >
                 <Icon icon={arrowUp} size="sm" />
               </button>
               <button
                 type="button"
-                className={SORTABLE_LIST_PARTS.moveButton}
-                aria-label={`${resolvedDown} ${item.label}`}
-                disabled={itemDisabled || index === items.length - 1}
-                onClick={() => onReorder?.(reorderSortableIds(items, index, index + 1))}
+                className={classes(SORTABLE_LIST_PARTS.moveButton, SORTABLE_LIST_PARTS.moveDown)}
+                aria-label={`${moveDownLabel ?? labels.moveDown} ${item.label}`}
+                disabled={still || nextSortablePlace(items, index, 1) === undefined}
+                onClick={(event) =>
+                  moveSortableRow(event.currentTarget, items, index, 1, onReorder)
+                }
               >
                 <Icon icon={arrowDown} size="sm" />
               </button>

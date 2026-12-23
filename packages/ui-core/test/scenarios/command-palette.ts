@@ -1,26 +1,37 @@
 import { builder } from "../../src/preview/model.ts";
 
-type State = { open: boolean; picked: string };
+type State = { open: boolean; picked: string; loaded: "some" | "more" | "one" };
 const { ui, el, screen } = builder<State>();
+
+const COMMANDS = [
+  { id: "create", label: "Create file", group: "Files" },
+  { id: "disabled", label: "Disabled action", disabled: true, group: "Files" },
+  { id: "deploy", label: "Deploy app", group: "Ops" },
+];
+
+/** The commands an app has at first, and those that come or go while the palette is open. */
+const LOADED = {
+  some: COMMANDS,
+  more: [...COMMANDS, { id: "release", label: "Release app", group: "Ops" }],
+  one: COMMANDS.slice(0, 1),
+} as const;
 
 export function commandPalette() {
   return screen(
-    { open: false, picked: "None" },
+    { open: false, picked: "None", loaded: "some" },
     el(
       "div",
       {},
       ui.Button({ onPress: () => ({ open: true }) }, "Open palette"),
+      ui.Button({ onPress: () => ({ loaded: "more" }) }, "Load more"),
+      ui.Button({ onPress: () => ({ loaded: "one" }) }, "Keep one"),
       ui.Text({}, (s) => s.picked),
       ui.CommandPalette({
         open: (s) => s.open,
         label: "Command palette",
         placeholder: "Search commands...",
         shortcut: false,
-        commands: [
-          { id: "create", label: "Create file", group: "Files" },
-          { id: "disabled", label: "Disabled action", disabled: true, group: "Files" },
-          { id: "deploy", label: "Deploy app", group: "Ops" },
-        ],
+        commands: (s) => LOADED[s.loaded],
         onOpenChange: (_, open) => ({ open }),
         onSelect: (_, id) => ({ picked: `Picked: ${id}` }),
       }),

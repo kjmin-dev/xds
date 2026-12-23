@@ -68,9 +68,16 @@ export const PEERS = {
   expo: "^58.0.25",
   "expo-blur": "^58.0.6",
   "expo-glass-effect": "^58.0.5",
+  "expo-haptics": "^58.0.8",
   "expo-linear-gradient": "^58.0.4",
 } as const;
-export const OPTIONAL_PEERS = ["expo", "expo-blur", "expo-glass-effect", "expo-linear-gradient"];
+export const OPTIONAL_PEERS = [
+  "expo",
+  "expo-blur",
+  "expo-glass-effect",
+  "expo-haptics",
+  "expo-linear-gradient",
+];
 
 export function run(command: string, args: string[], cwd: string) {
   execFileSync(command, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
@@ -153,7 +160,7 @@ export function readme(): string {
     "",
     "## Highlights",
     "",
-    "- **Expo & bare React Native** — supports React Native 0.86–0.88; Expo modules (`expo-blur`, `expo-glass-effect`, `expo-linear-gradient`) are optional peers for adaptive glass surfaces.",
+    "- **Expo & bare React Native** — supports React Native 0.86–0.88; Expo modules (`expo-blur`, `expo-glass-effect`, `expo-linear-gradient`) are optional peers for adaptive glass surfaces, and `expo-haptics` for haptic feedback.",
     "- **Pre-compiled with React Compiler** — shipped ready to run without configuring React Compiler over `node_modules`.",
     "- **5 WCAG contrast-checked themes** — import presets from `@xds/react-native/themes` or generate custom brand themes with `npx @xds/cli export-theme --format react-native`.",
     "- **Customizable `Defaults` & `Labels`** — override component option defaults and localized accessibility strings per subtree.",
@@ -173,7 +180,7 @@ export function readme(): string {
     "cd ios && pod install",
     "```",
     "",
-    "`@xds/react-native` wraps each `BottomSheet` modal in its own `GestureHandlerRootView`, so xds components work without wrapping the app root. If your app uses `react-native-gesture-handler` directly outside xds sheets, wrap your root component in `<GestureHandlerRootView style={{ flex: 1 }}>`.",
+    "`@xds/react-native` wraps each `BottomSheet` modal, `SortableList`, `SwipeableRow` and `WheelPicker` in a `GestureHandlerRootView` of its own, so xds components work without wrapping the app root. If your app uses `react-native-gesture-handler` directly, or puts a `SortableList` in a page that scrolls on Android, wrap your root component in `<GestureHandlerRootView style={{ flex: 1 }}>`.",
     "",
     "## Quick start",
     "",

@@ -128,9 +128,10 @@ pub enum SidebarEvent {
 /// The top-level places of an app where a pointer is used, the counterpart of `TabBar` on touch. Pointer clients only. Collapsed, it shows icons only.
 #[component]
 pub fn Sidebar(props: SidebarProps, cx: Scope<SidebarEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::Sidebar::new(props.sections.get().into_iter().map(Into::into));
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
         if let Some(value) = props.label.get() {
@@ -145,7 +146,10 @@ pub fn Sidebar(props: SidebarProps, cx: Scope<SidebarEvent>) -> impl IntoElement
         if let Some(value) = props.collapsed.get() {
             it = it.collapsed(value);
         }
-        it = it.on_change(move |value| cx.emit(SidebarEvent::Change(value)));
+        it = it.on_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(SidebarEvent::Change(value));
+        });
         it.into_element()
     })
 }
@@ -243,12 +247,13 @@ pub enum StepsEvent {
 /// An ordered flow with an explicit current step, completion and per-step errors. Optional navigation requests a change; the app owns validation and progression.
 #[component]
 pub fn Steps(props: StepsProps, cx: Scope<StepsEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::Steps::new(props.steps.get());
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
         if let Some(value) = props.layout.get() {
@@ -257,7 +262,10 @@ pub fn Steps(props: StepsProps, cx: Scope<StepsEvent>) -> impl IntoElement {
         if let Some(value) = props.completed_label.get() {
             it = it.completed_label(value);
         }
-        it = it.on_change(move |value| cx.emit(StepsEvent::Change(value)));
+        it = it.on_change(move |value| {
+            held_value.said(Some(value));
+            cx.emit(StepsEvent::Change(value));
+        });
         it.into_element()
     })
 }
@@ -501,6 +509,7 @@ pub enum TabsEvent {
 /// A row of tabs over the content of the chosen one.
 #[component]
 pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let render = props.render_item.get();
         let items = props.items.get().into_iter().map(|item| {
@@ -508,7 +517,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
             c::TabItem::new(item.value, item.label, content).disabled(item.disabled)
         });
         let mut it = c::Tabs::new(items);
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
         if let Some(value) = props.label.get() {
@@ -517,7 +526,10 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         if let Some(value) = props.full_width.get() {
             it = it.full_width(value);
         }
-        it = it.on_change(move |value| cx.emit(TabsEvent::Change(value)));
+        it = it.on_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(TabsEvent::Change(value));
+        });
         it.into_element()
     })
 }

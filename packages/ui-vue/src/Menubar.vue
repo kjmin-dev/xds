@@ -1,115 +1,132 @@
 <script setup lang="ts">
-import { MENUBAR_PARTS, type MenubarBaseProps, rootPart } from "@acme/ui-core";
-import { onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+// The menus of an application, side by side. The bar is one stop of the Tab key; the arrow keys
+// move across the names and, in an open menu, to the neighboring one. While a menu is open the
+// pointer opens the one whose name it is over.
+import { space } from "@acme/tokens";
+import {
+  createItemPropsCache,
+  clickMenubarName,
+  enterMenubarName,
+  leaveEscapeToFields,
+  MENUBAR_PARTS,
+  type MenubarBaseProps,
+  type MenubarItem,
+  type MenubarMenu,
+  menubarItemClass,
+  menubarTabStop,
+  moveMenubarMenu,
+  moveMenubarName,
+  openMenubarMenu,
+  pressMenubarName,
+  readCssPx,
+  rootPart,
+} from "@acme/ui-core";
+import * as menu from "@zag-js/menu";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
+import Portal from "./Portal.vue";
+import { usePresence } from "./presence.ts";
+import { type TriggerProps, TriggerScope } from "./trigger.ts";
 
 export type { MenubarItem, MenubarMenu } from "@acme/ui-core";
 export type MenubarProps = MenubarBaseProps;
 
-const props = defineProps<MenubarProps>();
+const { label, menus } = defineProps<MenubarProps>();
 const emit = defineEmits<{
+  /** The id of the item that is chosen. */
   select: [id: string];
 }>();
 
-const openMenuId = ref<string | null>(null);
-const rootEl = useTemplateRef<HTMLDivElement>("rootEl");
+const id = useId();
+const service = useMachine(
+  menu.machine,
+  computed((): menu.Props => ({
+    id,
+    positioning: {
+      placement: "bottom-start",
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
+    },
+    onSelect: (details) => emit("select", details.value),
+    onEscapeKeyDown: leaveEscapeToFields,
+    // The arrow keys go round from the last item to the first, as in a native menu.
+    loopFocus: true,
+  })),
+);
+const api = computed(() => menu.connect(service, normalizeProps));
+const focused = ref<string>();
+const tabStop = computed(() => menubarTabStop(menus, focused.value));
+const opened = computed(() => openMenubarMenu(menus, api.value.triggerValue));
+const popup = useTemplateRef<HTMLDivElement>("popup");
+const present = usePresence(
+  () => api.value.open,
+  () => [popup.value],
+);
 
-const onPointerDown = (event: PointerEvent) => {
-  if (!rootEl.value?.contains(event.target as Node)) {
-    openMenuId.value = null;
-  }
+// Whether the last press on a name opened its menu, which its click must then leave open.
+let pressOpened = false;
+const nameProps = (each: MenubarMenu) => {
+  // Zag's handler for a press is left out: it keeps the press from focusing the name, and the
+  // focus that comes back to it as the menu closes would then show the keyboard's ring.
+  const { onPointerdown: _onPointerdown, ...trigger } = api.value.getTriggerProps({
+    value: each.id,
+  }) as TriggerProps;
+  return mergeProps(trigger, {
+    onFocus: () => (focused.value = each.id),
+    onPointerenter: (event: PointerEvent) => enterMenubarName(event, api.value, each),
+    onPointerdown: (event: PointerEvent) => {
+      pressOpened = pressMenubarName(event, api.value, each);
+    },
+    onClick: (event: MouseEvent) => {
+      clickMenubarName(event, api.value, each, pressOpened);
+      pressOpened = false;
+    },
+    onKeydown: (event: KeyboardEvent) => moveMenubarName(event),
+  });
 };
-
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    openMenuId.value = null;
-  }
-};
-
-watch(openMenuId, (current) => {
-  if (current) {
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-  } else {
-    window.removeEventListener("pointerdown", onPointerDown);
-    window.removeEventListener("keydown", onKeyDown);
-  }
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("pointerdown", onPointerDown);
-  window.removeEventListener("keydown", onKeyDown);
-});
-
-const handleTriggerKeyDown = (event: KeyboardEvent, index: number) => {
-  if (props.menus.length === 0) return;
-  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-    event.preventDefault();
-    const delta = event.key === "ArrowRight" ? 1 : -1;
-    const nextIndex = (index + delta + props.menus.length) % props.menus.length;
-    const nextMenu = props.menus[nextIndex];
-    const triggers = rootEl.value?.querySelectorAll<HTMLButtonElement>(
-      `[data-menubar-trigger="true"]`,
-    );
-    triggers?.[nextIndex]?.focus();
-    if (openMenuId.value !== null && nextMenu) {
-      openMenuId.value = nextMenu.id;
-    }
-  } else if (event.key === "ArrowDown") {
-    event.preventDefault();
-    const menu = props.menus[index];
-    if (menu) openMenuId.value = menu.id;
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    openMenuId.value = null;
-  }
-};
-
-const selectItem = (id: string, disabled?: boolean) => {
-  if (disabled) return;
-  emit("select", id);
-  openMenuId.value = null;
-};
+const content = computed(() =>
+  mergeProps(api.value.getContentProps(), {
+    // This handler runs before Zag's.
+    onKeydown: (event: KeyboardEvent) => moveMenubarMenu(event, api.value, menus),
+  }),
+);
+const keep = createItemPropsCache();
+const itemProps = (of: MenubarMenu, item: MenubarItem) =>
+  keep(`${of.id}:${item.id}`, api.value.getItemProps({ value: item.id, disabled: item.disabled }));
 </script>
 
 <template>
-  <div ref="rootEl" role="menubar" :aria-label="label" :class="rootPart('Menubar')">
-    <div v-for="(menu, index) in menus" :key="menu.id" :class="MENUBAR_PARTS.menuWrap">
-      <button
-        type="button"
-        role="menuitem"
-        data-menubar-trigger="true"
-        aria-haspopup="menu"
-        :aria-expanded="openMenuId === menu.id"
-        :class="MENUBAR_PARTS.trigger"
-        @click="openMenuId = openMenuId === menu.id ? null : menu.id"
-        @mouseenter="openMenuId !== null && openMenuId !== menu.id && (openMenuId = menu.id)"
-        @keydown="handleTriggerKeyDown($event, index)"
-      >
-        {{ menu.label }}
-      </button>
-      <div
-        v-if="openMenuId === menu.id"
-        role="menu"
-        :aria-label="menu.label"
-        :class="MENUBAR_PARTS.popup"
-      >
-        <template v-for="item in menu.items" :key="item.id">
-          <hr v-if="item.separator" :class="MENUBAR_PARTS.separator" />
-          <button
-            v-else
-            type="button"
-            role="menuitem"
-            :disabled="item.disabled"
-            :data-danger="item.danger ? 'true' : undefined"
-            :class="MENUBAR_PARTS.item"
-            @click="selectItem(item.id, item.disabled)"
-          >
-            <span :class="MENUBAR_PARTS.itemLabel">{{ item.label }}</span>
-            <span v-if="item.shortcut" :class="MENUBAR_PARTS.shortcut">{{ item.shortcut }}</span>
-          </button>
-        </template>
-      </div>
-    </div>
+  <div role="menubar" :aria-label="label" :class="rootPart('Menubar')">
+    <button
+      v-for="each in menus"
+      :key="each.id"
+      v-bind="nameProps(each)"
+      type="button"
+      role="menuitem"
+      :tabindex="each.id === tabStop ? 0 : -1"
+      :class="MENUBAR_PARTS.trigger"
+    >
+      {{ each.label }}
+    </button>
+    <Portal v-if="present && opened">
+      <!-- Nothing inside opens an overlay from a control outside it. -->
+      <TriggerScope :trigger="null">
+        <div v-bind="api.getPositionerProps()" :class="MENUBAR_PARTS.positioner">
+          <!-- Shown through its exit animation; Zag would hide it as it closes. -->
+          <div v-bind="content" ref="popup" :hidden="false" :class="MENUBAR_PARTS.popup">
+            <template v-for="item in opened.items" :key="`${opened.id}:${item.id}`">
+              <div
+                v-if="item.separator"
+                v-bind="api.getSeparatorProps()"
+                :class="MENUBAR_PARTS.separator"
+              />
+              <div v-else v-bind="itemProps(opened, item)" :class="menubarItemClass(item.danger)">
+                <span :class="MENUBAR_PARTS.itemLabel">{{ item.label }}</span>
+                <kbd v-if="item.shortcut" :class="MENUBAR_PARTS.shortcut">{{ item.shortcut }}</kbd>
+              </div>
+            </template>
+          </div>
+        </div>
+      </TriggerScope>
+    </Portal>
   </div>
 </template>

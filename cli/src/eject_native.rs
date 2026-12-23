@@ -435,6 +435,51 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "Srgb.swift",
     ),
     (
+        "fittedHeight",
+        "swift/ui/Sources/AcmeUI/Internal/FittedHeight.swift",
+        "FittedHeight.swift",
+    ),
+    (
+        "FittedRows",
+        "swift/ui/Sources/AcmeUI/Internal/FittedHeight.swift",
+        "FittedHeight.swift",
+    ),
+    (
+        "PickerTriggerField",
+        "swift/ui/Sources/AcmeUI/Internal/PickerParts.swift",
+        "PickerParts.swift",
+    ),
+    (
+        "PickerOptionList",
+        "swift/ui/Sources/AcmeUI/Internal/PickerParts.swift",
+        "PickerParts.swift",
+    ),
+    (
+        "formatDurationMs",
+        "swift/ui/Sources/AcmeUI/Internal/Durations.swift",
+        "Durations.swift",
+    ),
+    (
+        "FeedArrival",
+        "swift/ui/Sources/AcmeUI/Internal/FeedArrival.swift",
+        "FeedArrival.swift",
+    ),
+    (
+        "longPressOpens",
+        "swift/ui/Sources/AcmeUI/Internal/LongPressOpens.swift",
+        "LongPressOpens.swift",
+    ),
+    (
+        "ModalFocus",
+        "swift/ui/Sources/AcmeUI/Internal/ModalFocus.swift",
+        "ModalFocus.swift",
+    ),
+    (
+        "PanRegion",
+        "swift/ui/Sources/AcmeUI/Internal/PanRegion.swift",
+        "PanRegion.swift",
+    ),
+    (
         "ModalOverlayPresenter",
         "swift/ui/Sources/AcmeUI/Internal/OverlayHost.swift",
         "OverlayHost.swift",
@@ -451,20 +496,23 @@ fn render_swift(
     component_files: &mut BTreeMap<String, String>,
     support_files: &mut BTreeMap<String, String>,
 ) -> Result<()> {
-    let mut needed_support: BTreeMap<&str, &str> = BTreeMap::new();
+    // A support file may need another one, so the ones it brings are searched as well.
+    let mut to_search = Vec::new();
     for group in groups {
         let renamed = extract_template_source(NativeChannel::Swift, &group.template_path)?;
         let rewritten = ensure_swift_import(&renamed);
-        for &(symbol, tpl_path, out_name) in SWIFT_SUPPORT_SYMBOLS {
-            if rewritten.contains(symbol) {
-                needed_support.insert(out_name, tpl_path);
-            }
-        }
+        to_search.push(rewritten.clone());
         component_files.insert(group.file_name.clone(), rewritten);
     }
-    for (out_name, tpl_path) in needed_support {
-        let renamed = extract_template_source(NativeChannel::Swift, tpl_path)?;
-        support_files.insert(out_name.to_owned(), ensure_swift_import(&renamed));
+    while let Some(text) = to_search.pop() {
+        for &(symbol, tpl_path, out_name) in SWIFT_SUPPORT_SYMBOLS {
+            if text.contains(symbol) && !support_files.contains_key(out_name) {
+                let renamed = extract_template_source(NativeChannel::Swift, tpl_path)?;
+                let support = ensure_swift_import(&renamed);
+                to_search.push(support.clone());
+                support_files.insert(out_name.to_owned(), support);
+            }
+        }
     }
     Ok(())
 }
@@ -799,4 +847,90 @@ fn rewrite_rust_imports(
         result.push('\n');
     }
     (result, helpers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn internal_types(text: &str) -> Vec<String> {
+        text.lines()
+            .filter_map(|line| {
+                let line = line.strip_prefix("final ").unwrap_or(line);
+                let rest = ["struct ", "class ", "enum ", "protocol "]
+                    .iter()
+                    .find_map(|kind| line.strip_prefix(kind))?;
+                rest.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .next()
+                    .map(str::to_owned)
+            })
+            .collect()
+    }
+
+    fn names(text: &str, wanted: &str) -> bool {
+        text.lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .flat_map(|line| line.split(|c: char| !c.is_alphanumeric() && c != '_'))
+            .any(|word| word == wanted)
+    }
+
+    /// Components whose copy does not compile yet: the type they need stands in the file of
+    /// another component, and has to move to one of its own first, as `PickerParts.swift` did.
+    const KNOWN_GAPS: &[(&str, &str)] = &[
+        ("Card", "ResolvedCardAppearance"),
+        ("Chip", "ResolvedChipAppearance"),
+        ("ColorPicker", "NativeSingleLineField"),
+        ("IconButton", "XdsActionButtonStyle"),
+        ("NumberField", "EntryField"),
+        ("PinInput", "EntryField"),
+        ("SearchField", "NativeSingleLineField"),
+    ];
+
+    /// The ejected files import the library, which shows them its public names only.
+    #[test]
+    fn an_ejected_swift_component_brings_the_internal_types_it_uses() {
+        let internal: Vec<(String, String)> = template::template()
+            .files
+            .keys()
+            .filter(|path| path.starts_with("swift/ui/Sources/AcmeUI/"))
+            .flat_map(|path| {
+                let text = extract_template_source(NativeChannel::Swift, path).expect("a source");
+                internal_types(&text)
+                    .into_iter()
+                    .map(|name| (name, path.clone()))
+            })
+            .collect();
+        assert!(
+            internal
+                .iter()
+                .any(|(name, _)| name == "PickerTriggerField")
+        );
+
+        let catalog = NativeCatalog::load(NativeChannel::Swift).expect("the catalog");
+        let mut missing = Vec::new();
+        for group in &catalog.groups {
+            let component = group.components[0].clone();
+            let ejected = catalog
+                .render_ejected(&BTreeSet::from([component.clone()]), "xds.ui")
+                .expect("the ejected files");
+            let text = ejected
+                .component_files
+                .values()
+                .chain(ejected.support_files.values())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n");
+            let brought = internal_types(&text);
+            for (name, _) in &internal {
+                if names(&text, name) && !brought.contains(name) {
+                    missing.push((component.clone(), name.clone()));
+                }
+            }
+        }
+        let known: Vec<(String, String)> = KNOWN_GAPS
+            .iter()
+            .map(|&(component, name)| (component.to_owned(), name.to_owned()))
+            .collect();
+        assert_eq!(missing, known);
+    }
 }

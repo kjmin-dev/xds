@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createRowScroller,
   isVirtualTable,
   NO_ROWS,
   pageIndex,
@@ -113,4 +114,177 @@ test("table virtualization threshold and uniformRowOffsets work as expected", ()
   assert.equal(isVirtualTable(Array.from({ length: 199 })), false);
   assert.equal(isVirtualTable(Array.from({ length: 200 })), true);
   assert.deepEqual([...uniformRowOffsets(3, 40)], [0, 40, 80, 120]);
+});
+
+/**
+ * A list of `count` options on a page of only what `createRowScroller` reads of one, with rows
+ * of `sizes` that a check may change, `resize` for what the browser then tells of them, and
+ * `reads` for the times the page was asked for a size.
+ */
+function fakeList(count: number, describedRow: (index: number) => boolean) {
+  const all = Array.from({ length: count }, (_, index) =>
+    describedRow(index) ? { description: "help" } : {},
+  );
+  const sizes = { plain: 30, described: 50 };
+  const watched = new Set<unknown>();
+  let notify: (entries: object[]) => void = () => {};
+  let reads = 0;
+  let shown = NO_ROWS;
+  let rows: object[] = [];
+  const heightOf = (index: number) => (describedRow(index) ? sizes.described : sizes.plain);
+  const element = {
+    scrollTop: 0,
+    clientTop: 0,
+    get clientHeight() {
+      reads += 1;
+      return 300;
+    },
+    get offsetHeight() {
+      reads += 1;
+      return 300;
+    },
+    getBoundingClientRect() {
+      reads += 1;
+      return { top: 0, height: 300 };
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelectorAll: () => rows,
+  };
+  /** The rows of `window` drawn, in place of those drawn before that are not in it. */
+  const draw = (window: typeof shown) => {
+    const kept = new Map(
+      rows.map((row) => [(row as { index: number }).index, row as { isConnected: boolean }]),
+    );
+    shown = window;
+    rows = Array.from({ length: window.end - window.start }, (_, offset) => {
+      const index = window.start + offset;
+      const before = kept.get(index);
+      kept.delete(index);
+      return (
+        before ?? {
+          index,
+          isConnected: true,
+          hasAttribute: () => describedRow(index),
+          getBoundingClientRect() {
+            reads += 1;
+            let top = shown.before - element.scrollTop;
+            for (let above = shown.start; above < index; above++) top += heightOf(above);
+            return { top, height: heightOf(index) };
+          },
+        }
+      );
+    });
+    for (const gone of kept.values()) gone.isConnected = false;
+  };
+  const scroller = createRowScroller();
+  const list = {
+    element,
+    scroller,
+    sizes,
+    reads: () => reads,
+    laidOut: () => rowOffsets(all, scroller.view().heights),
+    /** Draws the rows in view and tells the scroller, as a component does. */
+    render() {
+      const laidOut = list.laidOut();
+      const window = viewWindow(laidOut, scroller.view());
+      draw(window);
+      scroller.drawn(laidOut, window);
+    },
+    /** The browser telling of every row watched, as it does once and after a change. */
+    resize() {
+      notify(
+        [...watched].map((target) => ({
+          target,
+          borderBoxSize: [
+            { blockSize: target === element ? 300 : heightOf((target as { index: number }).index) },
+          ],
+        })),
+      );
+    },
+    watched: () => [...watched].filter((target) => target !== element) as { index: number }[],
+  };
+  Object.assign(globalThis, {
+    window: { innerHeight: 800 },
+    ResizeObserver: class {
+      constructor(callback: typeof notify) {
+        notify = callback;
+      }
+      observe(target: unknown) {
+        watched.add(target);
+      }
+      unobserve(target: unknown) {
+        watched.delete(target);
+      }
+      disconnect() {
+        watched.clear();
+      }
+    },
+  });
+  const detach = scroller.attach(element as unknown as HTMLElement, ".row");
+  const unsubscribe = scroller.subscribe(() => list.render());
+  return {
+    ...list,
+    end() {
+      unsubscribe();
+      detach();
+      Reflect.deleteProperty(globalThis, "window");
+      Reflect.deleteProperty(globalThis, "ResizeObserver");
+    },
+  };
+}
+
+test("rows are measured again when their height changes and the list's size does not", () => {
+  const list = fakeList(2000, (index) => index % 7 === 0);
+  try {
+    list.render();
+    list.resize();
+    assert.deepEqual(list.scroller.view().heights, { plain: 30, described: 50 });
+    // A denser page.
+    list.sizes.plain = 24;
+    list.sizes.described = 44;
+    list.resize();
+    assert.deepEqual(list.scroller.view().heights, { plain: 24, described: 44 });
+    list.scroller.reveal({ index: 1999 });
+    // The last row ends where the view does.
+    const length = list.laidOut()[2000] ?? 0;
+    assert.equal(length, 2000 * 24 + 286 * 20);
+    assert.equal(list.element.scrollTop, length + 2 * list.scroller.view().lead - 300);
+  } finally {
+    list.end();
+  }
+});
+
+test("the rows watched are drawn ones, wherever the list is scrolled to", () => {
+  const list = fakeList(2000, (index) => index % 7 === 0);
+  try {
+    list.render();
+    list.resize();
+    list.scroller.reveal({ index: 1000 });
+    const { start, end } = viewWindow(list.laidOut(), list.scroller.view());
+    const watched = list.watched();
+    assert.equal(watched.length, 2);
+    for (const { index } of watched) assert.ok(index >= start && index < end, String(index));
+    list.resize();
+    list.sizes.plain = 24;
+    list.resize();
+    assert.equal(list.scroller.view().heights.plain, 24);
+  } finally {
+    list.end();
+  }
+});
+
+test("a draw of measured rows reads no size of the page", () => {
+  for (const describedRow of [() => false, () => true, (index: number) => index % 7 === 0]) {
+    const list = fakeList(2000, describedRow);
+    try {
+      list.render();
+      list.resize();
+      const before = list.reads();
+      list.render();
+      assert.equal(list.reads(), before);
+    } finally {
+      list.end();
+    }
+  }
 });

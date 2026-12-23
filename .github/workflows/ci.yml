@@ -371,7 +371,16 @@ jobs:
         run: |
           mise run //nsh-ts:setup
           echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+      # @if template
+      # The nsh job lints and tests the library that both apps are made with, so where it runs too,
+      # what is left for this one is the TSX app.
+      - if: contains(fromJSON(needs.plan.outputs.jobs), 'nsh')
+        run: mise run //nsh-ts:typecheck
+      # @endif
       - run: mise run check:nsh-ts
+        # @if template
+        if: "!contains(fromJSON(needs.plan.outputs.jobs), 'nsh')"
+        # @endif
 
   # @endif
   # @if desktop-electron
@@ -809,14 +818,18 @@ jobs:
     name: Flutter library
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-flutter')
-    runs-on: ubuntu-latest
+    # The flutter job's image and tools, whose cache that job saves on main. This one never runs
+    # there to save its own, and Flutter takes two minutes to install.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: node flutter java
+          install_args: flutter java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # Apart from them, or the cache would be another one.
+      - run: mise install node
       - uses: actions/cache/restore@v6
         with:
           path: ~/.pub-cache

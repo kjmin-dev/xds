@@ -16,7 +16,7 @@ export {
   type AgentApprovalTone,
 } from "./AgentApproval.tsx";
 export { AlertDialog, type AlertDialogProps, type AlertDialogTone } from "./AlertDialog.tsx";
-export { AppShell, type AppShellProps } from "./AppShell.tsx";
+export { AppShell, type AppShellProps, type AppShellSizeClass } from "./AppShell.tsx";
 export { AspectRatio, type AspectRatioProps, type AspectRatioValue } from "./AspectRatio.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";

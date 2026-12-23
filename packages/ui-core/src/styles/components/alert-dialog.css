@@ -5,14 +5,14 @@
   .acme-alert-dialog__backdrop {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-z-modal, 50);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     background-color: var(--acme-color-scrim);
   }
 
   .acme-alert-dialog__positioner {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-z-modal, 50);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -21,7 +21,7 @@
 
   .acme-alert-dialog__surface {
     width: 100%;
-    max-width: var(--acme-size-dialog-max-width, 28rem);
+    max-width: var(--acme-size-dialog);
     display: flex;
     flex-direction: column;
     gap: var(--acme-space-4);
@@ -50,7 +50,7 @@
 
   .acme-alert-dialog__description {
     margin: 0;
-    color: var(--acme-color-dialog-description, var(--acme-color-text-secondary));
+    color: var(--acme-color-dialog-text);
     font-size: var(--acme-typography-body-size);
     font-weight: var(--acme-typography-body-weight);
     line-height: var(--acme-typography-body-line-height);

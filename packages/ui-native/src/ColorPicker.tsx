@@ -32,13 +32,14 @@ export type ColorPickerProps = {
 const ColorTrackGradient = memo(
   ({
     hue,
-    hueAngle,
+    end,
     rtl,
     trackHeight,
     borderRadius,
   }: {
     hue: boolean;
-    hueAngle: number;
+    /** The color the tone ends in. The hue track is the same for every color, and has none. */
+    end: string | undefined;
     rtl: boolean;
     trackHeight: number;
     borderRadius: number;
@@ -59,7 +60,7 @@ const ColorTrackGradient = memo(
                 ))
               : [
                   <Stop key="white" offset="0" stopColor="white" />,
-                  <Stop key="hue" offset="1" stopColor={hsvHex({ h: hueAngle, s: 1, v: 1 })} />,
+                  <Stop key="hue" offset="1" stopColor={end} />,
                 ]}
           </LinearGradient>
           <LinearGradient id="shade" x1="0%" x2="0%" y1="0%" y2="100%">
@@ -143,7 +144,7 @@ function ColorArea({
       >
         <ColorTrackGradient
           hue={hue}
-          hueAngle={hsv.h}
+          end={hue ? undefined : hsvHex({ h: hsv.h, s: 1, v: 1 })}
           rtl={rtl}
           trackHeight={trackHeight}
           borderRadius={radius.sm}

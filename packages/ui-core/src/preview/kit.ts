@@ -1,7 +1,9 @@
 // The state of the design preview, and the functions its sections are written with.
 
+import type { AppShellSizeClass } from "../app-shell.ts";
 import type { DateRange } from "../date-range-picker.ts";
 import type { UploadFile } from "../file-upload.ts";
+import type { MessageFeedback } from "../message.ts";
 import type { TableSort } from "../table.ts";
 import type { QueuedToast } from "../toast-queue.ts";
 import { builder, type Child } from "./model.ts";
@@ -13,6 +15,9 @@ export type DesignState = {
   agreed: boolean;
   alertOpen: boolean;
   align: readonly string[];
+  answerBranch: number;
+  answerFeedback: MessageFeedback | undefined;
+  answering: boolean;
   // How many reports the Toast section's queue has archived.
   archived: number;
   asking: boolean;
@@ -34,6 +39,9 @@ export type DesignState = {
   drawerOpen: boolean;
   dueDate: string;
   email: string;
+  // How many messages the long feed got after those it opened with, and before them.
+  feedAnswers: number;
+  feedEarlier: number;
   fileSort: TableSort;
   filters: readonly string[];
   fontSize: number;
@@ -44,6 +52,7 @@ export type DesignState = {
   liked: boolean;
   linked: string;
   meetingTime: string | undefined;
+  menubarChosen: string;
   nativeRole: string;
   notes: string;
   // Also the switch in the List section: the same setting.
@@ -76,6 +85,9 @@ export type DesignState = {
   secret: string;
   selectedTableRows: readonly string[];
   sharing: boolean;
+  shellDrawer: boolean;
+  shellPlace: string;
+  shellSize: AppShellSizeClass;
   shirt: string | undefined;
   sortableOrder: readonly string[];
   startDate: string | undefined;
@@ -84,12 +96,15 @@ export type DesignState = {
   tablePage: number;
   tags: readonly string[];
   theme: string | undefined;
+  thinking: boolean;
   timeZone: string | undefined;
   toast: boolean;
+  toolbarWrap: boolean;
   tourOpen: boolean;
   tourStep: number;
   view: string;
   volume: number;
+  wizardName: string;
   wizardStep: number;
   // keep-sorted end
 };

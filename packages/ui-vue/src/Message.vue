@@ -13,6 +13,7 @@ import {
   type MessageFeedback,
   clampBranchIndex,
   messageAuthorLabel,
+  messageBranchLabel,
   rootPart,
 } from "@acme/ui-core";
 import { computed, useSlots } from "vue";
@@ -45,7 +46,7 @@ defineSlots<{ default?(): unknown }>();
 
 const slots = useSlots();
 const labels = useLabels();
-const resolvedAuthor = computed(() => messageAuthorLabel(props.role, props.author));
+const resolvedAuthor = computed(() => messageAuthorLabel(props.role, props.author, labels.value));
 const hasBranches = computed(() => props.branchCount !== undefined && props.branchCount > 1);
 const clampedBranch = computed(() =>
   hasBranches.value ? clampBranchIndex(props.branchIndex, props.branchCount ?? 0) : 0,
@@ -83,7 +84,12 @@ const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || 
         >
           <Icon :icon="chevronLeft" size="sm" />
         </button>
-        <span :class="MESSAGE_PARTS.branchLabel">{{ clampedBranch + 1 }} / {{ branchCount }}</span>
+        <span :class="MESSAGE_PARTS.branchLabel">
+          <span aria-hidden="true">{{ clampedBranch + 1 }} / {{ branchCount }}</span>
+          <span class="sr-only">
+            {{ messageBranchLabel(labels.stepProgress, clampedBranch, branchCount ?? 0) }}
+          </span>
+        </span>
         <button
           type="button"
           :class="MESSAGE_PARTS.action"

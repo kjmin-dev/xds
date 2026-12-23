@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
  * @param icon Drawn in a 24dp square above the label. It is told whether its destination is
  *   selected, and should draw in [LocalContentColor].
  */
+@Immutable
 class NavigationRailItem<T>(
     val key: T,
     val label: String,

@@ -154,6 +154,7 @@ export function TimePicker({
           label={label}
           rows={options}
           rowKey={timeKey}
+          rowKind={timeKind}
           startAt={chosen >= 0 ? chosen : undefined}
           renderRow={(option, index) => (
             <MenuRow
@@ -171,6 +172,8 @@ export function TimePicker({
 }
 
 const timeKey = (option: { value: IsoTime }) => option.value;
+
+const timeKind = () => "line" as const;
 
 const useStyles = themed(({ radius, size, space }) =>
   StyleSheet.create({

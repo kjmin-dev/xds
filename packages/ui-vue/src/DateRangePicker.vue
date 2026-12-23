@@ -46,6 +46,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import DateRangeDay from "./DateRangeDay.vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
@@ -310,21 +311,14 @@ watch(
                     :key="week[0]?.toString()"
                     v-bind="api.getTableRowProps({ view: 'day' })"
                   >
-                    <td
+                    <DateRangeDay
                       v-for="date in week"
                       :key="date.toString()"
-                      v-memo="[cellProps(view, date), dayProps(view, date)]"
-                      v-bind="cellProps(view, date)"
-                      class="acme-date-picker__cell"
-                    >
-                      <div
-                        v-bind="dayProps(view, date)"
-                        class="acme-date-picker__day"
-                        @click="onDayClick($event, view, date)"
-                      >
-                        {{ date.day }}
-                      </div>
-                    </td>
+                      :day="date.day"
+                      :cell="cellProps(view, date)"
+                      :trigger="dayProps(view, date)"
+                      @choose="onDayClick($event, view, date)"
+                    />
                   </tr>
                 </tbody>
               </table>

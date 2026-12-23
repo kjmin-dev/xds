@@ -10,6 +10,7 @@ import {
 } from "@acme/ui-core";
 import { createSignal, createUniqueId, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
@@ -22,6 +23,7 @@ export type ToolCallProps = ToolCallBaseProps &
 const ROOT = rootPart("ToolCall");
 
 export function ToolCall(props: ToolCallProps) {
+  const labels = useLabels();
   const [uncontrolledOpen, setUncontrolledOpen] = createSignal(props.defaultOpen ?? false);
   const open = () => (isControlled(props, "open") ? Boolean(props.open) : uncontrolledOpen());
   const triggerId = createUniqueId();
@@ -41,17 +43,17 @@ export function ToolCall(props: ToolCallProps) {
       data-status={props.status}
       data-open={open() ? "true" : "false"}
     >
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- named by its status and the tool */}
       <button
         id={triggerId}
         type="button"
         class={TOOL_CALL_PARTS.trigger}
-        aria-label={`${props.name} (${props.status})`}
         aria-expanded={open() ? "true" : "false"}
         aria-controls={panelId}
         onClick={toggle}
       >
         <span class={TOOL_CALL_PARTS.header}>
-          <span class={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(props.status)}</span>
+          <span class={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(props.status, labels())}</span>
           <span class={TOOL_CALL_PARTS.name}>{props.name}</span>
         </span>
         <span class={TOOL_CALL_PARTS.meta}>
@@ -70,7 +72,7 @@ export function ToolCall(props: ToolCallProps) {
           <Show when={props.input}>
             {(input) => (
               <div class={TOOL_CALL_PARTS.section}>
-                <span class={TOOL_CALL_PARTS.sectionLabel}>Input</span>
+                <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
                 <pre class={TOOL_CALL_PARTS.code}>{input()}</pre>
               </div>
             )}
@@ -78,7 +80,7 @@ export function ToolCall(props: ToolCallProps) {
           <Show when={props.output}>
             {(output) => (
               <div class={TOOL_CALL_PARTS.section}>
-                <span class={TOOL_CALL_PARTS.sectionLabel}>Output</span>
+                <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
                 <pre class={TOOL_CALL_PARTS.code}>{output()}</pre>
               </div>
             )}

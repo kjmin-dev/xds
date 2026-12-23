@@ -120,18 +120,23 @@ impl Names {
     pub fn apply(&self, text: &str, placeholder: &Placeholder) -> String {
         let upper_from = placeholder.name.to_uppercase();
         let upper_to = self.name.to_uppercase();
+        // Where a spelling may start. The text between is copied whole: most of the template has
+        // no placeholder in it, and every command and test that renders a project reads it all.
+        let starts = [&placeholder.name, &upper_from, &placeholder.title]
+            .map(|spelling| spelling.chars().next().unwrap_or_default());
         let mut output = String::with_capacity(text.len());
         let mut rest = text;
         // One pass, so a replacement is never itself rewritten.
-        while let Some(character) = rest.chars().next() {
-            if rest.starts_with(&placeholder.name) {
+        while let Some(index) = rest.find(starts) {
+            output.push_str(&rest[..index]);
+            rest = &rest[index..];
+            if let Some(after) = rest.strip_prefix(&placeholder.name) {
                 output.push_str(&self.name);
-                rest = &rest[placeholder.name.len()..];
-            } else if rest.starts_with(&upper_from) {
+                rest = after;
+            } else if let Some(after) = rest.strip_prefix(&upper_from) {
                 output.push_str(&upper_to);
-                rest = &rest[upper_from.len()..];
-            } else if rest.starts_with(&placeholder.title) {
-                let after = &rest[placeholder.title.len()..];
+                rest = after;
+            } else if let Some(after) = rest.strip_prefix(&placeholder.title) {
                 // `AcmeTheme` has to stay one identifier, whatever the title looks like.
                 let in_identifier =
                     output.ends_with(is_identifier_part) || after.starts_with(is_identifier_part);
@@ -142,10 +147,12 @@ impl Names {
                 });
                 rest = after;
             } else {
-                output.push(character);
-                rest = &rest[character.len_utf8()..];
+                let mut characters = rest.chars();
+                output.extend(characters.next());
+                rest = characters.as_str();
             }
         }
+        output.push_str(rest);
         output
     }
 }

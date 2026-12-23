@@ -1,8 +1,8 @@
 <!--
   @component
   A component node, drawn with the library's component of its name. A prop that takes a node
-  (NODE_PROPS), and the children, reach the component as snippets of the same names, whether they
-  hold a node or text; every other prop is resolved from the state where the component reads it,
+  (NODE_PROPS) or draws one (isRender), and the children, reach the component as snippets of the
+  same names, whether they hold a node or text; every other prop is resolved from the state where the component reads it,
   and once if it reads nothing from the state.
 -->
 <script lang="ts">
@@ -10,11 +10,10 @@
     type ComponentName,
     type ComponentNode,
     type Host,
+    isRender,
     isStatic,
     NODE_PROPS,
     resolve,
-    type Slot,
-    type State,
   } from "@acme/ui-core/preview";
   import { type Component, getContext, type Snippet, untrack } from "svelte";
   import { COMPONENTS, COMPONENTS_KEY, type PreviewComponents } from "./components.ts";
@@ -27,13 +26,14 @@
   // The props by kind. A node is drawn once: a new node is a new component.
   function split({ name, props: given, children }: ComponentNode, host: Host<Snippet>) {
     const values: Record<string, unknown> = {};
-    const slots: (readonly [string, Slot<State>])[] = [];
+    const slots: (readonly [string, unknown])[] = [];
     const takesNode = nodeProps[name] ?? [];
     // Only the keys the data has: a control tells whether it is controlled by whether `value`
     // or `checked` is passed at all, so one the data leaves out is not passed as `undefined`.
     for (const [key, value] of Object.entries(given)) {
       // A snippet only for what the data gives: a prop left undefined stays unset.
-      if (takesNode.includes(key) && value !== undefined) slots.push([key, value as Slot<State>]);
+      if ((takesNode.includes(key) || isRender(key)) && value !== undefined)
+        slots.push([key, value]);
       else if (isStatic(value, key)) values[key] = resolve(value, key, host);
       // Read again each time the component reads it, as Svelte reads a prop written inline.
       else

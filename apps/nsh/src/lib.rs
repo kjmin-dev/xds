@@ -121,8 +121,10 @@ pub fn App() -> impl IntoElement {
             .flex_1()
             .w_full()
             .direction(move || direction().layout_direction())
-            .bg(token_color(|c| c.background_base))
-            .text_color(token_color(|c| c.text_primary))
+            // Bound, since the window's own view is made once: a theme or a contrast set later
+            // reaches it.
+            .bg(|| token_color(|c| c.background_base))
+            .text_color(|| token_color(|c| c.text_primary))
             // The shell is made again when the input changes, as the design preview's switch
             // changes it on any machine.
             .child(dynamic(move || shell(show_design)))
@@ -150,18 +152,16 @@ fn shell(show_design: Signal<bool>) -> AnyElement {
                 view()
                     .w_full()
                     .pt_safe_area()
-                    .bg(token_color(|c| c.top_bar_background))
-                    .child(
-                        when(
-                            move || show_design.get(),
-                            move || {
-                                TopBar::new("Design")
-                                    .on_back(move || show_design.set(false))
-                                    .into_element()
-                            },
-                        )
-                        .otherwise(|| TopBar::new("Acme").into_element()),
-                    ),
+                    .bg(|| token_color(|c| c.top_bar_background))
+                    // `dynamic` and not `when`, whose branch is not made again when the theme
+                    // the bar reads changes.
+                    .child(dynamic(move || {
+                        if show_design.get() {
+                            TopBar::new("Design").on_back(move || show_design.set(false))
+                        } else {
+                            TopBar::new("Acme")
+                        }
+                    })),
             )
             .child(view().flex_1().w_full().child(page()))
             .into_element(),
@@ -178,7 +178,103 @@ pub fn root(config: LaunchConfig) -> Root {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+
+    use acme_ui_nsh::color;
+    use nsh_core::platform::{Idiom, Os};
+    use nsh_core::{MountItem, NodeId};
+    use nsh_engine::EngineConfig;
+    use nsh_testing::Headless;
+
     use super::*;
+
+    /// The app as it starts on `os`, with what the system sets.
+    fn start(os: Os, idiom: Idiom) -> Headless {
+        let mut config = EngineConfig::new(nsh_engine::App::Rust(root(LaunchConfig::default())));
+        config.viewport = match idiom {
+            Idiom::Phone => Size::new(Points(390.0), Points(844.0)),
+            _ => Size::new(Points(1280.0), Points(800.0)),
+        };
+        config.environment.os = os;
+        config.environment.idiom = idiom;
+        config.ui_sets = vec![nsh_base::registry()];
+        let mut app = Headless::start(config).expect("headless engine starts");
+        app.settle();
+        app
+    }
+
+    /// The background each view was last drawn with, from here on.
+    fn backgrounds(app: &mut Headless) -> Arc<Mutex<HashMap<NodeId, nsh_core::Color>>> {
+        let drawn = Arc::new(Mutex::new(HashMap::new()));
+        let into = Arc::clone(&drawn);
+        app.observe(move |_, batch| {
+            let mut drawn = into.lock().expect("the backgrounds");
+            for item in &batch.items {
+                if let MountItem::ViewStyle { id, style } = item {
+                    drawn.insert(*id, style.background_color);
+                }
+            }
+        });
+        drawn
+    }
+
+    #[test]
+    fn the_mounted_home_screen_follows_the_mode() {
+        const TOGGLE: &str = "text:Toggle Light / Dark";
+        let (light, dark) = (&tokens::DEFAULT_THEME.light, &tokens::DEFAULT_THEME.dark);
+        // The views on the page's background: the window's and the screen's, and on a phone the
+        // bar's and the room over it.
+        for (os, idiom, views) in [(Os::MacOs, Idiom::Desktop, 2), (Os::Ios, Idiom::Phone, 4)] {
+            let mut app = start(os, idiom);
+            let drawn = backgrounds(&mut app);
+            let title = app
+                .screen()
+                .id("text:Acme (Native Shell)")
+                .expect("the title");
+            for (press, colors) in [
+                (TOGGLE, dark),
+                (TOGGLE, light),
+                (TOGGLE, dark),
+                ("text:Follow System", light),
+            ] {
+                app.press(press).expect("press a switch");
+                let base = nsh_core::Color::from(color(colors.background_base));
+                let pages = drawn
+                    .lock()
+                    .expect("the backgrounds")
+                    .values()
+                    .filter(|&&background| background == base)
+                    .count();
+                assert_eq!(pages, views, "{os:?}: after {press}");
+                let shown = app
+                    .screen()
+                    .span_style("text:Acme (Native Shell)")
+                    .expect("the title")
+                    .color;
+                assert_eq!(
+                    shown,
+                    nsh_core::Color::from(color(colors.text_primary)),
+                    "{os:?}: {press}"
+                );
+                // The same view all along: nothing was made again for a color.
+                let now = app.screen().id("text:Acme (Native Shell)");
+                assert_eq!(now, Ok(title), "{os:?}: {press}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_bar_of_a_phone_follows_the_screen_shown() {
+        let mut app = start(Os::Ios, Idiom::Phone);
+        assert!(app.screen().shows("Acme"));
+        app.press("text:Open Design Preview")
+            .expect("open the preview");
+        assert!(app.screen().shows("Design"));
+        app.press("label:Back >> nth=0").expect("go back");
+        assert!(app.screen().shows("Acme"));
+        assert!(app.screen().shows("Acme (Native Shell)"));
+    }
 
     #[test]
     fn parses_launch_flags() {

@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
+use nsh_core::keymap::{Keystroke, When};
 use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
@@ -831,7 +832,8 @@ enum MenuEntry {
 /// A list of actions that opens from its trigger: a popup of compact rows lined up with it,
 /// built over `nsh_base::popover`, and where a finger presses it a
 /// [`BottomSheet`](crate::BottomSheet) titled with `label`, its items full list rows, which
-/// `align` does not move. A context menu there opens on a long press.
+/// `align` does not move. A context menu opens on a secondary click or Shift and F10, and
+/// there on a long press.
 pub struct Menu {
     trigger: AnyElement,
     entries: Vec<MenuEntry>,
@@ -964,7 +966,7 @@ impl IntoElement for Menu {
             MenuAlign::Start => Align::Start,
             MenuAlign::End => Align::End,
         };
-        let _mode = self.trigger_mode;
+        let context = self.trigger_mode == MenuTriggerMode::Context;
         let entries: Rc<[MenuEntry]> = Rc::from(self.entries);
         let label = self.label;
 
@@ -1031,7 +1033,6 @@ impl IntoElement for Menu {
             },
         );
 
-        let trigger = trigger(self.trigger);
         let pop = nsh_base::popover()
             .open(move || Some(open.get()))
             .on_open_change(move |ev: &nsh_base::PopoverEvent| {
@@ -1048,11 +1049,40 @@ impl IntoElement for Menu {
                     .bg(token_color(|c| c.background_raised))
                     .border_1()
                     .border_color(token_color(|c| c.border_default))
-            })
-            .trigger(trigger)
-            .child(list_col);
+            });
+        let host = if context {
+            // The region keeps its own presses and those of what it holds, so it is what the
+            // popup is placed against and not its trigger, which would take them.
+            let region = element_ref();
+            let within = signal(false);
+            region.on_focus_in(move || within.set(true));
+            region.on_focus_out(move || within.set(false));
+            effect(move || {
+                if within.get() {
+                    // What the keyboard has for the secondary button.
+                    on_key_with(
+                        "shift+f10",
+                        KeyOptions {
+                            for_focus: true,
+                            ..KeyOptions::default()
+                        },
+                        move |_| open.set(true),
+                    );
+                }
+            });
+            view()
+                .child(
+                    view()
+                        .element_ref(&region)
+                        .on_context_menu(move |_: &ContextMenuEvent| open.set(true))
+                        .child(self.trigger),
+                )
+                .child(pop.anchor(region).child(list_col))
+        } else {
+            view().child(pop.trigger(trigger(self.trigger)).child(list_col))
+        };
 
-        apply_style(view().child(pop), self.style).into_element()
+        apply_style(host, self.style).into_element()
     }
 }
 
@@ -1182,14 +1212,62 @@ impl CommandPaletteItem {
     }
 }
 
-/// Keyboard-driven modal command palette with live filtering and virtualized results.
+/// The keys that open and close a [`CommandPalette`] from anywhere in its window.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum CommandPaletteShortcut {
+    /// Command and K on Apple's platforms, Control and K elsewhere.
+    #[default]
+    Standard,
+    /// These keys, as `"mod+shift+p"`. Text that names no keys is the standard ones.
+    Keys(SharedString),
+    /// None: only the app opens it.
+    Off,
+}
+
+impl From<bool> for CommandPaletteShortcut {
+    fn from(on: bool) -> Self {
+        if on { Self::Standard } else { Self::Off }
+    }
+}
+
+macro_rules! shortcut_from_text {
+    ($($text:ty),*) => {$(
+        impl From<$text> for CommandPaletteShortcut {
+            fn from(keys: $text) -> Self {
+                Self::Keys(keys.into())
+            }
+        }
+    )*};
+}
+
+shortcut_from_text!(&'static str, String, SharedString);
+
+impl CommandPaletteShortcut {
+    /// The keystroke to bind, if any.
+    fn keystroke(&self) -> Option<&str> {
+        const STANDARD: &str = "mod+k";
+        match self {
+            Self::Off => None,
+            Self::Keys(keys)
+                if Keystroke::parse_with(keys, apple_keys())
+                    .is_ok_and(|stroke| stroke.reserved(os()).is_none()) =>
+            {
+                Some(keys)
+            }
+            Self::Standard | Self::Keys(_) => Some(STANDARD),
+        }
+    }
+}
+
+/// Keyboard-driven modal command palette with live filtering and virtualized results. While it
+/// is mounted, open or not, its shortcut asks the app to open or to close it.
 pub struct CommandPalette {
     open: bool,
     label: Option<SharedString>,
     commands: Vec<CommandPaletteItem>,
     placeholder: Option<SharedString>,
     empty: Option<SharedString>,
-    shortcut: Option<SharedString>,
+    shortcut: CommandPaletteShortcut,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
     on_select: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
@@ -1203,7 +1281,7 @@ impl CommandPalette {
             commands: commands.into_iter().collect(),
             placeholder: None,
             empty: None,
-            shortcut: None,
+            shortcut: CommandPaletteShortcut::Standard,
             on_open_change: None,
             on_select: None,
             style: StyleRefinement::default(),
@@ -1230,8 +1308,10 @@ impl CommandPalette {
         self
     }
 
-    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
-        self.shortcut = Some(shortcut.into());
+    /// Whether Command and K (Control and K off Apple's platforms) opens and closes it, or the
+    /// keys that do instead.
+    pub fn shortcut(mut self, shortcut: impl Into<CommandPaletteShortcut>) -> Self {
+        self.shortcut = shortcut.into();
         self
     }
 
@@ -1250,6 +1330,18 @@ styled_root!(CommandPalette);
 
 impl IntoElement for CommandPalette {
     fn into_element(self) -> AnyElement {
+        if let (Some(keys), Some(ask)) = (self.shortcut.keystroke(), &self.on_open_change) {
+            let (ask, open) = (ask.clone(), self.open);
+            on_key_with(
+                keys,
+                KeyOptions {
+                    // Its own search field has the focus while it is open.
+                    when: When::Always,
+                    ..KeyOptions::default()
+                },
+                move |_| ask(!open),
+            );
+        }
         if !self.open {
             return view().into_element();
         }
@@ -1261,7 +1353,6 @@ impl IntoElement for CommandPalette {
         let empty_text = self.empty.unwrap_or(l.no_matches);
         let on_open_change = self.on_open_change;
         let on_select = self.on_select;
-        let _shortcut = self.shortcut;
 
         let lowercase_labels: Rc<[String]> = cmds.iter().map(|c| c.label.to_lowercase()).collect();
         let filtered = computed(move || {

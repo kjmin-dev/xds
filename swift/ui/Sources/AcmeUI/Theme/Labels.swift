@@ -8,6 +8,8 @@ import SwiftUI
 public struct ComponentLabels: Sendable, Equatable {
     // keep-sorted start
     public var approve: String?
+    public var approved: String?
+    public var assistant: String?
     public var attach: String?
     public var back: String?
     public var breadcrumb: String?
@@ -29,6 +31,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var dropFiles: String?
     public var edit: String?
     public var editCell: String?
+    public var edited: String?
     public var end: String?
     public var expand: String?
     public var expandRow: String?
@@ -39,17 +42,22 @@ public struct ComponentLabels: Sendable, Equatable {
     public var hue: String?
     public var increment: String?
     public var jumpToLatest: String?
+    public var model: String?
     public var moreActions: String?
     public var moveDown: String?
     public var moveUp: String?
+    public var navigation: String?
+    public var next: String?
     public var nextBranch: String?
     public var nextMonth: String?
     public var nextPage: String?
     public var nextSlide: String?
     public var noMatches: String?
     public var notHelpful: String?
+    public var optional: String?
     public var pagination: String?
     public var pinDigit: String?
+    public var preview: String?
     public var previousBranch: String?
     public var previousMonth: String?
     public var previousPage: String?
@@ -58,9 +66,13 @@ public struct ComponentLabels: Sendable, Equatable {
     public var refresh: String?
     public var regenerate: String?
     public var reject: String?
+    public var rejected: String?
     public var removeItem: String?
     public var resizeColumn: String?
     public var resizePane: String?
+    public var riskHigh: String?
+    public var riskLow: String?
+    public var riskMedium: String?
     public var selectAll: String?
     public var selectRow: String?
     public var send: String?
@@ -71,14 +83,25 @@ public struct ComponentLabels: Sendable, Equatable {
     public var sortedDescending: String?
     public var sources: String?
     public var start: String?
+    public var statusError: String?
+    public var statusPending: String?
+    public var statusRunning: String?
+    public var statusSuccess: String?
     public var stepCompleted: String?
+    public var stepProgress: String?
     public var stop: String?
+    public var system: String?
+    public var toolInput: String?
+    public var toolOutput: String?
+    public var user: String?
     public var zoom: String?
     // keep-sorted end
 
     public init(
         // keep-sorted start
         approve: String? = nil,
+        approved: String? = nil,
+        assistant: String? = nil,
         attach: String? = nil,
         back: String? = nil,
         breadcrumb: String? = nil,
@@ -100,6 +123,7 @@ public struct ComponentLabels: Sendable, Equatable {
         dropFiles: String? = nil,
         edit: String? = nil,
         editCell: String? = nil,
+        edited: String? = nil,
         end: String? = nil,
         expand: String? = nil,
         expandRow: String? = nil,
@@ -110,17 +134,22 @@ public struct ComponentLabels: Sendable, Equatable {
         hue: String? = nil,
         increment: String? = nil,
         jumpToLatest: String? = nil,
+        model: String? = nil,
         moreActions: String? = nil,
         moveDown: String? = nil,
         moveUp: String? = nil,
+        navigation: String? = nil,
+        next: String? = nil,
         nextBranch: String? = nil,
         nextMonth: String? = nil,
         nextPage: String? = nil,
         nextSlide: String? = nil,
         noMatches: String? = nil,
         notHelpful: String? = nil,
+        optional: String? = nil,
         pagination: String? = nil,
         pinDigit: String? = nil,
+        preview: String? = nil,
         previousBranch: String? = nil,
         previousMonth: String? = nil,
         previousPage: String? = nil,
@@ -129,9 +158,13 @@ public struct ComponentLabels: Sendable, Equatable {
         refresh: String? = nil,
         regenerate: String? = nil,
         reject: String? = nil,
+        rejected: String? = nil,
         removeItem: String? = nil,
         resizeColumn: String? = nil,
         resizePane: String? = nil,
+        riskHigh: String? = nil,
+        riskLow: String? = nil,
+        riskMedium: String? = nil,
         selectAll: String? = nil,
         selectRow: String? = nil,
         send: String? = nil,
@@ -142,12 +175,23 @@ public struct ComponentLabels: Sendable, Equatable {
         sortedDescending: String? = nil,
         sources: String? = nil,
         start: String? = nil,
+        statusError: String? = nil,
+        statusPending: String? = nil,
+        statusRunning: String? = nil,
+        statusSuccess: String? = nil,
         stepCompleted: String? = nil,
+        stepProgress: String? = nil,
         stop: String? = nil,
+        system: String? = nil,
+        toolInput: String? = nil,
+        toolOutput: String? = nil,
+        user: String? = nil,
         zoom: String? = nil
         // keep-sorted end
     ) {
         self.approve = approve
+        self.approved = approved
+        self.assistant = assistant
         self.attach = attach
         self.back = back
         self.breadcrumb = breadcrumb
@@ -167,12 +211,16 @@ public struct ComponentLabels: Sendable, Equatable {
         self.helpful = helpful
         self.increment = increment
         self.jumpToLatest = jumpToLatest
+        self.model = model
         self.moreActions = moreActions
         self.moveDown = moveDown
         self.moveUp = moveUp
+        self.navigation = navigation
+        self.next = next
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.notHelpful = notHelpful
+        self.optional = optional
         self.expand = expand
         self.expandRow = expandRow
         self.collapse = collapse
@@ -180,10 +228,14 @@ public struct ComponentLabels: Sendable, Equatable {
         self.columns = columns
         self.complete = complete
         self.editCell = editCell
+        self.edited = edited
         self.filterColumn = filterColumn
         self.finish = finish
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.riskHigh = riskHigh
+        self.riskLow = riskLow
+        self.riskMedium = riskMedium
         self.selectAll = selectAll
         self.selectRow = selectRow
         self.previousBranch = previousBranch
@@ -196,12 +248,14 @@ public struct ComponentLabels: Sendable, Equatable {
         self.noMatches = noMatches
         self.pagination = pagination
         self.pinDigit = pinDigit
+        self.preview = preview
         self.previousMonth = previousMonth
         self.previousPage = previousPage
         self.reasoning = reasoning
         self.refresh = refresh
         self.regenerate = regenerate
         self.reject = reject
+        self.rejected = rejected
         self.removeItem = removeItem
         self.send = send
         self.showLess = showLess
@@ -211,8 +265,17 @@ public struct ComponentLabels: Sendable, Equatable {
         self.sortedDescending = sortedDescending
         self.sources = sources
         self.start = start
+        self.statusError = statusError
+        self.statusPending = statusPending
+        self.statusRunning = statusRunning
+        self.statusSuccess = statusSuccess
         self.stepCompleted = stepCompleted
+        self.stepProgress = stepProgress
         self.stop = stop
+        self.system = system
+        self.toolInput = toolInput
+        self.toolOutput = toolOutput
+        self.user = user
         self.zoom = zoom
     }
 
@@ -221,6 +284,8 @@ public struct ComponentLabels: Sendable, Equatable {
         ComponentLabels(
             // keep-sorted start
             approve: preset.approve,
+            approved: preset.approved,
+            assistant: preset.assistant,
             attach: preset.attach,
             back: preset.back,
             breadcrumb: preset.breadcrumb,
@@ -242,6 +307,7 @@ public struct ComponentLabels: Sendable, Equatable {
             dropFiles: preset.dropFiles,
             edit: preset.edit,
             editCell: preset.editCell,
+            edited: preset.edited,
             end: preset.end,
             expand: preset.expand,
             expandRow: preset.expandRow,
@@ -252,17 +318,22 @@ public struct ComponentLabels: Sendable, Equatable {
             hue: preset.hue,
             increment: preset.increment,
             jumpToLatest: preset.jumpToLatest,
+            model: preset.model,
             moreActions: preset.moreActions,
             moveDown: preset.moveDown,
             moveUp: preset.moveUp,
+            navigation: preset.navigation,
+            next: preset.next,
             nextBranch: preset.nextBranch,
             nextMonth: preset.nextMonth,
             nextPage: preset.nextPage,
             nextSlide: preset.nextSlide,
             noMatches: preset.noMatches,
             notHelpful: preset.notHelpful,
+            optional: preset.optional,
             pagination: preset.pagination,
             pinDigit: preset.pinDigit,
+            preview: preset.preview,
             previousBranch: preset.previousBranch,
             previousMonth: preset.previousMonth,
             previousPage: preset.previousPage,
@@ -271,9 +342,13 @@ public struct ComponentLabels: Sendable, Equatable {
             refresh: preset.refresh,
             regenerate: preset.regenerate,
             reject: preset.reject,
+            rejected: preset.rejected,
             removeItem: preset.removeItem,
             resizeColumn: preset.resizeColumn,
             resizePane: preset.resizePane,
+            riskHigh: preset.riskHigh,
+            riskLow: preset.riskLow,
+            riskMedium: preset.riskMedium,
             selectAll: preset.selectAll,
             selectRow: preset.selectRow,
             send: preset.send,
@@ -284,8 +359,17 @@ public struct ComponentLabels: Sendable, Equatable {
             sortedDescending: preset.sortedDescending,
             sources: preset.sources,
             start: preset.start,
+            statusError: preset.statusError,
+            statusPending: preset.statusPending,
+            statusRunning: preset.statusRunning,
+            statusSuccess: preset.statusSuccess,
             stepCompleted: preset.stepCompleted,
+            stepProgress: preset.stepProgress,
             stop: preset.stop,
+            system: preset.system,
+            toolInput: preset.toolInput,
+            toolOutput: preset.toolOutput,
+            user: preset.user,
             zoom: preset.zoom
             // keep-sorted end
         )
@@ -311,6 +395,8 @@ public struct ComponentLabels: Sendable, Equatable {
 public struct BuiltInLabels: Sendable, Equatable {
     // keep-sorted start
     public let approve: String
+    public let approved: String
+    public let assistant: String
     public let attach: String
     public let back: String
     public let breadcrumb: String
@@ -332,6 +418,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let dropFiles: String
     public let edit: String
     public let editCell: String
+    public let edited: String
     public let end: String
     public let expand: String
     public let expandRow: String
@@ -342,17 +429,22 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let hue: String
     public let increment: String
     public let jumpToLatest: String
+    public let model: String
     public let moreActions: String
     public let moveDown: String
     public let moveUp: String
+    public let navigation: String
+    public let next: String
     public let nextBranch: String
     public let nextMonth: String
     public let nextPage: String
     public let nextSlide: String
     public let noMatches: String
     public let notHelpful: String
+    public let optional: String
     public let pagination: String
     public let pinDigit: String
+    public let preview: String
     public let previousBranch: String
     public let previousMonth: String
     public let previousPage: String
@@ -361,9 +453,13 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let refresh: String
     public let regenerate: String
     public let reject: String
+    public let rejected: String
     public let removeItem: String
     public let resizeColumn: String
     public let resizePane: String
+    public let riskHigh: String
+    public let riskLow: String
+    public let riskMedium: String
     public let selectAll: String
     public let selectRow: String
     public let send: String
@@ -374,14 +470,25 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let sortedDescending: String
     public let sources: String
     public let start: String
+    public let statusError: String
+    public let statusPending: String
+    public let statusRunning: String
+    public let statusSuccess: String
     public let stepCompleted: String
+    public let stepProgress: String
     public let stop: String
+    public let system: String
+    public let toolInput: String
+    public let toolOutput: String
+    public let user: String
     public let zoom: String
     // keep-sorted end
 
     public init(
         // keep-sorted start
         approve: String,
+        approved: String,
+        assistant: String,
         attach: String,
         back: String,
         breadcrumb: String,
@@ -403,6 +510,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         dropFiles: String,
         edit: String,
         editCell: String,
+        edited: String,
         end: String,
         expand: String,
         expandRow: String,
@@ -413,17 +521,22 @@ public struct BuiltInLabels: Sendable, Equatable {
         hue: String,
         increment: String,
         jumpToLatest: String,
+        model: String,
         moreActions: String,
         moveDown: String,
         moveUp: String,
+        navigation: String,
+        next: String,
         nextBranch: String,
         nextMonth: String,
         nextPage: String,
         nextSlide: String,
         noMatches: String,
         notHelpful: String,
+        optional: String,
         pagination: String,
         pinDigit: String,
+        preview: String,
         previousBranch: String,
         previousMonth: String,
         previousPage: String,
@@ -432,9 +545,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         refresh: String,
         regenerate: String,
         reject: String,
+        rejected: String,
         removeItem: String,
         resizeColumn: String,
         resizePane: String,
+        riskHigh: String,
+        riskLow: String,
+        riskMedium: String,
         selectAll: String,
         selectRow: String,
         send: String,
@@ -445,12 +562,23 @@ public struct BuiltInLabels: Sendable, Equatable {
         sortedDescending: String,
         sources: String,
         start: String,
+        statusError: String,
+        statusPending: String,
+        statusRunning: String,
+        statusSuccess: String,
         stepCompleted: String,
+        stepProgress: String,
         stop: String,
+        system: String,
+        toolInput: String,
+        toolOutput: String,
+        user: String,
         zoom: String
         // keep-sorted end
     ) {
         self.approve = approve
+        self.approved = approved
+        self.assistant = assistant
         self.attach = attach
         self.back = back
         self.breadcrumb = breadcrumb
@@ -470,12 +598,16 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.helpful = helpful
         self.increment = increment
         self.jumpToLatest = jumpToLatest
+        self.model = model
         self.moreActions = moreActions
         self.moveDown = moveDown
         self.moveUp = moveUp
+        self.navigation = navigation
+        self.next = next
         self.nextBranch = nextBranch
         self.nextMonth = nextMonth
         self.notHelpful = notHelpful
+        self.optional = optional
         self.expand = expand
         self.expandRow = expandRow
         self.collapse = collapse
@@ -483,10 +615,14 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.columns = columns
         self.complete = complete
         self.editCell = editCell
+        self.edited = edited
         self.filterColumn = filterColumn
         self.finish = finish
         self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.riskHigh = riskHigh
+        self.riskLow = riskLow
+        self.riskMedium = riskMedium
         self.selectAll = selectAll
         self.selectRow = selectRow
         self.previousBranch = previousBranch
@@ -499,12 +635,14 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.noMatches = noMatches
         self.pagination = pagination
         self.pinDigit = pinDigit
+        self.preview = preview
         self.previousMonth = previousMonth
         self.previousPage = previousPage
         self.reasoning = reasoning
         self.refresh = refresh
         self.regenerate = regenerate
         self.reject = reject
+        self.rejected = rejected
         self.removeItem = removeItem
         self.send = send
         self.showLess = showLess
@@ -514,14 +652,25 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.sortedDescending = sortedDescending
         self.sources = sources
         self.start = start
+        self.statusError = statusError
+        self.statusPending = statusPending
+        self.statusRunning = statusRunning
+        self.statusSuccess = statusSuccess
         self.stepCompleted = stepCompleted
+        self.stepProgress = stepProgress
         self.stop = stop
+        self.system = system
+        self.toolInput = toolInput
+        self.toolOutput = toolOutput
+        self.user = user
         self.zoom = zoom
     }
 
     public static let english = BuiltInLabels(
         // keep-sorted start
         approve: "Approve",
+        approved: "Approved",
+        assistant: "Assistant",
         attach: "Attach",
         back: "Back",
         breadcrumb: "Breadcrumb",
@@ -543,6 +692,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         dropFiles: "Drop files here",
         edit: "Edit",
         editCell: "Edit cell",
+        edited: "Edited",
         end: "End",
         expand: "Expand",
         expandRow: "Expand row",
@@ -553,17 +703,22 @@ public struct BuiltInLabels: Sendable, Equatable {
         hue: "Hue",
         increment: "Increase",
         jumpToLatest: "Jump to latest",
+        model: "Model",
         moreActions: "More actions",
         moveDown: "Move down",
         moveUp: "Move up",
+        navigation: "Navigation",
+        next: "Next",
         nextBranch: "Next branch",
         nextMonth: "Next month",
         nextPage: "Next page",
         nextSlide: "Next slide",
         noMatches: "No matches",
         notHelpful: "Not helpful",
+        optional: "Optional",
         pagination: "Pagination",
         pinDigit: "Digit {index} of {length}",
+        preview: "Preview",
         previousBranch: "Previous branch",
         previousMonth: "Previous month",
         previousPage: "Previous page",
@@ -572,9 +727,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         refresh: "Refresh",
         regenerate: "Regenerate",
         reject: "Reject",
+        rejected: "Rejected",
         removeItem: "Remove {name}",
         resizeColumn: "Resize column",
         resizePane: "Resize pane",
+        riskHigh: "High risk",
+        riskLow: "Low risk",
+        riskMedium: "Medium risk",
         selectAll: "Select all",
         selectRow: "Select row",
         send: "Send",
@@ -585,8 +744,17 @@ public struct BuiltInLabels: Sendable, Equatable {
         sortedDescending: "Sorted descending",
         sources: "Sources",
         start: "Start",
+        statusError: "Error",
+        statusPending: "Pending",
+        statusRunning: "Running",
+        statusSuccess: "Success",
         stepCompleted: "Completed",
+        stepProgress: "Step {index} of {length}",
         stop: "Stop",
+        system: "System",
+        toolInput: "Input",
+        toolOutput: "Output",
+        user: "User",
         zoom: "Zoom"
         // keep-sorted end
     )
@@ -596,6 +764,8 @@ public struct BuiltInLabels: Sendable, Equatable {
         BuiltInLabels(
             // keep-sorted start
             approve: preset.approve,
+            approved: preset.approved,
+            assistant: preset.assistant,
             attach: preset.attach,
             back: preset.back,
             breadcrumb: preset.breadcrumb,
@@ -617,6 +787,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             dropFiles: preset.dropFiles,
             edit: preset.edit,
             editCell: preset.editCell,
+            edited: preset.edited,
             end: preset.end,
             expand: preset.expand,
             expandRow: preset.expandRow,
@@ -627,17 +798,22 @@ public struct BuiltInLabels: Sendable, Equatable {
             hue: preset.hue,
             increment: preset.increment,
             jumpToLatest: preset.jumpToLatest,
+            model: preset.model,
             moreActions: preset.moreActions,
             moveDown: preset.moveDown,
             moveUp: preset.moveUp,
+            navigation: preset.navigation,
+            next: preset.next,
             nextBranch: preset.nextBranch,
             nextMonth: preset.nextMonth,
             nextPage: preset.nextPage,
             nextSlide: preset.nextSlide,
             noMatches: preset.noMatches,
             notHelpful: preset.notHelpful,
+            optional: preset.optional,
             pagination: preset.pagination,
             pinDigit: preset.pinDigit,
+            preview: preset.preview,
             previousBranch: preset.previousBranch,
             previousMonth: preset.previousMonth,
             previousPage: preset.previousPage,
@@ -646,9 +822,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             refresh: preset.refresh,
             regenerate: preset.regenerate,
             reject: preset.reject,
+            rejected: preset.rejected,
             removeItem: preset.removeItem,
             resizeColumn: preset.resizeColumn,
             resizePane: preset.resizePane,
+            riskHigh: preset.riskHigh,
+            riskLow: preset.riskLow,
+            riskMedium: preset.riskMedium,
             selectAll: preset.selectAll,
             selectRow: preset.selectRow,
             send: preset.send,
@@ -659,8 +839,17 @@ public struct BuiltInLabels: Sendable, Equatable {
             sortedDescending: preset.sortedDescending,
             sources: preset.sources,
             start: preset.start,
+            statusError: preset.statusError,
+            statusPending: preset.statusPending,
+            statusRunning: preset.statusRunning,
+            statusSuccess: preset.statusSuccess,
             stepCompleted: preset.stepCompleted,
+            stepProgress: preset.stepProgress,
             stop: preset.stop,
+            system: preset.system,
+            toolInput: preset.toolInput,
+            toolOutput: preset.toolOutput,
+            user: preset.user,
             zoom: preset.zoom
             // keep-sorted end
         )
@@ -686,11 +875,20 @@ public struct BuiltInLabels: Sendable, Equatable {
         removeItem.replacingOccurrences(of: "{name}", with: name)
     }
 
+    /// Formats `stepProgress` replacing `{index}`, counted from one, and `{length}`.
+    public func formatStepProgress(_ index: Int, of length: Int) -> String {
+        stepProgress
+            .replacingOccurrences(of: "{index}", with: "\(index)")
+            .replacingOccurrences(of: "{length}", with: "\(length)")
+    }
+
     /// The labels keyed by their names in `design/components.json`.
     public var dictionary: [String: String] {
         [
             // keep-sorted start
             "approve": approve,
+            "approved": approved,
+            "assistant": assistant,
             "attach": attach,
             "back": back,
             "breadcrumb": breadcrumb,
@@ -712,6 +910,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "dropFiles": dropFiles,
             "edit": edit,
             "editCell": editCell,
+            "edited": edited,
             "end": end,
             "expand": expand,
             "expandRow": expandRow,
@@ -722,17 +921,22 @@ public struct BuiltInLabels: Sendable, Equatable {
             "hue": hue,
             "increment": increment,
             "jumpToLatest": jumpToLatest,
+            "model": model,
             "moreActions": moreActions,
             "moveDown": moveDown,
             "moveUp": moveUp,
+            "navigation": navigation,
+            "next": next,
             "nextBranch": nextBranch,
             "nextMonth": nextMonth,
             "nextPage": nextPage,
             "nextSlide": nextSlide,
             "noMatches": noMatches,
             "notHelpful": notHelpful,
+            "optional": optional,
             "pagination": pagination,
             "pinDigit": pinDigit,
+            "preview": preview,
             "previousBranch": previousBranch,
             "previousMonth": previousMonth,
             "previousPage": previousPage,
@@ -741,9 +945,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             "refresh": refresh,
             "regenerate": regenerate,
             "reject": reject,
+            "rejected": rejected,
             "removeItem": removeItem,
             "resizeColumn": resizeColumn,
             "resizePane": resizePane,
+            "riskHigh": riskHigh,
+            "riskLow": riskLow,
+            "riskMedium": riskMedium,
             "selectAll": selectAll,
             "selectRow": selectRow,
             "send": send,
@@ -754,8 +962,17 @@ public struct BuiltInLabels: Sendable, Equatable {
             "sortedDescending": sortedDescending,
             "sources": sources,
             "start": start,
+            "statusError": statusError,
+            "statusPending": statusPending,
+            "statusRunning": statusRunning,
+            "statusSuccess": statusSuccess,
             "stepCompleted": stepCompleted,
+            "stepProgress": stepProgress,
             "stop": stop,
+            "system": system,
+            "toolInput": toolInput,
+            "toolOutput": toolOutput,
+            "user": user,
             "zoom": zoom,
             // keep-sorted end
         ]
@@ -765,6 +982,8 @@ public struct BuiltInLabels: Sendable, Equatable {
         BuiltInLabels(
             // keep-sorted start
             approve: inner.approve ?? approve,
+            approved: inner.approved ?? approved,
+            assistant: inner.assistant ?? assistant,
             attach: inner.attach ?? attach,
             back: inner.back ?? back,
             breadcrumb: inner.breadcrumb ?? breadcrumb,
@@ -786,6 +1005,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             dropFiles: inner.dropFiles ?? dropFiles,
             edit: inner.edit ?? edit,
             editCell: inner.editCell ?? editCell,
+            edited: inner.edited ?? edited,
             end: inner.end ?? end,
             expand: inner.expand ?? expand,
             expandRow: inner.expandRow ?? expandRow,
@@ -796,17 +1016,22 @@ public struct BuiltInLabels: Sendable, Equatable {
             hue: inner.hue ?? hue,
             increment: inner.increment ?? increment,
             jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
+            model: inner.model ?? model,
             moreActions: inner.moreActions ?? moreActions,
             moveDown: inner.moveDown ?? moveDown,
             moveUp: inner.moveUp ?? moveUp,
+            navigation: inner.navigation ?? navigation,
+            next: inner.next ?? next,
             nextBranch: inner.nextBranch ?? nextBranch,
             nextMonth: inner.nextMonth ?? nextMonth,
             nextPage: inner.nextPage ?? nextPage,
             nextSlide: inner.nextSlide ?? nextSlide,
             noMatches: inner.noMatches ?? noMatches,
             notHelpful: inner.notHelpful ?? notHelpful,
+            optional: inner.optional ?? optional,
             pagination: inner.pagination ?? pagination,
             pinDigit: inner.pinDigit ?? pinDigit,
+            preview: inner.preview ?? preview,
             previousBranch: inner.previousBranch ?? previousBranch,
             previousMonth: inner.previousMonth ?? previousMonth,
             previousPage: inner.previousPage ?? previousPage,
@@ -815,9 +1040,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             refresh: inner.refresh ?? refresh,
             regenerate: inner.regenerate ?? regenerate,
             reject: inner.reject ?? reject,
+            rejected: inner.rejected ?? rejected,
             removeItem: inner.removeItem ?? removeItem,
             resizeColumn: inner.resizeColumn ?? resizeColumn,
             resizePane: inner.resizePane ?? resizePane,
+            riskHigh: inner.riskHigh ?? riskHigh,
+            riskLow: inner.riskLow ?? riskLow,
+            riskMedium: inner.riskMedium ?? riskMedium,
             selectAll: inner.selectAll ?? selectAll,
             selectRow: inner.selectRow ?? selectRow,
             send: inner.send ?? send,
@@ -828,8 +1057,17 @@ public struct BuiltInLabels: Sendable, Equatable {
             sortedDescending: inner.sortedDescending ?? sortedDescending,
             sources: inner.sources ?? sources,
             start: inner.start ?? start,
+            statusError: inner.statusError ?? statusError,
+            statusPending: inner.statusPending ?? statusPending,
+            statusRunning: inner.statusRunning ?? statusRunning,
+            statusSuccess: inner.statusSuccess ?? statusSuccess,
             stepCompleted: inner.stepCompleted ?? stepCompleted,
+            stepProgress: inner.stepProgress ?? stepProgress,
             stop: inner.stop ?? stop,
+            system: inner.system ?? system,
+            toolInput: inner.toolInput ?? toolInput,
+            toolOutput: inner.toolOutput ?? toolOutput,
+            user: inner.user ?? user,
             zoom: inner.zoom ?? zoom
             // keep-sorted end
         )

@@ -121,7 +121,7 @@ XdsLabels(locale: "ko-KR", ComponentLabels(dismiss: "숨기기")) {
 
 Built-in presets for `ar` (`.rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, `ComponentLabels.forLocale(...)`, and `BuiltInLabels.forLocale(...)` (accepting a `LabelLocale`, BCP-47 string, or Foundation `Locale`). Passing `applyDirection: true` to `XdsLabels(locale: ...)` / `.xdsLabels(locale: ...)` also applies `.environment(\.layoutDirection, ...)`. Project-defined visual variants exported by `xds export-variants --format swift` also include `CustomTextVariant`, `CustomCardVariant`, and `CustomChipVariant` for `XdsText`, `XdsCard`, `XdsChip`, and their `Defaults`.
 
-`XdsLabels` supplies the localized names components give their own parts (matching the 31 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
+`XdsLabels` supplies the localized names components give their own parts (`labels` in `design/components.json` lists every key with its English default and the components that use it). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
 
 ## How the package is built, checked, and published
 

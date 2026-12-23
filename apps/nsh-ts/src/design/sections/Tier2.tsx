@@ -23,8 +23,18 @@ export function Tier2() {
         categories={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
         height={180}
         series={[
-          { name: "Revenue", data: [32, 44, 38, 56, 62, 74] },
-          { name: "Costs", data: [21, 24, 26, 30, 31, 35] },
+          { id: "revenue", label: "Revenue", data: [32, 44, 38, 56, 62, 74] },
+          { id: "costs", label: "Costs", data: [21, 24, 26, 30, 31, 35] },
+        ]}
+      />
+      <Chart
+        label="Quarterly result"
+        variant="bar"
+        categories={["Q1", "Q2", "Q3", "Q4"]}
+        height={180}
+        series={[
+          { id: "north", label: "North", data: [18, -6, 0, 24] },
+          { id: "south", label: "South", data: [9, 12, -11, 15], colorIndex: 4 },
         ]}
       />
       <Chart
@@ -32,7 +42,7 @@ export function Tier2() {
         variant="donut"
         categories={["NA", "EU", "APAC", "Other"]}
         height={160}
-        series={[{ name: "Share", data: [42, 28, 19, 11] }]}
+        series={[{ id: "share", label: "Share", data: [42, 28, 19, 11] }]}
       />
       <Tracker
         label="API uptime"

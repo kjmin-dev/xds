@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { QUESTIONS } from "../scenarios/accordion.ts";
 import { holdsFocus, tab } from "./helpers.ts";
@@ -50,6 +50,70 @@ export function describeAccordion(mount: Mount) {
       if (title instanceof HTMLElement) title.click();
       await expect.element(cancel).toHaveAttribute("aria-expanded", "true");
       await expect.element(page.getByText(QUESTIONS[0].content)).toBeVisible();
+    });
+
+    const panelOf = (title: Locator) => {
+      const panel = document.getElementById(title.element().getAttribute("aria-controls") ?? "");
+      if (!panel) throw new Error("the title controls no panel");
+      return panel;
+    };
+
+    test("a body opens from nothing and closes to nothing, with no jump on the way", async () => {
+      await mount("accordion");
+      const closing = page.getByRole("button", { name: QUESTIONS[1].title });
+      const opening = page.getByRole("button", { name: QUESTIONS[0].title });
+      const panels = { closing: panelOf(closing), opening: panelOf(opening) };
+      const height = (panel: HTMLElement) => panel.getBoundingClientRect().height;
+      const open = height(panels.closing);
+      expect(open).toBeGreaterThan(20);
+      // Long enough to be stopped and looked at.
+      for (const panel of Object.values(panels)) {
+        panel.style.setProperty("--acme-motion-duration-normal", "60s");
+      }
+      await opening.click();
+      await expect.poll(() => panels.closing.getAnimations().length).toBeGreaterThan(0);
+      await expect.poll(() => panels.opening.getAnimations().length).toBeGreaterThan(0);
+      /** The height at a time from 0 to 1 of the way. */
+      const heightAt = (panel: HTMLElement, progress: number) => {
+        for (const animation of panel.getAnimations()) {
+          animation.pause();
+          animation.currentTime = progress * 60_000;
+        }
+        return height(panel);
+      };
+      const steps = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.9999];
+      const closed = steps.map((step) => heightAt(panels.closing, step));
+      const opened = steps.map((step) => heightAt(panels.opening, step));
+      expect(Math.abs((closed[0] ?? 0) - open)).toBeLessThan(1);
+      expect(closed.at(-1)).toBeLessThan(1);
+      expect(opened[0]).toBeLessThan(1);
+      expect(Math.abs((opened.at(-1) ?? 0) - open)).toBeLessThan(1);
+      expect(closed).toEqual([...closed].sort((a, b) => b - a));
+      expect(opened).toEqual([...opened].sort((a, b) => a - b));
+      for (const panel of Object.values(panels)) {
+        for (const animation of panel.getAnimations()) animation.finish();
+      }
+      // Hidden once it has closed, and only then.
+      await expect.element(panels.closing).toHaveAttribute("hidden", "until-found");
+      await expect.element(panels.opening).not.toHaveAttribute("hidden");
+      expect(Math.abs(height(panels.opening) - open)).toBeLessThan(1);
+    });
+
+    test("with less motion, a body is open or closed at once", async () => {
+      await mount("accordion");
+      document.documentElement.dataset.motion = "reduced";
+      try {
+        const closing = page.getByRole("button", { name: QUESTIONS[1].title });
+        const opening = page.getByRole("button", { name: QUESTIONS[0].title });
+        const open = panelOf(closing).getBoundingClientRect().height;
+        await opening.click();
+        await expect.element(panelOf(closing)).toHaveAttribute("hidden", "until-found");
+        for (const title of [closing, opening]) expect(panelOf(title).getAnimations()).toEqual([]);
+        expect(panelOf(closing).getBoundingClientRect().height).toBe(0);
+        expect(Math.abs(panelOf(opening).getBoundingClientRect().height - open)).toBeLessThan(1);
+      } finally {
+        delete document.documentElement.dataset.motion;
+      }
     });
   });
 }

@@ -27,5 +27,5 @@ export const AspectRatioPage: Component = {
     },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "AspectRatio",
 };

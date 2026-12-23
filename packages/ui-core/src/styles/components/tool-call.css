@@ -5,7 +5,7 @@
   .acme-tool-call {
     display: flex;
     flex-direction: column;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-background-surface);
     overflow: hidden;
@@ -47,7 +47,7 @@
     font-size: var(--acme-typography-footnote-size);
     font-weight: var(--acme-typography-label-weight);
     line-height: 1.5;
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-secondary);
     flex-shrink: 0;
   }
@@ -108,8 +108,8 @@
     flex-direction: column;
     gap: var(--acme-space-2);
     padding: var(--acme-space-3);
-    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
-    background-color: var(--acme-color-background-subtle);
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-base);
   }
 
   .acme-tool-call__section {
@@ -131,7 +131,7 @@
     padding: var(--acme-space-2);
     border-radius: var(--acme-radius-sm);
     background-color: var(--acme-color-background-surface);
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     font-family: var(--acme-font-family-mono);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-body-line-height);

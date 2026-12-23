@@ -18,7 +18,10 @@ import {
   scrollToHash,
 } from "./page.ts";
 import { accordion } from "./sections/accordion.ts";
+import { agentApproval } from "./sections/agent-approval.ts";
 import { alertDialog } from "./sections/alert-dialog.ts";
+import { appShell } from "./sections/app-shell.ts";
+import { aspectRatio } from "./sections/aspect-ratio.ts";
 // The design preview of every web app, at `/design`: every token group and every component in
 // every variant and state. The mobile app has the same screen at `/design`, and the desktop app
 // opens it with `acme --design`.
@@ -38,45 +41,60 @@ import { collapsible } from "./sections/collapsible.ts";
 import { colorPicker } from "./sections/color-picker.ts";
 import { commandPalette } from "./sections/command-palette.ts";
 import { controls } from "./sections/controls.ts";
+import { conversation } from "./sections/conversation.ts";
 import { copyButton } from "./sections/copy-button.ts";
 import { dateTimePicker } from "./sections/date-time-picker.ts";
 import { descriptionList } from "./sections/description-list.ts";
 import { dialog } from "./sections/dialog.ts";
+import { diffView } from "./sections/diff-view.ts";
 import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
 import { fieldset } from "./sections/fieldset.ts";
 import { fileUpload } from "./sections/file-upload.ts";
 import { formField } from "./sections/form-field.ts";
+import { formWizard } from "./sections/form-wizard.ts";
 import { hoverCard } from "./sections/hover-card.ts";
 import { inputGroup } from "./sections/input-group.ts";
 import { kbd } from "./sections/kbd.ts";
+import { lightbox } from "./sections/lightbox.ts";
 import { links } from "./sections/links.ts";
 import { list } from "./sections/list.ts";
 import { media } from "./sections/media.ts";
 import { menu } from "./sections/menu.ts";
+import { menubar } from "./sections/menubar.ts";
+import { message } from "./sections/message.ts";
 import { meter } from "./sections/meter.ts";
+import { nativeSelect } from "./sections/native-select.ts";
 import { navigation } from "./sections/navigation.ts";
 import { numberField } from "./sections/number-field.ts";
 import { pinInput } from "./sections/pin-input.ts";
 import { progressRing } from "./sections/progress-ring.ts";
+import { promptInput } from "./sections/prompt-input.ts";
 import { rating } from "./sections/rating.ts";
+import { reasoning } from "./sections/reasoning.ts";
+import { scrollArea } from "./sections/scroll-area.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
+import { sortableList } from "./sections/sortable-list.ts";
+import { sources } from "./sections/sources.ts";
 import { sparkline } from "./sections/sparkline.ts";
 import { splitButton } from "./sections/split-button.ts";
 import { splitter } from "./sections/splitter.ts";
+import { spoiler } from "./sections/spoiler.ts";
+import { stack } from "./sections/stack.ts";
 import { statCard } from "./sections/stat-card.ts";
 import { statusDot } from "./sections/status-dot.ts";
 import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { tagInput } from "./sections/tag-input.ts";
 import { textFields } from "./sections/text-fields.ts";
-import { tier3 } from "./sections/tier3.ts";
-import { tier4 } from "./sections/tier4.ts";
 import { timeline } from "./sections/timeline.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
+import { toolCall } from "./sections/tool-call.ts";
+import { toolbar } from "./sections/toolbar.ts";
+import { tour } from "./sections/tour.ts";
 import { tracker } from "./sections/tracker.ts";
 import { treeView } from "./sections/tree-view.ts";
 import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } from "./specimens.ts";
@@ -153,8 +171,26 @@ const sections = [
   ["BarList", barList],
   ["Chart", chart],
   ["Tracker", tracker],
-  ["AI & Agentic", tier3],
-  ["Layout & Modality", tier4],
+  ["Conversation", conversation],
+  ["Message", message],
+  ["PromptInput", promptInput],
+  ["Reasoning", reasoning],
+  ["ToolCall", toolCall],
+  ["Sources", sources],
+  ["AgentApproval", agentApproval],
+  ["DiffView", diffView],
+  ["Stack", stack],
+  ["AspectRatio", aspectRatio],
+  ["AppShell", appShell],
+  ["ScrollArea", scrollArea],
+  ["Toolbar", toolbar],
+  ["Menubar", menubar],
+  ["NativeSelect", nativeSelect],
+  ["SortableList", sortableList],
+  ["Spoiler", spoiler],
+  ["FormWizard", formWizard],
+  ["Lightbox", lightbox],
+  ["Tour", tour],
 ] as const satisfies readonly (readonly [string, Content])[];
 
 /** The title of a section, which `?open=` names in page.ts. */
@@ -198,6 +234,9 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     agreed: true,
     alertOpen: false,
     align: ["list"],
+    answerBranch: 0,
+    answerFeedback: "up",
+    answering: false,
     archived: 0,
     asking: false,
     attachments: [{ name: "project-brief.pdf", size: 245_760, type: "application/pdf" }],
@@ -218,16 +257,19 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     drawerOpen: open === "drawer",
     dueDate: "2026-03-10",
     email: "",
+    feedAnswers: 0,
+    feedEarlier: 0,
     fileSort: { column: "modified", direction: "descending" },
     filters: ["open", "review"],
     fontSize: 16,
     formatting: ["bold", "italic"],
     leave: undefined,
     lightboxIndex: 0,
-    lightboxOpen: false,
+    lightboxOpen: open === "lightbox",
     liked: true,
     linked: "Nothing followed yet.",
     meetingTime: undefined,
+    menubarChosen: "",
     nativeRole: "editor",
     notes:
       "Ship the weekly report on Monday.\nAsk Grace about the numbers for March.\nBook the room.\nSend the agenda.",
@@ -259,20 +301,26 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     secret: "correct horse",
     selectedTableRows: [],
     sharing: false,
+    shellDrawer: false,
+    shellPlace: "home",
+    shellSize: "expanded",
     shirt: undefined,
-    sortableOrder: ["tokens", "primitives", "preview"],
+    sortableOrder: ["tokens", "primitives", "review", "preview", "release"],
     startDate: undefined,
     stay: { start: "2026-03-10", end: "2026-03-14" },
     submitted: "",
     tablePage: 1,
     tags: ["design-systems", "web"],
     theme: document.documentElement.dataset.theme,
+    thinking: false,
     timeZone: undefined,
     toast: open === "toast",
-    tourOpen: false,
+    toolbarWrap: true,
+    tourOpen: open === "tour",
     tourStep: 0,
     view: "week",
     volume: 60,
+    wizardName: "Acme Studio",
     wizardStep: 0,
     // keep-sorted end
   };

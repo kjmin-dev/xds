@@ -1,5 +1,11 @@
-import { classes, rootPart, SCROLL_AREA_PARTS, type ScrollAreaBaseProps } from "@acme/ui-core";
-import type { Element } from "solid-js";
+import {
+  classes,
+  followScrollEdges,
+  rootPart,
+  SCROLL_AREA_PARTS,
+  type ScrollAreaBaseProps,
+} from "@acme/ui-core";
+import { createEffect, createSignal, type Element } from "solid-js";
 import { layStyle, type RootProps, rootAttributes } from "./root.ts";
 
 export type { ScrollOrientation } from "@acme/ui-core";
@@ -11,26 +17,40 @@ export type ScrollAreaProps = ScrollAreaBaseProps &
 
 const ROOT = rootPart("ScrollArea");
 
+/**
+ * A box that scrolls what it holds, with the design system's scrollbars. With `fadeEdges` the
+ * content fades at each edge that has more beyond it. It takes the focus, so that the keyboard
+ * scrolls it.
+ */
 export function ScrollArea(props: ScrollAreaProps) {
-  const orientation = () => props.orientation ?? "vertical";
-  const mergedStyle = () =>
-    props.maxHeight !== undefined
-      ? layStyle({ "max-height": `${props.maxHeight}px` }, props.style)
-      : props.style;
+  const [viewport, setViewport] = createSignal<HTMLDivElement>();
+  createEffect(
+    () => [viewport(), Boolean(props.fadeEdges)] as const,
+    ([element, fades]) => (element && fades ? followScrollEdges(element) : undefined),
+  );
 
   return (
     <div
       {...rootAttributes(props)}
-      role="region"
-      aria-label={props.label}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable region must be keyboard focusable per WAI-ARIA.
-      tabindex={0}
       class={classes(ROOT, props.class)}
-      style={mergedStyle()}
-      data-orientation={orientation()}
+      style={
+        props.maxHeight === undefined
+          ? props.style
+          : layStyle({ "max-height": `${props.maxHeight}px` }, props.style)
+      }
+      data-orientation={props.orientation ?? "vertical"}
       data-fade-edges={props.fadeEdges ? "true" : undefined}
     >
-      <div class={SCROLL_AREA_PARTS.viewport}>{props.children}</div>
+      <div
+        ref={setViewport}
+        role="region"
+        aria-label={props.label}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a region that scrolls has to take the focus for the keyboard to scroll it
+        tabindex={0}
+        class={SCROLL_AREA_PARTS.viewport}
+      >
+        <div class={SCROLL_AREA_PARTS.content}>{props.children}</div>
+      </div>
     </div>
   );
 }

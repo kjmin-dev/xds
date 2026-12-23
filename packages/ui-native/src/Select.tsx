@@ -181,6 +181,7 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
           label={label}
           rows={options}
           rowKey={optionKey}
+          rowKind={optionKind}
           renderRow={(option, index) => (
             <MenuRow
               role={multiple ? "checkbox" : "button"}
@@ -201,6 +202,10 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
 const EMPTY_VALUES: readonly never[] = [];
 
 const optionKey = (option: SelectOption<string>) => option.value;
+
+// A description wraps as the sheet's width lets it, so its row has to be measured.
+const optionKind = (option: SelectOption<string>) =>
+  option.description ? undefined : ("line" as const);
 
 const useStyles = themed(({ radius, size, space }) =>
   StyleSheet.create({

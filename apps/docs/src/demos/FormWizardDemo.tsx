@@ -3,7 +3,12 @@ import { useState } from "react";
 
 const STEPS = [
   { id: "basics", title: "Basics", description: "Choose a workspace name." },
-  { id: "targets", title: "Targets", description: "Select web and native clients." },
+  {
+    id: "targets",
+    title: "Targets",
+    description: "Select web and native clients.",
+    optional: true,
+  },
   { id: "review", title: "Review", description: "Confirm and scaffold." },
 ];
 
@@ -17,7 +22,7 @@ export function FormWizardDemo() {
         label="Workspace setup"
         steps={STEPS}
         currentStep={step}
-        summary={completed ? "Setup complete." : `Step ${step + 1} of ${STEPS.length}`}
+        summary={completed ? "Setup complete." : undefined}
         onStepChange={(next) => {
           setCompleted(false);
           setStep(next);

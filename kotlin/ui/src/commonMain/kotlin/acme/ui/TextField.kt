@@ -27,8 +27,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.maxTextLength
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -145,12 +149,28 @@ internal fun FieldFrame(
     // Drawn in the box, so that a popup in it is placed against the box: a Combobox's list.
     anchored: (@Composable () -> Unit)? = null,
     accessibleState: String? = null,
+    // How many lines a text area grows to with its text before it scrolls.
+    maxRows: Int = rows,
+    // Called after `onValueChange` with where the caret is too.
+    onEdited: ((TextFieldValue) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val lines = if (multiline) rows.coerceAtLeast(1) else 1
+    // The app keeps the text and the field the caret and what an input method is composing, so a
+    // value the app gives back leaves both where they are.
+    var edit by remember { mutableStateOf(TextFieldValue(value)) }
+    val shown = edit.copy(text = value)
+    SideEffect {
+        if (shown.selection != edit.selection || shown.composition != edit.composition) edit = shown
+    }
+    var lastText by remember(value) { mutableStateOf(value) }
+    fun edited(next: String) {
+        onValueChange(next)
+        onEdited?.invoke(edit)
+    }
     // Password masking applies only to single-line inputs.
     val masked = secure && !multiline
     val effectiveKeyboardOptions = resolveFieldKeyboardOptions(masked, keyboardOptions)
@@ -164,12 +184,18 @@ internal fun FieldFrame(
         // The input carries the label for a screen reader, which would otherwise hear it twice.
         if (labelShown) FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
         BasicTextField(
-            value = value,
-            onValueChange = { next ->
+            value = shown,
+            onValueChange = { change ->
+                edit = change
+                val next = change.text
+                val changed = next != lastText
+                lastText = next
                 when {
-                    maxLength == null || next.length <= maxLength -> onValueChange(next)
+                    // Only the caret moved.
+                    !changed -> Unit
+                    maxLength == null || next.length <= maxLength -> edited(next)
                     // A paste into a field with room left fills what room there is.
-                    value.length < maxLength -> onValueChange(limited(next, maxLength))
+                    value.length < maxLength -> edited(limited(next, maxLength))
                     // Full: the keystroke is dropped rather than pushing the last character out.
                     else -> Unit
                 }
@@ -183,7 +209,7 @@ internal fun FieldFrame(
             singleLine = !multiline,
             // Both, so the area is `rows` lines tall whatever it holds and scrolls beyond that.
             minLines = lines,
-            maxLines = lines,
+            maxLines = if (multiline) maxRows.coerceAtLeast(lines) else 1,
             textStyle = Typography.body.resolved(if (enabled) colors.fieldText else colors.textDisabled),
             cursorBrush = SolidColor(colors.fieldText),
             visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,

@@ -27,8 +27,7 @@ import org.jetbrains.skia.EncodedImageFormat
 private const val Scale = 2f
 
 // Six frames 80 ms apart: the half second that thirty frames 16 ms apart took.
-private const val Frames = 6
-private const val FrameNanos = 80_000_000L
+private class Clock(val frames: Int = 6, val frameNanos: Long = 80_000_000L)
 
 // Replacing the image loader is "delicate" because it must happen before anything asks for one.
 // Nothing has here: it is the first thing the program does.
@@ -61,12 +60,12 @@ fun main(args: Array<String>) {
 
     // An overlay that covers or sits on a window is drawn in a window the size of a screen
     // rather than of the page: a phone's, or a small desktop window's.
-    fun screen(name: String, open: PreviewOverlay, input: Input) {
+    fun screen(name: String, open: PreviewOverlay, input: Input, from: String? = null, clock: Clock = Clock()) {
         val (width, height) = if (input == Input.Touch) 390 to 844 else 900 to 640
         for (mode in Mode.entries) {
             val file = File(directory, "$name-${mode.name.lowercase()}.png")
-            draw(file, width, height) {
-                AcmeTheme(mode, input) { DesignPreviewScreen(onBack = {}, scrolls = true, open = open) }
+            draw(file, width, height, clock) {
+                AcmeTheme(mode, input) { DesignPreviewScreen(onBack = {}, scrolls = true, open = open, from = from) }
             }
             println(file)
         }
@@ -81,6 +80,12 @@ fun main(args: Array<String>) {
     screen("dialog-pointer", PreviewOverlay.Dialog, Input.Pointer)
     screen("toast-touch", PreviewOverlay.Toast, Input.Touch)
     screen("toast-pointer", PreviewOverlay.Toast, Input.Pointer)
+    screen("drawer-touch", PreviewOverlay.Drawer, Input.Touch, from = "tier4")
+    screen("lightbox-touch", PreviewOverlay.Lightbox, Input.Touch, from = "tier4")
+    // The page scrolls to what a tour points at, with a spring that long steps throw past it.
+    val scrolling = Clock(frames = 120, frameNanos = 16_000_000L)
+    screen("tour-touch", PreviewOverlay.Tour, Input.Touch, from = "tier4", clock = scrolling)
+    screen("tour-pointer", PreviewOverlay.Tour, Input.Pointer, from = "tier4", clock = scrolling)
     // A popup opens under its trigger, far down the page, so the whole page is drawn.
     for (mode in Mode.entries) {
         page("menu-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.Menu)
@@ -134,7 +139,7 @@ private fun captures(directory: File) {
 }
 
 /** Draws [content] at [width] dp. Without a [height] the image is as tall as the content. */
-private fun draw(file: File, width: Int, height: Int?, content: @Composable () -> Unit) {
+private fun draw(file: File, width: Int, height: Int?, clock: Clock = Clock(), content: @Composable () -> Unit) {
     val pixels = (width * Scale).toInt()
     val tall = height?.let { (it * Scale).toInt() } ?: measureHeight(pixels, content)
     val scene = ImageComposeScene(pixels, tall, Density(Scale), content = content)
@@ -149,9 +154,9 @@ private fun draw(file: File, width: Int, height: Int?, content: @Composable () -
         // frames took the renderer to nearly twice the memory, and a CI runner on Linux stopped
         // while it drew.
         var image = scene.render()
-        for (frame in 1..Frames) {
+        for (frame in 1..clock.frames) {
             image.close()
-            image = scene.render(nanoTime = frame * FrameNanos)
+            image = scene.render(nanoTime = frame * clock.frameNanos)
         }
         try {
             file.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)

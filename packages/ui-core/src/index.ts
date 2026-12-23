@@ -29,7 +29,16 @@ export {
   type AlertDialogTone,
 } from "./alert-dialog.ts";
 export { afterAnimations } from "./animation.ts";
-export { APP_SHELL_PARTS, type AppShellBaseProps } from "./app-shell.ts";
+export {
+  APP_SHELL_PARTS,
+  type AppShellBaseProps,
+  type AppShellSizeClass,
+  type AppShellSlots,
+  appShellDrawer,
+  appShellNavigation,
+  appShellSizeClass,
+  watchAppShellSize,
+} from "./app-shell.ts";
 export {
   ASPECT_RATIO_PARTS,
   type AspectRatioBaseProps,
@@ -166,20 +175,12 @@ export {
 } from "./carousel.ts";
 export {
   CHART_PARTS,
-  CHART_VIEW_WIDTH,
-  type ChartBarRect,
   type ChartBaseProps,
   type ChartColorIndex,
-  type ChartDomain,
-  type ChartPieSlice,
+  type ChartLayout,
   type ChartSeries,
   type ChartVariant,
-  chartAreaPoints,
-  chartBarRects,
-  chartColorIndex,
-  chartDomain,
-  chartLinePoints,
-  chartPieSlices,
+  layOutChart,
 } from "./chart.ts";
 export {
   type CheckboxGroupBaseProps,
@@ -254,10 +255,14 @@ export {
   nextEnabledCommandIndex,
 } from "./command-palette.ts";
 export {
-  CONVERSATION_PARTS,
-  type ConversationBaseProps,
-  isScrolledToBottom,
-} from "./conversation.ts";
+  type ConversationFeed,
+  createConversationFeed,
+  type FeedLayout,
+  type FeedView,
+  feedLayoutStyle,
+  layOutFeed,
+} from "./conversation-feed.ts";
+export { CONVERSATION_PARTS, type ConversationBaseProps } from "./conversation.ts";
 export {
   COPY_BUTTON_PARTS,
   type CopyButtonBaseProps,
@@ -377,6 +382,9 @@ export {
   FORM_WIZARD_PARTS,
   type FormWizardBaseProps,
   type FormWizardStep,
+  type FormWizardStepStatus,
+  keepWizardFocus,
+  wizardStepStatus,
 } from "./form-wizard.ts";
 export {
   enterHoverCard,
@@ -396,6 +404,7 @@ export { INPUT_GROUP_PARTS, type InputGroupBaseProps, inputGroupClass } from "./
 export type { KbdBaseProps } from "./kbd.ts";
 export {
   type ComponentLabels,
+  countLabel,
   DEFAULT_LABELS,
   directionForLocale,
   LABEL_LOCALES,
@@ -413,6 +422,7 @@ export {
   LIGHTBOX_PARTS,
   type LightboxBaseProps,
   type LightboxItem,
+  lightboxKeyIndex,
 } from "./lightbox.ts";
 export {
   LINK_ICON,
@@ -448,10 +458,18 @@ export {
   opensOnPress,
 } from "./menu.ts";
 export {
+  clickMenubarName,
+  enterMenubarName,
   MENUBAR_PARTS,
   type MenubarBaseProps,
   type MenubarItem,
   type MenubarMenu,
+  menubarItemClass,
+  menubarTabStop,
+  moveMenubarMenu,
+  moveMenubarName,
+  openMenubarMenu,
+  pressMenubarName,
 } from "./menubar.ts";
 export {
   MESSAGE_PARTS,
@@ -460,6 +478,7 @@ export {
   type MessageRole,
   clampBranchIndex,
   messageAuthorLabel,
+  messageBranchLabel,
 } from "./message.ts";
 export {
   METER_PARTS,
@@ -474,6 +493,7 @@ export {
   type NativeSelectBaseProps,
   type NativeSelectOption,
   type NativeSelectSize,
+  nativeSelectDefault,
 } from "./native-select.ts";
 export {
   type NumberFieldBaseProps,
@@ -526,6 +546,7 @@ export {
   canSubmitPrompt,
   detectPromptTrigger,
   formatRemoveAttachmentLabel,
+  submitsPrompt,
 } from "./prompt-input.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export {
@@ -547,14 +568,20 @@ export {
   type ReasoningBaseProps,
   type ReasoningStep,
   type ReasoningStepStatus,
+  countSeconds,
   formatDurationMs,
+  reasoningDuration,
+  reasoningStatusLabel,
 } from "./reasoning.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
 export {
+  followScrollEdges,
   SCROLL_AREA_PARTS,
   type ScrollAreaBaseProps,
   type ScrollOrientation,
+  type ScrollOverflow,
+  scrollOverflow,
 } from "./scroll-area.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
 export {
@@ -607,6 +634,9 @@ export {
   syncSliderInputs,
 } from "./slider.ts";
 export {
+  dragSortableRow,
+  moveSortableRow,
+  nextSortablePlace,
   reorderSortableIds,
   SORTABLE_LIST_PARTS,
   type SortableListBaseProps,
@@ -617,6 +647,7 @@ export {
   type SourceItem,
   type SourcesBaseProps,
   type SourcesVariant,
+  hasSourcePreview,
   sourceDomain,
 } from "./sources.ts";
 export {
@@ -637,7 +668,7 @@ export {
   type SplitButtonVariant,
 } from "./split-button.ts";
 export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
-export { SPOILER_PARTS, type SpoilerBaseProps } from "./spoiler.ts";
+export { SPOILER_PARTS, type SpoilerBaseProps, watchSpoiler } from "./spoiler.ts";
 export {
   STACK_PARTS,
   type StackAlign,
@@ -802,7 +833,7 @@ export {
   toolCallStatusLabel,
 } from "./tool-call.ts";
 export {
-  moveToolbarFocus,
+  manageToolbar,
   TOOLBAR_PARTS,
   type ToolbarBaseProps,
   type ToolbarOrientation,
@@ -826,7 +857,15 @@ export {
   tooltipStyleString,
   tooltipVariantAttributes,
 } from "./tooltip.ts";
-export { clampTourStep, TOUR_PARTS, type TourBaseProps, type TourStep } from "./tour.ts";
+export {
+  clampTourStep,
+  followTourTarget,
+  placeTourCard,
+  TOUR_PARTS,
+  type TourBaseProps,
+  type TourBox,
+  type TourStep,
+} from "./tour.ts";
 export {
   TRACKER_PARTS,
   type TrackerBaseProps,

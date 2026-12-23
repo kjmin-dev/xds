@@ -23,5 +23,10 @@ class _AgentApprovalSpecimenState extends State<AgentApprovalSpecimen> {
       onEdit: () => setState(() => _status = AgentApprovalStatus.edited),
       onReject: () => setState(() => _status = AgentApprovalStatus.rejected),
     ),
+    for (final (tone, status) in const [
+      (AgentApprovalTone.medium, AgentApprovalStatus.rejected),
+      (AgentApprovalTone.low, AgentApprovalStatus.approved),
+    ])
+      AgentApproval(title: 'Read the build log', tone: tone, status: status),
   ]);
 }

@@ -101,6 +101,9 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
                 .accessibilityLabel(closeLabel)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onDismiss() }
+                // After the content, and not at all beside the close button that a title comes with.
+                .accessibilitySortPriority(-1)
+                .accessibilityHidden(title != nil)
 
             // Isolates drag offset state so `content()` does not re-evaluate on every drag frame.
             DraggableSheetContainer(
@@ -111,6 +114,10 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
                 sheetContent: content()
             )
         }
+        // With the scrim in it: what is beside a modal element is out of reach.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, onDismiss)
         .onAppear { sheetCoordinator?.sheetAppeared() }
         .onDisappear { sheetCoordinator?.sheetDisappeared() }
     }
@@ -177,9 +184,14 @@ private struct DraggableSheetContainer<SheetContent: View>: View {
                     style: .continuous
                 )
                 sheetBody
-                    .background(shape.fill(c.sheetBackground))
                     .clipShape(shape)
-                    .acmeShadow(theme.shadow.overlay)
+                    .background {
+                        // Down to the edge of the screen, under the home indicator. The content
+                        // stays above it.
+                        shape.fill(c.sheetBackground)
+                            .acmeShadow(theme.shadow.overlay)
+                            .ignoresSafeArea(.container, edges: .bottom)
+                    }
             case .glass:
                 GlassPanel(cornerRadius: corner, topCornersOnly: true, sheet: true) {
                     sheetBody
@@ -187,9 +199,6 @@ private struct DraggableSheetContainer<SheetContent: View>: View {
             }
         }
         .offset(y: max(0, dragOffset))
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { onDismiss() }
     }
 
     private var dragGesture: some Gesture {

@@ -1,18 +1,21 @@
-import { memo, useCallback } from "react";
+import { type ComponentRef, memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   type AccessibilityActionEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
-  ScrollView,
   type StyleProp,
   StyleSheet,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
-import { triggerHaptic, useLatest } from "./motion.ts";
+import { GestureHandlerRootView, ScrollView } from "react-native-gesture-handler";
+import { useSheetPan } from "./BottomSheet.tsx";
+import { triggerHaptic, useLatest, useReducedMotion } from "./motion.ts";
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { themed, useColors, useControl, useTheme } from "./theme.ts";
+import { wheelFollows, wheelRests, wheelRow, wheelStep } from "./wheelTurn.ts";
 
 export type WheelOption = {
   value: string;
@@ -35,56 +38,53 @@ export type WheelPickerProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const ITEM_HEIGHT = 40;
 const VISIBLE_ROWS = 5;
 const PAD_ROWS = Math.floor(VISIBLE_ROWS / 2);
-const WHEEL_HEIGHT = ITEM_HEIGHT * VISIBLE_ROWS;
 
 type WheelItemRowProps = {
   option: WheelOption;
   index: number;
-  selected: boolean;
+  /** Under the middle of the wheel: the option it would settle on. */
+  middle: boolean;
   disabled: boolean;
+  height: number;
   onSelect: (index: number) => void;
 };
 
-function WheelItemRowImpl({ option, index, selected, disabled, onSelect }: WheelItemRowProps) {
-  const styles = useStyles();
-  const colors = useColors();
-  const rowDisabled = disabled || option.disabled === true;
-
-  return (
-    <Pressable
-      role="button"
-      aria-label={option.label}
-      aria-selected={selected}
-      aria-disabled={rowDisabled}
-      disabled={rowDisabled}
-      onPress={() => onSelect(index)}
-      style={styles.row}
-    >
-      <Text
-        variant={selected ? "label" : "body"}
-        tone="inherit"
-        numberOfLines={1}
-        style={{
-          color: rowDisabled
-            ? colors.textDisabled
-            : selected
-              ? colors.textPrimary
-              : colors.textSecondary,
-        }}
+const WheelItemRow = memo(
+  ({ option, index, middle, disabled, height, onSelect }: WheelItemRowProps) => {
+    const styles = useStyles();
+    const colors = useColors();
+    const rowDisabled = disabled || option.disabled === true;
+    return (
+      <Pressable
+        accessible={false}
+        disabled={rowDisabled}
+        onPress={() => onSelect(index)}
+        style={[styles.row, { height }]}
       >
-        {option.label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const WheelItemRow = memo(WheelItemRowImpl);
+        <Text
+          variant={middle ? "body-strong" : "body"}
+          tone="inherit"
+          numberOfLines={1}
+          style={{
+            color: rowDisabled
+              ? colors.textDisabled
+              : middle
+                ? colors.textPrimary
+                : colors.textSecondary,
+          }}
+        >
+          {option.label}
+        </Text>
+      </Pressable>
+    );
+  },
+);
 
 /**
- * Scroll-snapping vertical wheel drum for choosing a single value on touch devices.
+ * A wheel that turns under the finger and settles on one option, past any that cannot be chosen.
+ * A press on an option turns the wheel to it. A screen reader adjusts it one option at a time.
  */
 export function WheelPicker({
   label,
@@ -96,61 +96,84 @@ export function WheelPicker({
 }: WheelPickerProps) {
   const styles = useStyles();
   const colors = useColors();
+  const { space, typography } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const sheetPan = useSheetPan();
+  const wheelRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
+  // A row grows with the system's text size, which only needs to be enough for its line.
+  const rowHeight = Math.max(
+    useControl().listRowCompact,
+    Math.ceil(typography.body.lineHeight * fontScale) + 2 * space[1],
   );
-  const currentOption = options[selectedIndex];
+  const chosen = options.findIndex((option) => option.value === value);
+  const at = Math.max(0, chosen);
+  const [middle, setMiddle] = useState(at);
+  // Whether a finger turns the wheel, or turned it and it has not come to rest.
+  const turning = useRef(false);
+  const offset = useRef(at * rowHeight);
+  // Only where it opens: a later value is scrolled to.
+  const [opensAt] = useState(() => ({ x: 0, y: at * rowHeight }));
+  // Each rest counts here, so that the effect below runs again even when the owner keeps its
+  // value, and turns the wheel back to it.
+  const [rests, setRests] = useState(0);
 
-  const latestRef = useLatest({ options, value, disabled, onChange });
+  useEffect(() => {
+    const y = wheelFollows(at, rowHeight, offset.current, turning.current);
+    if (y !== undefined) wheelRef.current?.scrollTo({ y, animated: !reduced });
+  }, [at, rowHeight, reduced, rests]);
 
-  const selectAt = useCallback(
+  const latestRef = useLatest({ options, chosen, disabled, onChange });
+  const select = useCallback(
     (index: number) => {
-      const {
-        options: currentOptions,
-        value: currentValue,
-        disabled: isDisabled,
-        onChange: notify,
-      } = latestRef.current;
-      if (isDisabled) return;
-      const option = currentOptions[index];
-      if (!option || option.disabled || option.value === currentValue) return;
+      const { options: all, chosen: current, disabled: off, onChange: notify } = latestRef.current;
+      const option = all[index];
+      if (off || !option || option.disabled || index === current) return;
       triggerHaptic("selection");
       notify?.(option.value);
     },
     [latestRef],
   );
 
-  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetY = event.nativeEvent.contentOffset.y;
-    const snapped = Math.max(0, Math.min(options.length - 1, Math.round(offsetY / ITEM_HEIGHT)));
-    selectAt(snapped);
+  const rest = () => {
+    if (!turning.current) return;
+    turning.current = false;
+    const { report } = wheelRests(options, offset.current, rowHeight, chosen);
+    if (report !== undefined) onChange?.(report);
+    setRests((n) => n + 1);
   };
-
-  const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
-    if (disabled) return;
-    if (event.nativeEvent.actionName === "increment") {
-      selectAt(Math.min(options.length - 1, selectedIndex + 1));
-    } else if (event.nativeEvent.actionName === "decrement") {
-      selectAt(Math.max(0, selectedIndex - 1));
-    }
+  const turned = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offset.current = nativeEvent.contentOffset.y;
+    const row = wheelRow(offset.current, rowHeight, options.length);
+    if (row === middle) return;
+    setMiddle(row);
+    // Each option that passes is felt, as on the platform's own wheels.
+    if (turning.current) triggerHaptic("selection");
+  };
+  const adjust = ({ nativeEvent }: AccessibilityActionEvent) => {
+    const next = wheelStep(options, chosen, nativeEvent.actionName === "increment" ? 1 : -1);
+    if (next !== undefined) select(next);
   };
 
   return (
-    <View style={[styles.root, style]}>
+    // Its own root, so that an app needs none around it. Inside another it does nothing.
+    <GestureHandlerRootView style={[styles.root, style]}>
       <Text variant="label" tone={disabled ? "secondary" : "primary"}>
         {label}
       </Text>
       <View
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
-        accessibilityValue={{ text: currentOption?.label ?? value }}
+        accessibilityState={{ disabled }}
+        accessibilityValue={{ text: options[chosen]?.label ?? value }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-        onAccessibilityAction={handleAccessibilityAction}
+        onAccessibilityAction={adjust}
         style={[
           styles.wheel,
           {
+            height: rowHeight * VISIBLE_ROWS,
             backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
             borderColor: colors.borderDefault,
           },
@@ -161,35 +184,56 @@ export function WheelPicker({
           style={[
             styles.highlight,
             {
+              top: rowHeight * PAD_ROWS,
+              height: rowHeight,
               backgroundColor: colors.backgroundSurface,
-              borderTopColor: colors.borderDefault,
-              borderBottomColor: colors.borderDefault,
+              borderColor: colors.borderDefault,
             },
           ]}
         />
         <ScrollView
+          ref={wheelRef}
+          // In a sheet, a drag on the wheel turns it and does not move the sheet.
+          {...(sheetPan && { block: sheetPan })}
           nestedScrollEnabled
           scrollEnabled={!disabled}
           showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
+          scrollsToTop={false}
+          snapToInterval={rowHeight}
           decelerationRate="fast"
-          contentOffset={{ x: 0, y: selectedIndex * ITEM_HEIGHT }}
-          contentContainerStyle={styles.listContent}
-          onMomentumScrollEnd={handleScrollEnd}
+          contentOffset={opensAt}
+          contentContainerStyle={{ paddingVertical: rowHeight * PAD_ROWS }}
+          scrollEventThrottle={16}
+          onScroll={turned}
+          onScrollBeginDrag={() => {
+            turning.current = true;
+          }}
+          onScrollEndDrag={({ nativeEvent }) => {
+            // Let go exactly on an option, the wheel does not move on, and no end follows.
+            const y = nativeEvent.targetContentOffset?.y ?? nativeEvent.contentOffset.y;
+            offset.current = nativeEvent.contentOffset.y;
+            if (Math.abs(y - offset.current) < 1 && Math.abs(offset.current % rowHeight) < 1)
+              rest();
+          }}
+          onMomentumScrollEnd={({ nativeEvent }) => {
+            offset.current = nativeEvent.contentOffset.y;
+            rest();
+          }}
         >
           {options.map((option, index) => (
             <WheelItemRow
               key={option.value}
               option={option}
               index={index}
-              selected={option.value === value}
+              middle={index === middle}
               disabled={disabled}
-              onSelect={selectAt}
+              height={rowHeight}
+              onSelect={select}
             />
           ))}
         </ScrollView>
       </View>
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -200,26 +244,18 @@ const useStyles = themed(({ border, radius, space }) =>
       gap: space[1],
     },
     wheel: {
-      height: WHEEL_HEIGHT,
       borderWidth: border.width.thin,
       borderRadius: radius.md,
       overflow: "hidden",
-      position: "relative",
     },
     highlight: {
       position: "absolute",
       start: 0,
       end: 0,
-      top: ITEM_HEIGHT * PAD_ROWS,
-      height: ITEM_HEIGHT,
       borderTopWidth: border.width.thin,
       borderBottomWidth: border.width.thin,
     },
-    listContent: {
-      paddingVertical: ITEM_HEIGHT * PAD_ROWS,
-    },
     row: {
-      height: ITEM_HEIGHT,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: space[3],

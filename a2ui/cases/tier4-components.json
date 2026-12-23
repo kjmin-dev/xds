@@ -14,7 +14,7 @@
           "spoilerExpanded": false,
           "lightboxOpen": false,
           "lightboxIndex": 0,
-          "tourOpen": true,
+          "tourOpen": false,
           "tourStep": 0
         }
       }
@@ -125,6 +125,7 @@
             "currentStep": { "@path": "/wizardStep" },
             "steps": [
               { "id": "basics", "title": "Basics", "description": "Name your workspace." },
+              { "id": "team", "title": "Team", "optional": true },
               { "id": "review", "title": "Review", "description": "Confirm settings." }
             ],
             "children": ["wizard_body"]
@@ -140,6 +141,7 @@
             "label": "Build steps",
             "items": [
               { "id": "tokens", "label": "Tokens", "description": "Compile DTCG tokens" },
+              { "id": "review", "label": "Review", "disabled": true },
               { "id": "tests", "label": "Tests", "description": "Run contract checks" }
             ]
           },
@@ -195,7 +197,10 @@
   ],
   "screen": [
     { "role": "toolbar", "name": "Formatting actions" },
-    { "role": "combobox", "name": "Region" }
+    { "role": "combobox", "name": "Region" },
+    { "role": "button", "name": "Move down Tokens", "disabled": false },
+    { "role": "button", "name": "Move up Review", "disabled": true },
+    { "role": "button", "name": "Move down Review", "disabled": true }
   ],
   "steps": [],
   "actions": []

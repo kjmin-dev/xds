@@ -51,6 +51,27 @@ struct Tier2Section: View {
                     )
 
                     AcmeChart(
+                        label: "Net change",
+                        variant: .bar,
+                        series: [
+                            AcmeChartSeries(id: "net", label: "Net", data: [18, -12, 0, 27, -6], colorIndex: 3),
+                        ],
+                        categories: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                        height: 160
+                    )
+
+                    AcmeChart(
+                        label: "Temperature",
+                        variant: .line,
+                        series: [
+                            AcmeChartSeries(id: "low", label: "Low", data: [-6, -2, 1, -3, 4], colorIndex: 1),
+                            AcmeChartSeries(id: "high", label: "High", data: [2, 5, 9, 4, 12], colorIndex: 5),
+                        ],
+                        categories: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                        height: 160
+                    )
+
+                    AcmeChart(
                         label: "Traffic share",
                         variant: .donut,
                         series: [

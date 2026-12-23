@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart' hide Icon;
 
 import 'badges.dart';
 import 'button.dart' show ControlSize;
+import 'elapsed.dart';
 import 'icon.dart';
 import 'indicators.dart';
+import 'labels.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -60,6 +62,7 @@ class _ToolCallState extends State<ToolCall> {
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
     final c = theme.colors;
+    final labels = Labels.of(context);
     final corner = BorderRadius.circular(theme.radius.md);
     final monoStyle = theme
         .text(theme.typography.detail, c.textPrimary)
@@ -78,12 +81,16 @@ class _ToolCallState extends State<ToolCall> {
     };
 
     final statusLabel = switch (widget.status) {
-      ToolCallStatus.pending => 'Pending',
-      ToolCallStatus.running => 'Running',
-      ToolCallStatus.success => 'Success',
-      ToolCallStatus.error => 'Error',
+      ToolCallStatus.pending => labels.statusPending,
+      ToolCallStatus.running => labels.statusRunning,
+      ToolCallStatus.success => labels.statusSuccess,
+      ToolCallStatus.error => labels.statusError,
     };
 
+    final elapsed = switch (widget.durationMs) {
+      final ms? => formatElapsed(ms),
+      null => null,
+    };
     final canToggle = _hasPayload || widget.onOpenChanged != null;
 
     return Container(
@@ -104,7 +111,9 @@ class _ToolCallState extends State<ToolCall> {
             Semantics(
               button: canToggle,
               expanded: _hasPayload ? _isOpen : null,
-              label: '${widget.name} $statusLabel',
+              label: [widget.name, statusLabel, ?elapsed].join(', '),
+              excludeSemantics: true,
+              onTap: canToggle ? _toggle : null,
               child: Pressable(
                 onPressed: canToggle ? _toggle : null,
                 builder: (pressed, hovered) => Container(
@@ -156,9 +165,9 @@ class _ToolCallState extends State<ToolCall> {
                         mainAxisSize: MainAxisSize.min,
                         spacing: theme.space.s2,
                         children: [
-                          if (widget.durationMs != null)
+                          if (elapsed != null)
                             Text(
-                              _formatDuration(widget.durationMs!),
+                              elapsed,
                               style: theme.text(
                                 theme.typography.footnote,
                                 c.textSecondary,
@@ -190,13 +199,13 @@ class _ToolCallState extends State<ToolCall> {
                   children: [
                     if (widget.input != null && widget.input!.isNotEmpty)
                       _PayloadBlock(
-                        heading: 'Input',
+                        heading: labels.toolInput,
                         body: widget.input!,
                         monoStyle: monoStyle,
                       ),
                     if (widget.output != null && widget.output!.isNotEmpty)
                       _PayloadBlock(
-                        heading: 'Output',
+                        heading: labels.toolOutput,
                         body: widget.output!,
                         monoStyle: monoStyle,
                       ),
@@ -249,12 +258,4 @@ class _PayloadBlock extends StatelessWidget {
       ],
     );
   }
-}
-
-String _formatDuration(int durationMs) {
-  if (durationMs >= 1000) {
-    final tenths = (durationMs + 50) ~/ 100;
-    return '${tenths ~/ 10}.${tenths % 10}s';
-  }
-  return '${durationMs}ms';
 }

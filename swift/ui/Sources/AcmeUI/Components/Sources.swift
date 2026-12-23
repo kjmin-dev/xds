@@ -27,7 +27,26 @@ public struct AcmeSourceItem: Sendable, Equatable, Hashable, Identifiable {
     }
 }
 
+extension AcmeSourceItem {
+    /// The domain a source is known by: its own, or the host of its address.
+    var shownDomain: String? {
+        if let domain, !domain.isEmpty { return domain }
+        guard let url, let host = URL(string: url)?.host(), !host.isEmpty else { return nil }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    /// Whether there is more to show than the title, which a citation is announced with.
+    var hasPreview: Bool {
+        shownDomain != nil || snippet?.isEmpty == false
+    }
+
+    func spokenName(index: Int) -> String {
+        ["\(index)", title, shownDomain].compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
 /// Displays inline citation pills or an expandable list of cited references with title, domain/URL, and optional snippet.
+/// A long press on an inline citation shows its source in a sheet.
 public struct AcmeSources: View {
     private let label: String
     private let items: [AcmeSourceItem]
@@ -63,7 +82,7 @@ public struct AcmeSources: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: theme.space.s1_5) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            inlinePill(index: index + 1, item: item, colors: c)
+                            SourceCitation(index: index + 1, item: item, onSelect: onSelect)
                         }
                     }
                 }
@@ -80,47 +99,14 @@ public struct AcmeSources: View {
     }
 
     @ViewBuilder
-    private func inlinePill(index: Int, item: AcmeSourceItem, colors c: ColorTokens) -> some View {
-        let shape = Capsule()
-        let content = HStack(spacing: theme.space.s1) {
-            AcmeText("[\(index)]", variant: .footnote, tone: .accent)
-            AcmeText(item.domain ?? item.title, variant: .footnote, tone: .primary, lineLimit: 1)
-            if item.url != nil {
-                AcmeIcon(.externalLink, size: .xs, color: c.textTertiary)
-            }
-        }
-        .padding(.horizontal, theme.space.s2_5)
-        .padding(.vertical, theme.space.s1)
-        .background(c.chipBackground)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
-
-        if let onSelect {
-            SwiftUI.Button {
-                onSelect(item.id)
-            } label: {
-                content
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(index). \(item.title)")
-        } else {
-            content
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(index). \(item.title)")
-        }
-    }
-
-    @ViewBuilder
     private func listCard(index: Int, item: AcmeSourceItem, colors c: ColorTokens) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
         let card = HStack(alignment: .top, spacing: theme.space.s2) {
             AcmeText("[\(index)]", variant: .label, tone: .accent)
             VStack(alignment: .leading, spacing: 2) {
                 AcmeText(item.title, variant: .bodyStrong, tone: .primary)
-                if let domain = item.domain, !domain.isEmpty {
-                    AcmeText(domain, variant: .footnote, tone: .secondary)
-                } else if let url = item.url, !url.isEmpty {
-                    AcmeText(url, variant: .footnote, tone: .secondary, lineLimit: 1)
+                if let domain = item.shownDomain {
+                    AcmeText(domain, variant: .footnote, tone: .secondary, lineLimit: 1)
                 }
                 if let snippet = item.snippet, !snippet.isEmpty {
                     AcmeText(snippet, variant: .detail, tone: .secondary, lineLimit: 2)
@@ -144,11 +130,89 @@ public struct AcmeSources: View {
                 card
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(index). \(item.title)")
+            .accessibilityLabel(item.spokenName(index: index))
         } else {
             card
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(index). \(item.title)")
+                .accessibilityLabel(item.spokenName(index: index))
         }
+    }
+}
+
+/// An inline citation: a press selects its source, and a long press shows it in a sheet.
+struct SourceCitation: View {
+    let index: Int
+    let item: AcmeSourceItem
+    let onSelect: ((String) -> Void)?
+
+    @State private var previews = false
+    @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
+
+    var body: some View {
+        if item.hasPreview {
+            pill
+                .longPressOpens($previews)
+                .accessibilityAction(named: SwiftUI.Text(labels.preview)) { previews = true }
+                .background(
+                    AcmeBottomSheet(open: $previews, title: item.title) {
+                        CitationPreview(item: item)
+                    }
+                )
+        } else {
+            pill
+        }
+    }
+
+    @ViewBuilder
+    private var pill: some View {
+        let c = theme.colors
+        let shape = Capsule()
+        let content = HStack(spacing: theme.space.s1) {
+            AcmeText("[\(index)]", variant: .footnote, tone: .accent)
+            AcmeText(item.shownDomain ?? item.title, variant: .footnote, tone: .primary, lineLimit: 1)
+            if item.url != nil {
+                AcmeIcon(.externalLink, size: .xs, color: c.textTertiary)
+            }
+        }
+        .padding(.horizontal, theme.space.s2_5)
+        .padding(.vertical, theme.space.s1)
+        .background(c.chipBackground)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
+
+        if let onSelect {
+            SwiftUI.Button {
+                onSelect(item.id)
+            } label: {
+                content
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.spokenName(index: index))
+        } else {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(item.spokenName(index: index))
+        }
+    }
+}
+
+/// What the sheet of a citation says under its title.
+private struct CitationPreview: View {
+    let item: AcmeSourceItem
+
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.s1) {
+            if let domain = item.shownDomain {
+                AcmeText(domain, variant: .footnote, tone: .secondary)
+            }
+            if let snippet = item.snippet, !snippet.isEmpty {
+                AcmeText(snippet, variant: .body, tone: .primary)
+            }
+        }
+        .padding(.horizontal, theme.space.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

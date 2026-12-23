@@ -219,11 +219,19 @@ impl RenderOnce for BarList {
                         .absolute()
                         .top_0()
                         .bottom_0()
-                        .left_0()
+                        // From the start of the line, where its label is.
+                        .start_in(dir, px(0.0))
                         .w(relative(ratio))
                         .rounded(px(t.radius.sm))
                         .bg(fill_color)
-                        .border_l(px(2.0))
+                        .map(|bar| {
+                            let line = px(t.border.width_thick);
+                            if dir.is_rtl() {
+                                bar.border_r(line)
+                            } else {
+                                bar.border_l(line)
+                            }
+                        })
                         .border_color(accent_bar_color),
                 )
                 .child(

@@ -38,12 +38,11 @@ export function toggleAccordionValue<Value extends string>(
 
 /**
  * Opens or closes an item's panel (`.acme-accordion__panel`): the stylesheet transitions its grid
- * row (`0fr` ↔ `1fr`) and opacity on `[data-state="open"]`, avoiding synchronous `scrollHeight`
- * measurements and `height` animation reflows. It is hidden only once it has finished closing,
- * with `hidden="until-found"`, so the browser's find in page still opens it. Call it on every
- * change of `open`, with `animate` false the first time, when there is nothing to move from.
- * Returns the function that stops the change from settling: call it before the next change,
- * which takes over.
+ * row (`0fr` ↔ `1fr`), the room under it and its opacity on `[data-state="open"]`, with nothing
+ * measured here. It is hidden only once it has finished closing, with `hidden="until-found"`, so
+ * the browser's find in page still opens it. Call it on every change of `open`, with `animate`
+ * false the first time, when there is nothing to move from. Returns the function that stops the
+ * change from settling: call it before the next change, which takes over.
  */
 export function setPanelOpen(panel: HTMLElement, open: boolean, animate: boolean): () => void {
   if (!animate) {

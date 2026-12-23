@@ -141,6 +141,7 @@ export function NativeSelect({
           label={label}
           rows={options}
           rowKey={optionKey}
+          rowKind={optionKind}
           renderRow={(option, index) => (
             <MenuRow
               role="button"
@@ -158,6 +159,8 @@ export function NativeSelect({
 }
 
 const optionKey = (option: NativeSelectOption) => option.value;
+
+const optionKind = () => "line" as const;
 
 const useStyles = themed(({ radius, space }) =>
   StyleSheet.create({

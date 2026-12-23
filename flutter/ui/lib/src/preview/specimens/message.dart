@@ -22,7 +22,7 @@ class _MessageSpecimenState extends State<MessageSpecimen> {
     ),
     Message(
       role: MessageRole.assistant,
-      author: 'Assistant',
+      author: 'Reviewer',
       timestamp: '10:14',
       content: 'Every foreground and background pair is verified against WCAG AA in both light and dark modes.',
       branchIndex: _branch,
@@ -33,5 +33,11 @@ class _MessageSpecimenState extends State<MessageSpecimen> {
       onRegenerate: () {},
       onFeedback: (f) => setState(() => _feedback = f),
     ),
+    const Message(
+      role: MessageRole.assistant,
+      content: 'Checking the pairs of the new group',
+      streaming: true,
+    ),
+    const Message(role: MessageRole.system, content: 'The model was changed.'),
   ]);
 }

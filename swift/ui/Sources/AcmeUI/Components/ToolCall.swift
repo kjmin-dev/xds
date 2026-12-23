@@ -20,6 +20,7 @@ public struct AcmeToolCall: View {
 
     @State private var uncontrolledOpen: Bool
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
 
     public init(
         name: String,
@@ -63,11 +64,13 @@ public struct AcmeToolCall: View {
         }
     }
 
-    private func formattedDuration(_ ms: Double) -> String {
-        if ms >= 1000 {
-            return String(format: "%.1fs", ms / 1000.0)
+    private var statusLabel: String {
+        switch status {
+        case .pending: return labels.statusPending
+        case .running: return labels.statusRunning
+        case .success: return labels.statusSuccess
+        case .error: return labels.statusError
         }
-        return "\(Int(ms.rounded()))ms"
     }
 
     public var body: some View {
@@ -82,10 +85,10 @@ public struct AcmeToolCall: View {
                         .font(.system(size: theme.typography.detail.fontSize, weight: .semibold, design: .monospaced))
                         .foregroundStyle(c.textPrimary)
                         .lineLimit(1)
-                    AcmeBadge(status.rawValue.capitalized, tone: statusTone)
+                    AcmeBadge(statusLabel, tone: statusTone)
                     Spacer(minLength: theme.space.s2)
                     if let durationMs {
-                        AcmeText(formattedDuration(durationMs), variant: .footnote, tone: .secondary)
+                        AcmeText(formatDurationMs(durationMs), variant: .footnote, tone: .secondary)
                     }
                     AcmeIcon(
                         isOpen ? .chevronUp : .chevronDown,
@@ -98,7 +101,7 @@ public struct AcmeToolCall: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(name), \(status.rawValue)")
+            .accessibilityLabel("\(name), \(statusLabel)")
 
             if isOpen {
                 Rectangle()
@@ -107,10 +110,10 @@ public struct AcmeToolCall: View {
 
                 VStack(alignment: .leading, spacing: theme.space.s2_5) {
                     if let input, !input.isEmpty {
-                        payloadSection(title: "Input", body: input, colors: c)
+                        payloadSection(title: labels.toolInput, body: input, colors: c)
                     }
                     if let output, !output.isEmpty {
-                        payloadSection(title: "Output", body: output, colors: c)
+                        payloadSection(title: labels.toolOutput, body: output, colors: c)
                     }
                 }
                 .padding(theme.space.s3)

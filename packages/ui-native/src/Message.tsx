@@ -6,13 +6,21 @@ import {
   thumbsDown,
   thumbsUp,
 } from "@acme/tokens/icons";
-import { type ReactNode } from "react";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type ReactNode, useContext, useEffect } from "react";
+import {
+  Animated,
+  type StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
+import { usePulse } from "./motion.ts";
 import { Spinner } from "./Spinner.tsx";
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { NewestMessage, themed, useColors, useTheme } from "./theme.ts";
 
 export type MessageRole = "user" | "assistant" | "system";
 export type MessageFeedback = "up" | "down";
@@ -33,6 +41,26 @@ export type MessageProps = {
   onFeedback?: (value: MessageFeedback) => void;
   style?: StyleProp<ViewStyle>;
 };
+
+/**
+ * Where the next word appears. A view in the line of text and not a character of it: a view
+ * pulses without the text being drawn again, and is not read out.
+ */
+function StreamingCursor({ color }: { color: string }) {
+  const { border, typography } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const pulse = usePulse();
+  return (
+    <Animated.View
+      style={{
+        width: border.width.thick,
+        height: typography.body.fontSize * fontScale,
+        backgroundColor: color,
+        opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+      }}
+    />
+  );
+}
 
 const useStyles = themed(({ border, radius, space }) =>
   StyleSheet.create({
@@ -122,13 +150,19 @@ export function Message({
         ? colors.messageAssistantText
         : colors.textSecondary;
 
+  const name = author ?? labels[role];
+  const sayNewest = useContext(NewestMessage);
+  useEffect(() => {
+    sayNewest?.(`${name}. ${content}`, streaming);
+  }, [sayNewest, name, content, streaming]);
+
   const showHeader = Boolean(author || timestamp || streaming);
   const showBranches = branchIndex !== undefined && branchCount !== undefined && branchCount > 1;
   const showFooter = Boolean(showBranches || onCopy || onRegenerate || onFeedback);
 
   return (
     <View
-      accessibilityLabel={author ?? role}
+      accessibilityLabel={name}
       accessibilityState={{ busy: streaming }}
       style={[
         styles.root,
@@ -155,7 +189,8 @@ export function Message({
         </View>
       ) : null}
       <Text variant="body" tone="inherit" style={{ color: textColor }}>
-        {streaming ? `${content}▍` : content}
+        {content}
+        {streaming ? <StreamingCursor color={textColor} /> : null}
       </Text>
       {children ? <View style={styles.slots}>{children}</View> : null}
       {showFooter ? (

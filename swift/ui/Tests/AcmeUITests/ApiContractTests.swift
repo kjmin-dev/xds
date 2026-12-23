@@ -155,8 +155,9 @@ final class ApiContractTests: XCTestCase {
             )
             let body = nsSource.substring(with: bodyRange)
 
+            // A call of `self.init(` declares nothing.
             let initPattern = isPublicExtension
-                ? #"\b(?:public\s+)?(?:convenience\s+)?init\s*(?:<[^>]*>)?\s*\("#
+                ? #"(?<![.\w])(?:public\s+)?(?:convenience\s+)?init\s*(?:<[^>]*>)?\s*\("#
                 : #"\bpublic\s+(?:convenience\s+)?init\s*(?:<[^>]*>)?\s*\("#
             guard let initRegex = try? NSRegularExpression(pattern: initPattern) else { continue }
             let nsBody = body as NSString

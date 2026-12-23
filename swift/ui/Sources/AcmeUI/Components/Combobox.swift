@@ -336,31 +336,16 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                         .padding(theme.space.s6)
                         .frame(maxWidth: .infinity)
                     } else {
-                        ScrollView(.vertical) {
-                            LazyVStack(spacing: 0) {
-                                ForEach(filtered) { option in
-                                    let selected = multiple
-                                        ? selectedValues.contains(option.value)
-                                        : singleValue?.wrappedValue == option.value
-                                    AcmeListRow(
-                                        title: option.label,
-                                        description: option.description,
-                                        disabled: option.disabled,
-                                        selected: selected,
-                                        onPress: { choose(option.value) }
-                                    ) {
-                                        if selected {
-                                            AcmeIcon(
-                                                .check,
-                                                size: .sm,
-                                                color: theme.colors.accentDefault
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .frame(maxHeight: 320)
+                        PickerOptionList(
+                            options: filtered,
+                            maxHeight: 320,
+                            isSelected: { value in
+                                multiple
+                                    ? selectedValues.contains(value)
+                                    : singleValue?.wrappedValue == value
+                            },
+                            onSelect: choose
+                        )
                     }
 
                     if multiple {

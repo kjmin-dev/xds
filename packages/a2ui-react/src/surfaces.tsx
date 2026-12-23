@@ -14,9 +14,18 @@ function useSurfaces(processor: Processor) {
     ...processor.model.surfacesMap.values(),
   ]);
   useEffect(() => {
-    const sync = () => setSurfaces([...processor.model.surfacesMap.values()]);
+    const sync = () =>
+      setSurfaces((before) => {
+        const now = [...processor.model.surfacesMap.values()];
+        const same =
+          now.length === before.length && now.every((surface, index) => surface === before[index]);
+        return same ? before : now;
+      });
     const created = processor.onSurfaceCreated(sync);
     const deleted = processor.onSurfaceDeleted(sync);
+    // An effect runs some time after the render that read the surfaces, and a message that came
+    // in between was told to nobody.
+    sync();
     return () => {
       created.unsubscribe();
       deleted.unsubscribe();

@@ -1,145 +1,188 @@
 <script setup lang="ts">
+// A viewer over the whole window for pictures, one at a time. It is a modal dialog named by the
+// picture's `alt`. The controls and the arrow keys go through the items and stop at both ends.
 import { chevronLeft, chevronRight, x } from "@acme/tokens/icons";
 import {
+  captureFocusOrigin,
   clampLightboxIndex,
   LIGHTBOX_PARTS,
   type LightboxBaseProps,
+  leaveEscapeToFields,
+  lightboxKeyIndex,
   rootPart,
+  trackPointerFocus,
 } from "@acme/ui-core";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import * as dialog from "@zag-js/dialog";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
+import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
+import { usePresence } from "./presence.ts";
+import { TriggerScope } from "./trigger.ts";
 
 export type { LightboxItem } from "@acme/ui-core";
 export type LightboxProps = LightboxBaseProps;
 
+// What the app puts on the root goes on the viewer: the Teleport, its root, has no element.
 defineOptions({ inheritAttrs: false });
-
-const props = withDefaults(defineProps<LightboxProps>(), {
-  index: 0,
-  closeLabel: undefined,
-  previousLabel: undefined,
-  nextLabel: undefined,
-});
+// The app's id is the viewer's, which Zag names too: the machine is given it, so that what points
+// at the viewer points at that id.
+const {
+  open,
+  items,
+  index: given,
+  closeLabel,
+  previousLabel,
+  nextLabel,
+  id: appId,
+} = defineProps<LightboxProps & { id?: string }>();
 const emit = defineEmits<{
   indexChange: [index: number];
+  /** With false on Escape, on a press beside the viewer and by its close control. */
   openChange: [open: boolean];
 }>();
 
+const id = useId();
+const captionId = `${id}-caption`;
 const labels = useLabels();
-const zoomed = ref(false);
-const safeIndex = computed(() => clampLightboxIndex(props.index, props.items.length));
-const current = computed(() => props.items[safeIndex.value]);
-const canPrev = computed(() => safeIndex.value > 0);
-const canNext = computed(() => safeIndex.value < props.items.length - 1);
+const backdrop = useTemplateRef<HTMLDivElement>("backdrop");
+const positioner = useTemplateRef<HTMLDivElement>("positioner");
+const viewer = useTemplateRef<HTMLElement>("viewer");
+let opener: HTMLElement | null = null;
+// The item that is zoomed, so that another one never starts so.
+const zoomed = ref<string>();
 
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    emit("openChange", false);
-  } else if (event.key === "ArrowLeft" && canPrev.value) {
-    event.preventDefault();
-    zoomed.value = false;
-    emit("indexChange", safeIndex.value - 1);
-  } else if (event.key === "ArrowRight" && canNext.value) {
-    event.preventDefault();
-    zoomed.value = false;
-    emit("indexChange", safeIndex.value + 1);
-  }
-};
+const index = computed(() => clampLightboxIndex(given, items.length));
+const current = computed(() => items[index.value]);
+const shown = computed(() => open && current.value !== undefined);
+const first = computed(() => index.value === 0);
+const last = computed(() => index.value >= items.length - 1);
+const isZoomed = computed(() => zoomed.value !== undefined && zoomed.value === current.value?.id);
 
+onMounted(() => trackPointerFocus());
 watch(
-  () => props.open,
+  shown,
   (isOpen) => {
-    if (isOpen) {
-      window.addEventListener("keydown", onKeyDown);
-    } else {
-      window.removeEventListener("keydown", onKeyDown);
-    }
+    if (!isOpen) return;
+    opener = captureFocusOrigin(viewer.value);
+    zoomed.value = undefined;
   },
-  { immediate: true },
+  { flush: "sync" },
+);
+const service = useMachine(
+  dialog.machine,
+  computed(() => ({
+    id,
+    ids: { content: appId },
+    "aria-label": current.value?.alt,
+    open: shown.value,
+    onOpenChange: (details: dialog.OpenChangeDetails) => {
+      if (!details.open) emit("openChange", false);
+    },
+    onEscapeKeyDown: leaveEscapeToFields,
+    // The viewer itself: a screen reader then reads what the picture is, and the arrow keys work.
+    initialFocusEl: () => viewer.value,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  })),
+);
+const api = computed(() => dialog.connect(service, normalizeProps));
+const present = usePresence(
+  () => api.value.open,
+  () => [backdrop.value, positioner.value],
 );
 
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onKeyDown);
-});
-
-const goPrev = () => {
-  zoomed.value = false;
-  emit("indexChange", safeIndex.value - 1);
-};
-
-const goNext = () => {
-  zoomed.value = false;
-  emit("indexChange", safeIndex.value + 1);
+const onKeyDown = (event: KeyboardEvent) => {
+  const next = lightboxKeyIndex(event, index.value, items.length);
+  if (next === undefined) return;
+  event.preventDefault();
+  emit("indexChange", next);
 };
 </script>
 
 <template>
-  <Portal v-if="open && current">
-    <div v-bind="$attrs" :class="rootPart('Lightbox')">
-      <div :class="LIGHTBOX_PARTS.backdrop" aria-hidden="true" @click="emit('openChange', false)" />
-      <div role="dialog" aria-modal="true" :aria-label="current.alt" :class="LIGHTBOX_PARTS.dialog">
-        <div :class="LIGHTBOX_PARTS.header">
-          <span :class="LIGHTBOX_PARTS.counter">{{ safeIndex + 1 }} / {{ items.length }}</span>
-          <div :class="LIGHTBOX_PARTS.controls">
-            <button
-              type="button"
-              :class="LIGHTBOX_PARTS.zoom"
-              :aria-pressed="zoomed"
-              @click="zoomed = !zoomed"
-            >
-              {{ labels.zoom }}
-            </button>
-            <button
-              type="button"
-              :class="LIGHTBOX_PARTS.close"
-              :aria-label="closeLabel ?? labels.close"
-              @click="emit('openChange', false)"
-            >
-              <Icon :icon="x" size="sm" />
-            </button>
-          </div>
-        </div>
-        <div :class="LIGHTBOX_PARTS.stage">
-          <button
-            type="button"
-            :class="LIGHTBOX_PARTS.prev"
-            :aria-label="previousLabel ?? labels.previousSlide"
-            :disabled="!canPrev"
-            @click="goPrev"
-          >
-            <Icon :icon="chevronLeft" size="sm" />
-          </button>
-          <div :class="LIGHTBOX_PARTS.mediaWrap">
-            <img
-              v-if="current.src"
-              :src="current.src"
-              :alt="current.alt"
-              :class="LIGHTBOX_PARTS.image"
-              :data-zoomed="zoomed ? 'true' : 'false'"
-            />
-            <div
-              v-else
-              :class="LIGHTBOX_PARTS.placeholder"
-              :data-zoomed="zoomed ? 'true' : 'false'"
-            >
-              {{ current.alt }}
+  <Portal v-if="present && current">
+    <!-- Nothing inside opens an overlay from a control outside it. -->
+    <TriggerScope :trigger="null">
+      <!-- The scrim and the viewer stay shown through their exit animation; Zag would hide them as
+           the viewer closes. -->
+      <div
+        v-bind="api.getBackdropProps()"
+        ref="backdrop"
+        :hidden="false"
+        :class="LIGHTBOX_PARTS.backdrop"
+      />
+      <div v-bind="api.getPositionerProps()" ref="positioner" :class="LIGHTBOX_PARTS.positioner">
+        <section
+          v-bind="mergeProps(api.getContentProps(), $attrs)"
+          ref="viewer"
+          :hidden="false"
+          :aria-describedby="current.caption ? captionId : undefined"
+          :class="rootPart('Lightbox')"
+          @keydown="onKeyDown"
+        >
+          <div :class="LIGHTBOX_PARTS.header">
+            <span :class="LIGHTBOX_PARTS.counter">{{ index + 1 }} / {{ items.length }}</span>
+            <div :class="LIGHTBOX_PARTS.controls">
+              <button
+                type="button"
+                :class="LIGHTBOX_PARTS.zoom"
+                :aria-pressed="isZoomed"
+                @click="zoomed = isZoomed ? undefined : current.id"
+              >
+                {{ labels.zoom }}
+              </button>
+              <button
+                v-bind="api.getCloseTriggerProps()"
+                type="button"
+                :class="LIGHTBOX_PARTS.close"
+                :aria-label="closeLabel ?? labels.close"
+              >
+                <Icon :icon="x" size="sm" />
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            :class="LIGHTBOX_PARTS.next"
-            :aria-label="nextLabel ?? labels.nextSlide"
-            :disabled="!canNext"
-            @click="goNext"
-          >
-            <Icon :icon="chevronRight" size="sm" />
-          </button>
-        </div>
-        <p v-if="current.caption" :class="LIGHTBOX_PARTS.caption">{{ current.caption }}</p>
+          <div :class="LIGHTBOX_PARTS.stage">
+            <!-- At an end it only says that it is disabled: the native attribute would drop the
+                 focus of the person who has just pressed it. -->
+            <button
+              type="button"
+              :class="LIGHTBOX_PARTS.prev"
+              :aria-label="previousLabel ?? labels.previousSlide"
+              :aria-disabled="first"
+              @click="first || emit('indexChange', index - 1)"
+            >
+              <Icon :icon="chevronLeft" size="sm" />
+            </button>
+            <!-- Says the next picture as it comes: each is an element of its own. -->
+            <div :class="LIGHTBOX_PARTS.mediaWrap" aria-live="polite" :data-zoomed="isZoomed">
+              <img
+                v-if="current.src"
+                :key="current.id"
+                :src="current.src"
+                :alt="current.alt"
+                :class="LIGHTBOX_PARTS.image"
+              />
+              <div v-else :key="`${current.id} text`" :class="LIGHTBOX_PARTS.placeholder">
+                {{ current.alt }}
+              </div>
+            </div>
+            <button
+              type="button"
+              :class="LIGHTBOX_PARTS.next"
+              :aria-label="nextLabel ?? labels.nextSlide"
+              :aria-disabled="last"
+              @click="last || emit('indexChange', index + 1)"
+            >
+              <Icon :icon="chevronRight" size="sm" />
+            </button>
+          </div>
+          <p v-if="current.caption" :id="captionId" :class="LIGHTBOX_PARTS.caption">
+            {{ current.caption }}
+          </p>
+        </section>
       </div>
-    </div>
+    </TriggerScope>
   </Portal>
 </template>

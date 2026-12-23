@@ -5,7 +5,7 @@
   template snippet, which adds nothing to the page, and calls itself for the next.
 -->
 <script lang="ts">
-  import type { Host, Slot, State } from "@acme/ui-core/preview";
+  import { type Host, isRender, rendered, type Slot, type State } from "@acme/ui-core/preview";
   import type { Component, Snippet } from "svelte";
   import Draw from "./Draw.svelte";
   import Self from "./Snippets.svelte";
@@ -20,7 +20,7 @@
     component: Component<Record<string, unknown>>;
     props: Record<string, unknown>;
     /** The node props still to wrap, by name. */
-    slots: readonly (readonly [string, Slot<State>])[];
+    slots: readonly (readonly [string, unknown])[];
     host: Host<Snippet>;
     /** The snippets made so far, by name. */
     made?: Record<string, Snippet>;
@@ -31,6 +31,16 @@
   <Drawn {...props} {...made} />
 {:else}
   {@const [name, content] = slots[0] ?? ["", undefined]}
-  {#snippet drawn()}<Draw {content} {host} />{/snippet}
-  <Self component={Drawn} {props} slots={slots.slice(1)} {host} made={{ ...made, [name]: drawn }} />
+  {#snippet drawn()}<Draw content={content as Slot<State>} {host} />{/snippet}
+  {#snippet drawnAt(index: number)}<Draw
+      content={rendered(content, host, [index])}
+      {host}
+    />{/snippet}
+  <Self
+    component={Drawn}
+    {props}
+    slots={slots.slice(1)}
+    {host}
+    made={{ ...made, [name]: isRender(name) ? (drawnAt as Snippet) : drawn }}
+  />
 {/if}

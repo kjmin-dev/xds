@@ -9,6 +9,7 @@ export type FormWizardStep = {
   id: string;
   title: string;
   description?: string;
+  /** The step can be passed without filling it in, and says so with `Labels.optional`. */
   optional?: boolean;
 };
 
@@ -23,7 +24,7 @@ export type FormWizardProps = {
   canAdvance?: boolean;
   /** Label for the back button. Falls back to `Labels.back`. */
   previousLabel?: string;
-  /** Label for the next button. Defaults to `"Next"`. */
+  /** Label for the next button. Falls back to `Labels.next`. */
   nextLabel?: string;
   /** Label for the final completion button. Falls back to `Labels.complete`. */
   completeLabel?: string;
@@ -71,7 +72,7 @@ export function FormWizard({
   const isFirst = safeStep <= 0;
   const isLast = steps.length === 0 || safeStep >= steps.length - 1;
   const resolvedPrevious = previousLabel ?? labels.back;
-  const resolvedNext = nextLabel ?? "Next";
+  const resolvedNext = nextLabel ?? labels.next;
   const resolvedComplete = completeLabel ?? labels.complete;
 
   return (
@@ -90,17 +91,21 @@ export function FormWizard({
       {steps.length > 0 && (
         <View style={styles.header}>
           <Text variant="detail" tone="secondary">
-            Step {safeStep + 1} of {steps.length}
+            {labels.stepProgress
+              .replace("{index}", String(safeStep + 1))
+              .replace("{length}", String(steps.length))}
           </Text>
           <View style={styles.stepsRow}>
             {steps.map((step, index) => {
               const active = index === safeStep;
               const completed = index < safeStep;
               return (
-                <View key={step.id} style={styles.stepChip}>
+                // Read as one: the number, the title, and that it is optional.
+                <View key={step.id} accessible style={styles.stepChip}>
                   <View
                     style={[
                       styles.stepDot,
+                      step.optional === true && styles.optional,
                       {
                         backgroundColor:
                           active || completed ? colors.accentDefault : colors.backgroundRaised,
@@ -127,6 +132,11 @@ export function FormWizard({
                   >
                     {step.title}
                   </Text>
+                  {step.optional === true && (
+                    <Text variant="footnote" tone="secondary">
+                      {labels.optional}
+                    </Text>
+                  )}
                 </View>
               );
             })}
@@ -190,7 +200,7 @@ export function FormWizard({
   );
 }
 
-const useStyles = themed(({ border, radius, space }) =>
+const useStyles = themed(({ border, radius, size, space }) =>
   StyleSheet.create({
     root: {
       width: "100%",
@@ -211,16 +221,22 @@ const useStyles = themed(({ border, radius, space }) =>
       flexDirection: "row",
       alignItems: "center",
       gap: space[1],
+      // One that is too wide goes to a line of its own, and there no wider than the wizard.
+      maxWidth: "100%",
     },
     stepDot: {
-      width: 22,
-      height: 22,
+      minWidth: size.touch.iconLg,
+      minHeight: size.touch.iconLg,
       borderRadius: radius.full,
       borderWidth: border.width.thin,
       alignItems: "center",
       justifyContent: "center",
     },
+    optional: {
+      borderStyle: "dashed",
+    },
     stepTitle: {
+      flexShrink: 1,
       maxWidth: 120,
     },
     body: {

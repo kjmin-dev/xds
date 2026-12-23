@@ -1,6 +1,6 @@
 use nsh_core::prelude::*;
 
-use super::{CardVariant, ChipVariant, IconName, StatCardDeltaTone, rendered};
+use super::{CardVariant, ChipVariant, IconName, StatCardDeltaTone, controlled, rendered};
 use crate::components::surfaces as c;
 
 /// An item of an [`Accordion`]: its header. `renderItem` draws what it holds.
@@ -36,6 +36,7 @@ pub enum AccordionEvent {
 /// A stack of headers that each open and close a body of their own.
 #[component]
 pub fn Accordion(props: AccordionProps, cx: Scope<AccordionEvent>) -> impl IntoElement {
+    let held_expanded = controlled(props.expanded);
     dynamic(move || {
         let render = props.render_item.get();
         let items = props.items.get().into_iter().map(|item| {
@@ -43,13 +44,16 @@ pub fn Accordion(props: AccordionProps, cx: Scope<AccordionEvent>) -> impl IntoE
             c::AccordionItem::new(item.value, item.title, body)
         });
         let mut it = c::Accordion::new(items);
-        if let Some(value) = props.expanded.get() {
+        if let Some(value) = held_expanded.get() {
             it = it.expanded(value);
         }
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
-        it = it.on_change(move |value| cx.emit(AccordionEvent::Change(value)));
+        it = it.on_change(move |value| {
+            held_expanded.said(Some(value.clone()));
+            cx.emit(AccordionEvent::Change(value));
+        });
         it.into_element()
     })
 }
@@ -189,9 +193,10 @@ pub enum CollapsibleEvent {
 /// A lightweight single-region disclosure toggled by a header button, for showing or hiding optional details without a full Accordion.
 #[component]
 pub fn Collapsible(props: CollapsibleProps, cx: Scope<CollapsibleEvent>) -> impl IntoElement {
+    let held_open = controlled(props.open);
     dynamic(move || {
         let mut it = c::Collapsible::new(props.title.get());
-        if let Some(value) = props.open.get() {
+        if let Some(value) = held_open.get() {
             it = it.open(value);
         }
         if let Some(value) = props.default_open.get() {
@@ -203,7 +208,10 @@ pub fn Collapsible(props: CollapsibleProps, cx: Scope<CollapsibleEvent>) -> impl
         if let Some(value) = props.children.get() {
             it = it.child(value.element());
         }
-        it = it.on_open_change(move |value| cx.emit(CollapsibleEvent::OpenChange(value)));
+        it = it.on_open_change(move |value| {
+            held_open.said(Some(value));
+            cx.emit(CollapsibleEvent::OpenChange(value));
+        });
         it.into_element()
     })
 }

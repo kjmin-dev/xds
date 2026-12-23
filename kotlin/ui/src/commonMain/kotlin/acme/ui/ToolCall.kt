@@ -26,9 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 
 enum class ToolCallStatus { Pending, Running, Success, Error }
 
@@ -45,11 +47,26 @@ fun ToolCall(
     onOpenChange: ((Boolean) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
+    val labels = LocalLabels.current
     val shape = RoundedCornerShape(Radius.md)
     var uncontrolledOpen by remember { mutableStateOf(defaultOpen) }
     val isOpen = open ?: uncontrolledOpen
     val hasPayload = !input.isNullOrBlank() || !output.isNullOrBlank()
 
+    val canToggle = hasPayload || onOpenChange != null
+    val toggle = {
+        val next = !isOpen
+        if (open == null) uncontrolledOpen = next
+        onOpenChange?.invoke(next)
+        true
+    }
+
+    val statusLabel = when (status) {
+        ToolCallStatus.Pending -> labels.statusPending
+        ToolCallStatus.Running -> labels.statusRunning
+        ToolCallStatus.Success -> labels.statusSuccess
+        ToolCallStatus.Error -> labels.statusError
+    }
     val badgeTone = when (status) {
         ToolCallStatus.Pending -> BadgeTone.Neutral
         ToolCallStatus.Running -> BadgeTone.Accent
@@ -67,12 +84,10 @@ fun ToolCall(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = hasPayload || onOpenChange != null) {
-                    val next = !isOpen
-                    if (open == null) uncontrolledOpen = next
-                    onOpenChange?.invoke(next)
-                }
-                .semantics { role = Role.Button }
+                // A screen reader hears whether the details are shown, and can change it.
+                .semantics { if (canToggle) if (isOpen) collapse { toggle() } else expand { toggle() } }
+                .focusRing(shape)
+                .clickable(enabled = canToggle, role = Role.Button) { toggle() }
                 .padding(horizontal = Space.s3, vertical = Space.s3),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -120,7 +135,7 @@ fun ToolCall(
                     )
                 }
                 Badge(
-                    label = status.name.lowercase().replaceFirstChar { it.uppercase() },
+                    label = statusLabel,
                     tone = badgeTone,
                 )
                 if (hasPayload) {
@@ -147,10 +162,10 @@ fun ToolCall(
                 verticalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
                 if (!input.isNullOrBlank()) {
-                    PayloadBlock(heading = "Input", body = input)
+                    PayloadBlock(heading = labels.toolInput, body = input)
                 }
                 if (!output.isNullOrBlank()) {
-                    PayloadBlock(heading = "Output", body = output)
+                    PayloadBlock(heading = labels.toolOutput, body = output)
                 }
             }
         }
@@ -179,6 +194,8 @@ private fun PayloadBlock(heading: String, body: String) {
                 style = Typography.detail.copy(
                     color = colors.textPrimary,
                     fontFamily = FontFamily.Monospace,
+                    // Code reads from the left in every language.
+                    textDirection = TextDirection.Ltr,
                 ),
             )
         }

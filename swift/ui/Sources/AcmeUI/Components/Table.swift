@@ -95,9 +95,31 @@ private struct EditingCell: Equatable {
     let column: String
 }
 
+/// What the body of a table lists: its rows, each group's under a header.
+private enum TableItem {
+    case group(key: String, count: Int)
+    case row(TableRow)
+
+    enum ID: Hashable {
+        case group(String)
+        case row(String)
+    }
+
+    var id: ID {
+        switch self {
+        case .group(let key, _): .group(key)
+        case .row(let row): .row(row.id)
+        }
+    }
+}
+
 /// Horizontally scrollable data table with sortable headers, selection, pagination,
 /// expandable rows, per-column filtering, column visibility toggle, row grouping,
 /// and inline cell editing.
+///
+/// In a vertical `ScrollView` the table has the height of all its rows and scrolls with the page.
+/// Anywhere else it scrolls its rows itself where they are taller than the height it is given.
+/// Either way a table of 100 rows or more draws only those near the visible part.
 public struct AcmeTable: View {
     private let label: String
     private let columns: [TableColumn]
@@ -138,6 +160,7 @@ public struct AcmeTable: View {
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var internalExpandedRows: [String] = []
     @State private var internalFilters: [AcmeTableFilter] = []
@@ -145,6 +168,16 @@ public struct AcmeTable: View {
     @State private var showColumnPicker = false
     @State private var editingCell: EditingCell?
     @State private var draftValue = ""
+    /// The width the table fills when it scrolls its rows itself, and nil when a page scrolls it.
+    @State private var ownScrollWidth: CGFloat?
+
+    /// The widest cell of each column drawn so far, by the column's key.
+    @State private var cellWidths: [String: CGFloat] = [:]
+
+    /// The number of rows from which a table draws only those near the visible part.
+    private static let windowedRowCount = 100
+    /// How many rows are drawn or left out together.
+    private static let rowsPerChunk = 20
 
     public init(
         label: String,
@@ -311,10 +344,8 @@ public struct AcmeTable: View {
         let allSelected = selectable && !visibleRows.isEmpty && visibleRows.allSatisfy { selectedSet.contains($0.id) }
         let someSelected = selectable && !allSelected && visibleRows.contains { selectedSet.contains($0.id) }
 
-        let groupedRows: [(key: String?, rows: [TableRow])] = {
-            guard let groupBy, !groupBy.isEmpty else {
-                return [(key: nil, rows: visibleRows)]
-            }
+        let items: [TableItem] = {
+            guard let groupBy, !groupBy.isEmpty else { return visibleRows.map(TableItem.row) }
             var order: [String] = []
             var buckets: [String: [TableRow]] = [:]
             for row in visibleRows {
@@ -325,8 +356,14 @@ public struct AcmeTable: View {
                 }
                 buckets[groupKey]?.append(row)
             }
-            return order.map { (key: $0, rows: buckets[$0] ?? []) }
+            return order.flatMap { key in
+                let rows = buckets[key] ?? []
+                return [TableItem.group(key: key, count: rows.count)] + rows.map(TableItem.row)
+            }
         }()
+        let windowed = visibleRows.count >= Self.windowedRowCount
+        // A short table is one chunk, so that its rows keep their identity when they are sorted.
+        let chunkSize = windowed ? Self.rowsPerChunk : max(1, items.count)
 
         VStack(alignment: .trailing, spacing: theme.space.s3) {
             if columnToggle && !toggleableColumns.isEmpty {
@@ -376,78 +413,63 @@ public struct AcmeTable: View {
                 }
             }
 
-            ScrollView(.horizontal, showsIndicators: true) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        if expandable {
-                            Color.clear
-                                .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
-                        }
-                        if selectable {
-                            AcmeCheckbox(
-                                "",
-                                checked: Binding(
-                                    get: { allSelected },
-                                    set: { checked in
-                                        guard let onSelectedRowsChange else { return }
-                                        if checked {
-                                            var next = selectedRows
-                                            for r in visibleRows where !selectedSet.contains(r.id) {
-                                                next.append(r.id)
+            ScrollView(
+                ownScrollWidth == nil ? .horizontal : [.horizontal, .vertical],
+                showsIndicators: true
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        cellRow(visibleColumns, background: c.tableHeaderBackground) {
+                            if expandable {
+                                Color.clear
+                                    .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
+                            }
+                            if selectable {
+                                AcmeCheckbox(
+                                    "",
+                                    checked: Binding(
+                                        get: { allSelected },
+                                        set: { checked in
+                                            guard let onSelectedRowsChange else { return }
+                                            if checked {
+                                                var next = selectedRows
+                                                for r in visibleRows where !selectedSet.contains(r.id) {
+                                                    next.append(r.id)
+                                                }
+                                                onSelectedRowsChange(next)
+                                            } else {
+                                                let visibleIds = Set(visibleRows.map(\.id))
+                                                onSelectedRowsChange(selectedRows.filter { !visibleIds.contains($0) })
                                             }
-                                            onSelectedRowsChange(next)
-                                        } else {
-                                            let visibleIds = Set(visibleRows.map(\.id))
-                                            onSelectedRowsChange(selectedRows.filter { !visibleIds.contains($0) })
                                         }
-                                    }
-                                ),
-                                indeterminate: someSelected
+                                    ),
+                                    indeterminate: someSelected
+                                )
+                                .accessibilityLabel(selectAllLabel ?? labels.selectAll)
+                                .padding(.leading, theme.space.s3)
+                                .frame(width: checkboxWidth, alignment: .leading)
+                            }
+                        } cell: { column in
+                            columnHeader(column, colors: c)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(c.tableHeaderBackground)
+
+                        if hasFilterRow {
+                            filterRow(
+                                visibleColumns: visibleColumns,
+                                activeFilters: activeFilters,
+                                colors: c
                             )
-                            .accessibilityLabel(selectAllLabel ?? labels.selectAll)
-                            .padding(.leading, theme.space.s3)
                         }
-                        ForEach(visibleColumns) { column in
-                            let isSorted = sort?.column == column.key
-                            let direction = isSorted ? sort?.direction : nil
-                            let sortValue: String = switch direction {
-                            case .ascending: ascendingLabel ?? labels.sortedAscending
-                            case .descending: descendingLabel ?? labels.sortedDescending
-                            case nil: ""
-                            }
 
-                            Group {
-                                if column.sortable && onSortChange != nil {
-                                    SwiftUI.Button {
-                                        toggleSort(for: column)
-                                    } label: {
-                                        headerCell(column: column, direction: direction, colors: c)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(column.title)
-                                    .accessibilityValue(sortValue)
-                                    .accessibilityAddTraits(.isHeader)
-                                } else {
-                                    headerCell(column: column, direction: direction, colors: c)
-                                        .accessibilityAddTraits(.isHeader)
-                                }
-                            }
-                            .frame(minWidth: column.minWidth, alignment: column.numeric ? .trailing : .leading)
-                        }
+                        Rectangle()
+                            .fill(c.tableBorder)
+                            .frame(height: theme.border.widthThin)
                     }
-                    .background(c.tableHeaderBackground)
-
-                    if hasFilterRow {
-                        filterRow(
-                            visibleColumns: visibleColumns,
-                            activeFilters: activeFilters,
-                            colors: c
-                        )
-                    }
-
-                    Rectangle()
-                        .fill(c.tableBorder)
-                        .frame(height: theme.border.widthThin)
+                    .sticksToTop(stickyHeader)
+                    // Over the rows that scroll under it.
+                    .zIndex(1)
 
                     if visibleRows.isEmpty {
                         AcmeText(
@@ -459,116 +481,75 @@ public struct AcmeTable: View {
                         .padding(theme.space.s6)
                         .frame(maxWidth: .infinity)
                     } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(Array(groupedRows.enumerated()), id: \.offset) { groupIndex, group in
-                                if let groupKey = group.key {
-                                    HStack(spacing: theme.space.s2) {
-                                        AcmeText(
-                                            "\(groupKey) (\(group.rows.count))",
-                                            variant: .label,
-                                            tone: .inherit,
-                                            color: c.tableHeaderText
-                                        )
-                                        Spacer(minLength: 0)
-                                    }
-                                    .padding(.horizontal, theme.space.s3)
-                                    .padding(.vertical, theme.space.s2)
-                                    .background(c.tableHeaderBackground)
-                                    .accessibilityAddTraits(.isHeader)
-
-                                    Rectangle()
-                                        .fill(c.tableBorder)
-                                        .frame(height: theme.border.widthThin)
-                                }
-
-                                ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
-                                    let isExpanded = expandable && expandedSet.contains(row.id)
-                                    VStack(spacing: 0) {
-                                        HStack(spacing: 0) {
-                                            if expandable {
-                                                if row.details != nil {
-                                                    SwiftUI.Button {
-                                                        toggleExpanded(rowId: row.id, current: activeExpanded)
-                                                    } label: {
-                                                        AcmeIcon(
-                                                            isExpanded ? .chevronDown : .chevronRight,
-                                                            size: .xs,
-                                                            color: c.tableHeaderText
-                                                        )
-                                                        .frame(
-                                                            width: theme.sizes.targetMin,
-                                                            height: theme.sizes.targetMin
-                                                        )
-                                                        .contentShape(Rectangle())
-                                                    }
-                                                    .buttonStyle(.plain)
-                                                    .accessibilityLabel(
-                                                        isExpanded
-                                                            ? (collapseRowLabel ?? labels.collapseRow)
-                                                            : (expandRowLabel ?? labels.expandRow)
-                                                    )
-                                                } else {
-                                                    Color.clear
-                                                        .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
-                                                }
-                                            }
-                                            if selectable {
-                                                AcmeCheckbox(
-                                                    "",
-                                                    checked: Binding(
-                                                        get: { selectedSet.contains(row.id) },
-                                                        set: { checked in
-                                                            guard let onSelectedRowsChange else { return }
-                                                            if checked {
-                                                                if !selectedSet.contains(row.id) {
-                                                                    onSelectedRowsChange(selectedRows + [row.id])
-                                                                }
-                                                            } else {
-                                                                onSelectedRowsChange(selectedRows.filter { $0 != row.id })
-                                                            }
-                                                        }
-                                                    )
-                                                )
-                                                .accessibilityLabel(
-                                                    (selectRowLabel ?? labels.selectRow)
-                                                        .replacingOccurrences(of: "{row}", with: row.id)
-                                                )
-                                                .padding(.leading, theme.space.s3)
-                                            }
-                                            ForEach(visibleColumns) { column in
-                                                dataCell(row: row, column: column, colors: c)
-                                            }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(stride(from: 0, to: items.count, by: chunkSize)), id: \.self) { start in
+                                let end = min(start + chunkSize, items.count)
+                                let chunk = items[start..<end]
+                                TableChunk(
+                                    layout: TableChunkLayout(
+                                        items: chunk.map(\.id),
+                                        expanded: activeExpanded.isEmpty ? [] : chunk.compactMap { item in
+                                            guard case .row(let row) = item, expandedSet.contains(row.id)
+                                            else { return nil }
+                                            return row.id
+                                        },
+                                        columns: visibleColumns.map(\.key),
+                                        dynamicTypeSize: dynamicTypeSize,
+                                        density: theme.density
+                                    ),
+                                    windowed: windowed,
+                                    startsNear: start == 0,
+                                    // The field being edited would lose its focus with its row.
+                                    pinned: editingCell.map { cell in
+                                        chunk.contains { $0.id == .row(cell.rowId) }
+                                    } ?? false
+                                ) {
+                                    ForEach(Array(chunk.enumerated()), id: \.element.id) { offset, item in
+                                        switch item {
+                                        case .group(let key, let count):
+                                            groupHeader(key: key, count: count, colors: c)
+                                        case .row(let row):
+                                            dataRow(
+                                                row,
+                                                visibleColumns: visibleColumns,
+                                                activeExpanded: activeExpanded,
+                                                isExpanded: expandable && expandedSet.contains(row.id),
+                                                isSelected: selectedSet.contains(row.id),
+                                                colors: c
+                                            )
                                         }
-
-                                        if isExpanded, let details = row.details {
-                                            HStack {
-                                                AcmeText(
-                                                    details,
-                                                    variant: .detail,
-                                                    tone: .secondary,
-                                                    alignment: .leading
-                                                )
-                                                Spacer(minLength: 0)
-                                            }
-                                            .padding(.horizontal, theme.space.s4)
-                                            .padding(.vertical, theme.space.s3)
-                                            .background(c.tableHeaderBackground)
+                                        if start + offset < items.count - 1 {
+                                            rowDivider(colors: c)
                                         }
                                     }
-
-                                    let isLastRowInGroup = index == group.rows.count - 1
-                                    let isLastGroup = groupIndex == groupedRows.count - 1
-                                    if !(isLastRowInGroup && isLastGroup) {
-                                        Rectangle()
-                                            .fill(c.tableBorder)
-                                            .frame(height: theme.border.widthThin)
-                                    }
+                                } placeholderRow: {
+                                    dataRow(
+                                        visibleRows[0],
+                                        visibleColumns: visibleColumns,
+                                        activeExpanded: [],
+                                        isExpanded: false,
+                                        isSelected: false,
+                                        colors: c
+                                    )
+                                    rowDivider(colors: c)
                                 }
                             }
                         }
                     }
                 }
+                .coordinateSpace(.named(TableSpace()))
+                // A scroll view of both axes centers content narrower than itself, where one of
+                // the horizontal axis starts it at the leading edge.
+                .fixedSize()
+                .frame(minWidth: ownScrollWidth, alignment: .leading)
             }
+            .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+            // Every cell has another width in another size of text.
+            .onChange(of: dynamicTypeSize) { cellWidths = [:] }
+            .fittedHeight()
+            .onGeometryChange(for: CGFloat?.self) { proxy in
+                proxy.bounds(of: .scrollView(axis: .vertical)) == nil ? proxy.size.width : nil
+            } action: { ownScrollWidth = $0 }
             .background(shape.fill(c.tableBackground))
             .clipShape(shape)
             .overlay(shape.strokeBorder(c.tableBorder, lineWidth: theme.border.widthThin))
@@ -603,55 +584,216 @@ public struct AcmeTable: View {
             .fill(c.tableBorder)
             .frame(height: theme.border.widthThin)
 
-        HStack(spacing: 0) {
+        cellRow(visibleColumns, background: c.tableHeaderBackground) {
             if expandable {
                 Color.clear.frame(width: theme.sizes.targetMin, height: 1)
             }
             if selectable {
-                Color.clear.frame(width: theme.sizes.checkbox + theme.space.s3, height: 1)
+                Color.clear.frame(width: checkboxWidth, height: 1)
             }
-            ForEach(visibleColumns) { column in
-                Group {
-                    if filterable || column.filterable {
-                        let currentQuery = activeFilters.first(where: { $0.column == column.key })?.value ?? ""
-                        let filterLabel = "\(placeholder): \(column.title)"
-                        SwiftUI.TextField(
-                            placeholder,
-                            text: Binding(
-                                get: { currentQuery },
-                                set: { newValue in
-                                    updateFilter(
-                                        columnKey: column.key,
-                                        value: newValue,
-                                        current: activeFilters
-                                    )
-                                }
-                            )
+        } cell: { column in
+            Group {
+                if filterable || column.filterable {
+                    let currentQuery = activeFilters.first(where: { $0.column == column.key })?.value ?? ""
+                    let filterLabel = "\(placeholder): \(column.title)"
+                    // The words in it do not make the column wider as they are typed.
+                    let field = SwiftUI.TextField(
+                        placeholder,
+                        text: Binding(
+                            get: { currentQuery },
+                            set: { newValue in
+                                updateFilter(
+                                    columnKey: column.key,
+                                    value: newValue,
+                                    current: activeFilters
+                                )
+                            }
                         )
-                        .textFieldStyle(.plain)
-                        .font(detailFont)
-                        .foregroundStyle(c.tableText)
-                        .padding(.horizontal, theme.space.s2)
-                        .padding(.vertical, theme.space.s1_5)
-                        .background(
-                            RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
-                                .fill(c.tableBackground)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
-                                .strokeBorder(c.tableBorder, lineWidth: theme.border.widthThin)
-                        )
-                        .accessibilityLabel(filterLabel)
-                        .padding(.horizontal, theme.space.s2)
-                        .padding(.vertical, theme.space.s1_5)
-                    } else {
-                        Color.clear.frame(height: 1)
+                    )
+                    .textFieldStyle(.plain)
+                    .font(detailFont)
+                    .foregroundStyle(c.tableText)
+                    .accessibilityLabel(filterLabel)
+
+                    inColumn(
+                        column,
+                        SwiftUI.Text(placeholder)
+                            .font(detailFont)
+                            .lineLimit(1)
+                            .padding(.horizontal, 2 * theme.space.s2)
+                            .hidden()
+                    )
+                    .overlay { field.padding(.horizontal, 2 * theme.space.s2) }
+                    .padding(.vertical, theme.space.s1_5)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
+                        shape.fill(c.tableBackground)
+                            .overlay(shape.strokeBorder(c.tableBorder, lineWidth: theme.border.widthThin))
+                            .padding(.horizontal, theme.space.s2)
                     }
+                    .padding(.vertical, theme.space.s1_5)
+                } else {
+                    Color.clear.frame(width: width(of: column), height: 1)
                 }
-                .frame(minWidth: column.minWidth, alignment: column.numeric ? .trailing : .leading)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(c.tableHeaderBackground)
+    }
+
+    private func width(of column: TableColumn) -> CGFloat {
+        max(column.minWidth, cellWidths[column.key] ?? 0)
+    }
+
+    /// Gives a cell the width that its column has in the header and in every row. The rows are
+    /// not laid out together, and most of a long table not at all, so the column grows with the
+    /// cells as they are drawn. It does not shrink, or it would move under the reader's eyes.
+    private func inColumn(_ column: TableColumn, _ cell: some View) -> some View {
+        cell
+            .fixedSize(horizontal: true, vertical: false)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width > self.width(of: column) { cellWidths[column.key] = width }
+            }
+            .frame(width: width(of: column), alignment: column.numeric ? .trailing : .leading)
+    }
+
+    /// The room of a checkbox before the first column, the same in the header and in every row.
+    private var checkboxWidth: CGFloat { theme.sizes.checkbox + 2 * theme.space.s3 }
+
+    /// A row of cells. A sticky first column takes what comes before it along, which tells of the
+    /// same row.
+    @ViewBuilder
+    private func cellRow<Leading: View, Cell: View>(
+        _ columns: [TableColumn],
+        background: Color,
+        @ViewBuilder leading: () -> Leading,
+        @ViewBuilder cell: @escaping (TableColumn) -> Cell
+    ) -> some View {
+        if stickyFirstColumn, let first = columns.first {
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    leading()
+                    cell(first)
+                }
+                // As tall as the row, or the cells under it would show above and below.
+                .frame(maxHeight: .infinity)
+                .background(background)
+                .sticksToLeading()
+                .zIndex(1)
+                ForEach(columns.dropFirst(), content: cell)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(spacing: 0) {
+                leading()
+                ForEach(columns, content: cell)
+            }
+        }
+    }
+
+    private func groupHeader(key: String, count: Int, colors c: ColorTokens) -> some View {
+        HStack(spacing: theme.space.s2) {
+            AcmeText(
+                "\(key) (\(count))",
+                variant: .label,
+                tone: .inherit,
+                color: c.tableHeaderText
+            )
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, theme.space.s3)
+        .padding(.vertical, theme.space.s2)
+        .background(c.tableHeaderBackground)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func rowDivider(colors c: ColorTokens) -> some View {
+        Rectangle()
+            .fill(c.tableBorder)
+            .frame(height: theme.border.widthThin)
+    }
+
+    @ViewBuilder
+    private func dataRow(
+        _ row: TableRow,
+        visibleColumns: [TableColumn],
+        activeExpanded: [String],
+        isExpanded: Bool,
+        isSelected: Bool,
+        colors c: ColorTokens
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            cellRow(visibleColumns, background: c.tableBackground) {
+                if expandable {
+                    if row.details != nil {
+                        SwiftUI.Button {
+                            toggleExpanded(rowId: row.id, current: activeExpanded)
+                        } label: {
+                            AcmeIcon(
+                                isExpanded ? .chevronDown : .chevronRight,
+                                size: .xs,
+                                color: c.tableHeaderText
+                            )
+                            .frame(
+                                width: theme.sizes.targetMin,
+                                height: theme.sizes.targetMin
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            isExpanded
+                                ? (collapseRowLabel ?? labels.collapseRow)
+                                : (expandRowLabel ?? labels.expandRow)
+                        )
+                    } else {
+                        Color.clear
+                            .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
+                    }
+                }
+                if selectable {
+                    AcmeCheckbox(
+                        "",
+                        checked: Binding(
+                            get: { isSelected },
+                            set: { checked in
+                                guard let onSelectedRowsChange else { return }
+                                if checked {
+                                    if !isSelected {
+                                        onSelectedRowsChange(selectedRows + [row.id])
+                                    }
+                                } else {
+                                    onSelectedRowsChange(selectedRows.filter { $0 != row.id })
+                                }
+                            }
+                        )
+                    )
+                    .accessibilityLabel(
+                        (selectRowLabel ?? labels.selectRow)
+                            .replacingOccurrences(of: "{row}", with: row.id)
+                    )
+                    .padding(.leading, theme.space.s3)
+                    .frame(width: checkboxWidth, alignment: .leading)
+                }
+            } cell: { column in
+                dataCell(row: row, column: column, colors: c)
+            }
+
+            if isExpanded, let details = row.details {
+                HStack {
+                    AcmeText(
+                        details,
+                        variant: .detail,
+                        tone: .secondary,
+                        alignment: .leading
+                    )
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, theme.space.s4)
+                .padding(.vertical, theme.space.s3)
+                .background(c.tableHeaderBackground)
+            }
+        }
     }
 
     @ViewBuilder
@@ -693,40 +835,61 @@ public struct AcmeTable: View {
             .accessibilityLabel("\(editCellLabel ?? labels.editCell): \(column.title)")
             .padding(.horizontal, theme.space.s2)
             .padding(.vertical, theme.space.s2)
-            .frame(minWidth: column.minWidth, alignment: column.numeric ? .trailing : .leading)
+            .frame(width: width(of: column))
         } else if canEdit {
             SwiftUI.Button {
                 draftValue = text
                 editingCell = EditingCell(rowId: row.id, column: column.key)
             } label: {
-                AcmeText(
-                    text,
-                    variant: .body,
-                    tone: .inherit,
-                    color: c.tableText,
-                    alignment: column.numeric ? .trailing : .leading,
-                    lineLimit: 1
-                )
-                .padding(.horizontal, theme.space.s3)
-                .padding(.vertical, theme.space.s3)
-                .frame(minWidth: column.minWidth, alignment: column.numeric ? .trailing : .leading)
-                .contentShape(Rectangle())
+                inColumn(column, cellText(text, column: column, colors: c))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(editCellLabel ?? labels.editCell): \(column.title)")
             .accessibilityValue(text)
         } else {
-            AcmeText(
-                text,
-                variant: .body,
-                tone: .inherit,
-                color: c.tableText,
-                alignment: column.numeric ? .trailing : .leading,
-                lineLimit: 1
-            )
-            .padding(.horizontal, theme.space.s3)
-            .padding(.vertical, theme.space.s3)
-            .frame(minWidth: column.minWidth, alignment: column.numeric ? .trailing : .leading)
+            inColumn(column, cellText(text, column: column, colors: c))
+        }
+    }
+
+    private func cellText(_ text: String, column: TableColumn, colors c: ColorTokens) -> some View {
+        AcmeText(
+            text,
+            variant: .body,
+            tone: .inherit,
+            color: c.tableText,
+            alignment: column.numeric ? .trailing : .leading,
+            lineLimit: 1
+        )
+        .padding(theme.space.s3)
+    }
+
+    @ViewBuilder
+    private func columnHeader(_ column: TableColumn, colors c: ColorTokens) -> some View {
+        let isSorted = sort?.column == column.key
+        let direction = isSorted ? sort?.direction : nil
+        let sortValue: String = switch direction {
+        case .ascending: ascendingLabel ?? labels.sortedAscending
+        case .descending: descendingLabel ?? labels.sortedDescending
+        case nil: ""
+        }
+
+        Group {
+            if column.sortable && onSortChange != nil {
+                SwiftUI.Button {
+                    toggleSort(for: column)
+                } label: {
+                    inColumn(column, headerCell(column: column, direction: direction, colors: c))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(column.title)
+                .accessibilityValue(sortValue)
+                .accessibilityAddTraits(.isHeader)
+            } else {
+                inColumn(column, headerCell(column: column, direction: direction, colors: c))
+                    .accessibilityAddTraits(.isHeader)
+            }
         }
     }
 
@@ -736,7 +899,6 @@ public struct AcmeTable: View {
         colors c: ColorTokens
     ) -> some View {
         HStack(spacing: theme.space.s1) {
-            if column.numeric { Spacer(minLength: 0) }
             AcmeText(
                 column.title,
                 variant: .label,
@@ -752,11 +914,150 @@ public struct AcmeTable: View {
                 }
                 AcmeIcon(icon, size: .xs, color: c.tableHeaderText)
             }
-            if !column.numeric { Spacer(minLength: 0) }
         }
         .padding(.horizontal, theme.space.s3)
         .padding(.vertical, theme.space.s2_5)
         .frame(minHeight: theme.sizes.targetMin)
-        .contentShape(Rectangle())
+    }
+}
+
+/// The content of a table, header and rows, as a place to measure in.
+private struct TableSpace: Hashable {}
+
+/// Parts of a table that stay in view while the rest of it scrolls. They only move as they are
+/// drawn: the layout, by which the table finds the rows it has to draw, is the same.
+private extension View {
+    /// Keeps a view at the top of the scroll view that moves the rows, the table's own or that of
+    /// the page around it, till the end of the table.
+    func sticksToTop(_ sticks: Bool) -> some View {
+        visualEffect { content, proxy in
+            content.offset(y: sticks ? TableStickiness.top(in: proxy) : 0)
+        }
+    }
+
+    /// Keeps a view at the leading edge of the table as its columns scroll.
+    func sticksToLeading() -> some View {
+        modifier(StickyLeading())
+    }
+}
+
+private struct StickyLeading: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        let mirrored = layoutDirection == .rightToLeft
+        content.visualEffect { content, proxy in
+            content.offset(x: TableStickiness.leading(in: proxy, mirrored: mirrored))
+        }
+    }
+}
+
+/// How far a sticky part is from its place in the table, counted from the top and from the
+/// leading edge.
+private enum TableStickiness {
+    /// The bounds of a scroll view leave out what a bar covers of it.
+    nonisolated static func top(in proxy: GeometryProxy) -> CGFloat {
+        guard let visible = proxy.bounds(of: .scrollView(axis: .vertical)),
+            let table = proxy.bounds(of: .named(TableSpace()))
+        else { return 0 }
+        return max(0, min(visible.minY, table.maxY - proxy.size.height))
+    }
+
+    nonisolated static func leading(in proxy: GeometryProxy, mirrored: Bool) -> CGFloat {
+        guard let visible = proxy.bounds(of: .scrollView(axis: .horizontal)) else { return 0 }
+        // Bounds count from the left in any language.
+        return max(0, mirrored ? proxy.size.width - visible.maxX : visible.minX)
+    }
+}
+
+/// What the height of a chunk of rows depends on, besides the text in them, which stays on a line.
+private struct TableChunkLayout: Equatable {
+    let items: [TableItem.ID]
+    let expanded: [String]
+    let columns: [String]
+    let dynamicTypeSize: DynamicTypeSize
+    let density: Density
+}
+
+/// Neighboring rows of a table, drawn while they are near the visible part and replaced by the
+/// room they take while they are not.
+///
+/// A `LazyVStack` would not do: it looks no further than the closest scroll view, which here is
+/// the table's horizontal one. In a scrolling page that is as tall as all the rows, so it finds
+/// every row visible and makes them all.
+private struct TableChunk<Rows: View, PlaceholderRow: View>: View {
+    let layout: TableChunkLayout
+    let windowed: Bool
+    let pinned: Bool
+    let rows: () -> Rows
+    let placeholderRow: () -> PlaceholderRow
+
+    @State private var isNear: Bool
+    @State private var measured: (layout: TableChunkLayout, size: CGSize)?
+
+    init(
+        layout: TableChunkLayout,
+        windowed: Bool,
+        startsNear: Bool,
+        pinned: Bool,
+        @ViewBuilder rows: @escaping () -> Rows,
+        @ViewBuilder placeholderRow: @escaping () -> PlaceholderRow
+    ) {
+        self.layout = layout
+        self.windowed = windowed
+        self.pinned = pinned
+        self.rows = rows
+        self.placeholderRow = placeholderRow
+        self._isNear = State(initialValue: startsNear)
+    }
+
+    var body: some View {
+        if windowed {
+            VStack(alignment: .leading, spacing: 0) {
+                if isNear || pinned {
+                    VStack(alignment: .leading, spacing: 0) { rows() }
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                            measured = (layout, $0)
+                        }
+                        // Rows that change places leave the size as it was, which reports nothing.
+                        .onChange(of: layout) { _, next in measured?.layout = next }
+                } else if let measured, measured.layout == layout {
+                    Color.clear.frame(width: measured.size.width, height: measured.size.height)
+                } else {
+                    RepeatedHeightLayout(count: layout.items.count) {
+                        VStack(spacing: 0) { placeholderRow() }.hidden()
+                    }
+                }
+            }
+            .onGeometryChange(for: Bool.self) { proxy in
+                // Nil only until the table has found out that it has to scroll its rows itself.
+                guard let visible = proxy.bounds(of: .scrollView(axis: .vertical)) else {
+                    return false
+                }
+                let margin = visible.height / 2
+                return visible.minY - margin < proxy.size.height && visible.maxY + margin > 0
+            } action: { isNear = $0 }
+        } else {
+            VStack(alignment: .leading, spacing: 0) { rows() }
+        }
+    }
+}
+
+/// Takes the height of `count` rows like the one it holds.
+private struct RepeatedHeightLayout: Layout {
+    let count: Int
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let row = subviews.first?.sizeThatFits(.unspecified) else { return .zero }
+        return CGSize(width: row.width, height: row.height * CGFloat(count))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        subviews.first?.place(at: bounds.origin, proposal: .unspecified)
     }
 }

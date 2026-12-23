@@ -5,7 +5,7 @@
   .acme-diff-view {
     display: flex;
     flex-direction: column;
-    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-background-surface);
     color: var(--acme-color-text-primary);
@@ -18,8 +18,8 @@
     justify-content: space-between;
     gap: var(--acme-space-2);
     padding: var(--acme-space-2) var(--acme-space-3);
-    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
-    background-color: var(--acme-color-background-subtle);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    background-color: var(--acme-color-background-base);
   }
 
   .acme-diff-view__filename {
@@ -116,6 +116,6 @@
   }
 
   .acme-diff-view__split-cell + .acme-diff-view__split-cell {
-    border-inline-start: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-inline-start: var(--acme-border-width-thin) solid var(--acme-color-border-default);
   }
 }

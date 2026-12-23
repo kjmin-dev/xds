@@ -8,6 +8,7 @@ export const view: View<"FormWizard"> = ({ props, buildChild }) => (
       id: step.id ?? String(index),
       title: step.title ?? "",
       description: step.description,
+      optional: step.optional,
     }))}
     currentStep={props.currentStep ?? 0}
     canAdvance={props.canAdvance}

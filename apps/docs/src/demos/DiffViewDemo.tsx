@@ -9,9 +9,9 @@ export function DiffViewDemo() {
         layout="unified"
         showLineNumbers
         lines={[
-          { type: "context", content: "const mode = theme.mode;", oldNumber: 12, newNumber: 12 },
-          { type: "removed", content: "return resolveColor(mode);", oldNumber: 13 },
-          { type: "added", content: "return resolveColor(mode, contrast);", newNumber: 13 },
+          { type: "context", content: "const mode = theme.mode;", oldLine: 12, newLine: 12 },
+          { type: "removed", content: "return resolveColor(mode);", oldLine: 13 },
+          { type: "added", content: "return resolveColor(mode, contrast);", newLine: 13 },
         ]}
       />
     </div>

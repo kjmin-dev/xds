@@ -287,10 +287,14 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   let element: HTMLElement | undefined;
   let scrollTarget: HTMLElement | Window | undefined;
   let rowSelector = "";
+  let observer: ResizeObserver | undefined;
   let measured = false;
   let measuredPlain = false;
   let measuredDescribed = false;
-  let lastWidth = 0;
+  // One drawn row of each kind, whose height is watched: a density, a theme or a font size
+  // changes the rows' heights and need not change the list's own size.
+  let samples: { plain?: HTMLElement | undefined; described?: HTMLElement | undefined } = {};
+  let sampleHeights = new WeakMap<Element, number>();
   // A row to scroll to that could not be reached yet: the list was hidden, or its rows not yet
   // measured, so the place worked out for it was only close.
   let wanted: { index: number; center: boolean } | undefined;
@@ -352,6 +356,114 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
     follow();
   };
 
+  // A row with a description points at it, which is how the two kinds are told apart.
+  const isDescribed = (row: Element) => row.hasAttribute("aria-describedby");
+
+  /** Watches a drawn row of each kind, in place of one that has gone as the list scrolled. */
+  const sampleRows = () => {
+    if (!element || !observer) return;
+    const { plain: plainRow, described: describedRow } = samples;
+    const plainStays = plainRow?.isConnected === true;
+    const describedStays = describedRow?.isConnected === true;
+    if ((plainStays || !measuredPlain) && (describedStays || !measuredDescribed)) return;
+    if (plainRow && !plainStays) observer.unobserve(plainRow);
+    if (describedRow && !describedStays) observer.unobserve(describedRow);
+    const next: typeof samples = {
+      plain: plainStays ? plainRow : undefined,
+      described: describedStays ? describedRow : undefined,
+    };
+    for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
+      const kind = isDescribed(row) ? "described" : "plain";
+      if (next[kind]) continue;
+      next[kind] = row;
+      observer.observe(row);
+      if (next.plain && next.described) break;
+    }
+    samples = next;
+  };
+
+  /**
+   * Whether a watched row has another height than it had. Compared with itself, not with the
+   * height the rows are laid out by: rows of a table may differ, and another one comes to be
+   * watched as the list scrolls.
+   */
+  const sampleResized = (entries: readonly ResizeObserverEntry[]) => {
+    let resized = false;
+    for (const { target, borderBoxSize } of entries) {
+      if (target !== samples.plain && target !== samples.described) continue;
+      const height = borderBoxSize[0]?.blockSize ?? 0;
+      // Nothing while the list is hidden.
+      if (height === 0) continue;
+      const before = sampleHeights.get(target);
+      sampleHeights.set(target, height);
+      if (before !== undefined && !same(before, height)) resized = true;
+    }
+    return resized;
+  };
+
+  const forgetMeasures = () => {
+    measured = false;
+    measuredPlain = false;
+    measuredDescribed = false;
+  };
+
+  /**
+   * Measures the rows drawn, and tells the component if they are not as they were laid out.
+   * Returns whether it did: the next draw then scrolls to the row that was asked for.
+   */
+  const measure = (): boolean => {
+    if (!element || (!followAncestor && element.clientHeight === 0)) return false;
+    let { plain: plainHeight, described } = view.heights;
+    let lead = view.lead;
+    let first = true;
+    let foundPlain = false;
+    let foundDescribed = false;
+    const scroller = element.getBoundingClientRect();
+    // A list grows as it opens, and its boxes are measured as drawn, scaled: this is by how much.
+    const scale = element.offsetHeight > 0 ? scroller.height / element.offsetHeight || 1 : 1;
+    for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
+      const box = row.getBoundingClientRect();
+      if (box.height === 0) continue;
+      if (first) {
+        if (!followAncestor) {
+          // From the top of what scrolls, inside the border, to the first row drawn, less the
+          // room of the rows before it.
+          lead =
+            (box.top - scroller.top) / scale -
+            element.clientTop +
+            element.scrollTop -
+            at(offsets, shown.start);
+        } else {
+          lead = 0;
+        }
+        first = false;
+      }
+      if (isDescribed(row)) {
+        if (!foundDescribed) described = box.height / scale;
+        foundDescribed = true;
+      } else {
+        if (!foundPlain) plainHeight = box.height / scale;
+        foundPlain = true;
+      }
+      if (foundPlain && foundDescribed) break;
+    }
+    if (first) return false;
+    measured = true;
+    if (foundPlain) measuredPlain = true;
+    if (foundDescribed) measuredDescribed = true;
+    sampleRows();
+    if (
+      same(plainHeight, view.heights.plain) &&
+      same(described, view.heights.described) &&
+      same(lead, view.lead)
+    ) {
+      scrollToWanted();
+      return false;
+    }
+    set({ ...view, ...readScrollMetrics(), heights: { plain: plainHeight, described }, lead });
+    return true;
+  };
+
   return {
     view: () => view,
     subscribe(listener) {
@@ -368,101 +480,53 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
       scrollTarget.addEventListener("scroll", onScroll, { passive: true });
       if (followAncestor) window.addEventListener("resize", onScroll, { passive: true });
       // Shown, and given its room, after it is attached: a list is placed a frame after it opens.
-      const observer = new ResizeObserver(() => {
-        const nextWidth = scroller.clientWidth;
-        if (nextWidth > 0 && Math.abs(nextWidth - lastWidth) > 0.5) {
-          lastWidth = nextWidth;
-          measured = false;
-          measuredPlain = false;
-          measuredDescribed = false;
+      const resizes = new ResizeObserver((entries) => {
+        if (sampleResized(entries)) {
+          forgetMeasures();
+          if (measure()) return;
         }
         scrollToWanted();
         follow();
       });
-      observer.observe(scroller);
+      observer = resizes;
+      resizes.observe(scroller);
       if (followAncestor && scrollTarget instanceof HTMLElement && scrollTarget !== scroller) {
-        observer.observe(scrollTarget);
+        resizes.observe(scrollTarget);
       }
       follow();
       return () => {
         scrollTarget?.removeEventListener("scroll", onScroll);
         if (followAncestor) window.removeEventListener("resize", onScroll);
-        observer.disconnect();
+        resizes.disconnect();
         if (element === scroller) {
           element = undefined;
           scrollTarget = undefined;
+          observer = undefined;
         }
         wanted = undefined;
-        measured = false;
-        measuredPlain = false;
-        measuredDescribed = false;
-        lastWidth = 0;
+        forgetMeasures();
+        samples = {};
+        sampleHeights = new WeakMap();
       };
     },
     drawn(nextOffsets, nextShown) {
       offsets = nextOffsets;
       shown = nextShown;
-      if (!element || (!followAncestor && element.clientHeight === 0)) return;
       if (measured) {
+        // Nothing of the page is read here, as most draws change only which rows are drawn, and
+        // a size read just after them would lay the page out at once.
+        sampleRows();
         const windowCount = nextShown.end - nextShown.start;
         const windowHeight = at(nextOffsets, nextShown.end) - at(nextOffsets, nextShown.start);
-        const hasDescribedInWindow =
-          windowCount > 0 && Math.abs(windowHeight - windowCount * view.heights.plain) > 0.5;
-        if ((measuredPlain && measuredDescribed) || (measuredPlain && !hasDescribedInWindow)) {
+        const { plain: plainHeight, described } = view.heights;
+        const hasDescribed = Math.abs(windowHeight - windowCount * plainHeight) > 0.5;
+        const hasPlain = Math.abs(windowHeight - windowCount * described) > 0.5;
+        if ((measuredPlain || !hasPlain) && (measuredDescribed || !hasDescribed)) {
           scrollToWanted();
           return;
         }
       }
-      let { plain: plainHeight, described } = view.heights;
-      let lead = view.lead;
-      let first = true;
-      let foundPlain = false;
-      let foundDescribed = false;
-      const scroller = element.getBoundingClientRect();
-      // A list grows as it opens, and its boxes are measured as drawn, scaled: this is by how much.
-      const scale = element.offsetHeight > 0 ? scroller.height / element.offsetHeight || 1 : 1;
-      for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
-        const box = row.getBoundingClientRect();
-        if (box.height === 0) continue;
-        if (first) {
-          if (!followAncestor) {
-            // From the top of what scrolls, inside the border, to the first row drawn, less the
-            // room of the rows before it.
-            lead =
-              (box.top - scroller.top) / scale -
-              element.clientTop +
-              element.scrollTop -
-              at(offsets, nextShown.start);
-          } else {
-            lead = 0;
-          }
-          first = false;
-        }
-        // A row with a description points at it, which is how the two kinds are told apart.
-        if (row.hasAttribute("aria-describedby")) {
-          if (!foundDescribed) described = box.height / scale;
-          foundDescribed = true;
-        } else {
-          if (!foundPlain) plainHeight = box.height / scale;
-          foundPlain = true;
-        }
-        if (foundPlain && foundDescribed) break;
-      }
-      if (first) return;
-      measured = true;
-      if (foundPlain) measuredPlain = true;
-      if (foundDescribed) measuredDescribed = true;
-      if (element.clientWidth > 0) lastWidth = element.clientWidth;
-      if (
-        same(plainHeight, view.heights.plain) &&
-        same(described, view.heights.described) &&
-        same(lead, view.lead)
-      ) {
-        scrollToWanted();
-        return;
-      }
-      // Drawn again from the measured sizes, and then scrolled to the row that was asked for.
-      set({ ...view, heights: { plain: plainHeight, described }, lead });
+      measure();
     },
     reveal({ index, immediate }) {
       wanted = { index, center: immediate === true };

@@ -1,22 +1,27 @@
 import {
   AgentApproval,
+  Button,
   Conversation,
   DiffView,
   Message,
-  PromptInput,
   Reasoning,
   Sources,
   ToolCall,
 } from "@acme/ui-nsh";
+import { signal } from "nsh";
 import { SectionCard } from "../SectionCard.tsx";
+import { AgentSession } from "./AgentSession.tsx";
 
 export function Tier3() {
+  const decision = signal<"pending" | "approved" | "rejected" | "edited">("pending");
+  const thinking = signal(true);
   return (
     <SectionCard
       title="Tier 3 AI / Agentic UI"
       description="Conversation, Message, Reasoning, ToolCall, Sources, DiffView, AgentApproval, and PromptInput."
     >
-      <Conversation label="Agent session" atBottom={false}>
+      <AgentSession />
+      <Conversation label="Short session">
         <Message
           role="user"
           author="You"
@@ -79,6 +84,13 @@ export function Tier3() {
           />
         </Message>
       </Conversation>
+      <Reasoning
+        streaming={thinking()}
+        steps={[{ id: "s1", label: "Compare the two themes", status: "running" }]}
+      />
+      <Button variant="ghost" onPress={() => thinking.set(!thinking())}>
+        Start or end the reasoning
+      </Button>
       <DiffView
         label="Token diff"
         filename="crates/acme-tokens/src/generated.rs"
@@ -96,19 +108,11 @@ export function Tier3() {
         title="Run database migration"
         description="Applies schema v14 to the staging database."
         tone="high"
-        status="pending"
+        status={decision()}
+        onApprove={() => decision.set("approved")}
+        onReject={() => decision.set("rejected")}
+        onEdit={() => decision.set("edited")}
         details="psql -f migrations/0014_add_audit_log.sql"
-      />
-      <PromptInput
-        label="Message agent"
-        value=""
-        placeholder="Ask a follow-up or type @ to mention a file..."
-        models={[
-          { value: "fast", label: "Fast" },
-          { value: "pro", label: "Pro" },
-        ]}
-        model="pro"
-        attachments={[{ id: "att-1", label: "components.json" }]}
       />
     </SectionCard>
   );

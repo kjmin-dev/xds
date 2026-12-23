@@ -11,6 +11,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -30,6 +31,7 @@ private data class Placement(val page: Int, val offset: Int, val size: Int, val 
 /** The placement the pager was last brought to, or was left to a finger on the way to. */
 private class Shown(var placement: Placement)
 
+@Immutable
 class CarouselItem(val id: String, val label: String, val content: @Composable () -> Unit)
 
 @Composable

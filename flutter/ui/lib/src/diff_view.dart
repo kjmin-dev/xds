@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'defaults.dart';
@@ -61,8 +64,13 @@ class DiffView extends StatelessWidget {
               : null,
         );
 
+    // As wide as the longest number, so that none wraps and the code lines up.
+    final gutter = showLineNumbers ? _numberWidth(context, monoStyle) : null;
+
     return Semantics(
       container: true,
+      explicitChildNodes: true,
+      role: SemanticsRole.region,
       label: label,
       child: Container(
         decoration: BoxDecoration(
@@ -102,18 +110,28 @@ class DiffView extends StatelessWidget {
                   ),
                 ),
               if (resolvedLayout == DiffViewLayout.unified)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final line in lines)
-                        _UnifiedLineRow(
-                          line: line,
-                          showLineNumbers: showLineNumbers,
-                          monoStyle: monoStyle,
+                LayoutBuilder(
+                  builder: (_, constraints) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
+                      ),
+                      // A changed line is marked across the whole width, however short it is.
+                      child: IntrinsicWidth(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final line in lines)
+                              _UnifiedLineRow(
+                                line: line,
+                                gutter: gutter,
+                                monoStyle: monoStyle,
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 )
               else
@@ -128,7 +146,7 @@ class DiffView extends StatelessWidget {
                             child: _SplitCell(
                               line: pair.$1,
                               isLeft: true,
-                              showLineNumbers: showLineNumbers,
+                              gutter: gutter,
                               monoStyle: monoStyle,
                             ),
                           ),
@@ -140,7 +158,7 @@ class DiffView extends StatelessWidget {
                             child: _SplitCell(
                               line: pair.$2,
                               isLeft: false,
-                              showLineNumbers: showLineNumbers,
+                              gutter: gutter,
                               monoStyle: monoStyle,
                             ),
                           ),
@@ -156,15 +174,35 @@ class DiffView extends StatelessWidget {
   }
 }
 
+extension on DiffView {
+  double _numberWidth(BuildContext context, TextStyle style) {
+    var longest = 0;
+    for (final line in lines) {
+      longest = math.max(
+        longest,
+        math.max(line.oldLine ?? 0, line.newLine ?? 0),
+      );
+    }
+    final text = TextPainter(
+      text: TextSpan(text: '$longest', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = text.width.ceilToDouble();
+    text.dispose();
+    return width;
+  }
+}
+
 class _UnifiedLineRow extends StatelessWidget {
   const _UnifiedLineRow({
     required this.line,
-    required this.showLineNumbers,
+    required this.gutter,
     required this.monoStyle,
   });
 
   final DiffLine line;
-  final bool showLineNumbers;
+  final double? gutter;
   final TextStyle monoStyle;
 
   @override
@@ -197,9 +235,9 @@ class _UnifiedLineRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: theme.space.s2,
         children: [
-          if (showLineNumbers) ...[
+          if (gutter != null) ...[
             SizedBox(
-              width: theme.space.s6,
+              width: gutter,
               child: Text(
                 line.oldLine?.toString() ?? '',
                 textAlign: TextAlign.end,
@@ -207,7 +245,7 @@ class _UnifiedLineRow extends StatelessWidget {
               ),
             ),
             SizedBox(
-              width: theme.space.s6,
+              width: gutter,
               child: Text(
                 line.newLine?.toString() ?? '',
                 textAlign: TextAlign.end,
@@ -230,13 +268,13 @@ class _SplitCell extends StatelessWidget {
   const _SplitCell({
     required this.line,
     required this.isLeft,
-    required this.showLineNumbers,
+    required this.gutter,
     required this.monoStyle,
   });
 
   final DiffLine? line;
   final bool isLeft;
-  final bool showLineNumbers;
+  final double? gutter;
   final TextStyle monoStyle;
 
   @override
@@ -269,9 +307,9 @@ class _SplitCell extends StatelessWidget {
       child: Row(
         spacing: theme.space.s2,
         children: [
-          if (showLineNumbers)
+          if (gutter != null)
             SizedBox(
-              width: theme.space.s5,
+              width: gutter,
               child: Text(
                 num?.toString() ?? '',
                 textAlign: TextAlign.end,

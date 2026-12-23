@@ -20,16 +20,17 @@
     rootPart,
     toolCallStatusLabel,
   } from "@acme/ui-core";
-  import { untrack } from "svelte";
+  import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
 
+  // `open` stays in the rest, where whether it is given at all can be asked.
   let {
     name,
     status,
     input,
     output,
     durationMs,
-    open,
     defaultOpen = false,
     onOpenChange,
     class: className,
@@ -37,17 +38,18 @@
     ...rest
   }: ToolCallProps = $props();
 
-  let uncontrolledOpen = $state(untrack(() => defaultOpen));
-  const isOpen = $derived(open !== undefined ? open : uncontrolledOpen);
+  const labels = useLabels();
+  const control = controllable<boolean | undefined, boolean>(
+    () => rest,
+    "open",
+    () => rest.open,
+    () => defaultOpen,
+    () => onOpenChange,
+  );
+  const isOpen = $derived(control.current ?? false);
   const baseId = $props.id();
   const triggerId = `${baseId}-trigger`;
   const panelId = `${baseId}-panel`;
-
-  function toggle() {
-    const next = !isOpen;
-    if (open === undefined) uncontrolledOpen = next;
-    onOpenChange?.(next);
-  }
 </script>
 
 <div
@@ -63,10 +65,10 @@
     class={TOOL_CALL_PARTS.trigger}
     aria-expanded={isOpen}
     aria-controls={panelId}
-    onclick={toggle}
+    onclick={() => control.set(!isOpen)}
   >
     <span class={TOOL_CALL_PARTS.header}>
-      <span class={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(status)}</span>
+      <span class={TOOL_CALL_PARTS.status}>{toolCallStatusLabel(status, labels())}</span>
       <span class={TOOL_CALL_PARTS.name}>{name}</span>
     </span>
     <span class={TOOL_CALL_PARTS.meta}>
@@ -82,13 +84,13 @@
     <div id={panelId} role="region" aria-labelledby={triggerId} class={TOOL_CALL_PARTS.panel}>
       {#if input}
         <div class={TOOL_CALL_PARTS.section}>
-          <span class={TOOL_CALL_PARTS.sectionLabel}>Input</span>
+          <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
           <pre class={TOOL_CALL_PARTS.code}>{input}</pre>
         </div>
       {/if}
       {#if output}
         <div class={TOOL_CALL_PARTS.section}>
-          <span class={TOOL_CALL_PARTS.sectionLabel}>Output</span>
+          <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
           <pre class={TOOL_CALL_PARTS.code}>{output}</pre>
         </div>
       {/if}

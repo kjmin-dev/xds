@@ -13,6 +13,7 @@ import {
   clampBranchIndex,
   classes,
   messageAuthorLabel,
+  messageBranchLabel,
   rootPart,
 } from "@acme/ui-core";
 import { type Element, Show } from "solid-js";
@@ -51,7 +52,9 @@ export function Message(props: MessageProps) {
       data-streaming={streaming() ? "true" : "false"}
     >
       <div class={MESSAGE_PARTS.header}>
-        <span class={MESSAGE_PARTS.author}>{messageAuthorLabel(props.role, props.author)}</span>
+        <span class={MESSAGE_PARTS.author}>
+          {messageAuthorLabel(props.role, props.author, labels())}
+        </span>
         <Show when={props.timestamp}>
           {(ts) => <span class={MESSAGE_PARTS.timestamp}>{ts()}</span>}
         </Show>
@@ -81,7 +84,16 @@ export function Message(props: MessageProps) {
                 <Icon icon={chevronLeft} size="sm" />
               </button>
               <span class={MESSAGE_PARTS.branchLabel}>
-                {clampedBranch() + 1} / {props.branchCount}
+                <span aria-hidden="true">
+                  {clampedBranch() + 1} / {props.branchCount}
+                </span>
+                <span class="sr-only">
+                  {messageBranchLabel(
+                    labels().stepProgress,
+                    clampedBranch(),
+                    props.branchCount ?? 0,
+                  )}
+                </span>
               </span>
               <button
                 type="button"

@@ -71,9 +71,9 @@ export type TableProps = {
   ascendingLabel?: string;
   /** Said after the name of a column sorted descending: `sortedDescending` of `Labels`. */
   descendingLabel?: string;
-  /** Pins the header row when scrolling vertically. */
+  /** Pins the header row when scrolling vertically. Not in effect on React Native yet. */
   stickyHeader?: boolean;
-  /** Pins the first column when scrolling horizontally. */
+  /** Pins the first column when scrolling horizontally, which the table does not do here. */
   stickyFirstColumn?: boolean;
   /** Enables row multi-selection checkboxes. */
   selectable?: boolean;
@@ -200,8 +200,6 @@ export function Table({
   empty,
   ascendingLabel,
   descendingLabel,
-  stickyHeader = false,
-  stickyFirstColumn = false,
   selectable = false,
   selectedRows,
   selectAllLabel,
@@ -409,7 +407,6 @@ export function Table({
     <View
       role="table"
       aria-label={label}
-      accessibilityHint={stickyHeader || stickyFirstColumn ? "Sticky layout enabled" : undefined}
       style={[
         styles.frame,
         { borderColor: colors.tableBorder, backgroundColor: colors.tableBackground },

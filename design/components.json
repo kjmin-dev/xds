@@ -33,7 +33,9 @@
         "aria-label": "ariaLabel",
         "eventModelPrefix": "update:"
       }
-    }
+    },
+    "behaviors": "What a component does that its option names cannot show, by a key of its own under `behaviors`. Each client that has the component proves each one with a test that carries the comment `behavior: <Component>.<key>`; the four web libraries share theirs in packages/ui-core/test, and ts-nsh is held by rust-nsh, whose builders it calls. `clients` narrows a behavior to some clients (`web` for the four), and a `differences` entry that names the `behavior` says why a client is without it. tools/repo/src/behaviors.test.ts checks both.",
+    "types": "The fields of the item types a component takes, by type name under `api.types`: `required` where an item must have it. Every client has the same fields in its own case; a field named by a reserved word (`type`) may take the client's name for it. tools/repo/src/item-types.test.ts checks them."
   },
   "components": [
     {
@@ -487,7 +489,7 @@
     },
     {
       "name": "AppShell",
-      "purpose": "Adaptive application shell composing top bar, sidebar or navigation rail, tab bar, drawer, and safe-area main content region.",
+      "purpose": "Adaptive application shell. By its own width it shows the top bar with the tab bar (compact, under 600), the navigation rail (medium, under 840) or the sidebar (expanded), beside the main content; the drawer opens over it.",
       "options": {
         "fields": [
           "title",
@@ -495,7 +497,8 @@
           "sidebar",
           "navigationRail",
           "tabBar",
-          "drawer"
+          "drawer",
+          "sizeClass"
         ],
         "flags": [
           "drawerOpen"
@@ -527,16 +530,22 @@
           "children": {
             "type": "slot",
             "required": true
+          },
+          "sizeClass": {
+            "type": "\"auto\" | \"compact\" | \"medium\" | \"expanded\""
           }
         },
         "events": {
           "onDrawerOpenChange": {
             "type": "(open: boolean) => void"
+          },
+          "onSizeClassChange": {
+            "type": "(sizeClass: \"compact\" | \"medium\" | \"expanded\") => void"
           }
         }
       },
       "states": [],
-      "accessibility": "Renders landmark regions (`header`, `nav`, `main`) with safe-area padding on touch clients.",
+      "accessibility": "Renders landmark regions (`header`, `nav`, `main`), the navigation named by `Labels.navigation`, with safe-area padding on touch clients. The drawer is modal: the focus moves into it, stays in it, and returns.",
       "tokens": [
         "color.background",
         "color.border",
@@ -590,6 +599,14 @@
       },
       "a2ui": {
         "omit": "Application shell chrome belongs to the host application rather than an agent surface."
+      },
+      "behaviors": {
+        "adaptsToWidth": {
+          "note": "`auto` measures the shell itself: compact shows `tabBar`, medium `navigationRail` (or `sidebar`), expanded `sidebar` (or `navigationRail`). A compact shell without a `tabBar` offers its `sidebar` in the drawer when the app gives no `drawer`. A given `sizeClass` wins, and `onSizeClassChange` reports each change."
+        },
+        "drawerIsModal": {
+          "note": "The open drawer takes the focus and keeps it, closes on a press outside, Escape or Back, and gives the focus back."
+        }
       }
     },
     {
@@ -1211,6 +1228,25 @@
         "events": {
           "onSelect": {
             "type": "(id: string) => void"
+          }
+        },
+        "types": {
+          "BarListItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "value": {
+              "type": "number",
+              "required": true
+            },
+            "formattedValue": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2518,10 +2554,29 @@
             "type": "boolean"
           }
         },
-        "events": {}
+        "events": {},
+        "types": {
+          "ChartSeries": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "data": {
+              "type": "number[]",
+              "required": true
+            },
+            "colorIndex": {
+              "type": "number"
+            }
+          }
+        }
       },
       "states": [],
-      "accessibility": "Exposes an accessible graphic region (`role=\"img\"` on the web) named by `label` with series names visible in the legend.",
+      "accessibility": "Exposes one graphic named by `label` whose values assistive technology can read: a visually hidden table of categories by series on the web, and the same values in the graphic's description on the other clients. The six colors stay apart under protanopia, deuteranopia and tritanopia, and the legend names each series.",
       "tokens": [
         "color.chart",
         "color.text",
@@ -2617,6 +2672,17 @@
           "showAxis": {
             "type": "boolean"
           }
+        }
+      },
+      "behaviors": {
+        "alignsLabels": {
+          "note": "A bar chart's category label is under the middle of its group; a line's or an area's is under its point."
+        },
+        "drawsFromZero": {
+          "note": "Bars and areas start at zero: a negative value goes down from it, and zero draws nothing."
+        },
+        "readsValues": {
+          "note": "Assistive technology reads every value with its series and category."
         }
       }
     },
@@ -4045,7 +4111,7 @@
     },
     {
       "name": "Conversation",
-      "purpose": "Scrollable feed for agent and user messages with automatic stick-to-bottom streaming behavior and a jump-to-latest control.",
+      "purpose": "Scrollable feed for agent and user messages that follows the newest one while the reader is at the bottom, with a jump-to-latest control. A long feed draws only the messages near the ones in view.",
       "options": {
         "fields": [
           "label",
@@ -4077,18 +4143,30 @@
           },
           "children": {
             "type": "slot"
+          },
+          "count": {
+            "type": "number"
+          },
+          "itemKey": {
+            "type": "(index: number) => string"
+          },
+          "renderItem": {
+            "type": "(index: number) => node"
           }
         },
         "events": {
           "onJumpToLatest": {
             "type": "() => void"
+          },
+          "onAtBottomChange": {
+            "type": "(atBottom: boolean) => void"
           }
         }
       },
       "states": [
         "focus"
       ],
-      "accessibility": "Exposes a log region (`role=\"log\"`, `aria-live=\"polite\"`) named by `label` and a focusable jump-to-latest button when scrolled away from the bottom.",
+      "accessibility": "Exposes a log region (`role=\"log\"`, `aria-live=\"polite\"`) named by `label` and a focusable jump-to-latest button when scrolled away from the bottom. Without `atBottom` the component follows the scroll position itself.",
       "tokens": [
         "color.background",
         "color.border",
@@ -4161,7 +4239,46 @@
             "type": "action"
           }
         }
-      }
+      },
+      "behaviors": {
+        "jumpsToLatest": {
+          "note": "The jump control scrolls to the end, follows again, and calls `onJumpToLatest`."
+        },
+        "releasesOnScrollUp": {
+          "note": "Scrolling up stops following and shows the jump control; content that arrives then does not move what is being read."
+        },
+        "sticksToBottom": {
+          "note": "While the reader is at the bottom, new and growing content keeps the end in view, whether or not `streaming` is set."
+        },
+        "windowsLongFeed": {
+          "note": "With `count` and `renderItem`, a feed of 1,000 messages of different heights mounts only those near the view, and keeps its place as heights become known."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "ts-nsh"
+          ],
+          "option": "itemKey",
+          "kind": "adapts",
+          "note": "Takes the list of keys, from the oldest: a component there cannot call an app's function for a value."
+        },
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "NSH has no log role: the feed is a named region, and each new Message is announced once it is complete. In a long feed, one that arrives while the reader is elsewhere is announced when it comes into view."
+        },
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "In a long feed, a message that arrives while the reader is elsewhere is announced when it comes into view."
+        }
+      ]
     },
     {
       "name": "CopyButton",
@@ -5399,7 +5516,25 @@
             "type": "boolean"
           }
         },
-        "events": {}
+        "events": {},
+        "types": {
+          "DiffLine": {
+            "type": {
+              "type": "\"context\" | \"added\" | \"removed\"",
+              "required": true
+            },
+            "content": {
+              "type": "string",
+              "required": true
+            },
+            "oldLine": {
+              "type": "number"
+            },
+            "newLine": {
+              "type": "number"
+            }
+          }
+        }
       },
       "states": [],
       "accessibility": "Exposes a labeled region with +/- prefixes on added and removed lines so changes never rely on color alone.",
@@ -5843,6 +5978,21 @@
           },
           "onAction": {
             "type": "(id: string) => void"
+          }
+        },
+        "types": {
+          "FabAction": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName"
+            }
           }
         }
       },
@@ -6393,6 +6543,24 @@
           "onComplete": {
             "type": "() => void"
           }
+        },
+        "types": {
+          "FormWizardStep": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "optional": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "states": [
@@ -6474,6 +6642,9 @@
               },
               "description": {
                 "type": "string"
+              },
+              "optional": {
+                "type": "boolean"
               }
             }
           },
@@ -7163,6 +7334,24 @@
           "onOpenChange": {
             "type": "(open: boolean) => void"
           }
+        },
+        "types": {
+          "LightboxItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "src": {
+              "type": "string"
+            },
+            "alt": {
+              "type": "string",
+              "required": true
+            },
+            "caption": {
+              "type": "string"
+            }
+          }
         }
       },
       "states": [
@@ -7272,6 +7461,19 @@
           "open",
           "index"
         ]
+      },
+      "behaviors": {
+        "trapsFocus": {
+          "clients": [
+            "web",
+            "desktop-gpui",
+            "rust-nsh"
+          ],
+          "note": "The focus moves into the viewer, stays in it, and returns as it closes; the page behind does not scroll."
+        },
+        "navigates": {
+          "note": "The previous and next controls, and Left and Right with a keyboard, move between items; the ends stop."
+        }
       }
     },
     {
@@ -7987,13 +8189,51 @@
           "onSelect": {
             "type": "(id: string) => void"
           }
+        },
+        "types": {
+          "MenubarItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "shortcut": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "danger": {
+              "type": "boolean"
+            },
+            "separator": {
+              "type": "boolean"
+            }
+          },
+          "MenubarMenu": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "items": {
+              "type": "MenubarItem[]",
+              "required": true
+            }
+          }
         }
       },
       "states": [
         "hover",
         "focus"
       ],
-      "accessibility": "Exposes `role=\"menubar\"` with roving Left/Right navigation across menus and Escape dismissal.",
+      "accessibility": "Exposes `role=\"menubar\"` with one tab stop. Left and Right move across menus, Down, Enter or Space opens one on its first item; inside, Up, Down, Home, End and typing move between enabled items, Left and Right go to the neighboring menu, and Escape closes it and returns the focus to its name.",
       "tokens": [
         "color.menu",
         "color.background",
@@ -8034,6 +8274,17 @@
       },
       "a2ui": {
         "omit": "Top-level desktop menu bars are owned by the host application."
+      },
+      "behaviors": {
+        "movesWithinMenu": {
+          "note": "Up, Down, Home, End and typeahead reach every enabled item; Enter chooses it."
+        },
+        "movesAcrossMenus": {
+          "note": "Left and Right move across the names, and from inside an open menu open the neighbor."
+        },
+        "returnsFocus": {
+          "note": "Escape and choosing an item close the menu and return the focus to its name; a press outside closes it."
+        }
       }
     },
     {
@@ -8207,6 +8458,11 @@
           "onFeedback": {
             "type": "action"
           }
+        }
+      },
+      "behaviors": {
+        "animatesStreaming": {
+          "note": "The cursor pulses while `streaming`, and stays still under reduced motion."
         }
       }
     },
@@ -8399,6 +8655,21 @@
         "events": {
           "onChange": {
             "type": "(value: string) => void"
+          }
+        },
+        "types": {
+          "NativeSelectOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "disabled": {
+              "type": "boolean"
+            }
           }
         }
       },
@@ -9646,13 +9917,35 @@
           "onTrigger": {
             "type": "(trigger: string, query: string) => void"
           }
+        },
+        "types": {
+          "PromptAttachment": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "PromptOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            }
+          }
         }
       },
       "states": [
         "focus",
         "disabled"
       ],
-      "accessibility": "Associates the textarea with `label`, supports Enter to submit (Shift+Enter for newline on pointer), and exposes accessible names on submit, stop, attach, and attachment remove buttons.",
+      "accessibility": "Associates the text field with `label`, submits on Enter with a pointer (Shift+Enter for a new line; Enter that ends an input method's composition never submits), and exposes accessible names on the model choice, submit, stop, attach, and attachment remove buttons. The field grows with its text from two lines to eight, then scrolls.",
       "tokens": [
         "color.field",
         "color.button",
@@ -9789,6 +10082,25 @@
           "value",
           "model"
         ]
+      },
+      "behaviors": {
+        "entersText": {
+          "note": "Typing reports the whole value through `onChange`, and an app that gives a value back does not move the caret."
+        },
+        "growsWithText": {
+          "note": "The field grows from two lines to eight, then scrolls."
+        },
+        "reportsTriggers": {
+          "note": "`@` or `/` at the start of a word before the caret reports the trigger and the text typed after it."
+        },
+        "submitsOnEnter": {
+          "clients": [
+            "web",
+            "desktop-gpui",
+            "rust-nsh"
+          ],
+          "note": "Enter submits, Shift+Enter starts a line, and Enter during composition does neither."
+        }
       }
     },
     {
@@ -9858,7 +10170,23 @@
       },
       "a2ui": {
         "omit": "Pull-to-refresh gesture handling belongs to the host app scroll container."
-      }
+      },
+      "behaviors": {
+        "refreshesPastThreshold": {
+          "note": "Pulling down from the top of the content past the threshold refreshes once; less, or a pull that starts further down, only scrolls."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "ios-swiftui",
+            "mobile-react-native"
+          ],
+          "behavior": "refreshesPastThreshold",
+          "kind": "system",
+          "note": "React Native's `RefreshControl` and SwiftUI's `refreshable` decide when a pull refreshes, by the platform's own threshold and indicator, so the library has no threshold of its own to test."
+        }
+      ]
     },
     {
       "name": "RadioGroup",
@@ -10184,7 +10512,7 @@
     },
     {
       "name": "Reasoning",
-      "purpose": "Collapsible chain-of-thought disclosure displaying streaming or completed reasoning steps and elapsed duration.",
+      "purpose": "Collapsible chain of thought with per-step status. While `streaming` it counts the seconds since it began, unless the app gives `durationMs`.",
       "options": {
         "fields": [
           "title",
@@ -10226,6 +10554,24 @@
         "events": {
           "onOpenChange": {
             "type": "(open: boolean) => void"
+          }
+        },
+        "types": {
+          "ReasoningStep": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "detail": {
+              "type": "string"
+            },
+            "status": {
+              "type": "\"pending\" | \"running\" | \"done\""
+            }
           }
         }
       },
@@ -10329,6 +10675,11 @@
             "type": "action"
           }
         }
+      },
+      "behaviors": {
+        "countsElapsed": {
+          "note": "Without `durationMs`, counts up once a second while `streaming` and keeps the last value when it ends."
+        }
       }
     },
     {
@@ -10426,6 +10777,11 @@
             "type": "children",
             "required": true
           }
+        }
+      },
+      "behaviors": {
+        "fadesOverflow": {
+          "note": "`fadeEdges` fades content only at an edge with more beyond it, so nothing fades at the start of the start or the end of the end."
         }
       }
     },
@@ -11720,13 +12076,31 @@
           "onReorder": {
             "type": "(ids: string[]) => void"
           }
+        },
+        "types": {
+          "SortableListItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "states": [
         "focus",
         "disabled"
       ],
-      "accessibility": "Renders a labelled list where every item exposes keyboard-accessible move-up and move-down buttons announcing the item label.",
+      "accessibility": "Renders a labelled list where every item can be dragged by its handle and also exposes keyboard-accessible move-up and move-down buttons announcing the item label. The handle is hidden from assistive technology, which uses the buttons.",
       "tokens": [
         "color.background",
         "color.border",
@@ -11802,6 +12176,9 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled": {
+                "type": "boolean"
               }
             }
           },
@@ -11815,11 +12192,19 @@
             "type": "action"
           }
         }
+      },
+      "behaviors": {
+        "dragsToReorder": {
+          "note": "Dragging a row by its handle moves it among the others and reports the new order once, on release; Escape or a cancelled gesture puts it back. Disabled rows do not move."
+        },
+        "movesWithButtons": {
+          "note": "Every row has move-up and move-down buttons, and the focus stays with the row that moved."
+        }
       }
     },
     {
       "name": "Sources",
-      "purpose": "Displays inline citation pills or an expandable list of cited references with title, domain/URL, and optional snippet.",
+      "purpose": "Displays inline citation pills or an expandable list of cited references with title, domain/URL, and optional snippet. An inline citation shows its source in a preview.",
       "options": {
         "variant": [
           "inline",
@@ -11848,13 +12233,34 @@
           "onSelect": {
             "type": "(id: string) => void"
           }
+        },
+        "types": {
+          "SourceItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            },
+            "url": {
+              "type": "string"
+            },
+            "domain": {
+              "type": "string"
+            },
+            "snippet": {
+              "type": "string"
+            }
+          }
         }
       },
       "states": [
         "hover",
         "focus"
       ],
-      "accessibility": "Exposes a labeled list of source citations where each item announces its index, title, and domain when activated.",
+      "accessibility": "Exposes a labeled list of source citations where each item announces its index, title, and domain when activated. With a pointer an inline citation previews its source on hover and focus, and Escape closes it; on touch a long press opens the preview as a sheet, which assistive technology reaches as the action `Labels.preview`.",
       "tokens": [
         "color.chip",
         "color.background",
@@ -11944,7 +12350,19 @@
             "type": "action"
           }
         }
-      }
+      },
+      "behaviors": {
+        "previewsCitation": {
+          "note": "An inline citation shows title, domain and snippet: on hover and focus with a pointer, in a sheet after a long press on touch. A press still calls `onSelect`."
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "The preview of an inline citation opens as a BottomSheet after a long press, where a pointer opens it beside the citation on hover or focus."
+        }
+      ]
     },
     {
       "name": "Sparkline",
@@ -13104,6 +13522,24 @@
           "onAction": {
             "type": "(id: string) => void"
           }
+        },
+        "types": {
+          "SwipeAction": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName"
+            },
+            "tone": {
+              "type": "\"accent\" | \"danger\""
+            }
+          }
         }
       },
       "states": [
@@ -13144,6 +13580,14 @@
       },
       "a2ui": {
         "omit": "Swipe gesture rows are touch-native host list controls."
+      },
+      "behaviors": {
+        "followsFinger": {
+          "note": "The row moves with the finger and shows the actions behind it; a release past half their width or a flick keeps them open, less closes them."
+        },
+        "offersActionsWithoutSwipe": {
+          "note": "Assistive technology reaches every action as a custom action or a button."
+        }
       }
     },
     {
@@ -13658,7 +14102,7 @@
             "web-svelte"
           ],
           "kind": "system",
-          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. SwiftUI scrolls it sideways as well, with every cell on one line. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
         },
         {
           "option": "descendingLabel",
@@ -13723,6 +14167,18 @@
           ],
           "kind": "only",
           "note": "Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
+        },
+        {
+          "option": "stickyHeader",
+          "clients": [
+            "mobile-react-native",
+            "desktop-gpui",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "status": "planned",
+          "note": "These clients take `stickyHeader` and `stickyFirstColumn` and do not act on them yet: the header scrolls away with the rows. On React Native, Compose and Flutter a table never scrolls sideways, so its first column is always in view."
         }
       ],
       "a2ui": {
@@ -15848,7 +16304,25 @@
             "required": true
           }
         }
-      }
+      },
+      "behaviors": {
+        "hasOneTabStop": {
+          "note": "Tab enters the toolbar once, on the control focused last, and leaves it with the next Tab."
+        },
+        "movesWithArrows": {
+          "note": "Arrows, Home and End move between enabled controls, mirrored right to left. A text field in the toolbar keeps the arrow keys it uses."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "A text field, a slider, a segmented control and a radio group in the toolbar stay tab stops of their own, since they need the arrow keys themselves."
+        }
+      ]
     },
     {
       "name": "ToolCall",
@@ -16195,7 +16669,7 @@
     },
     {
       "name": "Tour",
-      "purpose": "Step-by-step coachmark walkthrough card guiding users through features with skip, previous, next, and finish controls.",
+      "purpose": "Step-by-step walkthrough that points at parts of the screen: a card beside the step's `target`, which stays lit while the rest is dimmed, with skip, previous, next, and finish controls. A step without a target shows its card in the middle.",
       "options": {
         "fields": [
           "steps",
@@ -16245,12 +16719,31 @@
           "onComplete": {
             "type": "() => void"
           }
+        },
+        "types": {
+          "TourStep": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string",
+              "required": true
+            },
+            "target": {
+              "type": "string"
+            }
+          }
         }
       },
       "states": [
         "focus"
       ],
-      "accessibility": "Renders an accessible dialog/coachmark announcing step title, progress, and Skip/Previous/Next/Finish actions.",
+      "accessibility": "Renders a modal dialog named by the step's title that announces the step's progress. The focus moves to the card with each step, Escape or Back skips the tour, and the focus returns where it was.",
       "tokens": [
         "color.tour",
         "color.text",
@@ -16359,7 +16852,40 @@
           "open",
           "currentStep"
         ]
-      }
+      },
+      "behaviors": {
+        "movesFocus": {
+          "note": "The focus enters the card as the tour opens and with each step, stays in it, and returns as it closes."
+        },
+        "pointsAtTarget": {
+          "note": "The card sits beside the target, on the side with room, inside the screen, after the target is scrolled into view; a missing target centers the card."
+        }
+      },
+      "differences": [
+        {
+          "kind": "adapts",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "note": "`target` is the `id` of an element of the page."
+        },
+        {
+          "kind": "adapts",
+          "clients": [
+            "desktop-gpui",
+            "rust-nsh",
+            "ts-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "note": "`target` is the name an app gives a part of its screen with the client's tour target: `TourTarget` in React Native, Flutter and TSX, `Modifier.tourTarget` in Compose, `.acmeTourTarget` in SwiftUI, and `tour_target` in GPUI and NSH."
+        }
+      ]
     },
     {
       "name": "Tracker",
@@ -16389,7 +16915,21 @@
             "type": "enum"
           }
         },
-        "events": {}
+        "events": {},
+        "types": {
+          "TrackerSegment": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "tone": {
+              "type": "enum"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
       },
       "states": [],
       "accessibility": "Exposes an accessible group named by `label` with each segment carrying its status label when provided.",
@@ -16668,6 +17208,21 @@
           "onChange": {
             "type": "(value: string) => void"
           }
+        },
+        "types": {
+          "WheelOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "states": [
@@ -16712,6 +17267,14 @@
       },
       "a2ui": {
         "omit": "Wheel pickers are touch-native OS drum controls."
+      },
+      "behaviors": {
+        "settlesOnOption": {
+          "note": "The wheel turns under the finger and settles on an option, skipping disabled ones, and reports it once."
+        },
+        "followsValue": {
+          "note": "A `value` the app changes turns the wheel to it."
+        }
       }
     }
   ],
@@ -16723,6 +17286,18 @@
         "AgentApproval"
       ]
     },
+    "approved": {
+      "default": "Approved",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "assistant": {
+      "default": "Assistant",
+      "components": [
+        "Message"
+      ]
+    },
     "attach": {
       "default": "Attach",
       "components": [
@@ -16732,7 +17307,9 @@
     "back": {
       "default": "Back",
       "components": [
-        "TopBar"
+        "FormWizard",
+        "TopBar",
+        "Tour"
       ]
     },
     "breadcrumb": {
@@ -16767,6 +17344,7 @@
         "DateRangePicker",
         "Dialog",
         "Drawer",
+        "Lightbox",
         "Menu",
         "Popover",
         "Select"
@@ -16819,7 +17397,8 @@
       "default": "Copy",
       "components": [
         "CodeBlock",
-        "CopyButton"
+        "CopyButton",
+        "Message"
       ]
     },
     "decrement": {
@@ -16856,6 +17435,12 @@
       "default": "Edit cell",
       "components": [
         "Table"
+      ]
+    },
+    "edited": {
+      "default": "Edited",
+      "components": [
+        "AgentApproval"
       ]
     },
     "end": {
@@ -16919,6 +17504,12 @@
         "Conversation"
       ]
     },
+    "model": {
+      "default": "Model",
+      "components": [
+        "PromptInput"
+      ]
+    },
     "moreActions": {
       "default": "More actions",
       "components": [
@@ -16935,6 +17526,19 @@
       "default": "Move up",
       "components": [
         "SortableList"
+      ]
+    },
+    "navigation": {
+      "default": "Navigation",
+      "components": [
+        "AppShell"
+      ]
+    },
+    "next": {
+      "default": "Next",
+      "components": [
+        "FormWizard",
+        "Tour"
       ]
     },
     "nextBranch": {
@@ -16960,7 +17564,8 @@
     "nextSlide": {
       "default": "Next slide",
       "components": [
-        "Carousel"
+        "Carousel",
+        "Lightbox"
       ]
     },
     "noMatches": {
@@ -16976,6 +17581,12 @@
         "Message"
       ]
     },
+    "optional": {
+      "default": "Optional",
+      "components": [
+        "FormWizard"
+      ]
+    },
     "pagination": {
       "default": "Pagination",
       "components": [
@@ -16986,6 +17597,12 @@
       "default": "Digit {index} of {length}",
       "components": [
         "PinInput"
+      ]
+    },
+    "preview": {
+      "default": "Preview",
+      "components": [
+        "Sources"
       ]
     },
     "previousBranch": {
@@ -17011,7 +17628,8 @@
     "previousSlide": {
       "default": "Previous slide",
       "components": [
-        "Carousel"
+        "Carousel",
+        "Lightbox"
       ]
     },
     "reasoning": {
@@ -17038,11 +17656,18 @@
         "AgentApproval"
       ]
     },
+    "rejected": {
+      "default": "Rejected",
+      "components": [
+        "AgentApproval"
+      ]
+    },
     "removeItem": {
       "default": "Remove {name}",
       "components": [
         "Combobox",
         "FileUpload",
+        "PromptInput",
         "TagInput"
       ]
     },
@@ -17056,6 +17681,24 @@
       "default": "Resize pane",
       "components": [
         "Splitter"
+      ]
+    },
+    "riskHigh": {
+      "default": "High risk",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "riskLow": {
+      "default": "Low risk",
+      "components": [
+        "AgentApproval"
+      ]
+    },
+    "riskMedium": {
+      "default": "Medium risk",
+      "components": [
+        "AgentApproval"
       ]
     },
     "selectAll": {
@@ -17119,16 +17762,75 @@
         "Slider"
       ]
     },
+    "statusError": {
+      "default": "Error",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "statusPending": {
+      "default": "Pending",
+      "components": [
+        "AgentApproval",
+        "Reasoning",
+        "ToolCall"
+      ]
+    },
+    "statusRunning": {
+      "default": "Running",
+      "components": [
+        "Reasoning",
+        "ToolCall"
+      ]
+    },
+    "statusSuccess": {
+      "default": "Success",
+      "components": [
+        "Reasoning",
+        "ToolCall"
+      ]
+    },
     "stepCompleted": {
       "default": "Completed",
       "components": [
         "Steps"
       ]
     },
+    "stepProgress": {
+      "default": "Step {index} of {length}",
+      "components": [
+        "FormWizard",
+        "Tour"
+      ]
+    },
     "stop": {
       "default": "Stop",
       "components": [
         "PromptInput"
+      ]
+    },
+    "system": {
+      "default": "System",
+      "components": [
+        "Message"
+      ]
+    },
+    "toolInput": {
+      "default": "Input",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "toolOutput": {
+      "default": "Output",
+      "components": [
+        "ToolCall"
+      ]
+    },
+    "user": {
+      "default": "User",
+      "components": [
+        "Message"
       ]
     },
     "zoom": {

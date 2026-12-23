@@ -13,6 +13,7 @@ import {
   clampBranchIndex,
   classes,
   messageAuthorLabel,
+  messageBranchLabel,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
@@ -52,7 +53,7 @@ export function Message(props: MessageProps) {
     className,
     style,
   } = props;
-  const resolvedAuthor = messageAuthorLabel(role, author);
+  const resolvedAuthor = messageAuthorLabel(role, author, labels);
   const hasBranches = branchCount !== undefined && branchCount > 1;
   const clampedBranch = hasBranches ? clampBranchIndex(branchIndex, branchCount) : 0;
   const hasActions = Boolean(onCopy || onRegenerate || onFeedback);
@@ -92,7 +93,12 @@ export function Message(props: MessageProps) {
                 <Icon icon={chevronLeft} size="sm" />
               </button>
               <span className={MESSAGE_PARTS.branchLabel}>
-                {clampedBranch + 1} / {branchCount}
+                <span aria-hidden="true">
+                  {clampedBranch + 1} / {branchCount}
+                </span>
+                <span className="sr-only">
+                  {messageBranchLabel(labels.stepProgress, clampedBranch, branchCount)}
+                </span>
               </span>
               <button
                 type="button"

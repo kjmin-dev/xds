@@ -77,7 +77,8 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     final theme = AcmeTheme.of(context);
     final reduced = theme.reducedMotion;
-    final duration = theme.motion.durationPulse;
+    // The beat of the pulse too: reduced motion has none, for what stops then.
+    final duration = theme.tokens.motion.durationPulse;
     if (_reduced == reduced && controller.duration == duration) return;
     _reduced = reduced;
     controller.duration = duration;

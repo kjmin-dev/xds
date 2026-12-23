@@ -1,3 +1,5 @@
+import { border, space, typography } from "@acme/tokens";
+
 export type ChartVariant = "line" | "area" | "bar" | "pie" | "donut";
 export type ChartColorIndex = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -8,7 +10,10 @@ export type ChartSeries = {
   label: string;
   /** Ordered numeric values for this series. */
   data: readonly number[];
-  /** Optional 1..6 semantic chart color slot; defaults to `(index % 6) + 1`. */
+  /**
+   * The chart color of the series, from 1 to 6: that of its place among the series unless set. The
+   * slices of a pie or a donut take the colors from this one on.
+   */
   colorIndex?: number;
 };
 
@@ -20,7 +25,7 @@ export type ChartBaseProps = {
   variant?: ChartVariant;
   /** Data series to plot. */
   series: readonly ChartSeries[];
-  /** X-axis category labels (or pie/donut slice labels). */
+  /** What the values are of, in their order: the labels along the axis, or of a pie's slices. */
   categories?: readonly string[];
   /** Chart drawing area height in pixels. Defaults to `220`. */
   height?: number;
@@ -32,224 +37,395 @@ export type ChartBaseProps = {
   showAxis?: boolean;
 };
 
-export type ChartDomain = {
+/** The width a chart is drawn in, which the page then scales. */
+const CHART_VIEW_WIDTH = 480;
+
+/** How many colors a chart has before they come round again. */
+const COLORS = 6;
+
+/** The color of a series, from 1: the one it asks for, or that of its place among the others. */
+export function chartColorIndex(colorIndex: number | undefined, place: number): ChartColorIndex {
+  const wanted = colorIndex === undefined ? place : Math.round(colorIndex) - 1;
+  return ((((wanted % COLORS) + COLORS) % COLORS) + 1) as ChartColorIndex;
+}
+
+/** The values a chart spans, and those its lines and labels are at. */
+export type ChartScale = {
   readonly min: number;
   readonly max: number;
   readonly ticks: readonly number[];
 };
 
-export type ChartBarRect = {
+/** The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. */
+function roundStep(rough: number): number {
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].find((times) => times * power >= rough * 0.999) ?? 10;
+  return step * power;
+}
+
+/**
+ * A scale that holds every value and zero, from which bars and areas start. Its ends and its
+ * ticks are whole steps from zero, so one of them is zero.
+ */
+export function chartScale(series: readonly Pick<ChartSeries, "data">[]): ChartScale {
+  const values = series.flatMap(({ data }) => data.filter(Number.isFinite));
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  if (low === high) return { min: 0, max: 1, ticks: [0, 1] };
+  const step = roundStep((high - low) / 3);
+  const first = Math.floor(low / step + 1e-9);
+  const last = Math.ceil(high / step - 1e-9);
+  // Each from its own multiple: added up, tenths would drift.
+  const at = (n: number) => Number((n * step).toPrecision(12));
+  const ticks = Array.from({ length: last - first + 1 }, (_, n) => at(first + n));
+  return { min: at(first), max: at(last), ticks };
+}
+
+/** Where a chart draws its values: inside its labels. */
+export type ChartPlot = {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+};
+
+export function chartValueY(value: number, { min, max }: ChartScale, plot: ChartPlot): number {
+  return plot.top + (1 - (value - min) / (max - min)) * plot.height;
+}
+
+/**
+ * The middle of a place along the axis, where its category's label, a line's point and the middle
+ * of its bars are. The stylesheet mirrors the drawing in a right-to-left layout.
+ */
+export function chartPlaceX(index: number, count: number, plot: ChartPlot): number {
+  return plot.left + ((index + 0.5) / count) * plot.width;
+}
+
+type Point = { readonly x: number; readonly y: number };
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** The points of a line, in runs: a value that is no number leaves a gap in it. */
+export function chartRuns(
+  data: readonly number[],
+  count: number,
+  scale: ChartScale,
+  plot: ChartPlot,
+): Point[][] {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  data.forEach((value, index) => {
+    if (!Number.isFinite(value)) {
+      run = [];
+      return;
+    }
+    if (run.length === 0) runs.push(run);
+    run.push({
+      x: round(chartPlaceX(index, count, plot)),
+      y: round(chartValueY(value, scale, plot)),
+    });
+  });
+  return runs;
+}
+
+const path = (points: readonly Point[]) => `M ${points.map(({ x, y }) => `${x} ${y}`).join(" L ")}`;
+
+/** A run of a line. One value alone is a line of no length, which its round ends make a dot. */
+const linePath = (run: readonly Point[]) => (run.length === 1 ? `${path(run)} h 0` : path(run));
+
+/** The outline of the area between a run of a line and zero. */
+export function chartAreaPath(run: readonly Point[], zeroY: number): string {
+  const first = run[0];
+  const last = run.at(-1);
+  if (!first || !last) return "";
+  const zero = round(zeroY);
+  return `${path([{ x: first.x, y: zero }, ...run, { x: last.x, y: zero }])} Z`;
+}
+
+export type ChartBar = {
+  readonly key: string;
+  readonly color: ChartColorIndex;
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
-  readonly colorIndex: ChartColorIndex;
-  readonly seriesIndex: number;
-  readonly valueIndex: number;
-  readonly value: number;
 };
 
-export type ChartPieSlice = {
-  readonly label: string;
-  readonly value: number;
-  readonly percent: number;
-  readonly colorIndex: ChartColorIndex;
-  readonly path: string;
-};
-
-export const CHART_VIEW_WIDTH = 480;
-
-/** Resolves a 1..6 semantic chart color slot for a series. */
-export function chartColorIndex(series: ChartSeries, fallbackIndex: number): ChartColorIndex {
-  const raw = series.colorIndex ?? fallbackIndex + 1;
-  const wrapped = ((((Math.round(raw) - 1) % 6) + 6) % 6) + 1;
-  return wrapped as ChartColorIndex;
-}
-
-/** Computes a clean numeric domain and 4 evenly-spaced Y-axis ticks. */
-export function chartDomain(series: readonly ChartSeries[]): ChartDomain {
-  const values: number[] = [];
-  for (const s of series) {
-    for (const v of s.data) {
-      if (Number.isFinite(v)) values.push(v);
-    }
-  }
-  if (values.length === 0) {
-    return { min: 0, max: 100, ticks: [0, 33, 67, 100] };
-  }
-  const rawMin = Math.min(0, ...values);
-  const rawMax = Math.max(...values);
-  const max = rawMax === rawMin ? rawMin + 1 : rawMax;
-  const step = (max - rawMin) / 3;
-  const ticks = [0, 1, 2, 3].map((i) => Math.round((rawMin + step * i) * 100) / 100);
-  return { min: rawMin, max, ticks };
-}
-
-/** Computes SVG polyline `points` string for one cartesian series. */
-export function chartLinePoints(
-  data: readonly number[],
-  domain: ChartDomain,
-  width: number,
-  height: number,
-  padLeft = 36,
-  padRight = 12,
-  padTop = 12,
-  padBottom = 24,
-): string {
-  if (data.length === 0) return "";
-  const innerW = Math.max(1, width - padLeft - padRight);
-  const innerH = Math.max(1, height - padTop - padBottom);
-  const span = domain.max - domain.min || 1;
-  return data
-    .map((v, i) => {
-      const safe = Number.isFinite(v) ? v : domain.min;
-      const x =
-        data.length === 1 ? padLeft + innerW / 2 : padLeft + (i / (data.length - 1)) * innerW;
-      const y = padTop + (1 - (safe - domain.min) / span) * innerH;
-      return `${x.toFixed(2)},${y.toFixed(2)}`;
-    })
-    .join(" ");
-}
-
-/** Computes SVG polygon `points` string for an area fill under a cartesian series. */
-export function chartAreaPoints(
-  data: readonly number[],
-  domain: ChartDomain,
-  width: number,
-  height: number,
-  padLeft = 36,
-  padRight = 12,
-  padTop = 12,
-  padBottom = 24,
-): string {
-  const line = chartLinePoints(data, domain, width, height, padLeft, padRight, padTop, padBottom);
-  if (!line) return "";
-  const innerW = Math.max(1, width - padLeft - padRight);
-  const baseY = (height - padBottom).toFixed(2);
-  const firstX = data.length === 1 ? (padLeft + innerW / 2).toFixed(2) : padLeft.toFixed(2);
-  const lastX =
-    data.length === 1 ? (padLeft + innerW / 2).toFixed(2) : (padLeft + innerW).toFixed(2);
-  return `${firstX},${baseY} ${line} ${lastX},${baseY}`;
-}
-
-/** Computes grouped vertical bar rectangles for `variant="bar"`. */
-export function chartBarRects(
+/**
+ * The bars of a chart, a group for each place with its middle where the place's is. A bar goes
+ * from zero to its value, up or down. A zero has none, nor has a value that is no number.
+ */
+export function chartBars(
   series: readonly ChartSeries[],
-  domain: ChartDomain,
-  width: number,
-  height: number,
-  padLeft = 36,
-  padRight = 12,
-  padTop = 12,
-  padBottom = 24,
-): ChartBarRect[] {
-  const count = series.reduce((acc, s) => Math.max(acc, s.data.length), 0);
+  count: number,
+  scale: ChartScale,
+  plot: ChartPlot,
+): ChartBar[] {
   if (count === 0 || series.length === 0) return [];
-  const innerW = Math.max(1, width - padLeft - padRight);
-  const innerH = Math.max(1, height - padTop - padBottom);
-  const span = domain.max - domain.min || 1;
-  const groupW = innerW / count;
-  const groupPad = Math.min(12, groupW * 0.2);
-  const barGap = series.length > 1 ? 3 : 0;
-  const barW = Math.max(2, (groupW - groupPad - barGap * (series.length - 1)) / series.length);
-  const baseY = padTop + innerH;
-  const rects: ChartBarRect[] = [];
-  for (let i = 0; i < count; i++) {
-    const groupStart = padLeft + i * groupW + groupPad / 2;
-    for (let sIdx = 0; sIdx < series.length; sIdx++) {
-      const s = series[sIdx];
-      if (!s) continue;
-      const raw = s.data[i] ?? 0;
-      const safe = Number.isFinite(raw) ? raw : 0;
-      const ratio = Math.max(0, (safe - domain.min) / span);
-      const h = Math.max(2, ratio * innerH);
-      rects.push({
-        x: Math.round((groupStart + sIdx * (barW + barGap)) * 100) / 100,
-        y: Math.round((baseY - h) * 100) / 100,
-        width: Math.round(barW * 100) / 100,
-        height: Math.round(h * 100) / 100,
-        colorIndex: chartColorIndex(s, sIdx),
-        seriesIndex: sIdx,
-        valueIndex: i,
-        value: safe,
-      });
-    }
-  }
-  return rects;
+  const place = plot.width / count;
+  const gap = series.length > 1 ? Math.min(2, place * 0.05) : 0;
+  const width = (place * 0.75 - gap * (series.length - 1)) / series.length;
+  const group = width * series.length + gap * (series.length - 1);
+  const zero = chartValueY(0, scale, plot);
+  return series.flatMap(({ id, data, colorIndex }, at) =>
+    data.flatMap((value, index) => {
+      if (!Number.isFinite(value) || value === 0) return [];
+      const y = chartValueY(value, scale, plot);
+      return [
+        {
+          key: `${id} ${index}`,
+          color: chartColorIndex(colorIndex, at),
+          x: round(chartPlaceX(index, count, plot) - group / 2 + at * (width + gap)),
+          y: round(Math.min(y, zero)),
+          width: round(width),
+          height: round(Math.abs(y - zero)),
+        },
+      ];
+    }),
+  );
 }
 
-/** Computes SVG arc paths for `variant="pie"` or `variant="donut"`. */
-export function chartPieSlices(
-  series: readonly ChartSeries[],
-  categories: readonly string[] | undefined,
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR = 0,
-): ChartPieSlice[] {
+/**
+ * The slices of a pie of `data`, clockwise from the top, with a hole of radius `inner` for a donut.
+ * A slice has a size, so zero, a negative value and one that is no number have none.
+ */
+export function chartSlices(
+  data: readonly number[],
+  center: Point,
+  outer: number,
+  inner: number,
+): { index: number; d: string }[] {
+  const sized = data.map((value) => (Number.isFinite(value) && value > 0 ? value : 0));
+  const total = sized.reduce((sum, value) => sum + value, 0);
+  const at = (radius: number, angle: number) =>
+    `${round(center.x + radius * Math.cos(angle))} ${round(center.y + radius * Math.sin(angle))}`;
+  let start = -Math.PI / 2;
+  return sized.flatMap((value, index) => {
+    if (value === 0) return [];
+    // An arc that ends where it starts is not drawn, so a single slice stops just short.
+    const sweep = Math.min(Math.PI * 1.9999, (value / total) * Math.PI * 2);
+    const end = start + sweep;
+    const large = sweep > Math.PI ? 1 : 0;
+    const d =
+      inner > 0
+        ? `M ${at(outer, start)} A ${outer} ${outer} 0 ${large} 1 ${at(outer, end)} ` +
+          `L ${at(inner, end)} A ${inner} ${inner} 0 ${large} 0 ${at(inner, start)} Z`
+        : `M ${center.x} ${center.y} L ${at(outer, start)} ` +
+          `A ${outer} ${outer} 0 ${large} 1 ${at(outer, end)} Z`;
+    start = end;
+    return [{ index, d }];
+  });
+}
+
+/** Of how many categories one is labelled, so that labels this wide do not run together. */
+export function chartLabelEvery(labelWidth: number, count: number, plotWidth: number): number {
+  if (count === 0) return 1;
+  return Math.max(1, Math.ceil(labelWidth / (plotWidth / count)));
+}
+
+/** Numbers in the page's language, as the date pickers write their days, and in English on a server. */
+function numberFormat(): Intl.NumberFormat {
+  const locale = typeof navigator === "undefined" ? "en-US" : navigator.language;
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+}
+
+/** A series, or a slice of a pie, with what the legend calls it. */
+export type ChartKey = {
+  readonly key: string;
+  readonly color: ChartColorIndex;
+  readonly label: string;
+};
+
+/** Everything a chart draws, in the units of its `viewBox`, and says. */
+export type ChartLayout = {
+  readonly width: number;
+  readonly height: number;
+  /** Whether it is a pie or a donut, which has no axes. */
+  readonly round: boolean;
+  /** The left and right ends of the lines across the plot. */
+  readonly left: number;
+  readonly right: number;
+  /** Where zero is, for a chart with axes. */
+  readonly zero: number | undefined;
+  readonly grid: readonly number[];
+  readonly ticks: readonly { readonly x: number; readonly y: number; readonly label: string }[];
+  readonly categories: readonly {
+    readonly key: number;
+    readonly x: number;
+    readonly y: number;
+    readonly label: string;
+  }[];
+  readonly areas: readonly ChartShape[];
+  readonly lines: readonly ChartShape[];
+  readonly bars: readonly ChartBar[];
+  readonly slices: readonly ChartShape[];
+  readonly legend: readonly ChartKey[];
+  /** The values as a table: a column for each series, and a row for each category. */
+  readonly table: {
+    readonly columns: readonly { readonly key: string; readonly label: string }[];
+    readonly rows: readonly {
+      readonly key: number;
+      readonly label: string;
+      readonly values: readonly string[];
+    }[];
+  };
+};
+
+export type ChartShape = {
+  readonly key: string;
+  readonly color: ChartColorIndex;
+  readonly d: string;
+};
+
+/** The size of the labels along the axes, and about how wide a character of them is. */
+const TEXT = typography.footnote.fontSize;
+const CHARACTER = TEXT * 0.65;
+
+const widthOf = (words: readonly string[]) =>
+  Math.max(0, ...words.map((word) => word.length)) * CHARACTER;
+
+export function layOutChart({
+  variant = "line",
+  series,
+  categories = [],
+  height = 220,
+  showGrid = true,
+  showAxis = true,
+}: Omit<ChartBaseProps, "label" | "showLegend">): ChartLayout {
+  const format = numberFormat();
+  const isRound = variant === "pie" || variant === "donut";
   const first = series[0];
-  if (!first || first.data.length === 0) return [];
-  const rawValues = first.data.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
-  const total = rawValues.reduce((a, b) => a + b, 0);
-  if (total <= 0) return [];
+  // A pie is of one series: the others have no place in it.
+  const drawn = isRound ? series.slice(0, 1) : series;
+  const count = Math.max(categories.length, ...drawn.map(({ data }) => data.length), 0);
+  // A place without a category is called by its number.
+  const places = Array.from({ length: count }, (_, index) => categories[index] ?? `${index + 1}`);
+  const table = {
+    columns: drawn.map(({ id, label }) => ({ key: id, label })),
+    rows: places.map((label, index) => ({
+      key: index,
+      label,
+      values: drawn.map(({ data }) => {
+        const value = data[index];
+        return value !== undefined && Number.isFinite(value) ? format.format(value) : "–";
+      }),
+    })),
+  };
 
-  const slices: ChartPieSlice[] = [];
-  let startAngle = -Math.PI / 2;
-  for (let i = 0; i < rawValues.length; i++) {
-    const value = rawValues[i] ?? 0;
-    const fraction = value / total;
-    const sweep = Math.min(Math.PI * 1.9999, fraction * Math.PI * 2);
-    const endAngle = startAngle + sweep;
-    const largeArc = sweep > Math.PI ? 1 : 0;
-
-    const x1 = cx + outerR * Math.cos(startAngle);
-    const y1 = cy + outerR * Math.sin(startAngle);
-    const x2 = cx + outerR * Math.cos(endAngle);
-    const y2 = cy + outerR * Math.sin(endAngle);
-
-    let path: string;
-    if (innerR > 0) {
-      const ix1 = cx + innerR * Math.cos(endAngle);
-      const iy1 = cy + innerR * Math.sin(endAngle);
-      const ix2 = cx + innerR * Math.cos(startAngle);
-      const iy2 = cy + innerR * Math.sin(startAngle);
-      path = [
-        `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
-        `A ${outerR.toFixed(2)} ${outerR.toFixed(2)} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-        `L ${ix1.toFixed(2)} ${iy1.toFixed(2)}`,
-        `A ${innerR.toFixed(2)} ${innerR.toFixed(2)} 0 ${largeArc} 0 ${ix2.toFixed(2)} ${iy2.toFixed(2)}`,
-        "Z",
-      ].join(" ");
-    } else {
-      path = [
-        `M ${cx.toFixed(2)} ${cy.toFixed(2)}`,
-        `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
-        `A ${outerR.toFixed(2)} ${outerR.toFixed(2)} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-        "Z",
-      ].join(" ");
-    }
-
-    slices.push({
-      label: categories?.[i] ?? `${first.label} ${i + 1}`,
-      value,
-      percent: Math.round(fraction * 1000) / 10,
-      colorIndex: ((i % 6) + 1) as ChartColorIndex,
-      path,
-    });
-    startAngle = endAngle;
+  if (isRound) {
+    const outer = Math.max(1, height / 2 - border.width.thick);
+    const color = (index: number) => chartColorIndex((first?.colorIndex ?? 1) + index, index);
+    return {
+      width: height,
+      height,
+      round: true,
+      left: 0,
+      right: height,
+      zero: undefined,
+      grid: [],
+      ticks: [],
+      categories: [],
+      areas: [],
+      lines: [],
+      bars: [],
+      slices: chartSlices(
+        first?.data ?? [],
+        { x: height / 2, y: height / 2 },
+        outer,
+        variant === "donut" ? outer * 0.55 : 0,
+      ).map(({ index, d }) => ({ key: String(index), color: color(index), d })),
+      legend: places.map((label, index) => ({ key: String(index), color: color(index), label })),
+      table,
+    };
   }
-  return slices;
+
+  const width = CHART_VIEW_WIDTH;
+  const scale = chartScale(series);
+  const names = scale.ticks.map((tick) => format.format(tick));
+  const gutter = showAxis ? widthOf(names) + space[2] : 0;
+  // Half a line above the highest value, whose label is centered on it.
+  const top = TEXT / 2 + border.width.thick;
+  const plot = {
+    left: gutter,
+    top,
+    width: Math.max(1, width - gutter),
+    height: Math.max(1, height - top - (showAxis ? TEXT + space[3] : border.width.thick)),
+  };
+  const zero = chartValueY(0, scale, plot);
+  const isLine = variant === "line" || variant === "area";
+  const runs = isLine
+    ? series.flatMap(({ id, data, colorIndex }, at) =>
+        chartRuns(data, count, scale, plot).map((run, part) => ({
+          key: `${id} ${part}`,
+          color: chartColorIndex(colorIndex, at),
+          run,
+        })),
+      )
+    : [];
+  const every = chartLabelEvery(widthOf(categories) + space[1], count, plot.width);
+  return {
+    width,
+    height,
+    round: false,
+    left: round(plot.left),
+    right: width,
+    zero: round(zero),
+    // The line at zero is drawn on its own.
+    grid: showGrid
+      ? scale.ticks
+          .filter((tick) => tick !== 0)
+          .map((tick) => round(chartValueY(tick, scale, plot)))
+      : [],
+    ticks: showAxis
+      ? scale.ticks.map((tick, index) => ({
+          x: round(gutter - space[2]),
+          // Digits stand on the baseline and are about seven tenths of the size tall.
+          y: round(chartValueY(tick, scale, plot) + TEXT * 0.35),
+          label: names[index] ?? "",
+        }))
+      : [],
+    categories: showAxis
+      ? categories.flatMap((label, index) =>
+          index % every === 0
+            ? [
+                {
+                  key: index,
+                  x: round(chartPlaceX(index, count, plot)),
+                  y: height - space[1],
+                  label,
+                },
+              ]
+            : [],
+        )
+      : [],
+    areas:
+      variant === "area"
+        ? runs.map(({ key, color, run }) => ({ key, color, d: chartAreaPath(run, zero) }))
+        : [],
+    lines: runs.map(({ key, color, run }) => ({ key, color, d: linePath(run) })),
+    bars: variant === "bar" ? chartBars(series, count, scale, plot) : [],
+    slices: [],
+    legend: series.map(({ id, label, colorIndex }, at) => ({
+      key: id,
+      color: chartColorIndex(colorIndex, at),
+      label,
+    })),
+    table,
+  };
 }
 
 export const CHART_PARTS = {
   root: "acme-chart",
   svg: "acme-chart__svg",
   grid: "acme-chart__grid",
-  axis: "acme-chart__axis",
+  zero: "acme-chart__zero",
+  tick: "acme-chart__tick",
+  category: "acme-chart__category",
   line: "acme-chart__line",
   area: "acme-chart__area",
   bar: "acme-chart__bar",
   slice: "acme-chart__slice",
+  table: "acme-chart__table",
   legend: "acme-chart__legend",
   legendItem: "acme-chart__legend-item",
   legendSwatch: "acme-chart__legend-swatch",

@@ -13,7 +13,7 @@ import { flushSync } from "svelte";
 
 /** After `onChange`: puts the owner's value back into a field that did not take the edit. */
 export function keepValue(
-  element: HTMLInputElement | HTMLTextAreaElement,
+  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: () => string,
 ): void {
   flushSync();

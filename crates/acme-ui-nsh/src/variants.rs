@@ -79,9 +79,7 @@ impl ButtonColorRef {
                 } else {
                     (light, dark)
                 };
-                match mode() {
-                    tokens::Mode::Light | tokens::Mode::Dark => adaptive(l, d),
-                }
+                adaptive(l, d)
             }
         }
     }

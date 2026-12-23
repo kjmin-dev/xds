@@ -52,7 +52,6 @@ public struct AcmeMenu<Trigger: View>: View {
     private let trigger: (@escaping () -> Void) -> Trigger
 
     @State private var isOpen = false
-    @State private var held = false
     @Environment(\.acmeTheme) private var theme
 
     public init(
@@ -73,27 +72,7 @@ public struct AcmeMenu<Trigger: View>: View {
         Group {
             if triggerMode == .context {
                 trigger { }
-                    .contentShape(Rectangle())
-                    // A long press recognized beside the trigger's own gesture leaves that one
-                    // alive, so lifting the finger would also run the trigger's action. Nothing
-                    // but disabling the trigger cancels a press already under way, so it is
-                    // disabled from the moment the menu opens until the finger lifts.
-                    .disabled(held)
-                    .simultaneousGesture(
-                        LongPressGesture()
-                            .onEnded { _ in
-                                held = true
-                                isOpen = true
-                            }
-                            // The drag is only there to end when the finger lifts.
-                            .sequenced(before: DragGesture(minimumDistance: 0))
-                            .onEnded { _ in held = false }
-                    )
-                    // A gesture the system cancels never ends, and may not leave the trigger
-                    // disabled once its menu has closed.
-                    .onChange(of: isOpen) { _, open in
-                        if !open { held = false }
-                    }
+                    .longPressOpens($isOpen)
                     .accessibilityAction(named: SwiftUI.Text(label)) { isOpen = true }
             } else {
                 trigger { isOpen = true }
@@ -109,7 +88,8 @@ public struct AcmeMenu<Trigger: View>: View {
     }
 }
 
-/// Reusable menu row list inside a bottom sheet.
+/// Reusable menu row list inside a bottom sheet. A list longer than the sheet has room for
+/// scrolls under the sheet's title, whose handle still drags the sheet.
 public struct AcmeMenuList: View {
     private let items: [MenuItem]
     private let onSelect: () -> Void
@@ -123,15 +103,13 @@ public struct AcmeMenuList: View {
 
     public var body: some View {
         let c = theme.colors
-        if items.count >= 50 {
-            LazyVStack(spacing: 0) {
-                menuRows(colors: c)
-            }
-        } else {
-            VStack(spacing: 0) {
+        ScrollView(.vertical) {
+            FittedRows(count: items.count) {
                 menuRows(colors: c)
             }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .fittedHeight(max: 360)
     }
 
     @ViewBuilder

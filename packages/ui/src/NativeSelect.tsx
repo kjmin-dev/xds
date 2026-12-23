@@ -1,12 +1,16 @@
 import { chevronDown } from "@acme/tokens/icons";
 import {
   classes,
+  isControlled,
   NATIVE_SELECT_PARTS,
   type NativeSelectBaseProps,
+  nativeSelectDefault,
+  onFormReset,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
-import { useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
+import { useControllable } from "./controllable.ts";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -18,13 +22,15 @@ export type NativeSelectProps = NativeSelectBaseProps &
     onChange?: (value: string) => void;
   };
 
-/** Lightweight platform-native single-option picker wrapping HTML `<select>`. */
+/**
+ * A labelled native `<select>`: the browser and the system draw its list. Without `value` it keeps
+ * its own, from its placeholder or its first option.
+ */
 export function NativeSelect(props: NativeSelectProps) {
   const defaults = useDefaults("NativeSelect");
   const {
     label,
     options,
-    value,
     placeholder,
     disabled = false,
     error,
@@ -36,8 +42,21 @@ export function NativeSelect(props: NativeSelectProps) {
   const size = props.size ?? defaults.size ?? "md";
   const selectId = useId();
   const errorId = `${selectId}-error`;
-  const [internal, setInternal] = useState(placeholder ? "" : (options[0]?.value ?? ""));
-  const resolvedValue = value !== undefined ? value : internal;
+  const select = useRef<HTMLSelectElement>(null);
+  const controlled = isControlled(props, "value");
+  const initial = nativeSelectDefault(options, placeholder);
+  const [value, setValue, reset] = useControllable(
+    controlled,
+    props.value ?? initial,
+    initial,
+    (next) => onChange?.(next),
+  );
+  // Its form puts a select back to the browser's own default, not to what is shown here.
+  const restore = useEffectEvent(() => {
+    reset();
+    if (select.current) select.current.value = controlled ? value : initial;
+  });
+  useEffect(() => onFormReset(select.current, () => restore()), []);
 
   return (
     <div
@@ -52,17 +71,14 @@ export function NativeSelect(props: NativeSelectProps) {
       </label>
       <div className={NATIVE_SELECT_PARTS.control}>
         <select
+          ref={select}
           id={selectId}
           className={NATIVE_SELECT_PARTS.select}
-          value={resolvedValue}
+          value={value}
           disabled={disabled}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errorId : undefined}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (value === undefined) setInternal(next);
-            onChange?.(next);
-          }}
+          onChange={(event) => setValue(event.target.value)}
         >
           {placeholder && (
             <option value="" disabled>

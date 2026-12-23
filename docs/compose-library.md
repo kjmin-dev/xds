@@ -42,6 +42,13 @@ fun App() {
 
 `XdsTheme` gives the components under it their tokens. The color mode follows the system, and the control sizes follow the input device: pointer on the desktop and touch on Android and iOS. The design preview is `DesignPreview(onBack = {})`. It shows every token and component as a scaffolded app's design screen does.
 
+### Components that hold a part of the screen
+
+- **`AppShell`** goes by its own width, not the window's, so it adapts inside a pane too. A compact shell without a tab bar or a drawer has its sidebar in the drawer.
+- **`Conversation`** scrolls by itself: give it a height. A long feed gives `count` and `renderItem`, which composes only the messages near the view, and `itemKey` when earlier messages are added at its top.
+- **`SortableList`** reports a new order and draws the one in `items`: give the new order back, or the row returns to where it was.
+- **`Tour`** points at an element that has the name of the step's `target` from `Modifier.tourTarget("save")`, wherever it is drawn, and scrolls it into view. Names are shared by the whole app. A step without a target, or whose target is not on the screen, has its card in the middle.
+
 ## Customization
 
 The layers below follow [Customization](library.md#customization). Each one applies to the whole app or to any part of it, and can change while the app is running. An `XdsTheme` inside another applies to its own content only. It keeps the outer one's mode, input device and theme unless it is given its own.

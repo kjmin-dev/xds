@@ -22,6 +22,8 @@ pub(super) fn render() -> AnyElement {
     let pin = PinInput::new(4).label("Verification code");
     let tags = TagInput::new()
         .label("Tags")
+        .placeholder("Add a tag")
+        .suggestions(["compose", "flutter", "nsh", "react", "rust", "swift"])
         .values(vec![SharedString::from("rust"), SharedString::from("nsh")]);
     let upload = FileUpload::new()
         .label("Attachments")

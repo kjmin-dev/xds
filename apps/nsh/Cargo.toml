@@ -39,5 +39,9 @@ nsh-platform-ios = { workspace = true }
 [target.'cfg(target_os = "android")'.dependencies]
 nsh-platform-android = { workspace = true }
 
+[dev-dependencies]
+nsh-engine = { workspace = true }
+nsh-testing = { workspace = true }
+
 [lints]
 workspace = true

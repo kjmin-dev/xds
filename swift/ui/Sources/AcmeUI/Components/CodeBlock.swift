@@ -33,17 +33,23 @@ public struct AcmeCodeBlock: View {
         self.onCopy = onCopy
     }
 
-    private struct CodeLine: Identifiable {
+    struct CodeLine: Identifiable {
         let number: Int
         let text: String
-        var id: String { "\(number):\(text)" }
+        /// Not the text: code that streams in changes its last line with every chunk, and a line
+        /// whose identity changes is a row made again.
+        var id: Int { number }
+    }
+
+    static func lines(of code: String) -> [CodeLine] {
+        code.components(separatedBy: "\n").enumerated().map { index, text in
+            CodeLine(number: index + 1, text: text)
+        }
     }
 
     public var body: some View {
         let c = theme.colors
-        let lines = code.components(separatedBy: "\n").enumerated().map { index, text in
-            CodeLine(number: index + 1, text: text)
-        }
+        let lines = Self.lines(of: code)
         let hasHeader = (title?.isEmpty == false) || (language?.isEmpty == false) || copyable
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 

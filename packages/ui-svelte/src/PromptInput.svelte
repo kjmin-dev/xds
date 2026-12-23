@@ -26,7 +26,9 @@
     formatRemoveAttachmentLabel,
     rootAttributes,
     rootPart,
+    submitsPrompt,
   } from "@acme/ui-core";
+  import { keepValue } from "./controlled.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
 
@@ -61,19 +63,18 @@
   const resolvedAttach = $derived(attachLabel ?? labels().attach);
 
   function handleInput(event: Event & { currentTarget: HTMLTextAreaElement }) {
-    const next = event.currentTarget.value;
+    const field = event.currentTarget;
+    const { value: next, selectionStart: caret } = field;
     onChange?.(next);
-    if (onTrigger) {
-      const match = detectPromptTrigger(next, event.currentTarget.selectionStart ?? next.length);
-      if (match) onTrigger(match.trigger, match.query);
-    }
+    const match = detectPromptTrigger(next, caret);
+    if (match) onTrigger?.(match.trigger, match.query);
+    keepValue(field, () => value);
   }
 
   function handleKeyDown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      if (submittable) onSubmit?.(value);
-    }
+    if (!submitsPrompt(event)) return;
+    event.preventDefault();
+    if (submittable) onSubmit?.(value);
   }
 </script>
 
@@ -88,12 +89,12 @@
     <div class={PROMPT_INPUT_PARTS.attachments}>
       {#each attachments as item (item.id)}
         <span class={PROMPT_INPUT_PARTS.attachment}>
-          <span class={PROMPT_INPUT_PARTS.attachmentName}>{item.name}</span>
+          <span class={PROMPT_INPUT_PARTS.attachmentLabel}>{item.label}</span>
           {#if onRemoveAttachment}
             <button
               type="button"
               class={PROMPT_INPUT_PARTS.attachmentRemove}
-              aria-label={formatRemoveAttachmentLabel(labels().removeItem, item.name)}
+              aria-label={formatRemoveAttachmentLabel(labels().removeItem, item.label)}
               {disabled}
               onclick={() => onRemoveAttachment(item.id)}
             >
@@ -104,15 +105,17 @@
       {/each}
     </div>
   {/if}
-  <textarea
-    class={PROMPT_INPUT_PARTS.textarea}
-    aria-label={label}
-    {placeholder}
-    {disabled}
-    rows={2}
-    {value}
-    oninput={handleInput}
-    onkeydown={handleKeyDown}></textarea>
+  <div class={PROMPT_INPUT_PARTS.field} data-text={value}>
+    <textarea
+      class={PROMPT_INPUT_PARTS.textarea}
+      aria-label={label}
+      {placeholder}
+      {disabled}
+      rows={2}
+      {value}
+      oninput={handleInput}
+      onkeydown={handleKeyDown}></textarea>
+  </div>
   <div class={PROMPT_INPUT_PARTS.toolbar}>
     <div class={PROMPT_INPUT_PARTS.leading}>
       {#if onAttach}
@@ -129,7 +132,7 @@
       {#if models && models.length > 0}
         <select
           class={PROMPT_INPUT_PARTS.model}
-          aria-label="Model"
+          aria-label={labels().model}
           {disabled}
           value={model ?? models[0]?.value ?? ""}
           onchange={(event) => onModelChange?.(event.currentTarget.value)}

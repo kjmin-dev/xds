@@ -22,7 +22,7 @@ function controls(
 
 // The whole preview in view: an overlay opens beside its trigger, so the trigger is on screen,
 // as it is once a user has scrolled to it.
-const TALL = 9000;
+const TALL = 10000;
 
 async function preview(options: typeof DESKTOP | typeof PHONE) {
   const app = await open("./App.tsx", { ...options, height: TALL });
@@ -100,7 +100,7 @@ test("under a finger a menu and a sheet come up from the bottom edge", async () 
   const app = await preview(PHONE);
   await app.press("Menu");
   expect(app.texts()).toContain("Actions");
-  await app.press("Delete");
+  await app.press("Delete >> nth=0");
   expect(app.texts()).toContain("Chose delete");
   await app.press("Open Sheet");
   expect(app.texts()).toContain("A drag down, a tap outside or Back closes the sheet.");
@@ -119,12 +119,12 @@ test("a control shows the value the app gives back", async () => {
   expect(control("Accept terms")?.checked).toBe("true");
   await app.press("Notifications");
   expect(control("Notifications")?.checked).toBe("false");
-  await app.press("Fast");
+  await app.press("Fast >> nth=0");
   expect(control("Fast")?.checked).toBe("true");
   expect(control("Balanced")?.checked).toBe("false");
   await app.press("Month");
   expect(control("Month")?.selected).toBe(true);
-  await app.press("Italic");
+  await app.press("Italic >> nth=0");
   expect(control("Italic")?.pressed).toBe("true");
   expect(control("Bold")?.pressed).toBe("true");
   await app.press("South Korea");
@@ -169,4 +169,39 @@ test("standalone icons and colored icons mount cleanly in the foundations previe
   // and switching to dark mode keeps the preview live.
   await app.setColorScheme("dark");
   expect(app.texts()).toContain("Foundations & Typography");
+});
+
+test("a prompt is sent with Return and answered at the end of the feed", async () => {
+  const app = await preview(DESKTOP);
+  const placeholder = "text:Ask a follow-up or type @ to mention a file...";
+  await app.type(placeholder, "Ship it");
+  // The composer keeps its text and its focus while the app hands each key back.
+  expect(app.value("text:Ship it")).toBe("Ship it");
+  await app.keyboard.press("Enter");
+  expect(app.shows("text:Ship it")).toBe(true);
+  await app.waitFor("text:/in dark\\.$/");
+  expect(app.shows("Jump to latest")).toBe(false);
+  // The reader leaves the end, and the control takes them back to it. A message leads to the
+  // feed around it; the feed's own label would lead to the page.
+  await app.scroll("text:Ship it", -200);
+  await app.press("Jump to latest");
+  expect(app.shows("Jump to latest")).toBe(false);
+});
+
+test("an approval shows the decision the app keeps", async () => {
+  const app = await preview(PHONE);
+  expect(app.shows("High risk")).toBe(true);
+  await app.press("Reject");
+  expect(app.shows("Rejected")).toBe(true);
+  expect(app.shows("Approve")).toBe(false);
+});
+
+test("a tour opens over the app and goes as the app says", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await preview(device);
+    await app.press("Start Tour");
+    expect(app.texts()).toContain("Welcome");
+    await app.press("Skip");
+    expect(app.texts()).not.toContain("Welcome");
+  }
 });

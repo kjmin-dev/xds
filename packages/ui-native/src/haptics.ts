@@ -1,30 +1,21 @@
-export type HapticKind = "selection" | "impactLight" | "notificationSuccess";
+import { Platform } from "react-native";
+import { type HapticEngine, type HapticKind, playHaptic } from "./hapticFeedback.ts";
 
-type ExpoHapticsModule = {
-  selectionAsync?: () => Promise<void>;
-  impactAsync?: (style: string) => Promise<void>;
-  notificationAsync?: (type: string) => Promise<void>;
-  ImpactFeedbackStyle?: { Light?: string };
-  NotificationFeedbackType?: { Success?: string };
-};
+export type { HapticKind };
 
 declare const require: ((id: string) => unknown) | undefined;
 
-let cachedModule: ExpoHapticsModule | null | undefined;
+let engine: HapticEngine | null | undefined;
 
-function loadHaptics(): ExpoHapticsModule | null {
-  if (cachedModule !== undefined) return cachedModule;
-  if (typeof require !== "function") {
-    cachedModule = null;
-    return cachedModule;
-  }
+function loadEngine(): HapticEngine | null {
+  if (engine !== undefined) return engine;
   try {
-    // Optional peer: apps without expo-haptics silently no-op.
-    cachedModule = require("expo-haptics") as ExpoHapticsModule;
+    // An optional peer: an app without expo-haptics has no haptics, and no error.
+    engine = typeof require === "function" ? (require("expo-haptics") as HapticEngine) : null;
   } catch {
-    cachedModule = null;
+    engine = null;
   }
-  return cachedModule;
+  return engine;
 }
 
 /**
@@ -32,18 +23,10 @@ function loadHaptics(): ExpoHapticsModule | null {
  * when it is absent or unsupported (such as on web or simulators).
  */
 export function triggerHaptic(kind: HapticKind): void {
-  const mod = loadHaptics();
-  if (!mod) return;
+  const loaded = loadEngine();
+  if (!loaded) return;
   try {
-    if (kind === "selection") {
-      void mod.selectionAsync?.()?.catch(() => {});
-    } else if (kind === "impactLight") {
-      const style = mod.ImpactFeedbackStyle?.Light ?? "light";
-      void mod.impactAsync?.(style)?.catch(() => {});
-    } else if (kind === "notificationSuccess") {
-      const type = mod.NotificationFeedbackType?.Success ?? "success";
-      void mod.notificationAsync?.(type)?.catch(() => {});
-    }
+    void playHaptic(loaded, kind, Platform.OS)?.catch(() => {});
   } catch {
     // Haptics are best-effort feedback and must never throw.
   }

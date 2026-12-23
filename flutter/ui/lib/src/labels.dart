@@ -13,6 +13,8 @@ final class ComponentLabels {
   const ComponentLabels({
     // keep-sorted start
     this.approve,
+    this.approved,
+    this.assistant,
     this.attach,
     this.back,
     this.breadcrumb,
@@ -34,6 +36,7 @@ final class ComponentLabels {
     this.dropFiles,
     this.edit,
     this.editCell,
+    this.edited,
     this.end,
     this.expand,
     this.expandRow,
@@ -44,17 +47,22 @@ final class ComponentLabels {
     this.hue,
     this.increment,
     this.jumpToLatest,
+    this.model,
     this.moreActions,
     this.moveDown,
     this.moveUp,
+    this.navigation,
+    this.next,
     this.nextBranch,
     this.nextMonth,
     this.nextPage,
     this.nextSlide,
     this.noMatches,
     this.notHelpful,
+    this.optional,
     this.pagination,
     this.pinDigit,
+    this.preview,
     this.previousBranch,
     this.previousMonth,
     this.previousPage,
@@ -63,9 +71,13 @@ final class ComponentLabels {
     this.refresh,
     this.regenerate,
     this.reject,
+    this.rejected,
     this.removeItem,
     this.resizeColumn,
     this.resizePane,
+    this.riskHigh,
+    this.riskLow,
+    this.riskMedium,
     this.selectAll,
     this.selectRow,
     this.send,
@@ -76,8 +88,17 @@ final class ComponentLabels {
     this.sortedDescending,
     this.sources,
     this.start,
+    this.statusError,
+    this.statusPending,
+    this.statusRunning,
+    this.statusSuccess,
     this.stepCompleted,
+    this.stepProgress,
     this.stop,
+    this.system,
+    this.toolInput,
+    this.toolOutput,
+    this.user,
     this.zoom,
     // keep-sorted end
   });
@@ -86,6 +107,8 @@ final class ComponentLabels {
   factory ComponentLabels.fromPreset(LabelPreset preset) => ComponentLabels(
     // keep-sorted start
     approve: preset.approve,
+    approved: preset.approved,
+    assistant: preset.assistant,
     attach: preset.attach,
     back: preset.back,
     breadcrumb: preset.breadcrumb,
@@ -107,6 +130,7 @@ final class ComponentLabels {
     dropFiles: preset.dropFiles,
     edit: preset.edit,
     editCell: preset.editCell,
+    edited: preset.edited,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
@@ -117,17 +141,22 @@ final class ComponentLabels {
     hue: preset.hue,
     increment: preset.increment,
     jumpToLatest: preset.jumpToLatest,
+    model: preset.model,
     moreActions: preset.moreActions,
     moveDown: preset.moveDown,
     moveUp: preset.moveUp,
+    navigation: preset.navigation,
+    next: preset.next,
     nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
     notHelpful: preset.notHelpful,
+    optional: preset.optional,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
+    preview: preset.preview,
     previousBranch: preset.previousBranch,
     previousMonth: preset.previousMonth,
     previousPage: preset.previousPage,
@@ -136,9 +165,13 @@ final class ComponentLabels {
     refresh: preset.refresh,
     regenerate: preset.regenerate,
     reject: preset.reject,
+    rejected: preset.rejected,
     removeItem: preset.removeItem,
     resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
+    riskHigh: preset.riskHigh,
+    riskLow: preset.riskLow,
+    riskMedium: preset.riskMedium,
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
     send: preset.send,
@@ -149,8 +182,17 @@ final class ComponentLabels {
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
+    statusError: preset.statusError,
+    statusPending: preset.statusPending,
+    statusRunning: preset.statusRunning,
+    statusSuccess: preset.statusSuccess,
     stepCompleted: preset.stepCompleted,
+    stepProgress: preset.stepProgress,
     stop: preset.stop,
+    system: preset.system,
+    toolInput: preset.toolInput,
+    toolOutput: preset.toolOutput,
+    user: preset.user,
     zoom: preset.zoom,
     // keep-sorted end
   );
@@ -169,6 +211,8 @@ final class ComponentLabels {
 
   // keep-sorted start
   final String? approve;
+  final String? approved;
+  final String? assistant;
   final String? attach;
   final String? back;
   final String? breadcrumb;
@@ -190,6 +234,7 @@ final class ComponentLabels {
   final String? dropFiles;
   final String? edit;
   final String? editCell;
+  final String? edited;
   final String? end;
   final String? expand;
   final String? expandRow;
@@ -200,17 +245,22 @@ final class ComponentLabels {
   final String? hue;
   final String? increment;
   final String? jumpToLatest;
+  final String? model;
   final String? moreActions;
   final String? moveDown;
   final String? moveUp;
+  final String? navigation;
+  final String? next;
   final String? nextBranch;
   final String? nextMonth;
   final String? nextPage;
   final String? nextSlide;
   final String? noMatches;
   final String? notHelpful;
+  final String? optional;
   final String? pagination;
   final String? pinDigit;
+  final String? preview;
   final String? previousBranch;
   final String? previousMonth;
   final String? previousPage;
@@ -219,9 +269,13 @@ final class ComponentLabels {
   final String? refresh;
   final String? regenerate;
   final String? reject;
+  final String? rejected;
   final String? removeItem;
   final String? resizeColumn;
   final String? resizePane;
+  final String? riskHigh;
+  final String? riskLow;
+  final String? riskMedium;
   final String? selectAll;
   final String? selectRow;
   final String? send;
@@ -232,14 +286,25 @@ final class ComponentLabels {
   final String? sortedDescending;
   final String? sources;
   final String? start;
+  final String? statusError;
+  final String? statusPending;
+  final String? statusRunning;
+  final String? statusSuccess;
   final String? stepCompleted;
+  final String? stepProgress;
   final String? stop;
+  final String? system;
+  final String? toolInput;
+  final String? toolOutput;
+  final String? user;
   final String? zoom;
   // keep-sorted end
 
   List<String?> get _values => [
     // keep-sorted start
     approve,
+    approved,
+    assistant,
     attach,
     back,
     breadcrumb,
@@ -261,6 +326,7 @@ final class ComponentLabels {
     dropFiles,
     edit,
     editCell,
+    edited,
     end,
     expand,
     expandRow,
@@ -271,17 +337,22 @@ final class ComponentLabels {
     hue,
     increment,
     jumpToLatest,
+    model,
     moreActions,
     moveDown,
     moveUp,
+    navigation,
+    next,
     nextBranch,
     nextMonth,
     nextPage,
     nextSlide,
     noMatches,
     notHelpful,
+    optional,
     pagination,
     pinDigit,
+    preview,
     previousBranch,
     previousMonth,
     previousPage,
@@ -290,9 +361,13 @@ final class ComponentLabels {
     refresh,
     regenerate,
     reject,
+    rejected,
     removeItem,
     resizeColumn,
     resizePane,
+    riskHigh,
+    riskLow,
+    riskMedium,
     selectAll,
     selectRow,
     send,
@@ -303,8 +378,17 @@ final class ComponentLabels {
     sortedDescending,
     sources,
     start,
+    statusError,
+    statusPending,
+    statusRunning,
+    statusSuccess,
     stepCompleted,
+    stepProgress,
     stop,
+    system,
+    toolInput,
+    toolOutput,
+    user,
     zoom,
     // keep-sorted end
   ];
@@ -312,6 +396,8 @@ final class ComponentLabels {
   ComponentLabels copyWith({
     // keep-sorted start
     String? approve,
+    String? approved,
+    String? assistant,
     String? attach,
     String? back,
     String? breadcrumb,
@@ -333,6 +419,7 @@ final class ComponentLabels {
     String? dropFiles,
     String? edit,
     String? editCell,
+    String? edited,
     String? end,
     String? expand,
     String? expandRow,
@@ -343,17 +430,22 @@ final class ComponentLabels {
     String? hue,
     String? increment,
     String? jumpToLatest,
+    String? model,
     String? moreActions,
     String? moveDown,
     String? moveUp,
+    String? navigation,
+    String? next,
     String? nextBranch,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
     String? noMatches,
     String? notHelpful,
+    String? optional,
     String? pagination,
     String? pinDigit,
+    String? preview,
     String? previousBranch,
     String? previousMonth,
     String? previousPage,
@@ -362,9 +454,13 @@ final class ComponentLabels {
     String? refresh,
     String? regenerate,
     String? reject,
+    String? rejected,
     String? removeItem,
     String? resizeColumn,
     String? resizePane,
+    String? riskHigh,
+    String? riskLow,
+    String? riskMedium,
     String? selectAll,
     String? selectRow,
     String? send,
@@ -375,13 +471,24 @@ final class ComponentLabels {
     String? sortedDescending,
     String? sources,
     String? start,
+    String? statusError,
+    String? statusPending,
+    String? statusRunning,
+    String? statusSuccess,
     String? stepCompleted,
+    String? stepProgress,
     String? stop,
+    String? system,
+    String? toolInput,
+    String? toolOutput,
+    String? user,
     String? zoom,
     // keep-sorted end
   }) => ComponentLabels(
     // keep-sorted start
     approve: approve ?? this.approve,
+    approved: approved ?? this.approved,
+    assistant: assistant ?? this.assistant,
     attach: attach ?? this.attach,
     back: back ?? this.back,
     breadcrumb: breadcrumb ?? this.breadcrumb,
@@ -403,6 +510,7 @@ final class ComponentLabels {
     dropFiles: dropFiles ?? this.dropFiles,
     edit: edit ?? this.edit,
     editCell: editCell ?? this.editCell,
+    edited: edited ?? this.edited,
     end: end ?? this.end,
     expand: expand ?? this.expand,
     expandRow: expandRow ?? this.expandRow,
@@ -413,17 +521,22 @@ final class ComponentLabels {
     hue: hue ?? this.hue,
     increment: increment ?? this.increment,
     jumpToLatest: jumpToLatest ?? this.jumpToLatest,
+    model: model ?? this.model,
     moreActions: moreActions ?? this.moreActions,
     moveDown: moveDown ?? this.moveDown,
     moveUp: moveUp ?? this.moveUp,
+    navigation: navigation ?? this.navigation,
+    next: next ?? this.next,
     nextBranch: nextBranch ?? this.nextBranch,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
     nextSlide: nextSlide ?? this.nextSlide,
     noMatches: noMatches ?? this.noMatches,
     notHelpful: notHelpful ?? this.notHelpful,
+    optional: optional ?? this.optional,
     pagination: pagination ?? this.pagination,
     pinDigit: pinDigit ?? this.pinDigit,
+    preview: preview ?? this.preview,
     previousBranch: previousBranch ?? this.previousBranch,
     previousMonth: previousMonth ?? this.previousMonth,
     previousPage: previousPage ?? this.previousPage,
@@ -432,9 +545,13 @@ final class ComponentLabels {
     refresh: refresh ?? this.refresh,
     regenerate: regenerate ?? this.regenerate,
     reject: reject ?? this.reject,
+    rejected: rejected ?? this.rejected,
     removeItem: removeItem ?? this.removeItem,
     resizeColumn: resizeColumn ?? this.resizeColumn,
     resizePane: resizePane ?? this.resizePane,
+    riskHigh: riskHigh ?? this.riskHigh,
+    riskLow: riskLow ?? this.riskLow,
+    riskMedium: riskMedium ?? this.riskMedium,
     selectAll: selectAll ?? this.selectAll,
     selectRow: selectRow ?? this.selectRow,
     send: send ?? this.send,
@@ -445,8 +562,17 @@ final class ComponentLabels {
     sortedDescending: sortedDescending ?? this.sortedDescending,
     sources: sources ?? this.sources,
     start: start ?? this.start,
+    statusError: statusError ?? this.statusError,
+    statusPending: statusPending ?? this.statusPending,
+    statusRunning: statusRunning ?? this.statusRunning,
+    statusSuccess: statusSuccess ?? this.statusSuccess,
     stepCompleted: stepCompleted ?? this.stepCompleted,
+    stepProgress: stepProgress ?? this.stepProgress,
     stop: stop ?? this.stop,
+    system: system ?? this.system,
+    toolInput: toolInput ?? this.toolInput,
+    toolOutput: toolOutput ?? this.toolOutput,
+    user: user ?? this.user,
     zoom: zoom ?? this.zoom,
     // keep-sorted end
   );
@@ -474,6 +600,8 @@ final class BuiltInLabels {
   const BuiltInLabels({
     // keep-sorted start
     required this.approve,
+    required this.approved,
+    required this.assistant,
     required this.attach,
     required this.back,
     required this.breadcrumb,
@@ -495,6 +623,7 @@ final class BuiltInLabels {
     required this.dropFiles,
     required this.edit,
     required this.editCell,
+    required this.edited,
     required this.end,
     required this.expand,
     required this.expandRow,
@@ -505,17 +634,22 @@ final class BuiltInLabels {
     required this.hue,
     required this.increment,
     required this.jumpToLatest,
+    required this.model,
     required this.moreActions,
     required this.moveDown,
     required this.moveUp,
+    required this.navigation,
+    required this.next,
     required this.nextBranch,
     required this.nextMonth,
     required this.nextPage,
     required this.nextSlide,
     required this.noMatches,
     required this.notHelpful,
+    required this.optional,
     required this.pagination,
     required this.pinDigit,
+    required this.preview,
     required this.previousBranch,
     required this.previousMonth,
     required this.previousPage,
@@ -524,9 +658,13 @@ final class BuiltInLabels {
     required this.refresh,
     required this.regenerate,
     required this.reject,
+    required this.rejected,
     required this.removeItem,
     required this.resizeColumn,
     required this.resizePane,
+    required this.riskHigh,
+    required this.riskLow,
+    required this.riskMedium,
     required this.selectAll,
     required this.selectRow,
     required this.send,
@@ -537,8 +675,17 @@ final class BuiltInLabels {
     required this.sortedDescending,
     required this.sources,
     required this.start,
+    required this.statusError,
+    required this.statusPending,
+    required this.statusRunning,
+    required this.statusSuccess,
     required this.stepCompleted,
+    required this.stepProgress,
     required this.stop,
+    required this.system,
+    required this.toolInput,
+    required this.toolOutput,
+    required this.user,
     required this.zoom,
     // keep-sorted end
   });
@@ -546,6 +693,8 @@ final class BuiltInLabels {
   static const english = BuiltInLabels(
     // keep-sorted start
     approve: 'Approve',
+    approved: 'Approved',
+    assistant: 'Assistant',
     attach: 'Attach',
     back: 'Back',
     breadcrumb: 'Breadcrumb',
@@ -567,6 +716,7 @@ final class BuiltInLabels {
     dropFiles: 'Drop files here',
     edit: 'Edit',
     editCell: 'Edit cell',
+    edited: 'Edited',
     end: 'End',
     expand: 'Expand',
     expandRow: 'Expand row',
@@ -577,17 +727,22 @@ final class BuiltInLabels {
     hue: 'Hue',
     increment: 'Increase',
     jumpToLatest: 'Jump to latest',
+    model: 'Model',
     moreActions: 'More actions',
     moveDown: 'Move down',
     moveUp: 'Move up',
+    navigation: 'Navigation',
+    next: 'Next',
     nextBranch: 'Next branch',
     nextMonth: 'Next month',
     nextPage: 'Next page',
     nextSlide: 'Next slide',
     noMatches: 'No matches',
     notHelpful: 'Not helpful',
+    optional: 'Optional',
     pagination: 'Pagination',
     pinDigit: 'Digit {index} of {length}',
+    preview: 'Preview',
     previousBranch: 'Previous branch',
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
@@ -596,9 +751,13 @@ final class BuiltInLabels {
     refresh: 'Refresh',
     regenerate: 'Regenerate',
     reject: 'Reject',
+    rejected: 'Rejected',
     removeItem: 'Remove {name}',
     resizeColumn: 'Resize column',
     resizePane: 'Resize pane',
+    riskHigh: 'High risk',
+    riskLow: 'Low risk',
+    riskMedium: 'Medium risk',
     selectAll: 'Select all',
     selectRow: 'Select row',
     send: 'Send',
@@ -609,14 +768,25 @@ final class BuiltInLabels {
     sortedDescending: 'Sorted descending',
     sources: 'Sources',
     start: 'Start',
+    statusError: 'Error',
+    statusPending: 'Pending',
+    statusRunning: 'Running',
+    statusSuccess: 'Success',
     stepCompleted: 'Completed',
+    stepProgress: 'Step {index} of {length}',
     stop: 'Stop',
+    system: 'System',
+    toolInput: 'Input',
+    toolOutput: 'Output',
+    user: 'User',
     zoom: 'Zoom',
     // keep-sorted end
   );
 
   // keep-sorted start
   final String approve;
+  final String approved;
+  final String assistant;
   final String attach;
   final String back;
   final String breadcrumb;
@@ -638,6 +808,7 @@ final class BuiltInLabels {
   final String dropFiles;
   final String edit;
   final String editCell;
+  final String edited;
   final String end;
   final String expand;
   final String expandRow;
@@ -648,17 +819,22 @@ final class BuiltInLabels {
   final String hue;
   final String increment;
   final String jumpToLatest;
+  final String model;
   final String moreActions;
   final String moveDown;
   final String moveUp;
+  final String navigation;
+  final String next;
   final String nextBranch;
   final String nextMonth;
   final String nextPage;
   final String nextSlide;
   final String noMatches;
   final String notHelpful;
+  final String optional;
   final String pagination;
   final String pinDigit;
+  final String preview;
   final String previousBranch;
   final String previousMonth;
   final String previousPage;
@@ -667,9 +843,13 @@ final class BuiltInLabels {
   final String refresh;
   final String regenerate;
   final String reject;
+  final String rejected;
   final String removeItem;
   final String resizeColumn;
   final String resizePane;
+  final String riskHigh;
+  final String riskLow;
+  final String riskMedium;
   final String selectAll;
   final String selectRow;
   final String send;
@@ -680,18 +860,33 @@ final class BuiltInLabels {
   final String sortedDescending;
   final String sources;
   final String start;
+  final String statusError;
+  final String statusPending;
+  final String statusRunning;
+  final String statusSuccess;
   final String stepCompleted;
+  final String stepProgress;
   final String stop;
+  final String system;
+  final String toolInput;
+  final String toolOutput;
+  final String user;
   final String zoom;
   // keep-sorted end
 
   /// Formats [removeItem] for a specific item [name].
   String formatRemoveItem(String name) => removeItem.replaceAll('{name}', name);
 
+  String formatStepProgress(int index, int length) => stepProgress
+      .replaceAll('{index}', '$index')
+      .replaceAll('{length}', '$length');
+
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
     // keep-sorted start
     'approve': approve,
+    'approved': approved,
+    'assistant': assistant,
     'attach': attach,
     'back': back,
     'breadcrumb': breadcrumb,
@@ -713,6 +908,7 @@ final class BuiltInLabels {
     'dropFiles': dropFiles,
     'edit': edit,
     'editCell': editCell,
+    'edited': edited,
     'end': end,
     'expand': expand,
     'expandRow': expandRow,
@@ -723,17 +919,22 @@ final class BuiltInLabels {
     'hue': hue,
     'increment': increment,
     'jumpToLatest': jumpToLatest,
+    'model': model,
     'moreActions': moreActions,
     'moveDown': moveDown,
     'moveUp': moveUp,
+    'navigation': navigation,
+    'next': next,
     'nextBranch': nextBranch,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
     'nextSlide': nextSlide,
     'noMatches': noMatches,
     'notHelpful': notHelpful,
+    'optional': optional,
     'pagination': pagination,
     'pinDigit': pinDigit,
+    'preview': preview,
     'previousBranch': previousBranch,
     'previousMonth': previousMonth,
     'previousPage': previousPage,
@@ -742,9 +943,13 @@ final class BuiltInLabels {
     'refresh': refresh,
     'regenerate': regenerate,
     'reject': reject,
+    'rejected': rejected,
     'removeItem': removeItem,
     'resizeColumn': resizeColumn,
     'resizePane': resizePane,
+    'riskHigh': riskHigh,
+    'riskLow': riskLow,
+    'riskMedium': riskMedium,
     'selectAll': selectAll,
     'selectRow': selectRow,
     'send': send,
@@ -755,8 +960,17 @@ final class BuiltInLabels {
     'sortedDescending': sortedDescending,
     'sources': sources,
     'start': start,
+    'statusError': statusError,
+    'statusPending': statusPending,
+    'statusRunning': statusRunning,
+    'statusSuccess': statusSuccess,
     'stepCompleted': stepCompleted,
+    'stepProgress': stepProgress,
     'stop': stop,
+    'system': system,
+    'toolInput': toolInput,
+    'toolOutput': toolOutput,
+    'user': user,
     'zoom': zoom,
     // keep-sorted end
   };
@@ -764,6 +978,8 @@ final class BuiltInLabels {
   BuiltInLabels copyWith({
     // keep-sorted start
     String? approve,
+    String? approved,
+    String? assistant,
     String? attach,
     String? back,
     String? breadcrumb,
@@ -785,6 +1001,7 @@ final class BuiltInLabels {
     String? dropFiles,
     String? edit,
     String? editCell,
+    String? edited,
     String? end,
     String? expand,
     String? expandRow,
@@ -795,17 +1012,22 @@ final class BuiltInLabels {
     String? hue,
     String? increment,
     String? jumpToLatest,
+    String? model,
     String? moreActions,
     String? moveDown,
     String? moveUp,
+    String? navigation,
+    String? next,
     String? nextBranch,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
     String? noMatches,
     String? notHelpful,
+    String? optional,
     String? pagination,
     String? pinDigit,
+    String? preview,
     String? previousBranch,
     String? previousMonth,
     String? previousPage,
@@ -814,9 +1036,13 @@ final class BuiltInLabels {
     String? refresh,
     String? regenerate,
     String? reject,
+    String? rejected,
     String? removeItem,
     String? resizeColumn,
     String? resizePane,
+    String? riskHigh,
+    String? riskLow,
+    String? riskMedium,
     String? selectAll,
     String? selectRow,
     String? send,
@@ -827,14 +1053,25 @@ final class BuiltInLabels {
     String? sortedDescending,
     String? sources,
     String? start,
+    String? statusError,
+    String? statusPending,
+    String? statusRunning,
+    String? statusSuccess,
     String? stepCompleted,
+    String? stepProgress,
     String? stop,
+    String? system,
+    String? toolInput,
+    String? toolOutput,
+    String? user,
     String? zoom,
     // keep-sorted end
   }) => merge(
     ComponentLabels(
       // keep-sorted start
       approve: approve,
+      approved: approved,
+      assistant: assistant,
       attach: attach,
       back: back,
       breadcrumb: breadcrumb,
@@ -856,6 +1093,7 @@ final class BuiltInLabels {
       dropFiles: dropFiles,
       edit: edit,
       editCell: editCell,
+      edited: edited,
       end: end,
       expand: expand,
       expandRow: expandRow,
@@ -866,17 +1104,22 @@ final class BuiltInLabels {
       hue: hue,
       increment: increment,
       jumpToLatest: jumpToLatest,
+      model: model,
       moreActions: moreActions,
       moveDown: moveDown,
       moveUp: moveUp,
+      navigation: navigation,
+      next: next,
       nextBranch: nextBranch,
       nextMonth: nextMonth,
       nextPage: nextPage,
       nextSlide: nextSlide,
       noMatches: noMatches,
       notHelpful: notHelpful,
+      optional: optional,
       pagination: pagination,
       pinDigit: pinDigit,
+      preview: preview,
       previousBranch: previousBranch,
       previousMonth: previousMonth,
       previousPage: previousPage,
@@ -885,9 +1128,13 @@ final class BuiltInLabels {
       refresh: refresh,
       regenerate: regenerate,
       reject: reject,
+      rejected: rejected,
       removeItem: removeItem,
       resizeColumn: resizeColumn,
       resizePane: resizePane,
+      riskHigh: riskHigh,
+      riskLow: riskLow,
+      riskMedium: riskMedium,
       selectAll: selectAll,
       selectRow: selectRow,
       send: send,
@@ -898,8 +1145,17 @@ final class BuiltInLabels {
       sortedDescending: sortedDescending,
       sources: sources,
       start: start,
+      statusError: statusError,
+      statusPending: statusPending,
+      statusRunning: statusRunning,
+      statusSuccess: statusSuccess,
       stepCompleted: stepCompleted,
+      stepProgress: stepProgress,
       stop: stop,
+      system: system,
+      toolInput: toolInput,
+      toolOutput: toolOutput,
+      user: user,
       zoom: zoom,
       // keep-sorted end
     ),
@@ -909,6 +1165,8 @@ final class BuiltInLabels {
   BuiltInLabels merge(ComponentLabels inner) => BuiltInLabels(
     // keep-sorted start
     approve: inner.approve ?? approve,
+    approved: inner.approved ?? approved,
+    assistant: inner.assistant ?? assistant,
     attach: inner.attach ?? attach,
     back: inner.back ?? back,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
@@ -930,6 +1188,7 @@ final class BuiltInLabels {
     dropFiles: inner.dropFiles ?? dropFiles,
     edit: inner.edit ?? edit,
     editCell: inner.editCell ?? editCell,
+    edited: inner.edited ?? edited,
     end: inner.end ?? end,
     expand: inner.expand ?? expand,
     expandRow: inner.expandRow ?? expandRow,
@@ -940,17 +1199,22 @@ final class BuiltInLabels {
     hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
     jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
+    model: inner.model ?? model,
     moreActions: inner.moreActions ?? moreActions,
     moveDown: inner.moveDown ?? moveDown,
     moveUp: inner.moveUp ?? moveUp,
+    navigation: inner.navigation ?? navigation,
+    next: inner.next ?? next,
     nextBranch: inner.nextBranch ?? nextBranch,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
     nextSlide: inner.nextSlide ?? nextSlide,
     noMatches: inner.noMatches ?? noMatches,
     notHelpful: inner.notHelpful ?? notHelpful,
+    optional: inner.optional ?? optional,
     pagination: inner.pagination ?? pagination,
     pinDigit: inner.pinDigit ?? pinDigit,
+    preview: inner.preview ?? preview,
     previousBranch: inner.previousBranch ?? previousBranch,
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
@@ -959,9 +1223,13 @@ final class BuiltInLabels {
     refresh: inner.refresh ?? refresh,
     regenerate: inner.regenerate ?? regenerate,
     reject: inner.reject ?? reject,
+    rejected: inner.rejected ?? rejected,
     removeItem: inner.removeItem ?? removeItem,
     resizeColumn: inner.resizeColumn ?? resizeColumn,
     resizePane: inner.resizePane ?? resizePane,
+    riskHigh: inner.riskHigh ?? riskHigh,
+    riskLow: inner.riskLow ?? riskLow,
+    riskMedium: inner.riskMedium ?? riskMedium,
     selectAll: inner.selectAll ?? selectAll,
     selectRow: inner.selectRow ?? selectRow,
     send: inner.send ?? send,
@@ -972,8 +1240,17 @@ final class BuiltInLabels {
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     sources: inner.sources ?? sources,
     start: inner.start ?? start,
+    statusError: inner.statusError ?? statusError,
+    statusPending: inner.statusPending ?? statusPending,
+    statusRunning: inner.statusRunning ?? statusRunning,
+    statusSuccess: inner.statusSuccess ?? statusSuccess,
     stepCompleted: inner.stepCompleted ?? stepCompleted,
+    stepProgress: inner.stepProgress ?? stepProgress,
     stop: inner.stop ?? stop,
+    system: inner.system ?? system,
+    toolInput: inner.toolInput ?? toolInput,
+    toolOutput: inner.toolOutput ?? toolOutput,
+    user: inner.user ?? user,
     zoom: inner.zoom ?? zoom,
     // keep-sorted end
   );
@@ -982,6 +1259,8 @@ final class BuiltInLabels {
   factory BuiltInLabels.fromPreset(LabelPreset preset) => BuiltInLabels(
     // keep-sorted start
     approve: preset.approve,
+    approved: preset.approved,
+    assistant: preset.assistant,
     attach: preset.attach,
     back: preset.back,
     breadcrumb: preset.breadcrumb,
@@ -1003,6 +1282,7 @@ final class BuiltInLabels {
     dropFiles: preset.dropFiles,
     edit: preset.edit,
     editCell: preset.editCell,
+    edited: preset.edited,
     end: preset.end,
     expand: preset.expand,
     expandRow: preset.expandRow,
@@ -1013,17 +1293,22 @@ final class BuiltInLabels {
     hue: preset.hue,
     increment: preset.increment,
     jumpToLatest: preset.jumpToLatest,
+    model: preset.model,
     moreActions: preset.moreActions,
     moveDown: preset.moveDown,
     moveUp: preset.moveUp,
+    navigation: preset.navigation,
+    next: preset.next,
     nextBranch: preset.nextBranch,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,
     noMatches: preset.noMatches,
     notHelpful: preset.notHelpful,
+    optional: preset.optional,
     pagination: preset.pagination,
     pinDigit: preset.pinDigit,
+    preview: preset.preview,
     previousBranch: preset.previousBranch,
     previousMonth: preset.previousMonth,
     previousPage: preset.previousPage,
@@ -1032,9 +1317,13 @@ final class BuiltInLabels {
     refresh: preset.refresh,
     regenerate: preset.regenerate,
     reject: preset.reject,
+    rejected: preset.rejected,
     removeItem: preset.removeItem,
     resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
+    riskHigh: preset.riskHigh,
+    riskLow: preset.riskLow,
+    riskMedium: preset.riskMedium,
     selectAll: preset.selectAll,
     selectRow: preset.selectRow,
     send: preset.send,
@@ -1045,8 +1334,17 @@ final class BuiltInLabels {
     sortedDescending: preset.sortedDescending,
     sources: preset.sources,
     start: preset.start,
+    statusError: preset.statusError,
+    statusPending: preset.statusPending,
+    statusRunning: preset.statusRunning,
+    statusSuccess: preset.statusSuccess,
     stepCompleted: preset.stepCompleted,
+    stepProgress: preset.stepProgress,
     stop: preset.stop,
+    system: preset.system,
+    toolInput: preset.toolInput,
+    toolOutput: preset.toolOutput,
+    user: preset.user,
     zoom: preset.zoom,
     // keep-sorted end
   );

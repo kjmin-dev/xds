@@ -30,8 +30,9 @@
     <span
       class={TRACKER_PARTS.segment}
       data-tone={segment.tone}
-      title={segment.label ?? segment.tone}
-      aria-label={segment.label ?? segment.tone}
+      title={segment.label}
+      role={segment.label ? "img" : undefined}
+      aria-label={segment.label || undefined}
     ></span>
   {/each}
 </div>

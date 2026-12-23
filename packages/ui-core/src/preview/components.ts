@@ -1,7 +1,7 @@
 import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
 import type { AgentApprovalBaseProps } from "../agent-approval.ts";
 import type { AlertDialogBaseProps } from "../alert-dialog.ts";
-import type { AppShellBaseProps } from "../app-shell.ts";
+import type { AppShellBaseProps, AppShellSizeClass } from "../app-shell.ts";
 import type { AspectRatioBaseProps } from "../aspect-ratio.ts";
 import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
@@ -118,7 +118,10 @@ type Action = { label: string; onPress: () => void };
  */
 export type Controlled = "value" | "checked" | "expanded";
 
-interface Own<N> {
+/** A prop that draws a node for a place in a long list, where the framework takes a function. */
+type RenderAt<N> = (index: number) => N;
+
+interface Own<N, At> {
   // keep-sorted start block=yes
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
@@ -142,6 +145,7 @@ interface Own<N> {
     drawer?: N;
     children: N;
     onDrawerOpenChange?: (open: boolean) => void;
+    onSizeClassChange?: (sizeClass: AppShellSizeClass) => void;
   };
   AspectRatio: AspectRatioBaseProps & { children: N };
   Avatar: AvatarBaseProps;
@@ -182,7 +186,9 @@ interface Own<N> {
   };
   Conversation: ConversationBaseProps & {
     children?: N;
+    renderItem?: At;
     onJumpToLatest?: () => void;
+    onAtBottomChange?: (atBottom: boolean) => void;
   };
   CopyButton: CopyButtonBaseProps & { onCopy?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
@@ -343,7 +349,13 @@ type Focus = { onFocus?: () => void; onBlur?: () => void };
  */
 type Root = { class?: string } & RootAttributes;
 
-export type Components<N> = { [K in keyof Own<N>]: Own<N>[K] & Root } & {
+/**
+ * `At` is what a prop that draws a node for a place takes, such as `renderItem`, in a framework
+ * where that is no function that returns a node: a scoped slot in Vue, a snippet in Svelte.
+ */
+export type Components<N, At = RenderAt<N>> = {
+  [K in keyof Own<N, At>]: Own<N, At>[K] & Root;
+} & {
   /** What the components inside take for an option the screen leaves out. */
   Defaults: { value: ComponentDefaults; children: N };
   /** The names the components inside give their own parts, in place of the English ones. */

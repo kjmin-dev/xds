@@ -15,21 +15,23 @@
   import {
     REASONING_PARTS,
     classes,
-    formatDurationMs,
+    countSeconds,
+    reasoningDuration,
+    reasoningStatusLabel,
     rootAttributes,
     rootPart,
   } from "@acme/ui-core";
-  import { untrack } from "svelte";
+  import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
 
+  // `open` stays in the rest, where whether it is given at all can be asked.
   let {
     steps,
     title,
     summary,
     streaming = false,
     durationMs,
-    open,
     defaultOpen = false,
     onOpenChange,
     class: className,
@@ -38,17 +40,22 @@
   }: ReasoningProps = $props();
 
   const labels = useLabels();
-  let uncontrolledOpen = $state(untrack(() => defaultOpen));
-  const isOpen = $derived(open !== undefined ? open : uncontrolledOpen);
+  const control = controllable<boolean | undefined, boolean>(
+    () => rest,
+    "open",
+    () => rest.open,
+    () => defaultOpen,
+    () => onOpenChange,
+  );
+  const isOpen = $derived(control.current ?? false);
   const baseId = $props.id();
   const triggerId = `${baseId}-trigger`;
   const panelId = `${baseId}-panel`;
 
-  function toggle() {
-    const next = !isOpen;
-    if (open === undefined) uncontrolledOpen = next;
-    onOpenChange?.(next);
-  }
+  const counts = $derived(streaming && durationMs === undefined);
+  let seconds = $state<number>();
+  $effect(() => (counts ? countSeconds((next) => (seconds = next)) : undefined));
+  const duration = $derived(reasoningDuration(durationMs, seconds));
 </script>
 
 <div
@@ -64,7 +71,7 @@
     class={REASONING_PARTS.trigger}
     aria-expanded={isOpen}
     aria-controls={panelId}
-    onclick={toggle}
+    onclick={() => control.set(!isOpen)}
   >
     <span class={REASONING_PARTS.header}>
       <span class={REASONING_PARTS.icon} aria-hidden="true">
@@ -75,8 +82,9 @@
         <span class={REASONING_PARTS.summary}>{summary}</span>
       {/if}
     </span>
-    {#if durationMs !== undefined}
-      <span class={REASONING_PARTS.duration}>{formatDurationMs(durationMs)}</span>
+    {#if duration !== undefined}
+      <!-- While it counts it is no news: the button's name would change every second. -->
+      <span class={REASONING_PARTS.duration} aria-hidden={counts || undefined}>{duration}</span>
     {/if}
     <span class={REASONING_PARTS.chevron} aria-hidden="true">
       <Icon icon={chevronDown} size="sm" />
@@ -88,7 +96,13 @@
         {#each steps as step (step.id)}
           <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
             <span class={REASONING_PARTS.stepDot} aria-hidden="true"></span>
-            <span class={REASONING_PARTS.stepText}>{step.text}</span>
+            <span class={REASONING_PARTS.stepText}>
+              <span class="sr-only">{reasoningStatusLabel(step.status ?? "done", labels())}</span>
+              {step.label}
+              {#if step.detail}
+                <span class={REASONING_PARTS.stepDetail}>{step.detail}</span>
+              {/if}
+            </span>
           </li>
         {/each}
       </ol>

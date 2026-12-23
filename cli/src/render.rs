@@ -203,9 +203,10 @@ pub fn with_wraps(
 }
 
 /// The component contract with only the selected clients, and without the components that
-/// none of them has, nor the differences that concern none of them, nor what describes each
-/// component to an agent as A2UI: the A2UI catalogs and their generator stay in the template, so
-/// a project would keep entries that nothing reads. Written the way the rest of `design/` is.
+/// none of them has, nor the behaviors and the differences that concern none of them, nor what
+/// describes each component to an agent as A2UI: the A2UI catalogs and their generator stay in
+/// the template, so a project would keep entries that nothing reads. Written the way the rest of
+/// `design/` is.
 fn filter_components(
     contents: &[u8],
     manifest: &Manifest,
@@ -230,6 +231,7 @@ fn filter_components(
             .filter_map(|id| manifest.target(id))
             .flat_map(|target| target.input.iter().map(|input| input.name()))
             .collect();
+        let has_web = clients.keys().any(|id| id.starts_with("web-"));
 
         // Find options whose option-level `kind == "only"` differences exclude every selected
         // client before those differences are stripped below, so `api` stays aligned with the
@@ -275,6 +277,24 @@ fn filter_components(
                         }
                     }
                 }
+            }
+        }
+        if let Some(Value::Object(behaviors)) = component.get_mut("behaviors") {
+            behaviors.retain(|_, behavior| {
+                let Some(Value::Array(ids)) = behavior.get_mut("clients") else {
+                    return true;
+                };
+                // The web libraries prove a behavior together, so a list names them as one.
+                ids.retain(|id| {
+                    id.as_str()
+                        .is_some_and(|id| is_selected(id) || (id == "web" && has_web))
+                });
+                !ids.is_empty()
+            });
+            if behaviors.is_empty()
+                && let Value::Object(component) = component
+            {
+                component.shift_remove("behaviors");
             }
         }
         let Some(Value::Array(differences)) = component.get_mut("differences") else {
@@ -454,4 +474,40 @@ fn make_executable(path: &Path) -> std::io::Result<()> {
 )]
 fn make_executable(_path: &Path) -> std::io::Result<()> {
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_project_keeps_the_behaviors_its_clients_have() {
+        let contract = br#"{"components": [{
+            "name": "Prompt",
+            "clients": {"web-vue": {}, "desktop-gpui": {}, "kotlin-compose": {}},
+            "behaviors": {
+                "growsWithText": {"note": "All."},
+                "submitsOnEnter": {"clients": ["web", "desktop-gpui"], "note": "With a keyboard."}
+            }
+        }]}"#;
+        let kept = |selected: &[&str]| {
+            let filtered = filter_components(contract, crate::manifest::manifest(), |id| {
+                selected.contains(&id)
+            })
+            .expect("the contract");
+            let document: Value = serde_json::from_str(&filtered).expect("JSON");
+            document["components"][0]["behaviors"].clone()
+        };
+        assert_eq!(
+            kept(&["web-vue"])["submitsOnEnter"]["clients"],
+            serde_json::json!(["web"])
+        );
+        assert_eq!(
+            kept(&["desktop-gpui"])["submitsOnEnter"]["clients"],
+            serde_json::json!(["desktop-gpui"])
+        );
+        let compose = kept(&["kotlin-compose"]);
+        assert!(compose.get("growsWithText").is_some());
+        assert!(compose.get("submitsOnEnter").is_none());
+    }
 }

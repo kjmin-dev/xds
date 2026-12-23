@@ -6,7 +6,8 @@ export const ToolbarPage: Component = {
   summary: "Single tab-stop toolbar grouping related action controls with roving arrow-key focus.",
   guidance: [
     "Use Toolbar on pointer clients to group formatting, editor, or canvas controls into a single Tab stop.",
-    "Arrow keys move focus horizontally or vertically across controls according to `orientation`.",
+    "It holds any controls of the library, a ToggleGroup, a field or a menu's button among them, and the Tab key stops at the one focused last.",
+    "The arrow keys of its `orientation`, Home and End move between the controls and skip disabled ones. A text field keeps the keys while they move its caret.",
   ],
   example: `import { Button, Toolbar } from "@acme/ui";
 
@@ -26,5 +27,5 @@ export const ToolbarPage: Component = {
     { name: "children", type: "ReactNode", description: "Required. Controls inside the toolbar." },
   ],
   demo: "web",
-  preview: "Layout & Modality",
+  preview: "Toolbar",
 };

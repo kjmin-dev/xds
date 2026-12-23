@@ -16,6 +16,8 @@ import { PAGES } from "./tabs.ts";
  */
 export const PART_NAMES = [
   "accordion",
+  "app-shell",
+  "aspect-ratio",
   "avatar",
   "avatar-stack",
   "badge",
@@ -34,17 +36,21 @@ export const PART_NAMES = [
   "divider",
   "empty-state",
   "file-upload",
+  "form-wizard",
   "icon",
   "icon-button",
   "link",
   "list-row",
   "media-card",
   "menu",
+  "menubar",
+  "native-select",
   "pagination",
   "popover",
   "progress-bar",
   "progress-ring",
   "radio-group",
+  "scroll-area",
   "search-field",
   "section-header",
   "segmented-control",
@@ -52,7 +58,10 @@ export const PART_NAMES = [
   "sidebar",
   "skeleton",
   "slider",
+  "sortable-list",
   "spinner",
+  "spoiler",
+  "stack",
   "switch",
   "table",
   "tabs",
@@ -62,6 +71,7 @@ export const PART_NAMES = [
   "time-picker",
   "toast",
   "toggle-group",
+  "toolbar",
   "tooltip",
 ] as const;
 
@@ -76,6 +86,8 @@ export function parts(): Screen {
   const change = () => undefined;
   return screen({ dialog: false }, [
     ui.Accordion({ ...app("accordion"), items: QUESTIONS, expanded: [], onChange: change }),
+    ui.AppShell({ ...app("app-shell") }, "Content"),
+    ui.AspectRatio({ ...app("aspect-ratio") }, "Content"),
     ui.Avatar({ ...app("avatar"), name: "Ada Lovelace" }),
     ui.AvatarStack({
       ...app("avatar-stack"),
@@ -103,6 +115,12 @@ export function parts(): Screen {
     ui.Divider({ ...app("divider") }),
     ui.EmptyState({ ...app("empty-state"), icon: search, title: "Nothing here" }),
     ui.FileUpload({ ...app("file-upload"), label: "Documents", files: [], onFilesChange: change }),
+    ui.FormWizard({
+      ...app("form-wizard"),
+      label: "Setup",
+      steps: [{ id: "one", title: "One" }],
+      currentStep: 0,
+    }),
     ui.Icon({ ...app("icon"), icon: search }),
     ui.IconButton({ ...app("icon-button"), icon: search, label: "Search" }),
     ui.Link({ ...app("link"), href: "#top" }, "Link"),
@@ -115,6 +133,8 @@ export function parts(): Screen {
       trigger: ui.Button({ id: "app-trigger", "data-testid": "app-trigger" }, "Options"),
       items: [{ label: "Rename", onSelect: change }],
     }),
+    ui.Menubar({ ...app("menubar"), label: "Menus", menus: [] }),
+    ui.NativeSelect({ ...app("native-select"), label: "Plan", options: SIZES }),
     ui.Pagination({ ...app("pagination"), count: 3, value: 1, onChange: change }),
     ui.Table({
       ...app("table"),
@@ -132,6 +152,7 @@ export function parts(): Screen {
       value: "m",
       onChange: change,
     }),
+    ui.ScrollArea({ ...app("scroll-area"), label: "Notes" }, "Content"),
     ui.SearchField({ ...app("search-field"), label: "Search", value: "", onChange: change }),
     ui.SectionHeader({ ...app("section-header"), title: "Section" }),
     ui.SegmentedControl({
@@ -170,7 +191,10 @@ export function parts(): Screen {
     }),
     ui.Skeleton({ ...app("skeleton") }),
     ui.Slider({ ...app("slider"), label: "Volume", value: 50, onChange: change }),
+    ui.SortableList({ ...app("sortable-list"), label: "Order", items: [] }),
     ui.Spinner({ ...app("spinner"), label: "Loading" }),
+    ui.Spoiler({ ...app("spoiler"), label: "More" }, "Content"),
+    ui.Stack({ ...app("stack") }, "Content"),
     ui.Switch({ ...app("switch"), label: "Wi-Fi", checked: true, onChange: change }),
     ui.Tabs({
       ...app("tabs"),
@@ -189,6 +213,7 @@ export function parts(): Screen {
       values: ["b"],
       onValuesChange: change,
     }),
+    ui.Toolbar({ ...app("toolbar"), label: "Tools" }, ui.Button({}, "Tool")),
     ui.Tooltip({ ...app("tooltip"), label: "Export" }, ui.Button({}, "Export")),
     ui.Button({ onPress: () => ({ dialog: true }) }, "Open the dialog"),
     ui.Dialog({

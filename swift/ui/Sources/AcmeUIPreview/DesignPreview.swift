@@ -41,12 +41,14 @@ public enum DesignPreviewOverlay: String, Sendable, Hashable, CaseIterable, Iden
     case datepicker
     case daterange
     case dialog
+    case lightbox
     case menu
     case popover
     case select
     case sheet
     case timepicker
     case toast
+    case tour
     // keep-sorted end
 
     public var id: String { rawValue }
@@ -125,6 +127,7 @@ public struct DesignPreview: View {
                         )
                     }
                 }
+                .acmeTourTarget("preview-bar")
 
                 if scrolls {
                     ScrollView(.vertical) {
@@ -236,6 +239,16 @@ public struct DesignPreview: View {
                     AcmeButton("Archive", variant: .danger, size: .sm) {}
                 }
             )
+        case .lightbox:
+            AcmeLightbox(
+                open: true,
+                items: [
+                    AcmeLightboxItem(id: "tokens", alt: "Token overview", caption: "Token overview"),
+                    AcmeLightboxItem(id: "contract", alt: "Component contract"),
+                ],
+                index: 0
+            )
+            .environment(\.acmeInlineOverlays, true)
         case .menu:
             AcmeBottomSheetOverlay(title: "Actions", onDismiss: {}) {
                 AcmeMenuList(
@@ -321,6 +334,18 @@ public struct DesignPreview: View {
                 AcmeToastBanner(message: "Saved to design system.", actionLabel: "Undo") {}
                     .padding(theme.space.s4)
             }
+        case .tour:
+            AcmeTour(
+                open: true,
+                steps: [
+                    AcmeTourStep(
+                        id: "bar", title: "Go back",
+                        description: "The bar takes you back, and switches the theme.",
+                        target: "preview-bar"),
+                    AcmeTourStep(id: "end", title: "That is all", description: "Look around."),
+                ]
+            )
+            .environment(\.acmeInlineOverlays, true)
         }
     }
 }

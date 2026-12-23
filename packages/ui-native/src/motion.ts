@@ -9,14 +9,16 @@ import {
 import {
   AccessibilityInfo,
   Animated,
+  Easing,
   type GestureResponderHandlers,
+  type HostInstance,
   Keyboard,
   PanResponder,
   type PanResponderCallbacks,
   Platform,
 } from "react-native";
 import { type HapticKind, triggerHaptic } from "./haptics.ts";
-import { type SettledSpringConfig, settledSpring } from "./motion-core.ts";
+import { pulseSteps, type SettledSpringConfig, settledSpring } from "./motion-core.ts";
 import { MotionContext, type MotionPreference, useTheme } from "./theme.ts";
 
 export { type HapticKind, type SettledSpringConfig, settledSpring, triggerHaptic };
@@ -143,6 +145,33 @@ export function useKeyboardHeight(active: boolean): number {
 }
 
 /**
+ * A value that goes from 0 to 1 and back, over and over, at the pace of the theme's pulse. It
+ * stays at 0 while it is not `active`, and when the person asked for less motion.
+ */
+export function usePulse(active = true): Animated.Value {
+  const { motion } = useTheme();
+  const reduced = useReducedMotion();
+  const value = useAnimated(0);
+  useEffect(() => {
+    const steps = pulseSteps(active, reduced, motion.duration.pulse);
+    if (steps.length === 0) {
+      value.setValue(0);
+      return;
+    }
+    const [x1, y1, x2, y2] = motion.easing.standard;
+    const easing = Easing.bezier(x1, y1, x2, y2);
+    const beat = Animated.loop(
+      Animated.sequence(
+        steps.map((step) => Animated.timing(value, { ...step, easing, useNativeDriver: true })),
+      ),
+    );
+    beat.start();
+    return () => beat.stop();
+  }, [active, motion, reduced, value]);
+  return value;
+}
+
+/**
  * Moves a value to `target` on a spring, or at once when the person asked for less motion.
  * Returns the animated value.
  */
@@ -161,4 +190,22 @@ export function useSpring(target: number, given?: Spring): Animated.Value {
     return () => animation.stop();
   }, [reduced, target, token, value]);
   return value;
+}
+
+/** A scroll view around a view: its place on the screen and in its content, and how to scroll it. */
+export type Scroller = HostInstance & {
+  scrollTo: (to: { x?: number; y?: number; animated?: boolean }) => void;
+};
+
+/**
+ * The closest scroll view a view is in, if any. React Native has no call that brings a view into
+ * sight, but a view knows its parents, and the parent that is a scroll view has its methods.
+ */
+export function scrollerOf(view: HostInstance | null): Scroller | undefined {
+  let parent = view?.parentElement;
+  while (parent) {
+    if ("scrollTo" in parent && typeof parent.scrollTo === "function") return parent as Scroller;
+    parent = parent.parentElement;
+  }
+  return undefined;
 }

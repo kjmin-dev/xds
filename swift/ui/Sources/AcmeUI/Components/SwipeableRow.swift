@@ -19,7 +19,43 @@ public struct AcmeSwipeAction: Sendable, Hashable, Identifiable {
     }
 }
 
-/// Touch-native list row container revealing leading and trailing contextual swipe actions.
+/// Where a swiped row is, from its rest: over to the end shows the leading actions, to the start
+/// the trailing ones. The width of a side without actions is zero. All of it counts from the leading edge,
+/// so that it is the same in a layout from right to left.
+struct SwipeTravel: Equatable {
+    /// How fast a finger leaves the screen, in points a second, for its direction to decide.
+    static let flick: CGFloat = 400
+
+    var leading: CGFloat
+    var trailing: CGFloat
+
+    /// Follows the finger as far as there are actions, and gives way slowly past them.
+    func offset(from start: CGFloat, by translation: CGFloat) -> CGFloat {
+        let wanted = start + translation
+        let limit = wanted > 0 ? leading : -trailing
+        guard abs(wanted) > abs(limit) else { return wanted }
+        // With no actions on that side the row stays where it is.
+        return limit == 0 ? 0 : limit + (wanted - limit) / 4
+    }
+
+    /// Whether a release at `offset` keeps the actions of its side open.
+    func opens(at offset: CGFloat) -> Bool {
+        let width = offset > 0 ? leading : trailing
+        return width > 0 && abs(offset) > width / 2
+    }
+
+    /// Where the row comes to rest: open past half the width of the actions or after a flick
+    /// toward it, and closed otherwise.
+    func rest(at offset: CGFloat, velocity: CGFloat) -> CGFloat {
+        let side = offset > 0 ? leading : -trailing
+        if abs(velocity) > Self.flick {
+            return velocity * offset > 0 ? side : 0
+        }
+        return opens(at: offset) ? side : 0
+    }
+}
+
+/// Touch-native list row that moves with the finger and reveals the actions behind it.
 public struct AcmeSwipeableRow<Content: View>: View {
     private let label: String
     private let leadingActions: [AcmeSwipeAction]
@@ -27,8 +63,10 @@ public struct AcmeSwipeableRow<Content: View>: View {
     private let onAction: ((String) -> Void)?
     private let content: () -> Content
 
-    @State private var offsetX: CGFloat = 0
+    @State private var offset: CGFloat = 0
+    @State private var start: CGFloat = 0
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     public init(
         label: String,
@@ -44,103 +82,108 @@ public struct AcmeSwipeableRow<Content: View>: View {
         self.content = content
     }
 
-    private func actionBackground(_ tone: AcmeSwipeActionTone) -> Color {
-        switch tone {
-        case .accent: theme.colors.swipeAccentBg
-        case .danger: theme.colors.swipeDangerBg
-        }
+    private var actionWidth: CGFloat { theme.space.s16 + theme.space.s4 }
+
+    private var travel: SwipeTravel {
+        SwipeTravel(
+            leading: CGFloat(leadingActions.count) * actionWidth,
+            trailing: CGFloat(trailingActions.count) * actionWidth
+        )
     }
 
-    private func actionForeground(_ tone: AcmeSwipeActionTone) -> Color {
-        switch tone {
-        case .accent: theme.colors.swipeAccentText
-        case .danger: theme.colors.swipeDangerText
-        }
+    /// A drag to the right moves toward the end of the row, but in a layout from right to left.
+    private var sign: CGFloat { layoutDirection == .rightToLeft ? -1 : 1 }
+
+    private func close() {
+        withAnimation(theme.fastSpring) { offset = 0 }
     }
 
-    private func trigger(_ action: AcmeSwipeAction) {
-        AcmeHaptics.impactLight()
-        withAnimation(theme.fastSpring) {
-            offsetX = 0
-        }
-        onAction?(action.id)
+    private func dragged(_ drag: PanRegion.Drag) {
+        let next = travel.offset(from: start, by: sign * drag.translation.width)
+        if travel.opens(at: next) != travel.opens(at: offset) { AcmeHaptics.selection() }
+        offset = next
+    }
+
+    private func released(_ drag: PanRegion.Drag?) {
+        let rest = drag.map { travel.rest(at: offset, velocity: sign * $0.velocity.width) } ?? start
+        withAnimation(theme.fastSpring) { offset = rest }
     }
 
     public var body: some View {
         let c = theme.colors
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
-        let actionWidth: CGFloat = 84
 
-        ZStack {
-            HStack(spacing: 0) {
-                if !leadingActions.isEmpty {
-                    HStack(spacing: 0) {
-                        ForEach(leadingActions) { action in
-                            actionButton(action, width: actionWidth)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                if !trailingActions.isEmpty {
-                    HStack(spacing: 0) {
-                        ForEach(trailingActions) { action in
-                            actionButton(action, width: actionWidth)
-                        }
-                    }
+        content()
+            // On what is in the row, which is where the focus of assistive technology goes: the
+            // actions of a container are not offered on its elements.
+            .accessibilityActions {
+                ForEach(leadingActions + trailingActions) { action in
+                    SwiftUI.Button(action.label) { onAction?(action.id) }
                 }
             }
-
-            content()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(c.backgroundSurface)
-                .offset(x: offsetX)
-                .gesture(
-                    DragGesture(minimumDistance: 12)
-                        .onChanged { value in
-                            let maxLeading = CGFloat(leadingActions.count) * actionWidth
-                            let maxTrailing = CGFloat(trailingActions.count) * actionWidth
-                            let clamped = min(maxLeading, max(-maxTrailing, value.translation.width))
-                            offsetX = clamped
-                        }
-                        .onEnded { value in
-                            let maxLeading = CGFloat(leadingActions.count) * actionWidth
-                            let maxTrailing = CGFloat(trailingActions.count) * actionWidth
-                            withAnimation(theme.fastSpring) {
-                                if value.translation.width > 40, maxLeading > 0 {
-                                    offsetX = maxLeading
-                                } else if value.translation.width < -40, maxTrailing > 0 {
-                                    offsetX = -maxTrailing
-                                } else {
-                                    offsetX = 0
-                                }
-                            }
-                        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(c.backgroundSurface)
+            .overlay {
+                if offset != 0 {
+                    // A tap on the row puts it back, and does not press what is in it.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: close)
+                        .accessibilityHidden(true)
+                }
+            }
+            .offset(x: offset)
+            .background {
+                HStack(spacing: 0) {
+                    ForEach(leadingActions) { actionButton($0) }
+                    Spacer(minLength: 0)
+                    ForEach(trailingActions) { actionButton($0) }
+                }
+                // Under the border, or they would shine through at the edges of a closed row.
+                .padding(theme.border.widthThin)
+                // Assistive technology has them as actions of the row, open or not.
+                .accessibilityHidden(true)
+                .allowsHitTesting(offset != 0)
+            }
+            .background(
+                PanRegion(
+                    direction: .horizontal,
+                    disabled: leadingActions.isEmpty && trailingActions.isEmpty,
+                    onBegin: { _ in start = offset },
+                    onChange: dragged,
+                    onEnd: released
                 )
-        }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
+            )
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(label)
     }
 
-    private func actionButton(_ action: AcmeSwipeAction, width: CGFloat) -> some View {
-        SwiftUI.Button {
-            trigger(action)
+    private func actionButton(_ action: AcmeSwipeAction) -> some View {
+        let (background, foreground) = switch action.tone {
+        case .accent: (theme.colors.swipeAccentBg, theme.colors.swipeAccentText)
+        case .danger: (theme.colors.swipeDangerBg, theme.colors.swipeDangerText)
+        }
+        return SwiftUI.Button {
+            close()
+            onAction?(action.id)
         } label: {
             VStack(spacing: theme.space.s1) {
                 if let icon = action.icon {
-                    AcmeIcon(icon, size: .sm, color: actionForeground(action.tone))
+                    AcmeIcon(icon, size: .sm, color: foreground)
                 }
-                SwiftUI.Text(action.label)
-                    .font(.system(size: theme.typography.detail.fontSize, weight: .semibold))
-                    .foregroundStyle(actionForeground(action.tone))
-                    .lineLimit(1)
+                AcmeText(
+                    action.label, variant: .label, tone: .inherit, color: foreground,
+                    alignment: .center, lineLimit: 1
+                )
+                .minimumScaleFactor(0.7)
             }
-            .frame(width: width)
+            .padding(.horizontal, theme.space.s1)
+            .frame(width: actionWidth)
             .frame(maxHeight: .infinity)
-            .background(actionBackground(action.tone))
+            .background(background)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(action.label)
     }
 }

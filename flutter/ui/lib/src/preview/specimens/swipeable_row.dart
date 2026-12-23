@@ -12,15 +12,16 @@ class SwipeableRowSpecimen extends StatelessWidget {
         SwipeAction(
           id: 'pin',
           label: 'Pin',
-          icon: IconName.bookmark,
+          icon: IconName.pin,
           tone: SwipeActionTone.accent,
         ),
       ],
       trailingActions: const [
+        SwipeAction(id: 'archive', label: 'Archive', icon: IconName.folder),
         SwipeAction(
           id: 'delete',
           label: 'Delete',
-          icon: IconName.x,
+          icon: IconName.trash,
           tone: SwipeActionTone.danger,
         ),
       ],

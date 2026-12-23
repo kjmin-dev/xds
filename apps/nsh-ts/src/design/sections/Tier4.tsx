@@ -13,9 +13,11 @@ import {
   Spoiler,
   Stack,
   SwipeableRow,
+  Switch,
   Text,
   Toolbar,
   Tour,
+  TourTarget,
   WheelPicker,
 } from "@acme/ui-nsh";
 import { View, signal } from "nsh";
@@ -23,6 +25,15 @@ import { colors, input, space } from "../../theme.ts";
 import { SectionCard } from "../SectionCard.tsx";
 
 export function Tier4() {
+  const drawerOpen = signal(false);
+  const priorities = signal([
+    { id: "1", label: "Design tokens", description: "DTCG source of truth" },
+    { id: "2", label: "Component contract", description: "Shared cross-client API" },
+    { id: "3", label: "Preview coverage", description: "Light, dark, and RTL" },
+    { id: "4", label: "Release", disabled: true },
+  ]);
+  const refreshing = signal(false);
+  const spelling = signal(true);
   const wizardStep = signal(0);
   const selectedTz = signal("utc");
   const lightboxOpen = signal(false);
@@ -35,7 +46,15 @@ export function Tier4() {
       title="Tier 4 Shell, Layout & Touch/Pointer"
       description="AppShell, AspectRatio, Stack, Spoiler, SortableList, FormWizard, NativeSelect, Lightbox, Tour, plus pointer-only and touch-only controls."
     >
-      <AppShell title="Acme Workspace">
+      <AppShell
+        title="Acme Workspace"
+        tabBar={<Text variant="detail">Tab bar</Text>}
+        navigationRail={<Text variant="detail">Navigation rail</Text>}
+        sidebar={<Text variant="detail">Sidebar</Text>}
+        drawer={<Text variant="detail">Drawer</Text>}
+        drawerOpen={drawerOpen()}
+        onDrawerOpenChange={(event) => drawerOpen.set(event.value)}
+      >
         <Text variant="body" tone="secondary">
           Main content region inside AppShell
         </Text>
@@ -65,21 +84,25 @@ export function Tier4() {
           Fab/PullToRefresh/SwipeableRow/WheelPicker.
         </Text>
       </Spoiler>
-      <SortableList
-        label="Priority order"
-        items={[
-          { id: "1", label: "Design tokens", description: "DTCG source of truth" },
-          { id: "2", label: "Component contract", description: "Shared cross-client API" },
-          { id: "3", label: "Preview coverage", description: "Light, dark, and RTL" },
-        ]}
-      />
+      <TourTarget name="priorities">
+        <SortableList
+          label="Priority order"
+          items={priorities()}
+          onReorder={(event) =>
+            priorities.set(
+              event.value.flatMap((id) => priorities().filter((item) => item.id === id)),
+            )
+          }
+        />
+      </TourTarget>
       <FormWizard
         label="Workspace setup"
         currentStep={wizardStep()}
         summary="Ready to provision workspace."
         steps={[
           { id: "s1", title: "Basics", description: "Choose workspace name." },
-          { id: "s2", title: "Review", description: "Confirm settings." },
+          { id: "s2", title: "Members", description: "Invite your team.", optional: true },
+          { id: "s3", title: "Review", description: "Confirm settings." },
         ]}
         onStepChange={(event) => wizardStep.set(event.value)}
       />
@@ -94,9 +117,11 @@ export function Tier4() {
         onChange={(event) => selectedTz.set(event.value)}
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        <Button variant="secondary" size="sm" onPress={() => lightboxOpen.set(true)}>
-          Open Lightbox
-        </Button>
+        <TourTarget name="lightbox">
+          <Button variant="secondary" size="sm" onPress={() => lightboxOpen.set(true)}>
+            Open Lightbox
+          </Button>
+        </TourTarget>
         <Button variant="secondary" size="sm" onPress={() => tourOpen.set(true)}>
           Start Tour
         </Button>
@@ -104,12 +129,8 @@ export function Tier4() {
       <Lightbox
         open={lightboxOpen()}
         items={[
-          {
-            id: "img-1",
-            src: "preview://hero",
-            alt: "Design preview",
-            caption: "Token-backed media viewer",
-          },
+          { id: "img-1", alt: "Design preview", caption: "Token-backed media viewer" },
+          { id: "img-2", alt: "Component contract" },
         ]}
         onOpenChange={(event) => lightboxOpen.set(event.value)}
       />
@@ -119,12 +140,18 @@ export function Tier4() {
           { id: "t1", title: "Welcome", description: "Explore Tier 4 components across inputs." },
           {
             id: "t2",
-            title: "Theme",
-            description: "Toggle light/dark, contrast, and RTL anytime.",
+            title: "Media",
+            description: "Opens the pictures over the page.",
+            target: "lightbox",
+          },
+          {
+            id: "t3",
+            title: "Order",
+            description: "Drag a row, or use its buttons.",
+            target: "priorities",
           },
         ]}
         onOpenChange={(event) => tourOpen.set(event.value)}
-        onComplete={() => tourOpen.set(false)}
       />
       {input() === "pointer" ? (
         <View style={{ gap: space[3] }}>
@@ -137,6 +164,9 @@ export function Tier4() {
                 items: [
                   { id: "new", label: "New", shortcut: "Cmd+N" },
                   { id: "open", label: "Open", shortcut: "Cmd+O" },
+                  { id: "line", label: "", separator: true },
+                  { id: "revert", label: "Revert", disabled: true },
+                  { id: "delete", label: "Delete", danger: true },
                 ],
               },
               {
@@ -153,11 +183,18 @@ export function Tier4() {
             <Button variant="ghost" size="sm">
               Italic
             </Button>
+            <Switch
+              label="Spelling"
+              checked={spelling()}
+              onChange={(event) => spelling.set(event.value)}
+            />
           </Toolbar>
           <ScrollArea label="Recent events" orientation="vertical" fadeEdges maxHeight={96}>
             <Text variant="detail">Event 1 · Tokens compiled</Text>
             <Text variant="detail">Event 2 · Contrast verified</Text>
             <Text variant="detail">Event 3 · Preview rendered</Text>
+            <Text variant="detail">Event 4 · Screens compared</Text>
+            <Text variant="detail">Event 5 · Library published</Text>
           </ScrollArea>
         </View>
       ) : null}
@@ -175,15 +212,23 @@ export function Tier4() {
             ]}
             onOpenChange={(event) => fabOpen.set(event.value)}
           />
-          <PullToRefresh refreshing={false} onRefresh={() => {}}>
-            <Text variant="detail">Pull or tap refresh to sync feed.</Text>
+          <PullToRefresh
+            refreshing={refreshing()}
+            onRefresh={() => {
+              refreshing.set(true);
+              setTimeout(() => refreshing.set(false), 1000);
+            }}
+          >
+            <View style={{ paddingVertical: space[6] }}>
+              <Text variant="detail">Pull down to sync the feed.</Text>
+            </View>
           </PullToRefresh>
           <SwipeableRow
             label="Inbox message"
-            leadingActions={[{ id: "pin", label: "Pin", tone: "accent" }]}
-            trailingActions={[{ id: "delete", label: "Delete", tone: "danger" }]}
+            leadingActions={[{ id: "pin", label: "Pin", icon: "pin", tone: "accent" }]}
+            trailingActions={[{ id: "delete", label: "Delete", icon: "trash", tone: "danger" }]}
           >
-            <Text variant="body">Swipeable row content</Text>
+            <Text variant="body">Swipe for the actions</Text>
           </SwipeableRow>
           <WheelPicker
             label="Density"
@@ -192,6 +237,7 @@ export function Tier4() {
               { value: "sm", label: "Compact" },
               { value: "md", label: "Comfortable" },
               { value: "lg", label: "Spacious" },
+              { value: "xl", label: "Billboard", disabled: true },
             ]}
             onChange={(event) => wheelValue.set(event.value)}
           />

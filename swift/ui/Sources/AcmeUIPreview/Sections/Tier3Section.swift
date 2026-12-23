@@ -1,6 +1,23 @@
 import AcmeUI
 import SwiftUI
 
+private let sources = [
+    AcmeSourceItem(
+        id: "wcag",
+        title: "WCAG 2.1 Contrast Guidelines",
+        url: "https://www.w3.org/TR/WCAG21/",
+        domain: "w3.org",
+        snippet: "Minimum contrast ratio of 4.5:1 for normal text."
+    ),
+    AcmeSourceItem(
+        id: "dtcg",
+        title: "Design Tokens Format Module",
+        url: "https://tr.designtokens.org/format/",
+        domain: "designtokens.org",
+        snippet: "Standard JSON schema for design tokens."
+    ),
+]
+
 struct Tier3Section: View {
     @State private var promptText = "Summarize the latest diff."
     @State private var selectedModel = "claude-sonnet"
@@ -14,31 +31,25 @@ struct Tier3Section: View {
             VStack(alignment: .leading, spacing: theme.space.s5) {
                 VStack(alignment: .leading, spacing: theme.space.s2) {
                     AcmeText("Conversation & Message", variant: .label, tone: .secondary)
-                    AcmeConversation(
-                        label: "Agent session",
-                        atBottom: false,
-                        onJumpToLatest: {}
-                    ) {
-                        AcmeMessage(
-                            role: .user,
-                            content: "Update the token build to validate contrast pairs.",
-                            author: "You",
-                            timestamp: "10:14 AM"
-                        )
-                        AcmeMessage(
-                            role: .assistant,
-                            content: "Added contrast pairs for approval, diff, and message tokens.",
-                            author: "Assistant",
-                            timestamp: "10:14 AM",
-                            branchIndex: branchIndex,
-                            branchCount: 2,
-                            feedback: messageFeedback,
-                            onBranchChange: { branchIndex = $0 },
-                            onCopy: {},
-                            onRegenerate: {},
-                            onFeedback: { messageFeedback = $0 }
-                        )
-                    }
+                    AcmeMessage(
+                        role: .user,
+                        content: "Update the token build to validate contrast pairs.",
+                        author: "You",
+                        timestamp: "10:14 AM"
+                    )
+                    AcmeMessage(
+                        role: .assistant,
+                        content: "Added contrast pairs for approval, diff, and message tokens.",
+                        timestamp: "10:14 AM",
+                        branchIndex: branchIndex,
+                        branchCount: 2,
+                        feedback: messageFeedback,
+                        onBranchChange: { branchIndex = $0 },
+                        onCopy: {},
+                        onRegenerate: {},
+                        onFeedback: { messageFeedback = $0 }
+                    )
+                    LongConversationSpecimen()
                 }
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
@@ -62,6 +73,14 @@ struct Tier3Section: View {
                         durationMs: 1240,
                         defaultOpen: true
                     )
+                    AcmeReasoning(
+                        steps: [
+                            AcmeReasoningStep(id: "s1", label: "Read the change", status: .running),
+                            AcmeReasoningStep(id: "s2", label: "Write a summary", status: .pending),
+                        ],
+                        title: "Thinking",
+                        streaming: true
+                    )
                 }
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
@@ -74,6 +93,10 @@ struct Tier3Section: View {
                         durationMs: 320,
                         defaultOpen: true
                     )
+                    AcmeToolCall(name: "search_docs", status: .running)
+                    AcmeToolCall(name: "read_file", status: .pending)
+                    AcmeToolCall(
+                        name: "deploy_preview", status: .error, output: "No such project", durationMs: 48)
                 }
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
@@ -88,6 +111,7 @@ struct Tier3Section: View {
                         onReject: { approvalStatus = .rejected },
                         onEdit: { approvalStatus = .edited }
                     )
+                    AcmeAgentApproval(title: "Delete the old index", tone: .high, status: .rejected)
                 }
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
@@ -107,27 +131,8 @@ struct Tier3Section: View {
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
                     AcmeText("Sources", variant: .label, tone: .secondary)
-                    AcmeSources(
-                        label: "Cited references",
-                        items: [
-                            AcmeSourceItem(
-                                id: "wcag",
-                                title: "WCAG 2.1 Contrast Guidelines",
-                                url: "https://www.w3.org/TR/WCAG21/",
-                                domain: "w3.org",
-                                snippet: "Minimum contrast ratio of 4.5:1 for normal text."
-                            ),
-                            AcmeSourceItem(
-                                id: "dtcg",
-                                title: "Design Tokens Format Module",
-                                url: "https://tr.designtokens.org/format/",
-                                domain: "designtokens.org",
-                                snippet: "Standard JSON schema for design tokens."
-                            ),
-                        ],
-                        variant: .list,
-                        onSelect: { _ in }
-                    )
+                    AcmeSources(label: "Cited references", items: sources, variant: .list, onSelect: { _ in })
+                    AcmeSources(label: "Hold a citation to preview it", items: sources, onSelect: { _ in })
                 }
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
@@ -151,6 +156,70 @@ struct Tier3Section: View {
                     )
                 }
             }
+        }
+    }
+}
+
+/// A feed of a thousand messages, which draws those in view, follows its end as more arrive and
+/// lets go of it once it is scrolled up.
+private struct LongConversationSpecimen: View {
+    private struct Entry: Identifiable {
+        let id: String
+        let role: AcmeMessageRole
+        var text: String
+    }
+
+    @State private var entries = (1...1000).map { number in
+        Entry(
+            id: "\(number)",
+            role: number.isMultiple(of: 2) ? .assistant : .user,
+            text: number.isMultiple(of: 2)
+                ? String(repeating: "Checked token pair \(number). ", count: number % 5 + 1)
+                : "Check pair \(number)."
+        )
+    }
+    @State private var streams = false
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.s2) {
+            AcmeConversation(
+                label: "Agent session",
+                count: entries.count,
+                itemKey: { entries[$0].id }
+            ) { index in
+                let entry = entries[index]
+                AcmeMessage(
+                    role: entry.role,
+                    content: entry.text,
+                    streaming: streams && index == entries.count - 1
+                )
+            }
+            .frame(height: theme.space.s16 * 5)
+
+            HStack(spacing: theme.space.s2) {
+                AcmeButton("Stream an answer", variant: .secondary, size: .sm, disabled: streams) {
+                    streams = true
+                }
+                AcmeButton("Load earlier", variant: .ghost, size: .sm) {
+                    let first = entries.count
+                    entries.insert(
+                        contentsOf: (0..<20).map {
+                            Entry(id: "earlier-\(first)-\($0)", role: .user, text: "Earlier message \($0).")
+                        },
+                        at: 0)
+                }
+            }
+        }
+        .task(id: streams) {
+            guard streams else { return }
+            entries.append(Entry(id: "answer-\(entries.count)", role: .assistant, text: "All"))
+            for word in String(repeating: "of the pairs meet their contrast ratio. ", count: 6).split(separator: " ") {
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled else { return }
+                entries[entries.count - 1].text += " \(word)"
+            }
+            streams = false
         }
     }
 }

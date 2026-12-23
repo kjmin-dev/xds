@@ -35,11 +35,15 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
     }
 
     public var formattedMedium: String {
-        let calendar = Self.gregorian
-        guard let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) else {
+        formattedMedium(locale: .autoupdatingCurrent)
+    }
+
+    public func formattedMedium(locale: Locale) -> String {
+        let components = DateComponents(year: year, month: month, day: day)
+        guard let date = Self.gregorian.date(from: components) else {
             return isoString
         }
-        return date.formatted(.dateTime.year().month(.abbreviated).day())
+        return date.formatted(Self.formatStyle(locale: locale).year().month(.abbreviated).day())
     }
 
     public func addingMonths(_ offset: Int) -> CalendarDate {
@@ -80,11 +84,36 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         return raw < 0 ? raw + 7 : raw
     }
 
-    public static func monthTitle(year: Int, month: Int) -> String {
-        CalendarTitleCache.shared.monthTitle(year: year, month: month, calendar: gregorian)
+    public static func monthTitle(
+        year: Int,
+        month: Int,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String {
+        CalendarTextCache.shared.monthTitle(year: year, month: month, locale: locale) {
+            let components = DateComponents(year: year, month: month, day: 1)
+            guard let date = gregorian.date(from: components) else { return "\(year)-\(month)" }
+            return date.formatted(formatStyle(locale: locale).year().month(.wide))
+        }
     }
 
-    public static let weekdaySymbols: [String] = gregorian.veryShortWeekdaySymbols
+    public static var weekdaySymbols: [String] {
+        weekdaySymbols(locale: .autoupdatingCurrent)
+    }
+
+    /// The narrow names of the weekdays, from Sunday.
+    public static func weekdaySymbols(locale: Locale) -> [String] {
+        CalendarTextCache.shared.weekdaySymbols(locale: locale) {
+            var calendar = gregorian
+            calendar.locale = locale
+            return calendar.veryShortStandaloneWeekdaySymbols
+        }
+    }
+
+    /// Formats in the time zone the dates are made in. In the device's own, midnight GMT is still
+    /// the day before, and for the first of a month the month before, west of Greenwich.
+    private static func formatStyle(locale: Locale) -> Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: gregorian, timeZone: gregorian.timeZone)
+    }
 
     private static let gregorian: Calendar = {
         var cal = Calendar(identifier: .gregorian)
@@ -94,14 +123,23 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
     }()
 }
 
-private final class CalendarTitleCache: @unchecked Sendable {
-    static let shared = CalendarTitleCache()
+private final class CalendarTextCache: @unchecked Sendable {
+    static let shared = CalendarTextCache()
+
+    /// Holds the locale's identifier, not the `Locale`: an autoupdating one stays equal to itself
+    /// when the user changes the language or the region.
+    private struct MonthKey: Hashable {
+        let year: Int
+        let month: Int
+        let locale: String
+    }
 
     private let lock = NSLock()
-    private var titles: [Int: String] = [:]
+    private var titles: [MonthKey: String] = [:]
+    private var weekdays: [String: [String]] = [:]
 
-    func monthTitle(year: Int, month: Int, calendar: Calendar) -> String {
-        let key = year * 16 + month
+    func monthTitle(year: Int, month: Int, locale: Locale, make: () -> String) -> String {
+        let key = MonthKey(year: year, month: month, locale: locale.identifier)
         lock.lock()
         if let cached = titles[key] {
             lock.unlock()
@@ -109,17 +147,29 @@ private final class CalendarTitleCache: @unchecked Sendable {
         }
         lock.unlock()
 
-        let title: String
-        if let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) {
-            title = date.formatted(.dateTime.year().month(.wide))
-        } else {
-            title = "\(year)-\(month)"
-        }
+        let title = make()
 
         lock.lock()
         titles[key] = title
         lock.unlock()
         return title
+    }
+
+    func weekdaySymbols(locale: Locale, make: () -> [String]) -> [String] {
+        let key = locale.identifier
+        lock.lock()
+        if let cached = weekdays[key] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let symbols = make()
+
+        lock.lock()
+        weekdays[key] = symbols
+        lock.unlock()
+        return symbols
     }
 }
 
@@ -143,7 +193,11 @@ public struct CalendarDateRange: Sendable, Equatable, Hashable {
     }
 
     public var formatted: String {
-        "\(start.formattedMedium) – \(end.formattedMedium)"
+        formatted(locale: .autoupdatingCurrent)
+    }
+
+    public func formatted(locale: Locale) -> String {
+        "\(start.formattedMedium(locale: locale)) – \(end.formattedMedium(locale: locale))"
     }
 }
 

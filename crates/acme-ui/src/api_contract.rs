@@ -298,3 +298,53 @@ fn every_gpui_component_api_matches_the_contract() {
         problems.join("\n  ")
     );
 }
+
+/// Every file of the design preview, without its comments.
+fn preview_source() -> String {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![source.join("preview.rs")];
+    for entry in fs::read_dir(source.join("preview")).expect("the preview's sections") {
+        files.push(entry.expect("a section").path());
+    }
+    files
+        .iter()
+        .flat_map(|file| {
+            let text = fs::read_to_string(file).expect("a section is readable");
+            text.lines()
+                .filter(|line| !line.trim_start().starts_with("//"))
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Whether `source` makes a `symbol`: `Symbol::new(`, or `symbol(` for one made by a function.
+fn makes(source: &str, symbol: &str) -> bool {
+    source.match_indices(symbol).any(|(start, _)| {
+        let before = source[..start].chars().next_back();
+        let after = &source[start + symbol.len()..];
+        !before.is_some_and(|before| before.is_alphanumeric() || before == '_')
+            && (after.starts_with('(') || after.starts_with("::"))
+    })
+}
+
+#[test]
+fn the_design_preview_shows_every_component() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/components.json");
+    let contract: Value =
+        serde_json::from_str(&fs::read_to_string(path).expect("contract")).expect("valid JSON");
+    let source = preview_source();
+    let missing: Vec<&str> = contract["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .filter_map(|component| component["clients"][CLIENT]["symbol"].as_str())
+        .filter(|symbol| !makes(&source, symbol))
+        .collect();
+    assert_eq!(
+        missing,
+        Vec::<&str>::new(),
+        "no section of the preview makes these"
+    );
+}

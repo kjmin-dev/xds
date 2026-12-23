@@ -11,8 +11,10 @@ use gpui_kit::{
 
 use crate::ButtonVariant;
 use crate::ControlSize;
+use crate::DirectionalExt as _;
 use crate::button;
 use crate::color;
+use crate::direction;
 use crate::labels;
 use crate::palette;
 use crate::theme;
@@ -114,7 +116,7 @@ impl RenderOnce for Spoiler {
             self.expand_label.unwrap_or(lbl.show_more)
         };
 
-        let clamped_height = (self.max_lines.max(1) as f32) * t.typography.body.line_height;
+        let clamped_height = (self.max_lines.max(1) as f32) * t.typography.body.line_height_px();
         let on_change = self.on_expanded_change;
 
         let toggle = button((self.id.clone(), "toggle"), toggle_label)
@@ -139,7 +141,7 @@ impl RenderOnce for Spoiler {
             .aria_label(self.label)
             .flex()
             .flex_col()
-            .items_start()
+            .items_start_in(direction(cx))
             .gap(px(t.space.s2))
             .child(
                 div()

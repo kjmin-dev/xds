@@ -10,12 +10,14 @@ export function ReasoningDemo() {
         steps={[
           {
             id: "s1",
-            text: "Inspect token contract — verified approval, diff, and message groups.",
+            label: "Inspect token contract",
+            detail: "Approval, diff, and message groups",
             status: "done",
           },
           {
             id: "s2",
-            text: "Run contrast checks — all pairings meet WCAG AA.",
+            label: "Run contrast checks",
+            detail: "All pairings meet WCAG AA",
             status: "done",
           },
         ]}

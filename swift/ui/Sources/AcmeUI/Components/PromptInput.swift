@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct AcmePromptOption: Sendable, Equatable, Hashable, Identifiable {
     public let value: String
@@ -45,6 +46,9 @@ public struct AcmePromptInput: View {
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
+    @State private var isFocused = false
 
     public init(
         label: String,
@@ -84,14 +88,9 @@ public struct AcmePromptInput: View {
         self.onTrigger = onTrigger
     }
 
-    private func detectTrigger(in text: String) {
-        guard let onTrigger else { return }
-        let lastToken = text.split(whereSeparator: \.isWhitespace).last.map(String.init) ?? ""
-        if lastToken.hasPrefix("@") || lastToken.hasPrefix("/") {
-            let trigger = String(lastToken.prefix(1))
-            let query = String(lastToken.dropFirst())
-            onTrigger(trigger, query)
-        }
+    private var canSubmit: Bool {
+        !disabled && isEnabled && !streaming
+            && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var body: some View {
@@ -128,15 +127,32 @@ public struct AcmePromptInput: View {
                 }
             }
 
-            SwiftUI.TextField(placeholder ?? "", text: $value, axis: .vertical)
-                .lineLimit(1...5)
-                .disabled(inactive)
-                .font(.system(size: theme.typography.body.fontSize))
-                .foregroundStyle(inactive ? c.textDisabled : c.fieldText)
-                .accessibilityLabel(label)
-                .onChange(of: value) { _, newValue in
-                    detectTrigger(in: newValue)
+            ZStack(alignment: .topLeading) {
+                if value.isEmpty, let placeholder {
+                    AcmeText(placeholder, variant: .body, tone: .inherit, color: c.fieldPlaceholder)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
+                PromptField(
+                    text: $value,
+                    label: label,
+                    hint: placeholder,
+                    disabled: inactive,
+                    font: theme.resolvedUIFont(
+                        theme.typography.body,
+                        dynamicTypeSize: dynamicTypeSize,
+                        boldText: legibilityWeight == .bold
+                    ),
+                    textColor: UIColor(inactive ? c.textDisabled : c.fieldText),
+                    tintColor: UIColor(c.accentDefault),
+                    onFocusChange: { isFocused = $0 },
+                    // On a touch keyboard Return starts a line, and the button submits.
+                    onReturn: theme.input == .pointer
+                        ? { if canSubmit { onSubmit?(value) } }
+                        : nil,
+                    onTrigger: onTrigger
+                )
+            }
 
             HStack(spacing: theme.space.s2) {
                 if let onAttach {
@@ -169,6 +185,8 @@ public struct AcmePromptInput: View {
                         .overlay(Capsule().strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
                     }
                     .disabled(inactive)
+                    .accessibilityLabel(labels.model)
+                    .accessibilityValue(selectedModelLabel ?? "")
                 }
 
                 Spacer(minLength: 0)
@@ -188,7 +206,7 @@ public struct AcmePromptInput: View {
                         submitLabel ?? labels.send,
                         variant: .primary,
                         size: .sm,
-                        disabled: inactive || value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                        disabled: !canSubmit,
                         iconStart: .send
                     ) {
                         onSubmit?(value)
@@ -199,6 +217,142 @@ public struct AcmePromptInput: View {
         .padding(theme.space.s3)
         .background(inactive ? c.backgroundDisabled : c.fieldBackground)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(c.fieldBorder, lineWidth: theme.border.widthThin))
+        .overlay(
+            shape.strokeBorder(
+                isFocused ? c.fieldBorderFocus : c.fieldBorder,
+                lineWidth: isFocused ? theme.border.widthThick : theme.border.widthThin
+            )
+        )
+    }
+}
+
+/// A mention or a command being typed: the trigger that starts the word at the caret, and the rest
+/// of the word before the caret.
+struct PromptTrigger: Equatable {
+    let trigger: String
+    let query: String
+
+    /// `caret` counts UTF-16 units, as a text view's selection does.
+    init?(text: String, caret: Int) {
+        let before = (text as NSString).substring(to: max(0, min(caret, text.utf16.count)))
+        let word = before[(before.lastIndex(where: \.isWhitespace).map(before.index(after:)) ?? before.startIndex)...]
+        guard let first = word.first, first == "@" || first == "/" else { return nil }
+        trigger = String(first)
+        query = String(word.dropFirst())
+    }
+}
+
+/// The text of a PromptInput: as tall as its lines, from two to eight, and scrolling past that.
+private struct PromptField: UIViewRepresentable {
+    static let lines: ClosedRange<CGFloat> = 2...8
+
+    @Binding var text: String
+    let label: String
+    let hint: String?
+    let disabled: Bool
+    let font: UIFont
+    let textColor: UIColor
+    let tintColor: UIColor
+    let onFocusChange: (Bool) -> Void
+    /// Return on a hardware keyboard, without Shift. Nil starts a line, as on a touch keyboard.
+    let onReturn: (() -> Void)?
+    let onTrigger: ((String, String) -> Void)?
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIView(context: Context) -> PromptTextView {
+        let view = PromptTextView(frame: .zero)
+        view.delegate = context.coordinator
+        view.backgroundColor = .clear
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.text = text
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ view: PromptTextView, context: Context) {
+        context.coordinator.parent = self
+        // What an input method is composing is not in the value yet, and setting the text ends it.
+        if view.text != text, view.markedTextRange == nil {
+            view.setTextKeepingCaret(text)
+        }
+        configure(view)
+    }
+
+    private func configure(_ view: PromptTextView) {
+        view.isEditable = !disabled
+        view.isSelectable = !disabled
+        if view.font != font { view.font = font }
+        view.textColor = textColor
+        view.tintColor = tintColor
+        view.onReturn = onReturn
+        view.accessibilityLabel = label
+        view.accessibilityHint = hint
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: PromptTextView, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0, width.isFinite else { return nil }
+        let content = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let room = Self.lines.lowerBound * font.lineHeight...Self.lines.upperBound * font.lineHeight
+        return CGSize(width: width, height: min(max(content, room.lowerBound), room.upperBound).rounded(.up))
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: PromptField
+
+        init(_ parent: PromptField) {
+            self.parent = parent
+        }
+
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            parent.onFocusChange(true)
+        }
+
+        func textViewDidEndEditing(_ textView: UITextView) {
+            parent.onFocusChange(false)
+        }
+
+        func textViewDidChange(_ textView: UITextView) {
+            let typed = textView.text ?? ""
+            let caret = textView.selectedRange
+            if parent.text != typed { parent.text = typed }
+            guard let onTrigger = parent.onTrigger, caret.length == 0,
+                let match = PromptTrigger(text: typed, caret: caret.location)
+            else { return }
+            onTrigger(match.trigger, match.query)
+        }
+    }
+}
+
+final class PromptTextView: UITextView {
+    var onReturn: (() -> Void)?
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let submits = presses.contains { press in
+            guard let key = press.key else { return false }
+            return key.keyCode == .keyboardReturnOrEnter && !key.modifierFlags.contains(.shift)
+        }
+        // The Return that ends a composition belongs to the input method.
+        if submits, markedTextRange == nil, let onReturn {
+            onReturn()
+        } else {
+            super.pressesBegan(presses, with: event)
+        }
+    }
+
+    /// Setting the text moves the caret to its end. An app that completes or corrects what is
+    /// before the caret leaves what is after it, so the caret stays in front of that.
+    func setTextKeepingCaret(_ next: String) {
+        let old = (text ?? "") as NSString
+        let caret = selectedRange.location + selectedRange.length
+        let after = old.substring(from: min(caret, old.length))
+        text = next
+        let length = next.utf16.count
+        let place = next.hasSuffix(after) ? length - after.utf16.count : min(caret, length)
+        selectedRange = NSRange(location: place, length: 0)
     }
 }

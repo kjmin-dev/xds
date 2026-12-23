@@ -116,6 +116,26 @@ struct Export {
     output: Option<String>,
 }
 
+/// The token tools the binary runs, under `SCRIPT_DIR`. A script that one of them imports has
+/// to be here too: Node finds a missing one only when a user runs the check.
+pub(crate) const CHECKER_FILES: [&str; 15] = [
+    "package.json",
+    "src/model.ts",
+    "src/themes.ts",
+    "src/contrast.ts",
+    "src/color-vision.ts",
+    "src/theme-contract.ts",
+    "src/check-theme.ts",
+    "src/apply-theme.ts",
+    "src/emit.ts",
+    "src/icons.ts",
+    "src/export-theme.ts",
+    "src/variants.ts",
+    "src/emit-variants.ts",
+    "src/check-variants.ts",
+    "src/export-variants.ts",
+];
+
 /// The token tools in a temporary directory, and the directory holding the design data.
 pub(crate) struct Checker {
     work: TempDir,
@@ -132,22 +152,7 @@ impl Checker {
         let work = tempdir().context("creating a temporary directory for the theme checker")?;
         // The binary supplies the code even when the user points at another project's data.
         let template = template::template();
-        for file in [
-            "package.json",
-            "src/model.ts",
-            "src/themes.ts",
-            "src/contrast.ts",
-            "src/theme-contract.ts",
-            "src/check-theme.ts",
-            "src/apply-theme.ts",
-            "src/emit.ts",
-            "src/icons.ts",
-            "src/export-theme.ts",
-            "src/variants.ts",
-            "src/emit-variants.ts",
-            "src/check-variants.ts",
-            "src/export-variants.ts",
-        ] {
+        for file in CHECKER_FILES {
             let path = format!("{SCRIPT_DIR}/{file}");
             render::write_file(work.path(), &path, &template.files[&path])?;
         }
@@ -183,7 +188,7 @@ impl Checker {
     }
 }
 
-const SCRIPT_DIR: &str = "tools/design-build";
+pub(crate) const SCRIPT_DIR: &str = "tools/design-build";
 
 /// The design files the token tools read: the contract, the tokens and the themes.
 fn is_design_file(path: &str) -> bool {

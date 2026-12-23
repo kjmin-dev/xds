@@ -1,3 +1,4 @@
+use nsh_core::element::{JsHost, JsIn, JsOwned, PropError, TsTypes};
 use nsh_core::prelude::*;
 
 use super::{
@@ -66,6 +67,34 @@ pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl
     })
 }
 
+/// A command palette's shortcut as TSX writes it: `true`, `false` or the keys.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PaletteShortcut(pub c::CommandPaletteShortcut);
+
+impl JsValue for PaletteShortcut {
+    fn ts_type(_: &mut TsTypes) -> String {
+        "boolean | string".into()
+    }
+
+    fn from_js(value: JsIn<'_>) -> Result<Self, PropError> {
+        value
+            .as_bool()
+            .map(Into::into)
+            .or_else(|| value.as_string().map(Into::into))
+            .map(Self)
+            .ok_or_else(|| value.expected("a boolean or the keys as a string"))
+    }
+
+    fn to_js<'a>(&self, host: &'a dyn JsHost) -> Result<JsOwned<'a>, PropError> {
+        let value = match &self.0 {
+            c::CommandPaletteShortcut::Standard => host.new_bool(true),
+            c::CommandPaletteShortcut::Off => host.new_bool(false),
+            c::CommandPaletteShortcut::Keys(keys) => host.new_string(keys)?,
+        };
+        Ok(JsOwned::new(host, value))
+    }
+}
+
 /// The props of [`CommandPalette`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct CommandPaletteProps {
@@ -80,8 +109,9 @@ pub struct CommandPaletteProps {
     pub placeholder: Prop<Option<SharedString>>,
     /// What it says while there is nothing to list.
     pub empty: Prop<Option<SharedString>>,
-    /// The keys that do the same, shown beside it.
-    pub shortcut: Prop<Option<SharedString>>,
+    /// Whether Command and K (Control and K off Apple's platforms) asks to open and to close it,
+    /// which it does unless this is false, or the keys that do instead: `"mod+shift+p"`.
+    pub shortcut: Prop<Option<PaletteShortcut>>,
 }
 
 /// The events of a [`CommandPalette`].
@@ -100,11 +130,9 @@ pub fn CommandPalette(
     cx: Scope<CommandPaletteEvent>,
 ) -> impl IntoElement {
     dynamic(move || {
-        if props.open.get() != Some(true) {
-            return view().into_element();
-        }
         let mut it = c::CommandPalette::new(props.commands.get().into_iter().map(Into::into));
-        it = it.open(true);
+        // Closed, it still hears its shortcut.
+        it = it.open(props.open.get() == Some(true));
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -115,7 +143,7 @@ pub fn CommandPalette(
             it = it.empty(value);
         }
         if let Some(value) = props.shortcut.get() {
-            it = it.shortcut(value);
+            it = it.shortcut(value.0);
         }
         it = it.on_open_change(move |value| cx.emit(CommandPaletteEvent::OpenChange(value)));
         it = it.on_select(move |value| cx.emit(CommandPaletteEvent::Select(value)));

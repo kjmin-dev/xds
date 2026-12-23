@@ -103,7 +103,7 @@ fun BarList(
         for (item in ordered) {
             val safeValue = if (item.value.isFinite()) item.value.coerceAtLeast(0f) else 0f
             val fraction = if (peak > 0f) (safeValue / peak).coerceIn(0f, 1f) else 0f
-            val displayValue = item.formattedValue ?: formatBarValue(item.value)
+            val displayValue = item.formattedValue ?: formatChartNumber(if (item.value.isFinite()) item.value else 0f)
             val rowModifier = Modifier
                 .fillMaxWidth()
                 .height(rowHeight)
@@ -114,7 +114,7 @@ fun BarList(
                             .focusRing(shape)
                             .clickable(role = Role.Button) { onSelect(item.id) }
                     } else {
-                        Modifier
+                        Modifier.semantics(mergeDescendants = true) {}
                     },
                 )
             Box(
@@ -155,10 +155,4 @@ fun BarList(
             }
         }
     }
-}
-
-private fun formatBarValue(value: Float): String {
-    if (!value.isFinite()) return "0"
-    val asInt = value.toInt()
-    return if (value == asInt.toFloat()) asInt.toString() else value.toString()
 }

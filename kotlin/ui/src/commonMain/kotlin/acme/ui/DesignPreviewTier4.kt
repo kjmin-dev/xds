@@ -10,27 +10,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 @Composable
-internal fun Tier4ComponentsSection() {
+internal fun Tier4ComponentsSection(open: PreviewOverlay? = null) {
     val colors = LocalColors.current
     var fabOpen by remember { mutableStateOf(false) }
     var wizardStep by remember { mutableStateOf(0) }
-    var lightboxOpen by remember { mutableStateOf(false) }
+    var lightboxOpen by remember { mutableStateOf(open == PreviewOverlay.Lightbox) }
     var lightboxIndex by remember { mutableStateOf(0) }
     var nativeValue by remember { mutableStateOf<String?>("kr") }
     var refreshing by remember { mutableStateOf(false) }
-    var sortableIds by remember { mutableStateOf(listOf("1", "2", "3")) }
+    var sortableIds by remember { mutableStateOf(listOf("1", "2", "3", "4")) }
     var spoilerExpanded by remember { mutableStateOf(false) }
-    var tourOpen by remember { mutableStateOf(true) }
+    var tourOpen by remember { mutableStateOf(open == PreviewOverlay.Tour) }
+    var drawerOpen by remember { mutableStateOf(open == PreviewOverlay.Drawer) }
+    var shellSize by remember { mutableStateOf(AppShellSizeClass.Compact) }
+    var refreshes by remember { mutableStateOf(0) }
     var tourStep by remember { mutableStateOf(0) }
     var wheelValue by remember { mutableStateOf("md") }
 
@@ -38,15 +45,33 @@ internal fun Tier4ComponentsSection() {
         mapOf(
             "1" to SortableListItem("1", "Design tokens", "Single source of truth"),
             "2" to SortableListItem("2", "Component contract", "11 client targets"),
-            "3" to SortableListItem("3", "Visual regression", "Light and dark previews"),
+            "3" to SortableListItem("3", "Release", "Always third", disabled = true),
+            "4" to SortableListItem("4", "Visual regression", "Light and dark previews"),
         )
     }
 
     Section("Tier 4 — Layout, Media & Touch") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            Box(modifier = Modifier.fillMaxWidth().height(160.dp)) {
-                AppShell(title = "Workspace") {
-                    Text("Adaptive shell main region", style = Typography.body, tone = TextTone.Secondary)
+            Box(modifier = Modifier.fillMaxWidth().height(Space.s16 * 4)) {
+                AppShell(
+                    title = "Workspace",
+                    sidebar = { ShellLinks() },
+                    navigationRail = { Icon(IconName.House, Modifier.padding(Space.s4)) },
+                    drawer = { ShellLinks() },
+                    drawerOpen = drawerOpen,
+                    onDrawerOpenChange = { drawerOpen = it },
+                    onSizeClassChange = { shellSize = it },
+                ) {
+                    Text("Laid out as ${shellSize.name.lowercase()}", style = Typography.body, tone = TextTone.Secondary)
+                }
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(Space.s16 * 4)) {
+                AppShell(
+                    title = "Medium workspace",
+                    navigationRail = { Icon(IconName.House, Modifier.padding(Space.s4)) },
+                    sizeClass = AppShellSizeClass.Medium,
+                ) {
+                    Text("A rail, whatever the width", style = Typography.body, tone = TextTone.Secondary)
                 }
             }
 
@@ -95,7 +120,8 @@ internal fun Tier4ComponentsSection() {
                 options = listOf(
                     WheelOption("sm", "Compact"),
                     WheelOption("md", "Comfortable"),
-                    WheelOption("lg", "Spacious"),
+                    WheelOption("lg", "Spacious", disabled = true),
+                    WheelOption("xl", "Generous"),
                 ),
                 value = wheelValue,
                 onValueChange = { wheelValue = it },
@@ -118,16 +144,36 @@ internal fun Tier4ComponentsSection() {
 
             PullToRefresh(
                 refreshing = refreshing,
-                onRefresh = { refreshing = !refreshing },
+                onRefresh = { refreshing = true },
+                modifier = Modifier.height(Space.s16 * 2),
             ) {
-                Text("Pull down to refresh feed", style = Typography.body, tone = TextTone.Secondary)
+                LaunchedEffect(refreshing) {
+                    if (refreshing) {
+                        delay(1500)
+                        refreshes++
+                        refreshing = false
+                    }
+                }
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    repeat(6) {
+                        Text(
+                            "Feed item ${it + 1}, refreshed $refreshes times",
+                            Modifier.padding(vertical = Space.s2),
+                            style = Typography.body,
+                            tone = TextTone.Secondary,
+                        )
+                    }
+                }
+            }
+            PullToRefresh(refreshing = true, onRefresh = {}, modifier = Modifier.height(Space.s16)) {
+                Text("Refreshing", style = Typography.body, tone = TextTone.Secondary)
             }
 
             FormWizard(
                 label = "Onboarding wizard",
                 steps = listOf(
                     FormWizardStep("account", "Account", "Profile details"),
-                    FormWizardStep("team", "Team", "Invite members"),
+                    FormWizardStep("team", "Team", "Invite members", optional = true),
                     FormWizardStep("confirm", "Confirm", "Review settings"),
                 ),
                 currentStep = wizardStep,
@@ -137,16 +183,25 @@ internal fun Tier4ComponentsSection() {
                 Text("Step ${wizardStep + 1} content", style = Typography.body, tone = TextTone.Primary)
             }
 
+            Button(
+                label = "Start tour",
+                onClick = {
+                    tourStep = 0
+                    tourOpen = true
+                },
+                modifier = Modifier.tourTarget("start"),
+                variant = ButtonVariant.Secondary,
+                size = ControlSize.Sm,
+            )
             Tour(
                 open = tourOpen,
                 steps = listOf(
-                    TourStep("t1", "Welcome to XDS", "One token source across every platform."),
+                    TourStep("t1", "Welcome to XDS", "One token source across every platform.", target = "start"),
                     TourStep("t2", "Theme & Contrast", "Toggle dark mode and more contrast anytime."),
                 ),
                 currentStep = tourStep,
                 onStepChange = { tourStep = it },
                 onOpenChange = { tourOpen = it },
-                onComplete = { tourStep = 0 },
             )
 
             Button(
@@ -158,14 +213,22 @@ internal fun Tier4ComponentsSection() {
             Lightbox(
                 open = lightboxOpen,
                 items = listOf(
-                    LightboxItem("l1", "", "Placeholder preview", "Sample media item 1"),
-                    LightboxItem("l2", "", "Second preview", "Sample media item 2"),
+                    LightboxItem("l1", null, "Placeholder preview", "Sample media item 1"),
+                    LightboxItem("l2", null, "Second preview", "Sample media item 2"),
                 ),
                 index = lightboxIndex,
                 onIndexChange = { lightboxIndex = it },
                 onOpenChange = { lightboxOpen = it },
             )
 
+            Fab(
+                icon = IconName.Plus,
+                label = "Open quick actions",
+                open = true,
+                tone = FabTone.Neutral,
+                actions = listOf(FabAction("note", "New note", IconName.FileText), FabAction("other", "Something else")),
+                onOpenChange = {},
+            )
             Fab(
                 icon = IconName.Plus,
                 label = "Quick actions",
@@ -178,5 +241,12 @@ internal fun Tier4ComponentsSection() {
                 onAction = {},
             )
         }
+    }
+}
+
+@Composable
+private fun ShellLinks() {
+    Column(Modifier.padding(Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+        for (link in listOf("Inbox", "Projects", "Settings")) Text(link, style = Typography.label, tone = TextTone.Primary)
     }
 }

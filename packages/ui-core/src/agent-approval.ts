@@ -1,3 +1,5 @@
+import type { ComponentLabels } from "./labels.ts";
+
 export type AgentApprovalTone = "low" | "medium" | "high";
 
 export type AgentApprovalStatus = "pending" | "approved" | "rejected" | "edited";
@@ -28,15 +30,31 @@ export const AGENT_APPROVAL_PARTS = {
   edit: "acme-agent-approval__edit",
 } as const;
 
-export function agentApprovalToneLabel(tone: AgentApprovalTone): string {
-  if (tone === "low") return "Low risk";
-  if (tone === "high") return "High risk";
-  return "Medium risk";
+const TONE_LABEL = {
+  low: "riskLow",
+  medium: "riskMedium",
+  high: "riskHigh",
+} as const satisfies Record<AgentApprovalTone, keyof ComponentLabels>;
+
+const STATUS_LABEL = {
+  pending: "statusPending",
+  approved: "approved",
+  rejected: "rejected",
+  edited: "edited",
+} as const satisfies Record<AgentApprovalStatus, keyof ComponentLabels>;
+
+/** The name of a level of risk, among the labels. */
+export function agentApprovalToneLabel(
+  tone: AgentApprovalTone,
+  labels: Pick<ComponentLabels, (typeof TONE_LABEL)[AgentApprovalTone]>,
+): string {
+  return labels[TONE_LABEL[tone]];
 }
 
-export function agentApprovalStatusLabel(status: AgentApprovalStatus): string {
-  if (status === "approved") return "Approved";
-  if (status === "rejected") return "Rejected";
-  if (status === "edited") return "Edited";
-  return "Pending";
+/** The name of what was decided, among the labels. */
+export function agentApprovalStatusLabel(
+  status: AgentApprovalStatus,
+  labels: Pick<ComponentLabels, (typeof STATUS_LABEL)[AgentApprovalStatus]>,
+): string {
+  return labels[STATUS_LABEL[status]];
 }

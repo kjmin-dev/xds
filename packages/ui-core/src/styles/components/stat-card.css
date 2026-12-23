@@ -42,7 +42,7 @@
     font-size: var(--acme-typography-title-size);
     font-weight: var(--acme-typography-title-weight);
     line-height: var(--acme-typography-title-line-height);
-    letter-spacing: var(--acme-typography-title-tracking);
+    letter-spacing: var(--acme-typography-title-letter-spacing);
     color: var(--acme-color-text-primary);
     font-variant-numeric: tabular-nums;
   }

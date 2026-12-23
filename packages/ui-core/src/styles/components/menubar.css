@@ -1,9 +1,17 @@
 /*
- * Menubar: desktop application horizontal menu bar with top-level menus and item selection.
+ * Menubar: the names of an application's menus, and Zag's menu machine for the one that is open,
+ * whose list is in the body only while open or animating out.
+ *
+ * Parts: `.acme-menubar__trigger` (a name), `__positioner` (placed by Zag), `__popup` (the list,
+ * role="menu"), `__item` with `__item--danger`, `__item-label`, `__shortcut`, `__separator`.
+ * States: `[aria-expanded="true"]` on the name whose menu is open, `[data-highlighted]` on the
+ * item the arrow keys or the pointer are on (the focus stays on the list, so it is the only sign
+ * of it), `[data-disabled]`, and `[data-state="closed"]` on the list while it animates out.
  */
 @layer components {
   .acme-menubar {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--acme-space-1);
     padding: var(--acme-space-1);
@@ -13,14 +21,10 @@
     color: var(--acme-color-text-primary);
   }
 
-  .acme-menubar__menu-wrap {
-    position: relative;
-  }
-
   .acme-menubar__trigger {
     display: inline-flex;
     align-items: center;
-    min-height: var(--acme-size-control-sm);
+    min-height: max(var(--acme-size-control-sm), var(--acme-size-target-min));
     padding: 0 var(--acme-space-2);
     border: 0;
     border-radius: var(--acme-radius-sm);
@@ -31,78 +35,135 @@
     line-height: var(--acme-typography-label-line-height);
     cursor: pointer;
     outline: none;
+    user-select: none;
   }
 
-  .acme-menubar__trigger:hover,
   .acme-menubar__trigger[aria-expanded="true"] {
     background-color: var(--acme-color-menu-item-background-hover);
+  }
+
+  @media (hover: hover) {
+    .acme-menubar__trigger:hover {
+      background-color: var(--acme-color-menu-item-background-hover);
+    }
   }
 
   .acme-menubar__trigger:focus-visible {
     box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
   }
 
+  .acme-menubar__positioner {
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+  }
+
   .acme-menubar__popup {
-    position: absolute;
-    top: calc(100% + var(--acme-space-1));
-    inset-inline-start: 0;
-    z-index: 30;
-    min-width: 12rem;
+    display: flex;
+    flex-direction: column;
+    min-width: calc(4 * var(--acme-space-12));
+    max-width: calc(100svw - 2 * var(--acme-space-4));
+    max-height: var(--available-height);
     padding: var(--acme-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--acme-space-1);
+    scrollbar-width: thin;
     border: var(--acme-border-width-thin) solid var(--acme-color-menu-border);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-menu-background);
     color: var(--acme-color-menu-text);
-    box-shadow: var(--acme-shadow-overlay);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    box-shadow: var(--acme-shadow-raised);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    animation: acme-menubar-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
+  }
+
+  /* A closing list takes no more presses. */
+  .acme-menubar__popup[data-state="closed"] {
+    animation: acme-overlay-exit var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-menubar__popup,
+    .acme-menubar__popup[data-state="closed"] {
+      animation: none;
+    }
   }
 
   .acme-menubar__item {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
-    gap: var(--acme-space-3);
-    width: 100%;
-    padding: var(--acme-space-2) var(--acme-space-2);
-    border: 0;
+    gap: var(--acme-space-6);
+    min-height: max(var(--acme-size-list-row-compact), var(--acme-size-target-min));
+    padding: var(--acme-space-1) var(--acme-space-2);
     border-radius: var(--acme-radius-sm);
-    background-color: transparent;
     color: var(--acme-color-menu-text);
     font-size: var(--acme-typography-detail-size);
-    text-align: start;
+    font-weight: var(--acme-typography-detail-weight);
+    line-height: var(--acme-typography-detail-line-height);
+    white-space: nowrap;
     cursor: pointer;
     outline: none;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .acme-menubar__item:hover:not(:disabled),
-  .acme-menubar__item:focus-visible:not(:disabled) {
+  .acme-menubar__item[data-highlighted] {
     background-color: var(--acme-color-menu-item-background-hover);
   }
 
-  .acme-menubar__item[data-danger="true"] {
+  .acme-menubar__item:active {
+    background-color: var(--acme-color-menu-item-background-pressed);
+  }
+
+  .acme-menubar__item--danger {
     color: var(--acme-color-menu-danger-text);
   }
 
-  .acme-menubar__item[data-danger="true"]:hover:not(:disabled) {
+  .acme-menubar__item--danger[data-highlighted],
+  .acme-menubar__item--danger:active {
     background-color: var(--acme-color-menu-danger-background-hover);
   }
 
-  .acme-menubar__item:disabled {
-    color: var(--acme-color-menu-text-disabled);
-    cursor: not-allowed;
+  .acme-menubar__shortcut {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
   }
 
-  .acme-menubar__shortcut {
-    font-size: var(--acme-typography-footnote-size);
-    color: var(--acme-color-text-secondary);
+  /* Recolored, not faded, like a disabled button. */
+  .acme-menubar__item[data-disabled] {
+    color: var(--acme-color-menu-text-disabled);
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .acme-menubar__separator {
-    border: 0;
+    flex-shrink: 0;
     height: var(--acme-border-width-thin);
-    margin: var(--acme-space-1) 0;
+    margin-block: var(--acme-space-1);
     background-color: var(--acme-color-menu-border);
+  }
+
+  /* As in menu.css: forced colors draw every fill in the page's color. */
+  @media (forced-colors: active) {
+    .acme-menubar__trigger[aria-expanded="true"],
+    .acme-menubar__item[data-highlighted] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
+/* Literals: a custom property inside a keyframe keeps WebKit from running the animation on the
+   compositor. */
+@keyframes acme-menubar-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.25rem, 0) scale(0.95);
   }
 }

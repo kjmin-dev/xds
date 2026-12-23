@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { rootPart, SPOILER_PARTS, type SpoilerBaseProps } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+// Cuts long content off after a number of lines, with a toggle that shows the rest. Content that
+// fits has no toggle. Without `expanded` it keeps its own state, from `defaultExpanded`.
+import { rootPart, SPOILER_PARTS, type SpoilerBaseProps, watchSpoiler } from "@acme/ui-core";
+import { ref, useId, useTemplateRef, watch } from "vue";
+import { useControllable } from "./controlled.ts";
 import { useLabels } from "./labels.ts";
 
 export type SpoilerProps = SpoilerBaseProps;
@@ -15,17 +18,25 @@ const props = withDefaults(defineProps<SpoilerProps>(), {
 const emit = defineEmits<{
   expandedChange: [expanded: boolean];
 }>();
+defineSlots<{ default(): unknown }>();
 
 const labels = useLabels();
 const contentId = useId();
-const internal = ref(props.defaultExpanded);
-const isExpanded = computed(() => (props.expanded !== undefined ? props.expanded : internal.value));
-
-const toggle = () => {
-  const next = !isExpanded.value;
-  if (props.expanded === undefined) internal.value = next;
-  emit("expandedChange", next);
-};
+const { value: open, set } = useControllable(
+  "expanded",
+  () => props.expanded ?? false,
+  () => props.defaultExpanded,
+  (next) => emit("expandedChange", next),
+);
+const content = useTemplateRef<HTMLDivElement>("content");
+const clamped = ref(false);
+watch(
+  content,
+  (element, _, onCleanup) => {
+    if (element) onCleanup(watchSpoiler(element, (next) => (clamped.value = next)));
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>
@@ -33,23 +44,25 @@ const toggle = () => {
     role="region"
     :aria-label="label"
     :class="rootPart('Spoiler')"
-    :data-expanded="isExpanded ? 'true' : 'false'"
+    :data-expanded="open ? 'true' : 'false'"
   >
     <div
       :id="contentId"
+      ref="content"
       :class="SPOILER_PARTS.content"
       :style="{ '--acme-spoiler-max-lines': String(maxLines) }"
     >
       <slot />
     </div>
     <button
+      v-if="clamped"
       type="button"
       :class="SPOILER_PARTS.toggle"
-      :aria-expanded="isExpanded"
+      :aria-expanded="open"
       :aria-controls="contentId"
-      @click="toggle"
+      @click="set(!open)"
     >
-      {{ isExpanded ? (collapseLabel ?? labels.showLess) : (expandLabel ?? labels.showMore) }}
+      {{ open ? (collapseLabel ?? labels.showLess) : (expandLabel ?? labels.showMore) }}
     </button>
   </div>
 </template>

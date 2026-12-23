@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter/widgets.dart';
 
+import 'chart_layout.dart';
 import 'defaults.dart';
 import 'theme.dart';
 
@@ -22,7 +24,8 @@ class ChartSeries {
   final String label;
   final List<double> data;
 
-  /// Optional 1..6 semantic chart color slot; defaults to `(index % 6) + 1`.
+  /// Which of the six chart colors it has, from 1; that of its place among the series unless set.
+  /// The slices of a pie or a donut start from it.
   final int? colorIndex;
 
   @override
@@ -37,7 +40,8 @@ class ChartSeries {
   int get hashCode => Object.hash(id, label, colorIndex, Object.hashAll(data));
 }
 
-/// Token-driven cross-platform data visualization supporting line, area, bar, pie, and donut charts.
+/// Values as lines, areas, bars, or the slices of a pie or a donut. Bars and areas start at zero,
+/// and a negative value goes down from it. Assistive technology reads the values by category.
 class Chart extends StatelessWidget {
   const Chart({
     super.key,
@@ -55,29 +59,23 @@ class Chart extends StatelessWidget {
 
   /// Without one, it is the closest [Defaults]' or `line`.
   final ChartVariant? variant;
+
+  /// A pie and a donut are of the first one alone.
   final List<ChartSeries> series;
+
+  /// What the places along the axis, or the slices, are called: by their number unless set.
   final List<String>? categories;
   final double height;
   final bool showGrid;
   final bool showLegend;
   final bool showAxis;
 
-  static Color _colorForSlot(
-    List<Color> palette,
-    int? colorIndex,
-    int fallbackIndex,
-  ) {
-    final raw = colorIndex ?? (fallbackIndex + 1);
-    final idx = ((raw - 1) % palette.length + palette.length) % palette.length;
-    return palette[idx];
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
     final c = theme.colors;
-    final defaults = Defaults.of(context).chart;
-    final resolvedVariant = variant ?? defaults.variant ?? ChartVariant.line;
+    final resolvedVariant =
+        variant ?? Defaults.of(context).chart.variant ?? ChartVariant.line;
     final palette = [
       c.chart1,
       c.chart2,
@@ -86,34 +84,36 @@ class Chart extends StatelessWidget {
       c.chart5,
       c.chart6,
     ];
-    final isCircular =
+    Color color(int wanted) => palette[(wanted - 1) % palette.length];
+
+    final isRound =
         resolvedVariant == ChartVariant.pie ||
         resolvedVariant == ChartVariant.donut;
-    final axisStyle = theme.text(theme.typography.footnote, c.chartAxis);
-    final legendStyle = theme.text(theme.typography.footnote, c.textSecondary);
-    final textDirection = Directionality.of(context);
-
-    final legendItems = <(String, Color)>[];
-    if (showLegend) {
-      if (isCircular && series.length == 1 && series.first.data.length > 1) {
-        final values = series.first.data;
-        for (var i = 0; i < values.length; i++) {
-          final sliceLabel = categories != null && i < categories!.length
-              ? categories![i]
-              : 'Slice ${i + 1}';
-          legendItems.add((sliceLabel, _colorForSlot(palette, null, i)));
-        }
-      } else {
-        for (var i = 0; i < series.length; i++) {
-          final s = series[i];
-          legendItems.add((s.label, _colorForSlot(palette, s.colorIndex, i)));
-        }
-      }
-    }
+    final drawn = isRound ? series.take(1).toList() : series;
+    final named = categories ?? const <String>[];
+    final count = drawn.fold(
+      named.length,
+      (most, one) => math.max(most, one.data.length),
+    );
+    final places = [
+      for (var i = 0; i < count; i++) i < named.length ? named[i] : '${i + 1}',
+    ];
+    final colors = isRound
+        ? [
+            for (var i = 0; i < count; i++)
+              color((drawn.firstOrNull?.colorIndex ?? 1) + i),
+          ]
+        : [
+            for (final (at, one) in drawn.indexed)
+              color(one.colorIndex ?? at + 1),
+          ];
+    final names = isRound ? places : [for (final one in drawn) one.label];
+    final format = numberFormatOf(context);
 
     return Semantics(
       label: label,
       container: true,
+      explicitChildNodes: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,43 +122,70 @@ class Chart extends StatelessWidget {
           SizedBox(
             height: height,
             width: double.infinity,
-            child: ExcludeSemantics(
-              child: CustomPaint(
-                painter: _ChartPainter(
-                  variant: resolvedVariant,
-                  series: series,
-                  categories: categories,
-                  palette: palette,
-                  gridColor: c.chartGrid,
-                  axisStyle: axisStyle,
-                  showGrid: showGrid,
-                  showAxis: showAxis,
-                  textDirection: textDirection,
-                ),
+            child: CustomPaint(
+              painter: _ChartPainter(
+                variant: resolvedVariant,
+                series: drawn,
+                categories: named,
+                colors: colors,
+                values: [
+                  for (final (index, place) in places.indexed)
+                    [
+                      place,
+                      for (final one in drawn)
+                        if (index < one.data.length && one.data[index].isFinite)
+                          '${one.label} ${format.format(one.data[index])}',
+                    ].join(', '),
+                ],
+                tickName: format.format,
+                locale: format.locale,
+                theme: theme,
+                labelStyle: theme
+                    .text(theme.typography.footnote, c.chartAxis)
+                    .copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                scaler: MediaQuery.textScalerOf(context),
+                showGrid: showGrid,
+                showAxis: showAxis,
+                direction: Directionality.of(context),
               ),
             ),
           ),
-          if (showLegend && legendItems.isNotEmpty)
-            Wrap(
-              spacing: theme.space.s3,
-              runSpacing: theme.space.s1,
-              children: [
-                for (final (itemLabel, itemColor) in legendItems)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: theme.space.s1,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: itemColor,
-                          borderRadius: BorderRadius.circular(theme.radius.sm),
+          if (showLegend && names.isNotEmpty)
+            // The values name the series too.
+            ExcludeSemantics(
+              child: Wrap(
+                spacing: theme.space.s3,
+                runSpacing: theme.space.s1,
+                children: [
+                  for (final (index, name) in names.indexed)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: theme.space.s1,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors[index],
+                            borderRadius: BorderRadius.circular(
+                              theme.radius.sm,
+                            ),
+                          ),
+                          child: SizedBox.square(dimension: theme.space.s2),
                         ),
-                        child: const SizedBox(width: 8, height: 8),
-                      ),
-                      Text(itemLabel, style: legendStyle),
-                    ],
-                  ),
-              ],
+                        Flexible(
+                          child: Text(
+                            name,
+                            style: theme.text(
+                              theme.typography.footnote,
+                              c.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
         ],
       ),
@@ -166,324 +193,240 @@ class Chart extends StatelessWidget {
   }
 }
 
-class _ChartDomain {
-  const _ChartDomain({
-    required this.min,
-    required this.max,
-    required this.ticks,
-  });
-
-  final double min;
-  final double max;
-  final List<double> ticks;
-}
-
-_ChartDomain _computeDomain(List<ChartSeries> series) {
-  final values = <double>[];
-  for (final s in series) {
-    for (final v in s.data) {
-      if (v.isFinite) values.add(v);
-    }
-  }
-  if (values.isEmpty) {
-    return const _ChartDomain(min: 0, max: 100, ticks: [0, 33, 67, 100]);
-  }
-  var rawMin = 0.0;
-  var rawMax = values.first;
-  for (final v in values) {
-    if (v < rawMin) rawMin = v;
-    if (v > rawMax) rawMax = v;
-  }
-  final maxVal = rawMax == rawMin ? rawMin + 1 : rawMax;
-  final step = (maxVal - rawMin) / 3;
-  final ticks = [
-    for (var i = 0; i < 4; i++) ((rawMin + step * i) * 100).round() / 100,
-  ];
-  return _ChartDomain(min: rawMin, max: maxVal, ticks: ticks);
-}
-
-String _formatTick(double value) =>
-    value == value.roundToDouble() ? value.round().toString() : '$value';
-
 class _ChartPainter extends CustomPainter {
-  const _ChartPainter({
+  _ChartPainter({
     required this.variant,
     required this.series,
     required this.categories,
-    required this.palette,
-    required this.gridColor,
-    required this.axisStyle,
+    required this.colors,
+    required this.values,
+    required this.tickName,
+    required this.locale,
+    required this.theme,
+    required this.labelStyle,
+    required this.scaler,
     required this.showGrid,
     required this.showAxis,
-    required this.textDirection,
+    required this.direction,
   });
 
   final ChartVariant variant;
   final List<ChartSeries> series;
-  final List<String>? categories;
-  final List<Color> palette;
-  final Color gridColor;
-  final TextStyle axisStyle;
+  final List<String> categories;
+
+  /// Those of the series, or of the slices.
+  final List<Color> colors;
+
+  /// What is read of each place: its category, and every series with its value.
+  final List<String> values;
+  final String Function(double) tickName;
+  final String locale;
+  final AcmeThemeData theme;
+  final TextStyle labelStyle;
+  final TextScaler scaler;
   final bool showGrid;
   final bool showAxis;
-  final TextDirection textDirection;
+  final TextDirection direction;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
     if (variant == ChartVariant.pie || variant == ChartVariant.donut) {
-      _paintCircular(canvas, size);
+      _paintRound(canvas, size);
     } else {
-      _paintCartesian(canvas, size);
+      _paintAxes(canvas, size);
     }
   }
 
-  void _paintCircular(Canvas canvas, Size size) {
-    final values = <(double, Color)>[];
-    if (series.length == 1 && series.first.data.length > 1) {
-      for (var i = 0; i < series.first.data.length; i++) {
-        final v = series.first.data[i];
-        if (v.isFinite && v > 0) {
-          values.add((v, Chart._colorForSlot(palette, null, i)));
-        }
-      }
-    } else {
-      for (var i = 0; i < series.length; i++) {
-        final s = series[i];
-        var sum = 0.0;
-        for (final v in s.data) {
-          if (v.isFinite && v > 0) sum += v;
-        }
-        if (sum > 0) {
-          values.add((sum, Chart._colorForSlot(palette, s.colorIndex, i)));
-        }
-      }
-    }
-    if (values.isEmpty) return;
-
-    final total = values.fold<double>(0, (acc, e) => acc + e.$1);
-    if (total <= 0) return;
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final outerR = math.max(12.0, math.min(size.width, size.height) / 2 - 12);
-    final innerR = variant == ChartVariant.donut ? outerR * 0.55 : 0.0;
-    final outerRect = Rect.fromCircle(center: center, radius: outerR);
-    final innerRect = Rect.fromCircle(center: center, radius: innerR);
-
-    var startAngle = -math.pi / 2;
-    for (final (value, color) in values) {
-      final sweep = (value / total) * math.pi * 2;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.fill;
-      if (values.length == 1) {
-        if (innerR > 0) {
-          final ring = Path()
-            ..fillType = PathFillType.evenOdd
-            ..addOval(outerRect)
-            ..addOval(innerRect);
-          canvas.drawPath(ring, paint);
-        } else {
-          canvas.drawCircle(center, outerR, paint);
-        }
-        return;
-      }
-      final path = Path();
-      if (innerR > 0) {
-        final endAngle = startAngle + sweep;
-        path
-          ..moveTo(
-            center.dx + outerR * math.cos(startAngle),
-            center.dy + outerR * math.sin(startAngle),
-          )
-          ..arcTo(outerRect, startAngle, sweep, false)
-          ..lineTo(
-            center.dx + innerR * math.cos(endAngle),
-            center.dy + innerR * math.sin(endAngle),
-          )
-          ..arcTo(innerRect, endAngle, -sweep, false)
-          ..close();
+  void _paintRound(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final thick = theme.border.widthThick;
+    final outer = math.max(1.0, size.shortestSide / 2 - thick);
+    final inner = variant == ChartVariant.donut ? outer * 0.55 : 0.0;
+    final slices = chartSlices(series.firstOrNull?.data ?? const []);
+    final edge = Paint()
+      ..color = theme.colors.backgroundSurface
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = thick;
+    for (final (index, start, sweep) in slices) {
+      final whole = slices.length == 1;
+      final outside = Rect.fromCircle(center: center, radius: outer);
+      final inside = Rect.fromCircle(center: center, radius: inner);
+      final path = Path()..fillType = PathFillType.evenOdd;
+      if (whole) {
+        // An arc that ends where it starts is not drawn.
+        path.addOval(outside);
+        if (inner > 0) path.addOval(inside);
       } else {
         path
-          ..moveTo(center.dx, center.dy)
-          ..arcTo(outerRect, startAngle, sweep, false)
+          ..arcTo(outside, start, sweep, true)
+          ..arcTo(inside, start + sweep, -sweep, false)
           ..close();
       }
-      canvas.drawPath(path, paint);
-      startAngle += sweep;
+      canvas.drawPath(path, Paint()..color = colors[index]);
+      if (!whole) canvas.drawPath(path, edge);
     }
   }
 
-  void _paintCartesian(Canvas canvas, Size size) {
-    final domain = _computeDomain(series);
-    final padLeft = showAxis ? 36.0 : 8.0;
-    const padRight = 12.0;
-    const padTop = 12.0;
-    final padBottom = showAxis ? 24.0 : 8.0;
-    final innerW = math.max(1.0, size.width - padLeft - padRight);
-    final innerH = math.max(1.0, size.height - padTop - padBottom);
-    final span = domain.max - domain.min == 0 ? 1.0 : domain.max - domain.min;
+  TextPainter _label(String text) => TextPainter(
+    text: TextSpan(text: text, style: labelStyle),
+    textDirection: direction,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+
+  void _paintAxes(Canvas canvas, Size size) {
+    final space = theme.space, border = theme.border;
+    final ltr = direction == TextDirection.ltr;
+    final scale = ChartScale.of(series);
+    final ticks = [for (final tick in scale.ticks) _label(tickName(tick))];
+    final names = [for (final name in categories) _label(name)];
+    double widest(List<TextPainter> of) =>
+        of.fold(0, (most, label) => math.max(most, label.width));
+
+    final line = ticks.first.height;
+    final gutter = showAxis ? widest(ticks) + space.s2 : 0.0;
+    // Half a line above the highest value, whose label is centered on it.
+    final top = line / 2 + border.widthThick;
+    final bottom = showAxis ? line + space.s1 : border.widthThick;
+    final at = ChartPlot(
+      plot: Rect.fromLTWH(
+        ltr ? gutter : 0,
+        top,
+        math.max(1, size.width - gutter),
+        math.max(1, size.height - top - bottom),
+      ),
+      scale: scale,
+      count: values.length,
+      direction: direction,
+    );
+
+    void across(double y, Color color) => canvas.drawLine(
+      Offset(at.plot.left, y),
+      Offset(at.plot.right, y),
+      Paint()
+        ..color = color
+        ..strokeWidth = border.widthThin,
+    );
 
     if (showGrid) {
-      final gridPaint = Paint()
-        ..color = gridColor
-        ..strokeWidth = 1.0
-        ..style = PaintingStyle.stroke;
-      for (var i = 0; i < domain.ticks.length; i++) {
-        final y =
-            padTop + (1 - i / math.max(1, domain.ticks.length - 1)) * innerH;
-        canvas.drawLine(
-          Offset(padLeft, y),
-          Offset(size.width - padRight, y),
-          gridPaint,
-        );
+      for (final tick in scale.ticks) {
+        if (tick != 0) across(at.y(tick), theme.colors.chartGrid);
       }
     }
-
     if (showAxis) {
-      for (var i = 0; i < domain.ticks.length; i++) {
-        final y =
-            padTop + (1 - i / math.max(1, domain.ticks.length - 1)) * innerH;
-        final painter = TextPainter(
-          text: TextSpan(text: _formatTick(domain.ticks[i]), style: axisStyle),
-          textDirection: textDirection,
-          maxLines: 1,
-        )..layout();
-        painter.paint(
+      for (final (index, label) in ticks.indexed) {
+        label.paint(
           canvas,
           Offset(
-            math.max(0, padLeft - 6 - painter.width),
-            y - painter.height / 2,
+            ltr
+                ? gutter - space.s2 - label.width
+                : size.width - gutter + space.s2,
+            at.y(scale.ticks[index]) - label.height / 2,
           ),
         );
       }
-      if (categories != null && categories!.isNotEmpty) {
-        final count = categories!.length;
-        for (var i = 0; i < count; i++) {
-          final x = variant == ChartVariant.bar
-              ? padLeft + ((i + 0.5) / count) * innerW
-              : count == 1
-              ? padLeft + innerW / 2
-              : padLeft + (i / (count - 1)) * innerW;
-          final painter = TextPainter(
-            text: TextSpan(text: categories![i], style: axisStyle),
-            textDirection: textDirection,
-            maxLines: 1,
-          )..layout();
-          final dx = (x - painter.width / 2)
-              .clamp(0.0, math.max(0.0, size.width - painter.width))
-              .toDouble();
-          painter.paint(canvas, Offset(dx, size.height - painter.height - 2));
-        }
+      final every = at.labelEvery(widest(names) + space.s1);
+      for (final (index, label) in names.indexed) {
+        if (index % every != 0) continue;
+        label.paint(
+          canvas,
+          Offset(at.x(index) - label.width / 2, size.height - label.height),
+        );
       }
     }
 
     if (variant == ChartVariant.bar) {
-      var groupCount = 0;
-      for (final s in series) {
-        if (s.data.length > groupCount) groupCount = s.data.length;
+      for (final (one, bar) in at.bars(series)) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(bar, Radius.circular(border.widthThick)),
+          Paint()..color = colors[one],
+        );
       }
-      if (groupCount == 0 || series.isEmpty) return;
-      final groupWidth = innerW / groupCount;
-      final groupPad = groupWidth * 0.16;
-      final barGap = series.length > 1 ? 2.0 : 0.0;
-      final usable = math.max(1.0, groupWidth - groupPad * 2);
-      final barW = math.max(
-        2.0,
-        (usable - barGap * (series.length - 1)) / series.length,
-      );
-      final baselineY = padTop + innerH;
-
-      for (var sIdx = 0; sIdx < series.length; sIdx++) {
-        final s = series[sIdx];
-        final paint = Paint()
-          ..color = Chart._colorForSlot(palette, s.colorIndex, sIdx)
-          ..style = PaintingStyle.fill;
-        for (var i = 0; i < s.data.length; i++) {
-          final v = s.data[i].isFinite ? s.data[i] : domain.min;
-          final ratio = ((v - domain.min) / span).clamp(0.0, 1.0);
-          final h = math.max(2.0, ratio * innerH);
-          final x =
-              padLeft + i * groupWidth + groupPad + sIdx * (barW + barGap);
-          final rect = Rect.fromLTWH(x, baselineY - h, barW, h);
-          canvas.drawRRect(
-            RRect.fromRectAndCorners(
-              rect,
-              topLeft: const Radius.circular(2),
-              topRight: const Radius.circular(2),
-            ),
-            paint,
-          );
-        }
-      }
-      return;
     }
-
-    for (var sIdx = 0; sIdx < series.length; sIdx++) {
-      final s = series[sIdx];
-      if (s.data.isEmpty) continue;
-      final color = Chart._colorForSlot(palette, s.colorIndex, sIdx);
-      final points = <Offset>[];
-      for (var i = 0; i < s.data.length; i++) {
-        final v = s.data[i].isFinite ? s.data[i] : domain.min;
-        final x = s.data.length == 1
-            ? padLeft + innerW / 2
-            : padLeft + (i / (s.data.length - 1)) * innerW;
-        final y = padTop + (1 - (v - domain.min) / span) * innerH;
-        points.add(Offset(x, y));
-      }
-
-      if (variant == ChartVariant.area && points.isNotEmpty) {
-        final baselineY = padTop + innerH;
-        final areaPath = Path()..moveTo(points.first.dx, baselineY);
-        for (final pt in points) {
-          areaPath.lineTo(pt.dx, pt.dy);
-        }
-        areaPath
-          ..lineTo(points.last.dx, baselineY)
-          ..close();
+    final lines = variant == ChartVariant.bar
+        ? const <(int, List<Offset>)>[]
+        : [
+            for (final (one, series) in series.indexed)
+              for (final run in at.runs(series.data)) (one, run),
+          ];
+    if (variant == ChartVariant.area) {
+      for (final (one, run) in lines) {
         canvas.drawPath(
-          areaPath,
-          Paint()
-            ..color = color.withValues(alpha: 0.2)
-            ..style = PaintingStyle.fill,
+          Path()..addPolygon([
+            Offset(run.first.dx, at.zero),
+            ...run,
+            Offset(run.last.dx, at.zero),
+          ], true),
+          Paint()..color = colors[one].withValues(alpha: 0.18),
         );
       }
-
-      final linePaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-
-      if (points.length == 1) {
+    }
+    // Over the bars and the areas, which start at it.
+    across(at.zero, theme.colors.chartAxis);
+    for (final (one, run) in lines) {
+      if (run.length == 1) {
+        // A value alone has no line to be on.
         canvas.drawCircle(
-          points.first,
-          3.0,
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.fill,
+          run.single,
+          border.widthThick,
+          Paint()..color = colors[one],
         );
-      } else {
-        final path = Path()..moveTo(points.first.dx, points.first.dy);
-        for (var i = 1; i < points.length; i++) {
-          path.lineTo(points[i].dx, points[i].dy);
-        }
-        canvas.drawPath(path, linePaint);
+        continue;
       }
+      canvas.drawPath(
+        Path()..addPolygon(run, false),
+        Paint()
+          ..color = colors[one]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = border.widthThick
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
     }
   }
+
+  /// A part of the chart for each category, from the side reading starts, to be found by touch and
+  /// read in order.
+  @override
+  SemanticsBuilderCallback get semanticsBuilder => (size) {
+    final width = size.width / math.max(1, values.length);
+    return [
+      for (final (index, value) in values.indexed)
+        CustomPainterSemantics(
+          key: ValueKey(index),
+          rect: Rect.fromLTWH(
+            direction == TextDirection.ltr
+                ? index * width
+                : size.width - (index + 1) * width,
+            0,
+            width,
+            size.height,
+          ),
+          properties: SemanticsProperties(
+            label: value,
+            textDirection: direction,
+          ),
+        ),
+    ];
+  };
+
+  @override
+  bool shouldRebuildSemantics(_ChartPainter oldDelegate) =>
+      direction != oldDelegate.direction ||
+      !listEquals(values, oldDelegate.values);
 
   @override
   bool shouldRepaint(_ChartPainter oldDelegate) =>
       variant != oldDelegate.variant ||
-      gridColor != oldDelegate.gridColor ||
-      axisStyle != oldDelegate.axisStyle ||
+      theme != oldDelegate.theme ||
+      labelStyle != oldDelegate.labelStyle ||
+      scaler != oldDelegate.scaler ||
+      locale != oldDelegate.locale ||
       showGrid != oldDelegate.showGrid ||
       showAxis != oldDelegate.showAxis ||
-      textDirection != oldDelegate.textDirection ||
+      direction != oldDelegate.direction ||
       !listEquals(series, oldDelegate.series) ||
       !listEquals(categories, oldDelegate.categories) ||
-      !listEquals(palette, oldDelegate.palette);
+      !listEquals(colors, oldDelegate.colors);
 }

@@ -76,6 +76,9 @@ test("built @xds/react-native keeps react-native-gesture-handler external and in
       "ColorPicker.js",
       "DateRangePicker.js",
       "Menu.js",
+      "SortableList.js",
+      "SwipeableRow.js",
+      "WheelPicker.js",
     ]);
   } finally {
     await rm(out, { recursive: true, force: true });

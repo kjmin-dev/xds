@@ -7,6 +7,13 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { OVERLAYS } from "../src/preview/page.ts";
 
+/**
+ * How Chrome is started to take the captures. Drawn on the GPU, the edges of a curve or a letter
+ * depend on what else the GPU has to do, so that the same page comes out in several ways on a
+ * busy machine. Drawn on the CPU it comes out the same, byte for byte.
+ */
+export const CHROME = { channel: "chrome", args: ["--disable-gpu-rasterization"] };
+
 export const WIDTHS = [1280, 390];
 export const THEMES = ["light", "dark"];
 
@@ -165,6 +172,25 @@ export function differingPixels(page: Page, a: Buffer, b: Buffer, tolerance?: To
 }
 
 export type Captured = { name: string; shots: Map<string, Buffer> };
+
+/** The captures of two apps that differ, as the filter that takes only those again. */
+export async function differingCaptures(
+  page: Page,
+  first: Captured,
+  other: Captured,
+  tolerance?: Tolerance,
+): Promise<Required<CaptureFilter>> {
+  const found = { sections: [] as string[], overlays: [] as string[] };
+  for (const [name, shot] of first.shots) {
+    const twin = other.shots.get(name);
+    // One that only one app has cannot be taken again in the other.
+    if (!twin || shot.equals(twin)) continue;
+    if ((await differingPixels(page, shot, twin, tolerance)) === 0) continue;
+    if (name.startsWith("open=")) found.overlays.push(name.slice("open=".length));
+    else found.sections.push(name);
+  }
+  return found;
+}
 
 /**
  * Compares every capture of two apps, writes both sides of each that differs to `dir`, and says

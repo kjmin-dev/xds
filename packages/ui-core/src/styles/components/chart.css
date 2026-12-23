@@ -1,5 +1,14 @@
+/*
+ * Chart: an SVG of lines, areas, bars, or the slices of a pie, its legend, and its values in a
+ * table that only assistive technology reads.
+ *
+ * Parts: `.acme-chart` (the figure), `__svg`, `__grid`, `__zero` (the line at zero), `__tick` and
+ * `__category` (the labels), `__area`, `__line`, `__bar`, `__slice`, `__legend`, `__legend-item`,
+ * `__legend-swatch`, `__table`. What is drawn for a series takes its color by `[data-color]`.
+ */
 @layer components {
   .acme-chart {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--acme-space-2);
@@ -10,84 +19,107 @@
     display: block;
     width: 100%;
     overflow: visible;
+    /* The labels are placed from the left, whatever the page's direction. */
+    direction: ltr;
+  }
+
+  /* Read from the right, a chart is drawn from the right: mirrored, with its labels turned back.
+     A pie goes clockwise in either direction. */
+  .acme-chart__svg:not([data-round]):dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  /* About its own place, which each label gives as its `transform-origin`: WebKit does not find the
+     box of a text for `transform-box`, and draws the label outside the chart. */
+  .acme-chart__svg:not([data-round]):dir(rtl) text {
+    transform: scaleX(-1);
   }
 
   .acme-chart__grid {
     stroke: var(--acme-color-chart-grid);
-    stroke-width: 1;
+    stroke-width: var(--acme-border-width-thin);
   }
 
-  .acme-chart__axis {
+  .acme-chart__zero {
+    stroke: var(--acme-color-chart-axis);
+    stroke-width: var(--acme-border-width-thin);
+  }
+
+  .acme-chart__tick,
+  .acme-chart__category {
     fill: var(--acme-color-chart-axis);
-    font-size: var(--acme-typography-detail-size);
+    font-size: var(--acme-typography-footnote-size);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-chart__tick {
+    text-anchor: end;
+  }
+
+  /* Turned back about its end, a tick's label would lie over the drawing. */
+  .acme-chart__svg:dir(rtl) .acme-chart__tick {
+    text-anchor: start;
+  }
+
+  .acme-chart__category {
+    text-anchor: middle;
+  }
+
+  .acme-chart [data-color="1"] {
+    --chart-color: var(--acme-color-chart-1);
+  }
+
+  .acme-chart [data-color="2"] {
+    --chart-color: var(--acme-color-chart-2);
+  }
+
+  .acme-chart [data-color="3"] {
+    --chart-color: var(--acme-color-chart-3);
+  }
+
+  .acme-chart [data-color="4"] {
+    --chart-color: var(--acme-color-chart-4);
+  }
+
+  .acme-chart [data-color="5"] {
+    --chart-color: var(--acme-color-chart-5);
+  }
+
+  .acme-chart [data-color="6"] {
+    --chart-color: var(--acme-color-chart-6);
   }
 
   .acme-chart__line {
     fill: none;
-    stroke-width: 2;
+    stroke: var(--chart-color);
+    stroke-width: var(--acme-border-width-thick);
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
   .acme-chart__area {
+    fill: var(--chart-color);
     opacity: 0.18;
-    stroke: none;
   }
 
   .acme-chart__bar {
-    rx: 2;
+    fill: var(--chart-color);
+    rx: calc(var(--acme-radius-sm) / 3);
   }
 
   .acme-chart__slice {
+    fill: var(--chart-color);
     stroke: var(--acme-color-background-surface);
-    stroke-width: 1.5;
-  }
-
-  .acme-chart [data-color="1"] {
-    stroke: var(--acme-color-chart-1);
-    fill: var(--acme-color-chart-1);
-  }
-
-  .acme-chart [data-color="2"] {
-    stroke: var(--acme-color-chart-2);
-    fill: var(--acme-color-chart-2);
-  }
-
-  .acme-chart [data-color="3"] {
-    stroke: var(--acme-color-chart-3);
-    fill: var(--acme-color-chart-3);
-  }
-
-  .acme-chart [data-color="4"] {
-    stroke: var(--acme-color-chart-4);
-    fill: var(--acme-color-chart-4);
-  }
-
-  .acme-chart [data-color="5"] {
-    stroke: var(--acme-color-chart-5);
-    fill: var(--acme-color-chart-5);
-  }
-
-  .acme-chart [data-color="6"] {
-    stroke: var(--acme-color-chart-6);
-    fill: var(--acme-color-chart-6);
-  }
-
-  .acme-chart__line[data-color] {
-    fill: none;
-  }
-
-  .acme-chart__area[data-color],
-  .acme-chart__bar[data-color] {
-    stroke: none;
+    stroke-width: var(--acme-border-width-thick);
   }
 
   .acme-chart__legend {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--acme-space-3);
+    gap: var(--acme-space-1) var(--acme-space-3);
     font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
     color: var(--acme-color-text-secondary);
   }
 
@@ -98,33 +130,86 @@
   }
 
   .acme-chart__legend-swatch {
-    width: 0.625rem;
-    height: 0.625rem;
+    width: var(--acme-space-2-5);
+    height: var(--acme-space-2-5);
     border-radius: var(--acme-radius-full);
+    background-color: var(--chart-color);
     flex-shrink: 0;
   }
 
-  .acme-chart__legend-swatch[data-color="1"] {
-    background-color: var(--acme-color-chart-1);
-  }
+  /* The system's colors, which are fewer than the chart's and may be close to each other: lines
+     are told apart by their dashes, and bars and slices by an outline. */
+  @media (forced-colors: active) {
+    .acme-chart [data-color="1"] {
+      --chart-color: CanvasText;
+    }
 
-  .acme-chart__legend-swatch[data-color="2"] {
-    background-color: var(--acme-color-chart-2);
-  }
+    .acme-chart [data-color="2"] {
+      --chart-color: Highlight;
+    }
 
-  .acme-chart__legend-swatch[data-color="3"] {
-    background-color: var(--acme-color-chart-3);
-  }
+    .acme-chart [data-color="3"] {
+      --chart-color: LinkText;
+    }
 
-  .acme-chart__legend-swatch[data-color="4"] {
-    background-color: var(--acme-color-chart-4);
-  }
+    .acme-chart [data-color="4"] {
+      --chart-color: GrayText;
+    }
 
-  .acme-chart__legend-swatch[data-color="5"] {
-    background-color: var(--acme-color-chart-5);
-  }
+    .acme-chart [data-color="5"] {
+      --chart-color: VisitedText;
+    }
 
-  .acme-chart__legend-swatch[data-color="6"] {
-    background-color: var(--acme-color-chart-6);
+    .acme-chart [data-color="6"] {
+      --chart-color: ActiveText;
+    }
+
+    .acme-chart__line[data-color="2"] {
+      stroke-dasharray: 6 4;
+    }
+
+    .acme-chart__line[data-color="3"] {
+      stroke-dasharray: 1 5;
+    }
+
+    .acme-chart__line[data-color="4"] {
+      stroke-dasharray: 10 4;
+    }
+
+    .acme-chart__line[data-color="5"] {
+      stroke-dasharray: 8 4 1 4;
+    }
+
+    .acme-chart__line[data-color="6"] {
+      stroke-dasharray: 3 3;
+    }
+
+    .acme-chart__svg {
+      forced-color-adjust: none;
+    }
+
+    .acme-chart__grid {
+      stroke: GrayText;
+    }
+
+    .acme-chart__zero {
+      stroke: CanvasText;
+    }
+
+    .acme-chart__tick,
+    .acme-chart__category {
+      fill: CanvasText;
+    }
+
+    .acme-chart__bar,
+    .acme-chart__slice {
+      stroke: CanvasText;
+      stroke-width: var(--acme-border-width-thin);
+    }
+
+    .acme-chart__legend-swatch {
+      border: var(--acme-border-width-thin) solid CanvasText;
+      forced-color-adjust: none;
+    }
   }
 }

@@ -24,5 +24,26 @@ class ReasoningSpecimen extends StatelessWidget {
         ),
       ],
     ),
+    Reasoning(
+      streaming: true,
+      defaultOpen: true,
+      steps: [
+        ReasoningStep(
+          id: 's1',
+          label: 'Read the contract',
+          status: ReasoningStepStatus.done,
+        ),
+        ReasoningStep(
+          id: 's2',
+          label: 'Compare the clients',
+          status: ReasoningStepStatus.running,
+        ),
+        ReasoningStep(
+          id: 's3',
+          label: 'Write the summary',
+          status: ReasoningStepStatus.pending,
+        ),
+      ],
+    ),
   ]);
 }

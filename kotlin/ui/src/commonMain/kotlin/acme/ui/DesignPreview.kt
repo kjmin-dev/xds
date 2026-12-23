@@ -84,7 +84,7 @@ fun DesignPreview(
 }
 
 /** What the preview can start with open, so that it can be drawn into an image open. */
-enum class PreviewOverlay { Sheet, Menu, Popover, Select, DatePicker, DateRange, Dialog, Toast }
+enum class PreviewOverlay { Sheet, Menu, Popover, Select, DatePicker, DateRange, Dialog, Toast, Drawer, Lightbox, Tour }
 
 /**
  * The design preview in the form that draws it into an image, as the library's external check
@@ -162,7 +162,7 @@ fun DesignPreviewScreen(
                     "tier1" to { Tier1ComponentsSection() },
                     "tier2" to { Tier2ComponentsSection() },
                     "tier3" to { Tier3ComponentsSection() },
-                    "tier4" to { Tier4ComponentsSection() },
+                    "tier4" to { Tier4ComponentsSection(open) },
                     "rating" to { RatingSection() },
                     "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },

@@ -22,6 +22,8 @@ export {
 export const DEFAULT_LABELS = {
   // keep-sorted start
   approve: "Approve",
+  approved: "Approved",
+  assistant: "Assistant",
   attach: "Attach",
   back: "Back",
   breadcrumb: "Breadcrumb",
@@ -43,6 +45,7 @@ export const DEFAULT_LABELS = {
   dropFiles: "Drop files here",
   edit: "Edit",
   editCell: "Edit cell",
+  edited: "Edited",
   end: "End",
   expand: "Expand",
   expandRow: "Expand row",
@@ -53,17 +56,22 @@ export const DEFAULT_LABELS = {
   hue: "Hue",
   increment: "Increase",
   jumpToLatest: "Jump to latest",
+  model: "Model",
   moreActions: "More actions",
   moveDown: "Move down",
   moveUp: "Move up",
+  navigation: "Navigation",
+  next: "Next",
   nextBranch: "Next branch",
   nextMonth: "Next month",
   nextPage: "Next page",
   nextSlide: "Next slide",
   noMatches: "No matches",
   notHelpful: "Not helpful",
+  optional: "Optional",
   pagination: "Pagination",
   pinDigit: "Digit {index} of {length}",
+  preview: "Preview",
   previousBranch: "Previous branch",
   previousMonth: "Previous month",
   previousPage: "Previous page",
@@ -72,9 +80,13 @@ export const DEFAULT_LABELS = {
   refresh: "Refresh",
   regenerate: "Regenerate",
   reject: "Reject",
+  rejected: "Rejected",
   removeItem: "Remove {name}",
   resizeColumn: "Resize column",
   resizePane: "Resize pane",
+  riskHigh: "High risk",
+  riskLow: "Low risk",
+  riskMedium: "Medium risk",
   selectAll: "Select all",
   selectRow: "Select row",
   send: "Send",
@@ -85,8 +97,17 @@ export const DEFAULT_LABELS = {
   sortedDescending: "Sorted descending",
   sources: "Sources",
   start: "Start",
+  statusError: "Error",
+  statusPending: "Pending",
+  statusRunning: "Running",
+  statusSuccess: "Success",
   stepCompleted: "Completed",
+  stepProgress: "Step {index} of {length}",
   stop: "Stop",
+  system: "System",
+  toolInput: "Input",
+  toolOutput: "Output",
+  user: "User",
   zoom: "Zoom",
   // keep-sorted end
 } as const;
@@ -131,6 +152,11 @@ export function resolveLabelLocale(locale: string): LabelLocale {
     if (tag.toLowerCase() === language) return tag;
   }
   return "en";
+}
+
+/** `Step {index} of {length}` with its numbers, for the one at `index`, counted from 0. */
+export function countLabel(template: string, index: number, length: number): string {
+  return template.replaceAll("{index}", String(index + 1)).replaceAll("{length}", String(length));
 }
 
 /** Returns a fresh copy of the built-in component labels for a BCP-47 locale tag. */

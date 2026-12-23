@@ -13,7 +13,7 @@ import { flush } from "solid-js";
 
 /** After `onChange`: puts the parent's value back into a field that did not take the edit. */
 export function keepValue(
-  element: HTMLInputElement | HTMLTextAreaElement,
+  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: () => string,
 ): void {
   flush();

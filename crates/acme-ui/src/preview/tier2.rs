@@ -35,8 +35,8 @@ pub fn render(look: Look, _cx: &App) -> Div {
             Chart::new(
                 "Monthly revenue",
                 [
-                    ChartSeries::new("Revenue", [32.0, 44.0, 38.0, 56.0, 62.0, 74.0]),
-                    ChartSeries::new("Costs", [21.0, 24.0, 26.0, 30.0, 31.0, 35.0]),
+                    ChartSeries::new("revenue", "Revenue", [32.0, 44.0, 38.0, 56.0, 62.0, 74.0]),
+                    ChartSeries::new("costs", "Costs", [21.0, 24.0, 26.0, 30.0, 31.0, 35.0]),
                 ],
             )
             .variant(ChartVariant::Area)
@@ -45,8 +45,21 @@ pub fn render(look: Look, _cx: &App) -> Div {
         )
         .child(
             Chart::new(
+                "Change from last month",
+                [
+                    ChartSeries::new("revenue", "Revenue", [12.0, -6.0, 18.0, 0.0, 9.0, -14.0]),
+                    ChartSeries::new("costs", "Costs", [3.0, 2.0, -4.0, 5.0, -7.0, 4.0])
+                        .color_index(4),
+                ],
+            )
+            .variant(ChartVariant::Bar)
+            .categories(["Jan", "Feb", "Mar", "Apr", "May", "Jun"])
+            .height(180.0),
+        )
+        .child(
+            Chart::new(
                 "Regional share",
-                [ChartSeries::new("Share", [42.0, 28.0, 19.0, 11.0])],
+                [ChartSeries::new("share", "Share", [42.0, 28.0, 19.0, 11.0])],
             )
             .variant(ChartVariant::Donut)
             .categories(["NA", "EU", "APAC", "Other"])

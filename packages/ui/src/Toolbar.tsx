@@ -1,11 +1,11 @@
 import {
   classes,
-  moveToolbarFocus,
+  manageToolbar,
   rootAttributes,
   rootPart,
   type ToolbarBaseProps,
 } from "@acme/ui-core";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { RootProps } from "./root.ts";
 
 export type { ToolbarOrientation } from "@acme/ui-core";
@@ -15,23 +15,28 @@ export type ToolbarProps = ToolbarBaseProps &
     children: ReactNode;
   };
 
-/** Single tab-stop toolbar grouping related action controls with roving arrow-key focus. */
+/**
+ * A row of controls that is one stop of the Tab key, the control focused last. The arrow keys,
+ * Home and End move between the controls, whichever they are.
+ */
 export function Toolbar(props: ToolbarProps) {
   const { label, orientation = "horizontal", children, className, style } = props;
-  const rootRef = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => (root.current ? manageToolbar(root.current, orientation) : undefined),
+    [orientation],
+  );
 
   return (
     <div
       {...rootAttributes(props)}
-      ref={rootRef}
+      ref={root}
       role="toolbar"
       aria-label={label}
       aria-orientation={orientation}
-      tabIndex={-1}
       data-orientation={orientation}
       className={classes(rootPart("Toolbar"), className)}
       style={style}
-      onKeyDown={(event) => moveToolbarFocus(rootRef.current, event.nativeEvent, orientation)}
     >
       {children}
     </div>

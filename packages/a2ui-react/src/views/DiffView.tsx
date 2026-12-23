@@ -10,8 +10,8 @@ export const view: View<"DiffView"> = ({ props }) => (
     lines={items(props.lines).map((line) => ({
       type: line.type ?? "context",
       content: line.content ?? "",
-      oldNumber: line.oldLine,
-      newNumber: line.newLine,
+      oldLine: line.oldLine,
+      newLine: line.newLine,
     }))}
   />
 );

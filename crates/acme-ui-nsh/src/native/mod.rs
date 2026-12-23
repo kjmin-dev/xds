@@ -135,7 +135,6 @@ pub use crate::components::tier4::StackAlign;
 pub use crate::components::tier4::StackGap;
 pub use crate::components::tier4::StackJustify;
 pub use crate::components::tier4::StackLayout;
-pub use crate::components::tier4::SwipeAction;
 pub use crate::components::tier4::SwipeActionTone;
 pub use crate::components::tier4::ToolbarOrientation;
 pub use crate::components::tier4::TourStep;

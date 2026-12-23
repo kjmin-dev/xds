@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public enum AcmeMessageRole: String, Sendable, Hashable, CaseIterable {
     case user
@@ -30,6 +31,7 @@ public struct AcmeMessage<Content: View>: View {
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
+    @Environment(\.acmeFeedArrival) private var arrival
 
     public init(
         role: AcmeMessageRole,
@@ -62,11 +64,18 @@ public struct AcmeMessage<Content: View>: View {
         self.hasExtraContent = true
     }
 
+    private func announce() {
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: "\(author ?? defaultAuthor): \(text)"
+        )
+    }
+
     private var defaultAuthor: String {
         switch role {
-        case .user: return "User"
-        case .assistant: return "Assistant"
-        case .system: return "System"
+        case .user: return labels.user
+        case .assistant: return labels.assistant
+        case .system: return labels.system
         }
     }
 
@@ -86,6 +95,77 @@ public struct AcmeMessage<Content: View>: View {
         }
     }
 
+    @ViewBuilder
+    private var branches: some View {
+        if let idx = branchIndex, let count = branchCount, count > 1, let onBranchChange {
+            AcmeIconButton(
+                icon: .chevronLeft,
+                label: labels.previousBranch,
+                variant: .ghost,
+                size: .sm,
+                disabled: idx <= 0
+            ) {
+                onBranchChange(max(0, idx - 1))
+            }
+            AcmeText("\(idx + 1) / \(count)", variant: .footnote, tone: .secondary)
+                .fixedSize()
+                .accessibilityLabel(labels.formatStepProgress(idx + 1, of: count))
+            AcmeIconButton(
+                icon: .chevronRight,
+                label: labels.nextBranch,
+                variant: .ghost,
+                size: .sm,
+                disabled: idx >= count - 1
+            ) {
+                onBranchChange(min(count - 1, idx + 1))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        if let onCopy {
+            AcmeIconButton(
+                icon: .copy,
+                label: labels.copy,
+                variant: .ghost,
+                size: .sm,
+                action: onCopy
+            )
+        }
+
+        if let onRegenerate {
+            AcmeIconButton(
+                icon: .rotateCcw,
+                label: labels.regenerate,
+                variant: .ghost,
+                size: .sm,
+                action: onRegenerate
+            )
+        }
+
+        if let onFeedback {
+            AcmeIconButton(
+                icon: .thumbsUp,
+                label: labels.helpful,
+                variant: .ghost,
+                size: .sm,
+                selected: feedback == .up
+            ) {
+                onFeedback(.up)
+            }
+            AcmeIconButton(
+                icon: .thumbsDown,
+                label: labels.notHelpful,
+                variant: .ghost,
+                size: .sm,
+                selected: feedback == .down
+            ) {
+                onFeedback(.down)
+            }
+        }
+    }
+
     public var body: some View {
         let c = theme.colors
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
@@ -96,84 +176,35 @@ public struct AcmeMessage<Content: View>: View {
         VStack(alignment: .leading, spacing: theme.space.s2) {
             HStack(spacing: theme.space.s2) {
                 AcmeText(displayAuthor, variant: .label, tone: .inherit, color: bubbleTextColor(colors: c))
+                    .accessibilityAddTraits(.isHeader)
                 if let timestamp, !timestamp.isEmpty {
                     AcmeText(timestamp, variant: .footnote, tone: .secondary)
                 }
                 Spacer(minLength: 0)
-                if streaming {
-                    AcmeSpinner(size: .sm, color: bubbleTextColor(colors: c))
-                }
             }
 
-            AcmeText(text, variant: .body, tone: .inherit, color: bubbleTextColor(colors: c))
+            if streaming {
+                StreamingText(text: text, color: bubbleTextColor(colors: c))
+                    // Starts the cursor again: a repeating animation does not stop by itself.
+                    .id(theme.reducedMotion)
+            } else {
+                AcmeText(text, variant: .body, tone: .inherit, color: bubbleTextColor(colors: c))
+            }
 
             if hasExtraContent {
                 extraContent()
             }
 
             if showActions {
-                HStack(spacing: theme.space.s1_5) {
-                    if let idx = branchIndex, let count = branchCount, count > 1, let onBranchChange {
-                        AcmeIconButton(
-                            icon: .chevronLeft,
-                            label: labels.previousBranch,
-                            variant: .ghost,
-                            size: .sm,
-                            disabled: idx <= 0
-                        ) {
-                            onBranchChange(max(0, idx - 1))
-                        }
-                        AcmeText("\(idx + 1) / \(count)", variant: .footnote, tone: .secondary)
-                        AcmeIconButton(
-                            icon: .chevronRight,
-                            label: labels.nextBranch,
-                            variant: .ghost,
-                            size: .sm,
-                            disabled: idx >= count - 1
-                        ) {
-                            onBranchChange(min(count - 1, idx + 1))
-                        }
+                // In a narrow feed the branches have a row of their own.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: theme.space.s1_5) {
+                        branches
+                        actions
                     }
-
-                    if let onCopy {
-                        AcmeIconButton(
-                            icon: .copy,
-                            label: labels.copy,
-                            variant: .ghost,
-                            size: .sm,
-                            action: onCopy
-                        )
-                    }
-
-                    if let onRegenerate {
-                        AcmeIconButton(
-                            icon: .rotateCcw,
-                            label: labels.regenerate,
-                            variant: .ghost,
-                            size: .sm,
-                            action: onRegenerate
-                        )
-                    }
-
-                    if let onFeedback {
-                        AcmeIconButton(
-                            icon: .thumbsUp,
-                            label: labels.helpful,
-                            variant: .ghost,
-                            size: .sm,
-                            selected: feedback == .up
-                        ) {
-                            onFeedback(.up)
-                        }
-                        AcmeIconButton(
-                            icon: .thumbsDown,
-                            label: labels.notHelpful,
-                            variant: .ghost,
-                            size: .sm,
-                            selected: feedback == .down
-                        ) {
-                            onFeedback(.down)
-                        }
+                    VStack(alignment: .leading, spacing: theme.space.s1) {
+                        HStack(spacing: theme.space.s1_5) { branches }
+                        HStack(spacing: theme.space.s1_5) { actions }
                     }
                 }
                 .padding(.top, theme.space.s1)
@@ -186,6 +217,14 @@ public struct AcmeMessage<Content: View>: View {
         .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(displayAuthor)
+        .accessibilityAddTraits(streaming ? .updatesFrequently : [])
+        // Once it is whole: a screen reader would start over at each word that arrives.
+        .onAppear {
+            if !streaming, arrival?.isNew() == true { announce() }
+        }
+        .onChange(of: streaming) { _, streams in
+            if !streams, arrival != nil { announce() }
+        }
     }
 }
 
@@ -218,5 +257,53 @@ public extension AcmeMessage where Content == EmptyView {
         self.onFeedback = onFeedback
         self.extraContent = { EmptyView() }
         self.hasExtraContent = false
+    }
+}
+
+/// Text that is still arriving, with a cursor after its last letter that fades out and back.
+private struct StreamingText: View {
+    let text: String
+    let color: Color
+
+    @State private var faded = false
+    @Environment(\.acmeTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    var body: some View {
+        // Two texts of the same letters break into the same lines, so the cursor of the second,
+        // the only one that fades, is where the first leaves room for it.
+        ZStack(alignment: .topLeading) {
+            line(text: color, cursor: .clear)
+                .accessibilityLabel(text)
+            line(text: .clear, cursor: color)
+                .opacity(faded ? 0 : 1)
+                .accessibilityHidden(true)
+        }
+        .onAppear {
+            guard !theme.reducedMotion else { return }
+            withAnimation(
+                .easeInOut(duration: theme.motion.durationPulse / 2).repeatForever(autoreverses: true)
+            ) {
+                faded = true
+            }
+        }
+    }
+
+    private func line(text textColor: Color, cursor cursorColor: Color) -> some View {
+        let token = theme.typography.body
+        // The joiner keeps the cursor on the line of the last letter.
+        let letters = SwiftUI.Text(text).foregroundColor(textColor)
+            + SwiftUI.Text("\u{2060}\u{258D}").foregroundColor(cursorColor)
+        return letters
+            .font(
+                theme.resolvedFont(
+                    token,
+                    dynamicTypeSize: dynamicTypeSize,
+                    boldText: legibilityWeight == .bold
+                )
+            )
+            .tracking(token.letterSpacing)
+            .lineSpacing(theme.lineSpacing(for: token, dynamicTypeSize: dynamicTypeSize))
     }
 }

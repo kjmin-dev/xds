@@ -10,10 +10,24 @@
     };
 </script>
 
+<!--
+  @component
+  Inline citation pills, or a list of cited references. A pointer or the keyboard's focus on an
+  inline citation shows its source beside it; a press chooses the source.
+-->
 <script lang="ts">
-  import { SOURCES_PARTS, classes, rootAttributes, rootPart, sourceDomain } from "@acme/ui-core";
+  import {
+    SOURCES_PARTS,
+    classes,
+    hasSourcePreview,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
+  import HoverCard from "./HoverCard.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import SourceCitation from "./SourceCitation.svelte";
+  import SourceText from "./SourceText.svelte";
 
   let {
     label,
@@ -45,20 +59,22 @@
   </div>
   <ol class={SOURCES_PARTS.list}>
     {#each items as item, index (item.id)}
-      {@const domain = sourceDomain(item)}
+      {#snippet citation()}
+        <SourceCitation
+          {item}
+          {index}
+          snippet={variant === "list"}
+          onPress={() => onSelect?.(item.id)}
+        />
+      {/snippet}
       <li class={SOURCES_PARTS.item}>
-        <button type="button" class={SOURCES_PARTS.button} onclick={() => onSelect?.(item.id)}>
-          <span class={SOURCES_PARTS.index}>{index + 1}</span>
-          <span class={SOURCES_PARTS.content}>
-            <span class={SOURCES_PARTS.title}>{item.title}</span>
-            {#if domain}
-              <span class={SOURCES_PARTS.domain}>{domain}</span>
-            {/if}
-            {#if variant === "list" && item.snippet}
-              <span class={SOURCES_PARTS.snippet}>{item.snippet}</span>
-            {/if}
-          </span>
-        </button>
+        {#if variant === "inline" && hasSourcePreview(item)}
+          <HoverCard trigger={citation} class={SOURCES_PARTS.preview}>
+            <SourceText {item} snippet />
+          </HoverCard>
+        {:else}
+          {@render citation()}
+        {/if}
       </li>
     {/each}
   </ol>

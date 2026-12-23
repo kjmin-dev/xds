@@ -4,6 +4,9 @@ import kotlin.math.pow
 
 internal expect fun formatFieldNumber(value: Double, locale: String): String
 
+/** A number to be read and not edited: its digits grouped, and at most two decimals. */
+internal expect fun formatShortNumber(value: Double, locale: String): String
+
 internal expect fun fieldNumberSeparators(locale: String): Pair<String, String>
 
 internal fun normalizeZero(value: Double): Double = if (value == 0.0) 0.0 else value

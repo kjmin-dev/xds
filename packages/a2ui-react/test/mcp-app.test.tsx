@@ -1,6 +1,6 @@
-import { A2uiSurface } from "@a2ui/react";
+import { A2uiSurface, type ReactCatalogComponent } from "@a2ui/react";
 import { MessageProcessor } from "@a2ui/web_core";
-import { StrictMode } from "react";
+import { StrictMode, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -12,6 +12,7 @@ import {
   subsetCatalogDocument,
   subsetXdsCatalog,
   XDS_CATALOG_ID,
+  xdsCatalog,
 } from "../src/index.ts";
 import {
   type A2uiMessage,
@@ -23,6 +24,7 @@ import {
   XdsMcpApp,
 } from "../src/mcp-app.tsx";
 import { createWindowTransport } from "../src/mcp-bridge.ts";
+import { Surfaces } from "../src/surfaces.tsx";
 
 let root: Root | undefined;
 afterEach(() => {
@@ -418,6 +420,52 @@ describe("XdsMcpApp", () => {
     expect(wrapper?.getAttribute("dir")).toBe("rtl");
     expect((wrapper as HTMLElement).style.paddingBottom).toBe("16px");
     expect(host.violations).toEqual([]);
+  });
+
+  test("draws a surface that comes after it is drawn and before it listens", async () => {
+    const processor = new MessageProcessor<ReactCatalogComponent>([xdsCatalog]);
+    // A layout effect runs with the render's commit, before the effect that listens: where a
+    // host's message lands now and then on a slow machine.
+    const Arrives = () => {
+      useLayoutEffect(() => {
+        processor.processMessages(sampleMessages(XDS_CATALOG_ID));
+      }, []);
+      return null;
+    };
+    const container = draw(
+      <>
+        <Surfaces processor={processor} />
+        <Arrives />
+      </>,
+    );
+    await expect.poll(() => container.textContent).not.toBe("");
+  });
+
+  test("keeps its surfaces, and what a person typed in them, as the host names its language", async () => {
+    const host = createHost();
+    const initialMessages = [
+      { version: "1.0", createSurface: { surfaceId: "note", catalogId } },
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "note",
+          components: [
+            { id: "root", component: "TextField", label: "Note", value: { "@path": "/note" } },
+          ],
+        },
+      },
+    ] as unknown as A2uiMessage[];
+    const container = draw(app(host, { only: ["TextField"], initialMessages }));
+    const field = page.getByRole("textbox", { name: "Note" });
+    await field.fill("Typed before");
+    const element = field.element();
+    await expect.poll(() => host.isInitialized()).toBe(true);
+    host.send("ui/notifications/host-context-changed", { locale: "ko" });
+    await expect
+      .poll(() => container.querySelector(".acme-mcp-app")?.getAttribute("lang"))
+      .toBe("ko");
+    expect(field.element()).toBe(element);
+    await expect.element(field).toHaveValue("Typed before");
   });
 
   test("draws a tool's result and answers a press with a tool call, whose result it draws", async () => {

@@ -1,5 +1,7 @@
 package acme.ui
 
+import acme.tokens.Border
+import acme.tokens.Colors
 import acme.tokens.Radius
 import acme.tokens.Space
 import acme.tokens.Typography
@@ -13,35 +15,38 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlin.math.max
 
 /** Visual form of a [Chart]. */
 enum class ChartVariant {
@@ -58,17 +63,21 @@ data class ChartSeries(
     val id: String,
     val label: String,
     val data: List<Float>,
+    /**
+     * Which of the six chart colors it has, from 1; that of its place among the series unless
+     * set. The slices of a pie or a donut start from it.
+     */
     val colorIndex: Int? = null,
 )
 
 /**
- * Token-driven cross-platform data visualization supporting line, area, bar, pie, and donut charts
- * with semantic series colors.
+ * Values as lines, areas, bars, or the slices of a pie or a donut. Bars and areas start at zero,
+ * and a negative value goes down from it. Assistive technology reads the values by category.
  *
  * @param label Accessible name describing the chart.
- * @param series Data series to plot.
+ * @param series Data series to plot. A pie and a donut are of the first one alone.
  * @param variant Chart type.
- * @param categories X-axis category labels (or pie/donut slice labels).
+ * @param categories What the places along the axis, or the slices, are called: their numbers unless set.
  * @param height Chart drawing area height.
  * @param showGrid Draws horizontal reference grid lines on cartesian charts.
  * @param showLegend Displays the series legend below the chart.
@@ -95,279 +104,79 @@ fun Chart(
         colors.chart5,
         colors.chart6,
     )
-    val gridColor = colors.chartGrid
-    val axisColor = colors.chartAxis
-    val axisStyle = Typography.detail.resolved(axisColor).copy(fontFeatureSettings = "tnum")
-    val legendStyle = Typography.detail.resolved(colors.textSecondary)
-    val isCircular = variant == ChartVariant.Pie || variant == ChartVariant.Donut
+    fun color(wanted: Int) = palette[(wanted - 1).mod(palette.size)]
 
-    val allValues = series.flatMap { it.data }.filter { it.isFinite() }
-    val minVal = if (allValues.isEmpty()) 0f else min(0f, allValues.min())
-    val maxVal = if (allValues.isEmpty()) 100f else {
-        val raw = allValues.max()
-        if (raw == minVal) minVal + 1f else raw
+    val round = variant == ChartVariant.Pie || variant == ChartVariant.Donut
+    val drawn = if (round) series.take(1) else series
+    val named = categories.orEmpty()
+    val count = max(named.size, drawn.maxOfOrNull { it.data.size } ?: 0)
+    val places = List(count) { named.getOrNull(it) ?: "${it + 1}" }
+    val inks = if (round) {
+        List(count) { color((drawn.firstOrNull()?.colorIndex ?: 1) + it) }
+    } else {
+        drawn.mapIndexed { at, one -> color(one.colorIndex ?: (at + 1)) }
     }
-    val span = (maxVal - minVal).takeIf { it > 0f } ?: 1f
-    val ticks = List(4) { i ->
-        val v = minVal + (span * i / 3f)
-        formatTick(v)
-    }
+    val names = if (round) places else drawn.map { it.label }
+    val art = ChartArt(
+        colors = colors,
+        inks = inks,
+        measurer = rememberTextMeasurer(),
+        labelStyle = Typography.footnote.resolved(colors.chartAxis).copy(fontFeatureSettings = "tnum"),
+        thin = Border.widthThin,
+        thick = Border.widthThick,
+        labelGap = Space.s1,
+        axisGap = Space.s2,
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = label },
+            .semantics {
+                contentDescription = label
+                role = Role.Image
+            },
         verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        if (isCircular) {
-            val first = series.firstOrNull()
-            val rawValues = first?.data?.map { if (it.isFinite() && it > 0f) it else 0f } ?: emptyList()
-            val total = rawValues.sum()
-
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(height)
-                    .clearAndSetSemantics {
-                        contentDescription = label
-                        role = Role.Image
-                    },
-            ) {
-                if (total <= 0f) return@Canvas
-                val diameter = min(size.width, size.height) - 16.dp.toPx()
-                if (diameter <= 0f) return@Canvas
-                val strokeWidth = if (variant == ChartVariant.Donut) diameter * 0.22f else 0f
-                val drawDiameter = if (variant == ChartVariant.Donut) diameter - strokeWidth else diameter
-                val topLeft = Offset(
-                    (size.width - drawDiameter) / 2f,
-                    (size.height - drawDiameter) / 2f,
-                )
-                val arcSize = Size(drawDiameter, drawDiameter)
-                var startAngle = -90f
-                rawValues.forEachIndexed { idx, value ->
-                    if (value <= 0f) return@forEachIndexed
-                    val sweep = (value / total) * 360f
-                    val sliceColor = palette[idx % palette.size]
-                    if (variant == ChartVariant.Donut) {
-                        drawArc(
-                            color = sliceColor,
-                            startAngle = startAngle,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth),
-                        )
-                    } else {
-                        drawArc(
-                            color = sliceColor,
-                            startAngle = startAngle,
-                            sweepAngle = sweep,
-                            useCenter = true,
-                            topLeft = topLeft,
-                            size = arcSize,
-                        )
-                    }
-                    startAngle += sweep
+        Box(Modifier.fillMaxWidth().height(height)) {
+            Canvas(Modifier.matchParentSize()) {
+                if (size.minDimension <= 0f) return@Canvas
+                if (round) {
+                    round(art, drawn.firstOrNull()?.data.orEmpty(), hole = variant == ChartVariant.Donut)
+                } else {
+                    axes(art, variant, drawn, named, count, showGrid, showAxis)
                 }
             }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(height),
-                horizontalArrangement = Arrangement.spacedBy(Space.s2),
-            ) {
-                if (showAxis) {
-                    Column(
-                        modifier = Modifier
-                            .width(36.dp)
+            // A part of the chart for each category, from the side reading starts, to be found by
+            // touch and read in order: a drawing tells assistive technology nothing.
+            Row(Modifier.matchParentSize()) {
+                places.forEachIndexed { index, place ->
+                    val values = drawn.mapNotNull { one ->
+                        one.data.getOrNull(index)?.takeIf { it.isFinite() }?.let { "${one.label} ${formatChartNumber(it)}" }
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
                             .fillMaxHeight()
-                            .padding(vertical = Space.s1),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        for (tick in ticks.reversed()) {
-                            BasicText(
-                                text = tick,
-                                style = axisStyle.copy(textAlign = TextAlign.End),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-                Canvas(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clearAndSetSemantics {
-                            contentDescription = label
-                            role = Role.Image
-                        },
-                ) {
-                    val padTop = 8.dp.toPx()
-                    val padBottom = 8.dp.toPx()
-                    val padH = 6.dp.toPx()
-                    val innerW = (size.width - padH * 2f).coerceAtLeast(1f)
-                    val innerH = (size.height - padTop - padBottom).coerceAtLeast(1f)
-
-                    if (showGrid) {
-                        val gridStroke = 1.dp.toPx()
-                        for (i in 0..3) {
-                            val y = padTop + (1f - i / 3f) * innerH
-                            drawLine(
-                                color = gridColor,
-                                start = Offset(padH, y),
-                                end = Offset(padH + innerW, y),
-                                strokeWidth = gridStroke,
-                            )
-                        }
-                    }
-
-                    when (variant) {
-                        ChartVariant.Line, ChartVariant.Area -> {
-                            val lineWidth = 2.dp.toPx()
-                            series.forEachIndexed { sIdx, s ->
-                                if (s.data.isEmpty()) return@forEachIndexed
-                                val seriesColor = resolveChartColor(palette, s, sIdx)
-                                val points = s.data.mapIndexed { idx, value ->
-                                    val safe = if (value.isFinite()) value else minVal
-                                    val x = if (s.data.size == 1) {
-                                        padH + innerW / 2f
-                                    } else {
-                                        padH + (idx.toFloat() / (s.data.size - 1)) * innerW
-                                    }
-                                    val y = padTop + (1f - ((safe - minVal) / span).coerceIn(0f, 1f)) * innerH
-                                    Offset(x, y)
-                                }
-
-                                if (variant == ChartVariant.Area && points.isNotEmpty()) {
-                                    val baseY = padTop + innerH
-                                    val areaPath = Path().apply {
-                                        moveTo(points.first().x, baseY)
-                                        for (pt in points) lineTo(pt.x, pt.y)
-                                        lineTo(points.last().x, baseY)
-                                        close()
-                                    }
-                                    drawPath(
-                                        path = areaPath,
-                                        color = seriesColor.copy(alpha = 0.18f),
-                                    )
-                                }
-
-                                if (points.size == 1) {
-                                    drawCircle(
-                                        color = seriesColor,
-                                        radius = 3.dp.toPx(),
-                                        center = points.first(),
-                                    )
-                                } else {
-                                    val linePath = Path().apply {
-                                        points.forEachIndexed { idx, pt ->
-                                            if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
-                                        }
-                                    }
-                                    drawPath(
-                                        path = linePath,
-                                        color = seriesColor,
-                                        style = Stroke(
-                                            width = lineWidth,
-                                            cap = StrokeCap.Round,
-                                            join = StrokeJoin.Round,
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-
-                        ChartVariant.Bar -> {
-                            val count = series.maxOfOrNull { it.data.size } ?: 0
-                            if (count > 0 && series.isNotEmpty()) {
-                                val groupW = innerW / count
-                                val groupPad = min(12.dp.toPx(), groupW * 0.2f)
-                                val barGap = if (series.size > 1) 3.dp.toPx() else 0f
-                                val barW = ((groupW - groupPad - barGap * (series.size - 1)) / series.size)
-                                    .coerceAtLeast(2.dp.toPx())
-                                val baseY = padTop + innerH
-                                val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-
-                                for (i in 0 until count) {
-                                    val groupStart = padH + i * groupW + groupPad / 2f
-                                    series.forEachIndexed { sIdx, s ->
-                                        val raw = s.data.getOrNull(i) ?: 0f
-                                        val safe = if (raw.isFinite()) raw else 0f
-                                        val ratio = ((safe - minVal) / span).coerceIn(0f, 1f)
-                                        val barH = (ratio * innerH).coerceAtLeast(2.dp.toPx())
-                                        val left = groupStart + sIdx * (barW + barGap)
-                                        drawRoundRect(
-                                            color = resolveChartColor(palette, s, sIdx),
-                                            topLeft = Offset(left, baseY - barH),
-                                            size = Size(barW, barH),
-                                            cornerRadius = corner,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        ChartVariant.Pie, ChartVariant.Donut -> Unit
-                    }
-                }
-            }
-
-            if (showAxis && !categories.isNullOrEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 44.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    for (category in categories) {
-                        BasicText(
-                            text = category,
-                            style = axisStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                            .semantics { contentDescription = (listOf(place) + values).joinToString(", ") },
+                    )
                 }
             }
         }
 
-        if (showLegend) {
-            val legendEntries: List<Pair<String, Color>> = if (isCircular) {
-                val first = series.firstOrNull()
-                val count = first?.data?.size ?: 0
-                List(count) { idx ->
-                    val name = categories?.getOrNull(idx) ?: "${first?.label ?: "Slice"} ${idx + 1}"
-                    name to palette[idx % palette.size]
-                }
-            } else {
-                series.mapIndexed { idx, s -> s.label to resolveChartColor(palette, s, idx) }
-            }
-
-            if (legendEntries.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Space.s3),
-                    verticalArrangement = Arrangement.spacedBy(Space.s1),
-                ) {
-                    for ((entryLabel, swatchColor) in legendEntries) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(Space.s1),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(10.dp)
-                                    .clip(RoundedCornerShape(Radius.sm))
-                                    .background(swatchColor),
-                            )
-                            BasicText(
-                                text = entryLabel,
-                                style = legendStyle,
-                                maxLines = 1,
-                            )
-                        }
+        if (showLegend && names.isNotEmpty()) {
+            FlowRow(
+                // The values name the series too.
+                modifier = Modifier.clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                verticalArrangement = Arrangement.spacedBy(Space.s1),
+            ) {
+                names.forEachIndexed { index, name ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Space.s1),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(Space.s2).background(inks[index], RoundedCornerShape(Radius.sm)))
+                        BasicText(name, style = Typography.footnote.resolved(colors.textSecondary))
                     }
                 }
             }
@@ -375,14 +184,126 @@ fun Chart(
     }
 }
 
-private fun resolveChartColor(palette: List<Color>, series: ChartSeries, fallbackIndex: Int): Color {
-    val raw = series.colorIndex ?: (fallbackIndex + 1)
-    val wrapped = (((raw - 1) % palette.size) + palette.size) % palette.size
-    return palette[wrapped]
+/** What the drawing of a chart takes from the composition, which it cannot read itself. */
+private class ChartArt(
+    val colors: Colors,
+    /** Those of the series, or of the slices. */
+    val inks: List<Color>,
+    val measurer: TextMeasurer,
+    val labelStyle: TextStyle,
+    val thin: Dp,
+    val thick: Dp,
+    val labelGap: Dp,
+    val axisGap: Dp,
+)
+
+private fun DrawScope.round(art: ChartArt, data: List<Float>, hole: Boolean) {
+    val thick = art.thick.toPx()
+    val outer = max(1f, size.minDimension / 2 - thick)
+    val outside = Rect(center, outer)
+    val inside = Rect(center, if (hole) outer * 0.55f else 0f)
+    val slices = chartSlices(data)
+    for (slice in slices) {
+        // An arc that ends where it starts is not drawn.
+        val whole = slices.size == 1
+        val path = Path().apply {
+            fillType = PathFillType.EvenOdd
+            if (whole) {
+                addOval(outside)
+                if (hole) addOval(inside)
+            } else {
+                arcTo(outside, slice.start, slice.sweep, forceMoveTo = true)
+                if (hole) arcTo(inside, slice.start + slice.sweep, -slice.sweep, forceMoveTo = false) else lineTo(center.x, center.y)
+                close()
+            }
+        }
+        drawPath(path, art.inks[slice.index])
+        if (!whole) drawPath(path, art.colors.backgroundSurface, style = Stroke(thick))
+    }
 }
 
-private fun formatTick(value: Float): String {
-    val rounded = (value * 10f).roundToInt() / 10f
-    val asInt = rounded.toInt()
-    return if (rounded == asInt.toFloat()) asInt.toString() else rounded.toString()
+private fun DrawScope.axes(
+    art: ChartArt,
+    variant: ChartVariant,
+    series: List<ChartSeries>,
+    categories: List<String>,
+    count: Int,
+    showGrid: Boolean,
+    showAxis: Boolean,
+) {
+    fun label(text: String, style: TextStyle = art.labelStyle) = art.measurer.measure(text, style, maxLines = 1)
+    fun widest(of: List<TextLayoutResult>) = of.maxOfOrNull { it.size.width } ?: 0
+
+    val ltr = layoutDirection == LayoutDirection.Ltr
+    val thick = art.thick.toPx()
+    val scale = ChartScale.of(series)
+    // The sign of a number is before it in every language that writes it with these digits.
+    val numberStyle = art.labelStyle.copy(textDirection = TextDirection.Ltr)
+    val ticks = scale.ticks.map { label(formatChartNumber(it), numberStyle) }
+    val names = categories.map { label(it) }
+    val line = ticks.first().size.height
+    val axisGap = art.axisGap.toPx()
+    val gutter = if (showAxis) widest(ticks) + axisGap else 0f
+    // Half a line above the highest value, whose label is centered on it.
+    val top = line / 2f + thick
+    val bottom = if (showAxis) line + art.labelGap.toPx() else thick
+    val left = if (ltr) gutter else 0f
+    val at = ChartPlot(
+        plot = Rect(left, top, left + max(1f, size.width - gutter), max(top + 1f, size.height - bottom)),
+        scale = scale,
+        count = count,
+        direction = layoutDirection,
+    )
+    fun across(y: Float, color: Color) =
+        drawLine(color, Offset(at.plot.left, y), Offset(at.plot.right, y), art.thin.toPx())
+
+    if (showGrid) for (tick in scale.ticks) if (tick != 0f) across(at.y(tick), art.colors.chartGrid)
+    if (showAxis) {
+        ticks.forEachIndexed { index, text ->
+            val x = if (ltr) gutter - axisGap - text.size.width else size.width - gutter + axisGap
+            drawText(text, topLeft = Offset(x, at.y(scale.ticks[index]) - text.size.height / 2f))
+        }
+        val every = at.labelEvery(widest(names) + art.labelGap.toPx())
+        names.forEachIndexed { index, text ->
+            if (index % every == 0) {
+                drawText(text, topLeft = Offset(at.x(index) - text.size.width / 2f, size.height - text.size.height))
+            }
+        }
+    }
+
+    if (variant == ChartVariant.Bar) {
+        for ((one, bar) in at.bars(series, gap = thick)) {
+            drawRoundRect(art.inks[one], bar.topLeft, bar.size, CornerRadius(thick))
+        }
+    }
+    val lines = if (variant == ChartVariant.Bar) {
+        emptyList()
+    } else {
+        series.flatMapIndexed { one, it -> at.runs(it.data).map { run -> one to run } }
+    }
+    if (variant == ChartVariant.Area) {
+        for ((one, run) in lines) {
+            val area = Path().apply {
+                moveTo(run.first().x, at.zero)
+                for (point in run) lineTo(point.x, point.y)
+                lineTo(run.last().x, at.zero)
+                close()
+            }
+            drawPath(area, art.inks[one].copy(alpha = 0.18f))
+        }
+    }
+    // Over the bars and the areas, which start at it.
+    across(at.zero, art.colors.chartAxis)
+    for ((one, run) in lines) {
+        if (run.size == 1) {
+            // A value alone has no line to be on.
+            drawCircle(art.inks[one], thick, run.single())
+            continue
+        }
+        val path = Path().apply {
+            moveTo(run.first().x, run.first().y)
+            for (point in run.drop(1)) lineTo(point.x, point.y)
+        }
+        drawPath(path, art.inks[one], style = Stroke(thick, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
 }

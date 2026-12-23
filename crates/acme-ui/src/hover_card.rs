@@ -143,8 +143,9 @@ impl Styled for HoverCard {
 /// Moves the focus from `from` along the tab order until `accept` holds, and says whether it
 /// did: where no stop is accepted the focus goes back to where it was. GPUI moves along the tab
 /// order but does not list it, and only the focus left at the end is seen by the next frame.
-fn seek(
+pub(crate) fn seek(
     from: &FocusHandle,
+    advance: fn(&mut Window, &mut App),
     accept: impl Fn(&Window, &App) -> bool,
     window: &mut Window,
     cx: &mut App,
@@ -153,7 +154,7 @@ fn seek(
     from.focus(window, cx);
     let mut seen = Vec::new();
     loop {
-        window.focus_next(cx);
+        advance(window, cx);
         // A dialog that holds the card keeps the focus inside itself.
         if accept(window, cx)
             && active_focus_trap(window, cx).is_none_or(|trap| trap.contains_focused(window, cx))
@@ -173,6 +174,15 @@ fn seek(
     false
 }
 
+/// The way along the tab order: Tab's, or back, Shift and Tab's.
+pub(crate) fn ahead(back: bool) -> fn(&mut Window, &mut App) {
+    if back {
+        Window::focus_prev
+    } else {
+        Window::focus_next
+    }
+}
+
 /// Whether the focus is on something the card holds.
 fn inside(surface: &FocusHandle, window: &Window, cx: &App) -> bool {
     surface.contains_focused(window, cx) && !surface.is_focused(window)
@@ -187,6 +197,7 @@ fn focus_trigger(
 ) -> bool {
     seek(
         root,
+        ahead(false),
         |window, cx| root.contains_focused(window, cx) && !surface.contains_focused(window, cx),
         window,
         cx,
@@ -259,7 +270,13 @@ impl RenderOnce for HoverCard {
                 let inner = inner.clone();
                 trigger.on_boxed_action(tab, move |_, window, cx| {
                     // A card that holds nothing to focus is passed by.
-                    if !seek(&inner, |window, cx| inside(&inner, window, cx), window, cx) {
+                    if !seek(
+                        &inner,
+                        ahead(false),
+                        |window, cx| inside(&inner, window, cx),
+                        window,
+                        cx,
+                    ) {
                         cx.propagate();
                     }
                 })
@@ -301,7 +318,7 @@ impl RenderOnce for HoverCard {
                         origin.focus(window, cx);
                     }
                     let onward = |window: &Window, cx: &App| !root.contains_focused(window, cx);
-                    if !seek(&root, onward, window, cx) {
+                    if !seek(&root, ahead(false), onward, window, cx) {
                         cx.propagate();
                     }
                 })

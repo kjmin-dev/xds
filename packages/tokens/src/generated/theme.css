@@ -122,12 +122,12 @@
   --acme-color-carousel-inactive: #84848f;
   --acme-color-carousel-background: light-dark(#f5f5f7, #0e0e11);
   --acme-color-carousel-text: light-dark(#18181c, #f5f5f7);
-  --acme-color-chart-1: light-dark(#4f46e5, #5b5ef0);
-  --acme-color-chart-2: light-dark(#1570ef, #53b1fd);
-  --acme-color-chart-3: light-dark(#079455, #47cd89);
-  --acme-color-chart-4: light-dark(#b54708, #fdb022);
-  --acme-color-chart-5: light-dark(#d92d20, #f97066);
-  --acme-color-chart-6: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-chart-1: light-dark(#1f69bd, #299cff);
+  --acme-color-chart-2: light-dark(#dc6803, #c1602f);
+  --acme-color-chart-3: light-dark(#169c88, #139780);
+  --acme-color-chart-4: light-dark(#b8086f, #fa49ae);
+  --acme-color-chart-5: light-dark(#904eff, #7c54f8);
+  --acme-color-chart-6: light-dark(#4d5900, #aaa111);
   --acme-color-chart-grid: light-dark(#e2e2e8, #2c2c33);
   --acme-color-chart-axis: light-dark(#5c5c66, #a9a9b4);
   --acme-color-checkbox-border: #84848f;
@@ -600,7 +600,6 @@
     --acme-color-card-border-selected: light-dark(#4338ca, #5b5ef0);
     --acme-color-carousel-active: light-dark(#4338ca, #5b5ef0);
     --acme-color-carousel-inactive: light-dark(#44444c, #c9c9d1);
-    --acme-color-chart-1: light-dark(#4338ca, #5b5ef0);
     --acme-color-chart-grid: light-dark(#84848f, #5c5c66);
     --acme-color-chart-axis: light-dark(#44444c, #e2e2e8);
     --acme-color-checkbox-border: light-dark(#44444c, #c9c9d1);
@@ -703,7 +702,6 @@
   --acme-color-card-border-selected: light-dark(#4338ca, #5b5ef0);
   --acme-color-carousel-active: light-dark(#4338ca, #5b5ef0);
   --acme-color-carousel-inactive: light-dark(#44444c, #c9c9d1);
-  --acme-color-chart-1: light-dark(#4338ca, #5b5ef0);
   --acme-color-chart-grid: light-dark(#84848f, #5c5c66);
   --acme-color-chart-axis: light-dark(#44444c, #e2e2e8);
   --acme-color-checkbox-border: light-dark(#44444c, #c9c9d1);
@@ -805,7 +803,6 @@
   --acme-color-card-border-selected: light-dark(#4f46e5, #5b5ef0);
   --acme-color-carousel-active: light-dark(#4f46e5, #5b5ef0);
   --acme-color-carousel-inactive: #84848f;
-  --acme-color-chart-1: light-dark(#4f46e5, #5b5ef0);
   --acme-color-chart-grid: light-dark(#e2e2e8, #2c2c33);
   --acme-color-chart-axis: light-dark(#5c5c66, #a9a9b4);
   --acme-color-checkbox-border: #84848f;

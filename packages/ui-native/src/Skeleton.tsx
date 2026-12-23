@@ -1,15 +1,13 @@
-import { useEffect } from "react";
 import {
   Animated,
   type DimensionValue,
-  Easing,
   type StyleProp,
   StyleSheet,
   View,
   type ViewStyle,
 } from "react-native";
 import { useDefaults } from "./defaults.ts";
-import { useAnimated, useReducedMotion } from "./motion.ts";
+import { usePulse } from "./motion.ts";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type SkeletonProps = {
@@ -42,34 +40,11 @@ export function Skeleton({ shape: givenShape, width, height, style }: SkeletonPr
   const shape = givenShape ?? defaults.shape ?? "text";
 
   const styles = useStyles();
-  const { motion, radius, typography } = useTheme();
+  const { radius, typography } = useTheme();
   const control = useControl();
   const colors = useColors();
-  const reduced = useReducedMotion();
   // How much of the highlight shows over the fill: 0 none, 1 all of it.
-  const pulse = useAnimated(0);
-
-  useEffect(() => {
-    // With less motion asked for, the skeleton keeps still.
-    if (reduced) {
-      pulse.setValue(0);
-      return;
-    }
-    const [x1, y1, x2, y2] = motion.easing.standard;
-    const half = {
-      duration: motion.duration.pulse / 2,
-      easing: Easing.bezier(x1, y1, x2, y2),
-      useNativeDriver: true,
-    };
-    const beat = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, ...half }),
-        Animated.timing(pulse, { toValue: 0, ...half }),
-      ]),
-    );
-    beat.start();
-    return () => beat.stop();
-  }, [motion, pulse, reduced]);
+  const pulse = usePulse();
 
   const box =
     shape === "circle"

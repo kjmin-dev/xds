@@ -7,8 +7,10 @@ import {
   detectPromptTrigger,
   formatRemoveAttachmentLabel,
   rootPart,
+  submitsPrompt,
 } from "@acme/ui-core";
 import { computed } from "vue";
+import { keepValue } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 
@@ -48,17 +50,17 @@ const resolvedAttach = computed(() => props.attachLabel ?? labels.value.attach);
 
 const handleInput = (event: Event) => {
   const target = event.currentTarget as HTMLTextAreaElement;
-  const next = target.value;
+  const { value: next, selectionStart: caret } = target;
   emit("update:value", next);
-  const match = detectPromptTrigger(next, target.selectionStart ?? next.length);
+  const match = detectPromptTrigger(next, caret);
   if (match) emit("trigger", match.trigger, match.query);
+  keepValue(target, () => props.value);
 };
 
 const handleKeyDown = (event: KeyboardEvent) => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    if (submittable.value) emit("submit", props.value);
-  }
+  if (!submitsPrompt(event)) return;
+  event.preventDefault();
+  if (submittable.value) emit("submit", props.value);
 };
 
 const handleModelChange = (event: Event) => {
@@ -75,12 +77,12 @@ const handleModelChange = (event: Event) => {
   >
     <div v-if="attachments && attachments.length > 0" :class="PROMPT_INPUT_PARTS.attachments">
       <span v-for="item in attachments" :key="item.id" :class="PROMPT_INPUT_PARTS.attachment">
-        <span :class="PROMPT_INPUT_PARTS.attachmentName">{{ item.name }}</span>
+        <span :class="PROMPT_INPUT_PARTS.attachmentLabel">{{ item.label }}</span>
         <button
           v-if="onRemoveAttachment"
           type="button"
           :class="PROMPT_INPUT_PARTS.attachmentRemove"
-          :aria-label="formatRemoveAttachmentLabel(labels.removeItem, item.name)"
+          :aria-label="formatRemoveAttachmentLabel(labels.removeItem, item.label)"
           :disabled="disabled"
           @click="onRemoveAttachment(item.id)"
         >
@@ -88,16 +90,18 @@ const handleModelChange = (event: Event) => {
         </button>
       </span>
     </div>
-    <textarea
-      :class="PROMPT_INPUT_PARTS.textarea"
-      :aria-label="label"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      :rows="2"
-      :value="value"
-      @input="handleInput"
-      @keydown="handleKeyDown"
-    />
+    <div :class="PROMPT_INPUT_PARTS.field" :data-text="value">
+      <textarea
+        :class="PROMPT_INPUT_PARTS.textarea"
+        :aria-label="label"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        :rows="2"
+        :value="value"
+        @input="handleInput"
+        @keydown="handleKeyDown"
+      />
+    </div>
     <div :class="PROMPT_INPUT_PARTS.toolbar">
       <div :class="PROMPT_INPUT_PARTS.leading">
         <button
@@ -113,7 +117,7 @@ const handleModelChange = (event: Event) => {
         <select
           v-if="models && models.length > 0"
           :class="PROMPT_INPUT_PARTS.model"
-          aria-label="Model"
+          :aria-label="labels.model"
           :disabled="disabled"
           :value="model ?? models[0]?.value ?? ''"
           @change="handleModelChange"

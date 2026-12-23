@@ -81,7 +81,7 @@
     font-size: var(--acme-typography-footnote-size);
     font-weight: var(--acme-typography-label-weight);
     line-height: 1.5;
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     color: var(--acme-color-text-secondary);
   }
 
@@ -111,7 +111,7 @@
     margin: 0;
     padding: var(--acme-space-2) var(--acme-space-3);
     border-radius: var(--acme-radius-sm);
-    background-color: var(--acme-color-background-subtle);
+    background-color: var(--acme-color-background-base);
     font-family: var(--acme-font-family-mono);
     font-size: var(--acme-typography-detail-size);
     line-height: var(--acme-typography-body-line-height);

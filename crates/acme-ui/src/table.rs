@@ -960,27 +960,25 @@ struct CachedWeights {
     weights: Vec<f32>,
 }
 
+/// Tells whether the weights kept are those of these columns and rows. It reads every text a
+/// weight comes from, since an edit of any cell may change the longest word of its column. That
+/// takes half the time of looking for the words in them again. An app with rows enough to feel
+/// it keeps them in a [`TableData`](crate::TableData), which no frame reads whole.
 fn given_weights_fingerprint(columns: &[(usize, TableColumn)], rows: &[TableRow]) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     columns.len().hash(&mut hasher);
     for (orig_idx, col) in columns {
         orig_idx.hash(&mut hasher);
-        col.key.hash(&mut hasher);
-        col.label.len().hash(&mut hasher);
+        col.label.as_str().hash(&mut hasher);
         col.sortable.hash(&mut hasher);
     }
     rows.len().hash(&mut hasher);
-    if let Some(first) = rows.first() {
-        first.cells.len().hash(&mut hasher);
-        for cell in &first.cells {
-            cell.as_str().hash(&mut hasher);
-        }
-    }
-    if let Some(last) = rows.last() {
-        last.cells.len().hash(&mut hasher);
-        for cell in &last.cells {
-            cell.as_str().hash(&mut hasher);
+    for row in rows {
+        for (orig_idx, _) in columns {
+            // A cell a row leaves out measures as an empty one does.
+            let text = row.cells.get(*orig_idx).map_or("", SharedString::as_str);
+            text.hash(&mut hasher);
         }
     }
     hasher.finish()
@@ -1565,5 +1563,40 @@ mod tests {
         assert_eq!(groups[0].1.len(), 2);
         assert_eq!(groups[1].0.as_ref(), "Platform");
         assert_eq!(groups[1].1.len(), 1);
+    }
+
+    #[test]
+    fn an_edit_of_any_cell_or_header_measures_the_columns_again() {
+        let columns = |label: &'static str| {
+            [
+                (0, TableColumn::new("name", label)),
+                (2, TableColumn::new("team", "Team")),
+            ]
+        };
+        let rows = |name: &'static str, team: &'static str| {
+            [
+                TableRow::new("1", ["Ada", "hidden", "Core"]),
+                TableRow::new("2", [name, "hidden", team]),
+                TableRow::new("3", ["Alan", "hidden", "Core"]),
+            ]
+        };
+        let kept = given_weights_fingerprint(&columns("Name"), &rows("Grace", "Platform"));
+        // The same data, made again as each frame makes it, keeps the weights.
+        assert_eq!(
+            given_weights_fingerprint(&columns("Name"), &rows("Grace", "Platform")),
+            kept
+        );
+        for (label, name, team) in [
+            ("Name", "Wolfeschlegelsteinhausen", "Platform"),
+            ("Name", "Grace", "Infrastructure"),
+            // As many bytes as "Name", and half as many characters.
+            ("éé", "Grace", "Platform"),
+        ] {
+            assert_ne!(
+                given_weights_fingerprint(&columns(label), &rows(name, team)),
+                kept,
+                "{label} {name} {team}"
+            );
+        }
     }
 }

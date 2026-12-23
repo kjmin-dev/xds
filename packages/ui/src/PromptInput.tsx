@@ -8,6 +8,7 @@ import {
   formatRemoveAttachmentLabel,
   rootAttributes,
   rootPart,
+  submitsPrompt,
 } from "@acme/ui-core";
 import type { ChangeEvent, KeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
@@ -67,10 +68,9 @@ export function PromptInput(props: PromptInputProps) {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      if (submittable) onSubmit?.(value);
-    }
+    if (!submitsPrompt(event.nativeEvent)) return;
+    event.preventDefault();
+    if (submittable) onSubmit?.(value);
   };
 
   return (
@@ -85,12 +85,12 @@ export function PromptInput(props: PromptInputProps) {
         <div className={PROMPT_INPUT_PARTS.attachments}>
           {attachments.map((item) => (
             <span key={item.id} className={PROMPT_INPUT_PARTS.attachment}>
-              <span className={PROMPT_INPUT_PARTS.attachmentName}>{item.name}</span>
+              <span className={PROMPT_INPUT_PARTS.attachmentLabel}>{item.label}</span>
               {onRemoveAttachment && (
                 <button
                   type="button"
                   className={PROMPT_INPUT_PARTS.attachmentRemove}
-                  aria-label={formatRemoveAttachmentLabel(labels.removeItem, item.name)}
+                  aria-label={formatRemoveAttachmentLabel(labels.removeItem, item.label)}
                   disabled={disabled}
                   onClick={() => onRemoveAttachment(item.id)}
                 >
@@ -101,16 +101,18 @@ export function PromptInput(props: PromptInputProps) {
           ))}
         </div>
       )}
-      <textarea
-        className={PROMPT_INPUT_PARTS.textarea}
-        aria-label={label}
-        placeholder={placeholder}
-        disabled={disabled}
-        rows={2}
-        value={value}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-      />
+      <div className={PROMPT_INPUT_PARTS.field} data-text={value}>
+        <textarea
+          className={PROMPT_INPUT_PARTS.textarea}
+          aria-label={label}
+          placeholder={placeholder}
+          disabled={disabled}
+          rows={2}
+          value={value}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+        />
+      </div>
       <div className={PROMPT_INPUT_PARTS.toolbar}>
         <div className={PROMPT_INPUT_PARTS.leading}>
           {onAttach && (
@@ -127,7 +129,7 @@ export function PromptInput(props: PromptInputProps) {
           {models && models.length > 0 && (
             <select
               className={PROMPT_INPUT_PARTS.model}
-              aria-label="Model"
+              aria-label={labels.model}
               disabled={disabled}
               value={model ?? models[0]?.value ?? ""}
               onChange={(event) => onModelChange?.(event.currentTarget.value)}

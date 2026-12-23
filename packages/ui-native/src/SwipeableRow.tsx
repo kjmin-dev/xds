@@ -1,7 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
-  type AccessibilityActionEvent,
   Animated,
+  I18nManager,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -9,13 +9,13 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
-  settledSpring,
-  triggerHaptic,
-  useAnimated,
-  useLatest,
-  usePanHandlers,
-  useReducedMotion,
-} from "./motion.ts";
+  GestureDetector,
+  GestureHandlerRootView,
+  usePanGesture,
+} from "react-native-gesture-handler";
+import { Icon, type IconGlyph } from "./Icon.tsx";
+import { spring, triggerHaptic, useAnimated, useLatest, useReducedMotion } from "./motion.ts";
+import { swipeButton, swipeKeeps, swipeOffset, swipeRest } from "./swipeRow.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
 
@@ -24,6 +24,8 @@ export type SwipeActionTone = "accent" | "danger";
 export type SwipeAction = {
   id: string;
   label: string;
+  /** An icon over the label. */
+  icon?: IconGlyph;
   tone?: SwipeActionTone;
 };
 
@@ -42,11 +44,34 @@ export type SwipeableRowProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const ACTION_WIDTH = 84;
+function SwipeButton({ action, onAct }: { action: SwipeAction; onAct: (id: string) => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const danger = action.tone === "danger";
+  const color = danger ? colors.swipeDangerText : colors.swipeAccentText;
+  return (
+    <Pressable
+      {...swipeButton(action, onAct)}
+      style={[
+        styles.action,
+        { backgroundColor: danger ? colors.swipeDangerBg : colors.swipeAccentBg },
+      ]}
+    >
+      {action.icon && <Icon icon={action.icon} size="md" color={color} />}
+      <Text variant="label" tone="inherit" numberOfLines={1} style={{ color }}>
+        {action.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** How far a finger goes across before the row follows it, and down before the page has it. */
+const SLOP = 8;
 
 /**
- * Touch row that reveals leading and trailing contextual actions when swiped horizontally,
- * while also exposing the same actions to assistive technologies.
+ * A row that follows a finger across it and shows actions behind it, from either side. Past half
+ * their width, or on a flick, it stays open; a press on it closes it again. A screen reader
+ * reaches the actions as buttons of the row, open or not.
  */
 export function SwipeableRow({
   label,
@@ -61,172 +86,113 @@ export function SwipeableRow({
   const { motion } = useTheme();
   const reduced = useReducedMotion();
   const translateX = useAnimated(0);
-  const [offset, setOffset] = useState(0);
+  const [open, setOpen] = useState(false);
+  // The offset is counted towards the reading direction, and a finger's way from the left.
+  const sign = I18nManager.isRTL ? -1 : 1;
+  const sides = useRef({ leading: 0, trailing: 0 });
+  const drag = useRef({ rest: 0, from: 0, offset: 0 });
 
-  const leadingWidth = leadingActions.length * ACTION_WIDTH;
-  const trailingWidth = trailingActions.length * ACTION_WIDTH;
-
-  const snapTo = (target: number) => {
-    setOffset(target);
+  const rest = (to: number, velocity: number) => {
+    drag.current.rest = to;
+    setOpen(to !== 0);
     if (reduced) {
-      translateX.setValue(target);
+      translateX.setValue(to * sign);
       return;
     }
     Animated.spring(translateX, {
-      toValue: target,
-      ...settledSpring(motion.duration.normal),
+      toValue: to * sign,
+      ...spring(motion.spring.default),
+      velocity: velocity * sign,
     }).start();
   };
+  const follow = (translation: number) => {
+    const kept = swipeKeeps(drag.current.offset, sides.current);
+    const offset = swipeOffset(drag.current.from, translation * sign, sides.current);
+    drag.current.offset = offset;
+    translateX.setValue(offset * sign);
+    // The finger feels where letting go changes what happens.
+    if (swipeKeeps(offset, sides.current) !== kept) triggerHaptic("selection");
+  };
 
-  const latestRef = useLatest({
-    offset,
-    leadingWidth,
-    trailingWidth,
-    snapTo,
+  // The gesture's callbacks read what changes through a ref, so that a render does not make the
+  // gesture again.
+  const latestRef = useLatest({ rest, follow, sign });
+  const pan = usePanGesture({
+    activeOffsetX: [-SLOP, SLOP],
+    failOffsetY: [-SLOP, SLOP],
+    disableReanimated: true,
+    onActivate: () => {
+      const { rest: from } = drag.current;
+      drag.current.from = from;
+      drag.current.offset = from;
+    },
+    onUpdate: (event) => latestRef.current.follow(event.translationX),
+    onDeactivate: (event) => {
+      const { rest: settle, sign: way } = latestRef.current;
+      const velocity = event.canceled ? 0 : event.velocityX * way;
+      settle(swipeRest(drag.current.offset, velocity, sides.current), velocity);
+    },
   });
 
-  const panHandlers = usePanHandlers(() => ({
-    onMoveShouldSetPanResponder: (_event, gesture) =>
-      Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-    onPanResponderMove: (_event, gesture) => {
-      const { offset: currentOffset, leadingWidth: lead, trailingWidth: trail } = latestRef.current;
-      const raw = currentOffset + gesture.dx;
-      const clamped = Math.max(-trail, Math.min(lead, raw));
-      translateX.setValue(clamped);
-    },
-    onPanResponderRelease: (_event, gesture) => {
-      const {
-        offset: currentOffset,
-        leadingWidth: lead,
-        trailingWidth: trail,
-        snapTo: snap,
-      } = latestRef.current;
-      const raw = currentOffset + gesture.dx;
-      if (raw > lead / 2 && lead > 0) {
-        triggerHaptic("selection");
-        snap(lead);
-      } else if (raw < -trail / 2 && trail > 0) {
-        triggerHaptic("selection");
-        snap(-trail);
-      } else {
-        snap(0);
-      }
-    },
-    onPanResponderTerminate: () => {
-      latestRef.current.snapTo(0);
-    },
-  }));
-
-  const handleAction = (id: string) => {
+  const act = (id: string) => {
     triggerHaptic("impactLight");
-    snapTo(0);
+    rest(0, 0);
     onAction?.(id);
   };
-
-  const allActions = [...leadingActions, ...trailingActions];
-  const accessibilityActions = allActions.map((action) => ({
-    name: action.id,
-    label: action.label,
-  }));
-
-  const onAccessibilityAction = (event: AccessibilityActionEvent) => {
-    const id = event.nativeEvent.actionName;
-    if (allActions.some((action) => action.id === id)) {
-      handleAction(id);
-    }
-  };
+  const side = (actions: readonly SwipeAction[], edge: "leading" | "trailing") => (
+    <View
+      style={styles.side}
+      onLayout={(event) => {
+        sides.current[edge] = event.nativeEvent.layout.width;
+      }}
+    >
+      {actions.map((action) => (
+        <SwipeButton key={action.id} action={action} onAct={act} />
+      ))}
+    </View>
+  );
 
   return (
-    <View
-      aria-label={label}
-      accessibilityActions={accessibilityActions}
-      onAccessibilityAction={onAccessibilityAction}
+    // Its own root, so that an app needs none around it. Inside another it does nothing.
+    <GestureHandlerRootView
+      role="group"
+      accessibilityLabel={label}
       style={[
         styles.root,
-        {
-          backgroundColor: colors.backgroundSurface,
-          borderColor: colors.borderDefault,
-        },
+        { backgroundColor: colors.backgroundSurface, borderColor: colors.borderDefault },
         style,
       ]}
     >
-      <View style={[StyleSheet.absoluteFill, styles.actionsLayer]}>
-        <View style={styles.side}>
-          {leadingActions.map((action) => {
-            const danger = action.tone === "danger";
-            return (
+      <GestureDetector gesture={pan}>
+        <View collapsable={false}>
+          <View style={[StyleSheet.absoluteFill, styles.actions]}>
+            {side(leadingActions, "leading")}
+            {side(trailingActions, "trailing")}
+          </View>
+          <Animated.View
+            style={[
+              styles.content,
+              { backgroundColor: colors.backgroundSurface, transform: [{ translateX }] },
+            ]}
+          >
+            {children}
+            {open && (
+              // A press on an open row closes it, and does not reach what the row holds.
               <Pressable
-                key={action.id}
-                role="button"
-                aria-label={action.label}
-                onPress={() => handleAction(action.id)}
-                style={[
-                  styles.actionButton,
-                  {
-                    backgroundColor: danger ? colors.swipeDangerBg : colors.swipeAccentBg,
-                  },
-                ]}
-              >
-                <Text
-                  variant="label"
-                  tone="inherit"
-                  numberOfLines={1}
-                  style={{ color: danger ? colors.swipeDangerText : colors.swipeAccentText }}
-                >
-                  {action.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                accessible={false}
+                importantForAccessibility="no"
+                onPress={() => rest(0, 0)}
+                style={StyleSheet.absoluteFill}
+              />
+            )}
+          </Animated.View>
         </View>
-
-        <View style={styles.side}>
-          {trailingActions.map((action) => {
-            const danger = action.tone === "danger";
-            return (
-              <Pressable
-                key={action.id}
-                role="button"
-                aria-label={action.label}
-                onPress={() => handleAction(action.id)}
-                style={[
-                  styles.actionButton,
-                  {
-                    backgroundColor: danger ? colors.swipeDangerBg : colors.swipeAccentBg,
-                  },
-                ]}
-              >
-                <Text
-                  variant="label"
-                  tone="inherit"
-                  numberOfLines={1}
-                  style={{ color: danger ? colors.swipeDangerText : colors.swipeAccentText }}
-                >
-                  {action.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <Animated.View
-        {...panHandlers}
-        style={[
-          styles.content,
-          {
-            backgroundColor: colors.backgroundSurface,
-            transform: [{ translateX }],
-          },
-        ]}
-      >
-        {children}
-      </Animated.View>
-    </View>
+      </GestureDetector>
+    </GestureHandlerRootView>
   );
 }
 
-const useStyles = themed(({ border, radius, space }) =>
+const useStyles = themed(({ border, radius, size, space }) =>
   StyleSheet.create({
     root: {
       width: "100%",
@@ -234,20 +200,19 @@ const useStyles = themed(({ border, radius, space }) =>
       borderRadius: radius.md,
       overflow: "hidden",
     },
-    actionsLayer: {
+    actions: {
       flexDirection: "row",
       justifyContent: "space-between",
     },
     side: {
       flexDirection: "row",
-      height: "100%",
     },
-    actionButton: {
-      width: ACTION_WIDTH,
-      height: "100%",
+    action: {
+      minWidth: size.touch.targetMin + space[6],
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: space[2],
+      gap: space["0_5"],
+      paddingHorizontal: space[3],
     },
     content: {
       paddingHorizontal: space[4],

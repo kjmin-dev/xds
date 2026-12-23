@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { search } from "@acme/tokens/icons";
-import { builder, type Host, isCallback, isNode, isStatic, resolve, type State } from "./model.ts";
+import {
+  builder,
+  type Host,
+  isCallback,
+  isNode,
+  isStatic,
+  rendered,
+  resolve,
+  type State,
+} from "./model.ts";
 
 type S = { chosen: string; liked: boolean; email: string };
 const { ui, bind } = builder<S>();
@@ -122,4 +131,24 @@ test("a callback is a prop named `on` and a capital", () => {
   assert.equal(isCallback("onChange"), true);
   assert.equal(isCallback("one"), false);
   assert.equal(isCallback("only"), false);
+});
+
+test("a function the component draws with is called with the state and its arguments", () => {
+  const { host: h } = host();
+  const { renderItem, itemKey } = props(
+    ui.Conversation({
+      label: "Feed",
+      renderItem: (state, index) => ui.Text({}, `${state.email} ${index}`),
+      itemKey: (state, index) => `${state.email}-${index}`,
+    }),
+  );
+  assert.equal((resolve(renderItem, "renderItem", h) as (index: number) => unknown)(3), "<Text>");
+  assert.ok(isNode(rendered(renderItem, h, [3])));
+  assert.equal(
+    (resolve(itemKey, "itemKey", h) as (index: number) => string)(3),
+    "ada@example.com-3",
+  );
+  // The component calls them as it draws, and they read the state then.
+  assert.equal(isStatic(renderItem, "renderItem"), true);
+  assert.equal(isStatic(itemKey, "itemKey"), true);
 });

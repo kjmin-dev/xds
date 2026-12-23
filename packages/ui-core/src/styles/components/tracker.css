@@ -18,7 +18,7 @@
   .acme-tracker__segment {
     flex: 1 1 0%;
     min-width: 2px;
-    border-radius: var(--acme-radius-xs);
+    border-radius: var(--acme-radius-sm);
     background-color: var(--acme-color-tracker-empty);
   }
 
@@ -36,5 +36,12 @@
 
   .acme-tracker__segment[data-tone="info"] {
     background-color: var(--acme-color-tracker-info);
+  }
+  /* Its colors are what a block says: forced to one, the strip would be empty. */
+  @media (forced-colors: active) {
+    .acme-tracker__segment {
+      border: var(--acme-border-width-thin) solid CanvasText;
+      forced-color-adjust: none;
+    }
   }
 }

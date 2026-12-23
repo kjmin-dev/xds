@@ -1,14 +1,18 @@
 import SwiftUI
+import UIKit
 
 public struct AcmeFormWizardStep: Sendable, Hashable, Identifiable {
     public let id: String
     public let title: String
     public let description: String?
+    /// Said and shown beside the title.
+    public let optional: Bool
 
-    public init(id: String, title: String, description: String? = nil) {
+    public init(id: String, title: String, description: String? = nil, optional: Bool = false) {
         self.id = id
         self.title = title
         self.description = description
+        self.optional = optional
     }
 }
 
@@ -60,6 +64,10 @@ public struct AcmeFormWizard<Content: View>: View {
         return max(0, min(steps.count - 1, currentStep))
     }
 
+    private var progress: String {
+        labels.formatStepProgress(clampedStep + 1, of: steps.count)
+    }
+
     private var isFirst: Bool { clampedStep == 0 }
     private var isLast: Bool { clampedStep >= max(0, steps.count - 1) }
 
@@ -74,6 +82,8 @@ public struct AcmeFormWizard<Content: View>: View {
                     Spacer()
                     if !steps.isEmpty {
                         AcmeBadge("\(clampedStep + 1) / \(steps.count)", tone: .accent)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(progress)
                     }
                 }
 
@@ -85,9 +95,17 @@ public struct AcmeFormWizard<Content: View>: View {
                                 .frame(height: theme.space.s1)
                         }
                     }
+                    .accessibilityHidden(true)
 
                     let active = steps[clampedStep]
-                    AcmeText(active.title, variant: .bodyStrong, tone: .primary)
+                    HStack(alignment: .firstTextBaseline, spacing: theme.space.s2) {
+                        AcmeText(active.title, variant: .bodyStrong, tone: .primary)
+                        if active.optional {
+                            AcmeText(labels.optional, variant: .footnote, tone: .secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                     if let description = active.description, !description.isEmpty {
                         AcmeText(description, variant: .detail, tone: .secondary)
                     }
@@ -121,7 +139,7 @@ public struct AcmeFormWizard<Content: View>: View {
                     }
                 } else {
                     AcmeButton(
-                        nextLabel ?? labels.nextPage,
+                        nextLabel ?? labels.next,
                         variant: .primary,
                         size: .sm,
                         disabled: !canAdvance
@@ -137,6 +155,10 @@ public struct AcmeFormWizard<Content: View>: View {
         .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+        .onChange(of: clampedStep) { _, step in
+            UIAccessibility.post(
+                notification: .announcement, argument: "\(progress): \(steps[step].title)")
+        }
     }
 }
 

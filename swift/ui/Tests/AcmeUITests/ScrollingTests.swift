@@ -4,53 +4,22 @@ import XCTest
 
 @testable import AcmeUI
 
-/// A view in a window the size of a phone, and what UIKit has made of it.
-@MainActor
-final class HostedView {
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-
-    init<Content: View>(_ content: Content) {
-        window.rootViewController = UIHostingController(rootView: content)
-        window.makeKeyAndVisible()
-        settle()
-    }
-
-    func settle() {
-        window.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-    }
-
-    /// The scroll views, from the outermost in.
-    var scrollViews: [UIScrollView] {
-        func collect(_ view: UIView) -> [UIScrollView] {
-            ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(collect)
-        }
-        return collect(window)
-    }
-
-    /// The layers without sublayers: a text, an icon or a shape each.
-    func leaves(in visible: CGRect? = nil) -> [CALayer] {
-        func collect(_ layer: CALayer) -> [CALayer] {
-            guard let sublayers = layer.sublayers, !sublayers.isEmpty else { return [layer] }
-            return sublayers.flatMap(collect)
-        }
-        let all = collect(window.layer)
-        guard let visible else { return all }
-        return all.filter { layer in
-            layer.contents != nil && visible.contains(layer.convert(layer.bounds, to: window.layer))
-        }
-    }
-
-    func scrollToEnd(_ scrollView: UIScrollView) {
-        let end = scrollView.contentSize.height - scrollView.bounds.height
-            + scrollView.adjustedContentInset.bottom
-        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: end), animated: false)
-        settle()
-    }
-}
-
 @MainActor
 final class ScrollingTests: XCTestCase {
+    func testSheetReachesTheEdgeOfTheScreenUnderTheHomeIndicator() throws {
+        let hosted = HostedView(
+            AcmeTheme(colorScheme: .light) {
+                AcmeBottomSheetOverlay(title: "Actions", onDismiss: {}) { AcmeText("Content") }
+            })
+        hosted.window.rootViewController?.additionalSafeAreaInsets.bottom = 40
+        hosted.settle()
+        let pixels = try XCTUnwrap(hosted.image(of: hosted.window.bounds).flatMap(Pixels.init))
+        let color = UIColor(defaultTheme.light.sheetBackground)
+        for y in [pixels.height - 1, pixels.height - 20, pixels.height - 45] {
+            XCTAssertTrue(Pixels.near(pixels[pixels.width / 2, y], color), "\(y): \(pixels[pixels.width / 2, y])")
+        }
+    }
+
     private func menuSheet(count: Int) -> HostedView {
         HostedView(
             AcmeTheme {

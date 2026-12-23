@@ -92,6 +92,21 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(BuiltInLabels.english.dictionary, expected)
     }
 
+    func testEveryComponentIsInTheDesignPreview() throws {
+        let components = try XCTUnwrap(try loadContract()["components"] as? [[String: Any]])
+        let preview = repoRoot().appendingPathComponent("swift/ui/Sources/AcmeUIPreview")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: preview, includingPropertiesForKeys: nil))
+        let source = try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+            .map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+        let missing = components.compactMap { component -> String? in
+            let client = (component["clients"] as? [String: [String: Any]])?["ios-swiftui"]
+            guard let symbol = client?["symbol"] as? String else { return nil }
+            let use = #"\b\#(symbol)(Overlay|List|MonthGrid|CalendarContent|Banner)?\s*[({]"#
+            return source.range(of: use, options: .regularExpression) == nil ? symbol : nil
+        }
+        XCTAssertEqual(missing, [])
+    }
+
     func testContractLabelsAreInAlphabeticalOrder() throws {
         let url = repoRoot().appendingPathComponent("design/components.json")
         let text = try String(contentsOf: url, encoding: .utf8)

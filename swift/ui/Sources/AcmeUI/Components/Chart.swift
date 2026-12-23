@@ -40,6 +40,9 @@ public struct AcmeChart: View {
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeDefaults) private var defaults
+    @Environment(\.locale) private var locale
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         label: String,
@@ -80,14 +83,6 @@ public struct AcmeChart: View {
         return pal[slot]
     }
 
-    private static func formatTick(_ value: Double) -> String {
-        let rounded = (value * 100).rounded() / 100
-        if rounded.rounded() == rounded {
-            return String(Int64(rounded))
-        }
-        return String(rounded)
-    }
-
     private struct PieSlice {
         let label: String
         let color: Color
@@ -107,8 +102,8 @@ public struct AcmeChart: View {
         for (i, val) in raw.enumerated() {
             let sweep = min(CGFloat.pi * 1.9999, CGFloat(val / total) * CGFloat.pi * 2)
             let end = start + sweep
-            let sliceLabel = (categories != nil && i < categories!.count)
-                ? categories![i]
+            let sliceLabel = categories.map { i < $0.count } == true
+                ? Self.category(i, in: categories)
                 : "\(first.label) \(i + 1)"
             result.append(
                 PieSlice(
@@ -136,7 +131,7 @@ public struct AcmeChart: View {
                 if isCircular {
                     drawCircular(context: &context, width: w, height: h, slices: slices, colors: c)
                 } else {
-                    drawCartesian(context: &context, width: w, height: h, colors: c)
+                    drawCartesian(context: &context, size: size, colors: c)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -144,13 +139,16 @@ public struct AcmeChart: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(label)
+            .accessibilityValue(
+                Self.spokenValues(
+                    series: series, categories: categories, circular: isCircular, locale: locale)
+            )
 
             if showLegend {
                 legendView(slices: slices, colors: c)
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
     }
 
     private func drawCircular(
@@ -202,125 +200,103 @@ public struct AcmeChart: View {
 
     private func drawCartesian(
         context: inout GraphicsContext,
-        width: CGFloat,
-        height: CGFloat,
+        size: CGSize,
         colors c: ColorTokens
     ) {
-        let padLeft: CGFloat = showAxis ? 36 : 8
-        let padRight: CGFloat = 12
-        let padTop: CGFloat = 12
-        let padBottom: CGFloat = showAxis ? 22 : 8
-        let innerW = max(1, width - padLeft - padRight)
-        let innerH = max(1, height - padTop - padBottom)
+        let bars = resolvedVariant == .bar
+        let mirrored = layoutDirection == .rightToLeft
+        let scale = ChartScale(values: series.flatMap(\.data))
+        let count = max(series.map(\.data.count).max() ?? 0, categories?.count ?? 0)
+        let font = theme.resolvedFont(theme.typography.footnote, dynamicTypeSize: dynamicTypeSize)
+        // A stored closure may not hold the context that is passed in.
+        let resolver = context
+        let resolve = { (text: String) in
+            resolver.resolve(SwiftUI.Text(text).font(font).foregroundColor(c.chartAxis))
+        }
+        let ticks = scale.ticks.map { (value: $0, text: resolve(Self.text($0, locale: locale))) }
+        let names = (showAxis ? categories ?? [] : []).map(resolve)
+        let width = { (text: GraphicsContext.ResolvedText) in text.measure(in: size).width }
+        let line = ticks.first?.text.measure(in: size).height ?? 0
 
-        var values: [Double] = []
-        for s in series {
-            for v in s.data where v.isFinite {
-                values.append(v)
+        // The labels have the room they take: under the plot, beside it, and past the first and
+        // the last point of a line, which are at its very edges.
+        let inset = showAxis ? line / 2 : theme.space.s1
+        let overhang = { (text: GraphicsContext.ResolvedText?) in bars ? 0 : text.map(width).map { $0 / 2 } ?? 0 }
+        let axis = showAxis ? (ticks.map { width($0.text) }.max() ?? 0) + theme.space.s1_5 : 0
+        let start = max(axis, overhang(names.first), theme.space.s1)
+        let end = max(overhang(names.last), theme.space.s1)
+        let bottom = names.isEmpty ? inset : line + theme.space.s1_5
+        let area = CGRect(
+            x: mirrored ? end : start, y: inset,
+            width: max(1, size.width - start - end), height: max(1, size.height - inset - bottom))
+        let plot = ChartPlot(area: area, scale: scale, count: count, bars: bars, mirrored: mirrored)
+
+        let rule = { (y: CGFloat) in
+            Path { path in
+                path.move(to: CGPoint(x: area.minX, y: y))
+                path.addLine(to: CGPoint(x: area.maxX, y: y))
             }
         }
-        let minVal = values.isEmpty ? 0.0 : Swift.min(0.0, values.min() ?? 0.0)
-        let maxVal = values.isEmpty ? 100.0 : (values.max() ?? 100.0)
-        let span = maxVal == minVal ? 1.0 : (maxVal - minVal)
-        let ticks = (0...3).map { i in minVal + (span / 3.0) * Double(i) }
-
-        if showGrid {
-            for idx in 0..<ticks.count {
-                let y = padTop + (1.0 - CGFloat(idx) / 3.0) * innerH
-                var line = Path()
-                line.move(to: CGPoint(x: padLeft, y: y))
-                line.addLine(to: CGPoint(x: width - padRight, y: y))
-                context.stroke(line, with: .color(c.chartGrid), lineWidth: 1)
+        for tick in ticks {
+            let y = plot.y(tick.value)
+            if showGrid, tick.value != 0 {
+                context.stroke(rule(y), with: .color(c.chartGrid), lineWidth: theme.border.widthThin)
+            }
+            if showAxis {
+                let x = mirrored ? area.maxX + theme.space.s1_5 : area.minX - theme.space.s1_5
+                context.draw(tick.text, at: CGPoint(x: x, y: y), anchor: mirrored ? .leading : .trailing)
             }
         }
 
-        if showAxis {
-            for (idx, tick) in ticks.enumerated() {
-                let y = padTop + (1.0 - CGFloat(idx) / 3.0) * innerH
-                let text = Text(Self.formatTick(tick))
-                    .font(.system(size: 10))
-                    .foregroundColor(c.chartAxis)
-                context.draw(text, at: CGPoint(x: padLeft - 6, y: y), anchor: .trailing)
-            }
+        var taken: CGFloat?
+        for (index, name) in names.enumerated() {
+            let x = plot.x(index)
+            let half = width(name) / 2
+            // A name that would run into the last one is left out: its value is still read out.
+            if let taken, mirrored ? x + half > taken : x - half < taken { continue }
+            context.draw(name, at: CGPoint(x: x, y: size.height - line / 2), anchor: .center)
+            taken = mirrored ? x - half - theme.space.s1 : x + half + theme.space.s1
+        }
 
-            if let categories, !categories.isEmpty {
-                for (idx, cat) in categories.enumerated() {
-                    let x: CGFloat = categories.count == 1
-                        ? padLeft + innerW / 2
-                        : padLeft + (CGFloat(idx) / CGFloat(categories.count - 1)) * innerW
-                    let text = Text(cat)
-                        .font(.system(size: 10))
-                        .foregroundColor(c.chartAxis)
-                    context.draw(text, at: CGPoint(x: x, y: height - 8), anchor: .center)
+        for (index, item) in series.enumerated() {
+            let color = seriesColor(item, index: index, colors: c)
+            if bars {
+                for (category, value) in item.data.enumerated() {
+                    guard let bar = plot.bar(
+                        value, category: category, series: index, of: series.count,
+                        gap: theme.space.s0_5)
+                    else { continue }
+                    let radius = min(theme.space.s0_5, bar.width / 2, bar.height / 2)
+                    context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(color))
                 }
+                continue
             }
-        }
-
-        if resolvedVariant == .area || resolvedVariant == .line {
-            let baseY = height - padBottom
-            for (idx, s) in series.enumerated() {
-                guard !s.data.isEmpty else { continue }
-                let color = seriesColor(s, index: idx, colors: c)
-                var points: [CGPoint] = []
-                for (i, v) in s.data.enumerated() {
-                    let safe = v.isFinite ? v : minVal
-                    let x: CGFloat = s.data.count == 1
-                        ? padLeft + innerW / 2
-                        : padLeft + (CGFloat(i) / CGFloat(s.data.count - 1)) * innerW
-                    let y = padTop + (1.0 - CGFloat((safe - minVal) / span)) * innerH
-                    points.append(CGPoint(x: x, y: y))
-                }
-
-                if resolvedVariant == .area, let firstPt = points.first, let lastPt = points.last {
-                    var area = Path()
-                    area.move(to: CGPoint(x: firstPt.x, y: baseY))
-                    for pt in points {
-                        area.addLine(to: pt)
+            for run in plot.runs(item.data) {
+                if resolvedVariant == .area, let first = run.first, let last = run.last {
+                    let fill = Path { path in
+                        path.move(to: CGPoint(x: first.x, y: plot.zero))
+                        path.addLines([CGPoint(x: first.x, y: plot.zero)] + run)
+                        path.addLine(to: CGPoint(x: last.x, y: plot.zero))
+                        path.closeSubpath()
                     }
-                    area.addLine(to: CGPoint(x: lastPt.x, y: baseY))
-                    area.closeSubpath()
-                    context.fill(area, with: .color(color.opacity(0.18)))
+                    context.fill(fill, with: .color(color.opacity(0.18)))
                 }
-
-                var line = Path()
-                for (i, pt) in points.enumerated() {
-                    if i == 0 {
-                        line.move(to: pt)
-                    } else {
-                        line.addLine(to: pt)
-                    }
+                let width = theme.border.widthThick
+                if run.count == 1, let point = run.first {
+                    // A value between two that are missing has no line to be on.
+                    let dot = CGRect(origin: point, size: .zero).insetBy(dx: -width, dy: -width)
+                    context.fill(Path(ellipseIn: dot), with: .color(color))
+                    continue
                 }
                 context.stroke(
-                    line,
+                    Path { $0.addLines(run) },
                     with: .color(color),
-                    style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
+                    style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
                 )
             }
-        } else if resolvedVariant == .bar {
-            let maxCount = series.reduce(0) { Swift.max($0, $1.data.count) }
-            guard maxCount > 0, !series.isEmpty else { return }
-            let groupW = innerW / CGFloat(maxCount)
-            let groupPad = min(10, groupW * 0.2)
-            let gap: CGFloat = series.count > 1 ? 2 : 0
-            let barW = max(2, (groupW - groupPad - gap * CGFloat(series.count - 1)) / CGFloat(series.count))
-
-            for i in 0..<maxCount {
-                let startX = padLeft + CGFloat(i) * groupW + groupPad / 2
-                for (sIdx, s) in series.enumerated() {
-                    let raw = i < s.data.count ? s.data[i] : 0.0
-                    let safe = raw.isFinite ? raw : 0.0
-                    let barH = max(2, CGFloat((safe - minVal) / span) * innerH)
-                    let rect = CGRect(
-                        x: startX + CGFloat(sIdx) * (barW + gap),
-                        y: padTop + innerH - barH,
-                        width: barW,
-                        height: barH
-                    )
-                    let path = Path(roundedRect: rect, cornerRadius: 2)
-                    context.fill(path, with: .color(seriesColor(s, index: sIdx, colors: c)))
-                }
-            }
         }
+        // Over the bars, which start at it.
+        context.stroke(rule(plot.zero), with: .color(c.chartAxis), lineWidth: theme.border.widthThin)
     }
 
     @ViewBuilder
@@ -347,5 +323,116 @@ public struct AcmeChart: View {
                 }
             }
         }
+    }
+}
+
+/// The values a chart's vertical axis runs over. Zero is always among its ticks, since bars and
+/// areas start there.
+struct ChartScale: Equatable {
+    let ticks: [Double]
+
+    var lower: Double { ticks.first ?? 0 }
+    var upper: Double { ticks.last ?? 1 }
+
+    init(values: [Double]) {
+        let finite = values.filter(\.isFinite)
+        let low = min(0, finite.min() ?? 0)
+        let high = max(0, finite.max() ?? 0)
+        guard high > low else {
+            ticks = [0, 1]
+            return
+        }
+        // Steps of 1, 2 or 5 times a power of ten, about four of them.
+        let rough = (high - low) / 4
+        let power = pow(10, floor(log10(rough)))
+        let step = [1, 2, 5, 10].map { $0 * power }.first { $0 >= rough * 0.999 } ?? 10 * power
+        let first = Int(floor(low / step + 1e-9))
+        let last = Int(ceil(high / step - 1e-9))
+        ticks = (first...last).map { Double($0) * step }
+    }
+}
+
+/// Where the values of a line, area or bar chart are drawn, in the room between its axes.
+struct ChartPlot {
+    let area: CGRect
+    let scale: ChartScale
+    /// How many categories share the width.
+    let count: Int
+    let bars: Bool
+    /// From right to left, the first category is on the right.
+    let mirrored: Bool
+
+    var zero: CGFloat { y(0) }
+    var groupWidth: CGFloat { area.width / CGFloat(max(1, count)) }
+
+    func y(_ value: Double) -> CGFloat {
+        area.maxY - CGFloat((value - scale.lower) / (scale.upper - scale.lower)) * area.height
+    }
+
+    /// The middle of a category: of its group of bars, or the point of a line.
+    func x(_ index: Int) -> CGFloat {
+        let along: CGFloat = if bars {
+            (CGFloat(index) + 0.5) * groupWidth
+        } else if count > 1 {
+            CGFloat(index) / CGFloat(count - 1) * area.width
+        } else {
+            area.width / 2
+        }
+        return mirrored ? area.maxX - along : area.minX + along
+    }
+
+    /// The bar of a value, from zero up or down. Zero has none.
+    func bar(_ value: Double, category: Int, series: Int, of seriesCount: Int, gap: CGFloat) -> CGRect? {
+        guard value.isFinite, value != 0 else { return nil }
+        let room = groupWidth * 0.8
+        let gaps = min(gap * CGFloat(seriesCount - 1), room / 2)
+        let width = (room - gaps) / CGFloat(seriesCount)
+        let step = width + (seriesCount > 1 ? gaps / CGFloat(seriesCount - 1) : 0)
+        let place = CGFloat(mirrored ? seriesCount - 1 - series : series)
+        let top = min(y(value), zero)
+        return CGRect(
+            x: x(category) - room / 2 + place * step, y: top, width: width,
+            height: abs(y(value) - zero))
+    }
+
+    /// The points of a series, in runs that a value it does not have breaks.
+    func runs(_ data: [Double]) -> [[CGPoint]] {
+        var runs: [[CGPoint]] = [[]]
+        for (index, value) in data.enumerated() {
+            if value.isFinite {
+                runs[runs.count - 1].append(CGPoint(x: x(index), y: y(value)))
+            } else if runs.last?.isEmpty == false {
+                runs.append([])
+            }
+        }
+        return runs.filter { !$0.isEmpty }
+    }
+}
+
+extension AcmeChart {
+    /// The most decimals a value is written with.
+    static func text(_ value: Double, locale: Locale) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))
+    }
+
+    /// Every value with its category and series, for assistive technology.
+    static func spokenValues(
+        series: [AcmeChartSeries], categories: [String]?, circular: Bool, locale: Locale
+    ) -> String {
+        let shown = circular ? Array(series.prefix(1)) : series
+        let count = shown.map(\.data.count).max() ?? 0
+        return (0..<count).map { index in
+            let values = shown.compactMap { series -> String? in
+                guard series.data.indices.contains(index), series.data[index].isFinite else { return nil }
+                return "\(series.label) \(text(series.data[index], locale: locale))"
+            }
+            return "\(category(index, in: categories)): \(values.joined(separator: ", "))"
+        }
+        .joined(separator: "; ")
+    }
+
+    static func category(_ index: Int, in categories: [String]?) -> String {
+        guard let categories, categories.indices.contains(index) else { return "\(index + 1)" }
+        return categories[index]
     }
 }

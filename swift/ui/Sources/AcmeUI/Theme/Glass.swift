@@ -137,6 +137,10 @@ public struct GlassPanel<Content: View>: View {
         )
     }
 
+    /// A panel at the bottom of the screen reaches its edge, under the home indicator, which its
+    /// content stays above.
+    private var outerEdges: Edge.Set { topCornersOnly ? .bottom : [] }
+
     public var body: some View {
         let c = theme.colors
         let blur = blurEnabled
@@ -163,10 +167,12 @@ public struct GlassPanel<Content: View>: View {
                     }
                 }
                 .clipShape(panelShape)
+                .ignoresSafeArea(.container, edges: outerEdges)
             }
             .overlay {
                 panelShape
                     .strokeBorder(c.glassBorder, lineWidth: theme.border.widthThin)
+                    .ignoresSafeArea(.container, edges: outerEdges)
             }
             .acmeShadow(shadowToken, colorOverride: c.glassShadow)
     }

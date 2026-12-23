@@ -76,7 +76,9 @@ public struct AcmeTracker: View {
                 shape
                     .fill(toneColor(segment.tone, colors: c))
                     .frame(minWidth: 2, maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel(segment.label ?? segment.tone.rawValue)
+                    .accessibilityElement()
+                    .accessibilityLabel(segment.label ?? "")
+                    .accessibilityHidden(segment.label == nil)
             }
         }
         .frame(height: stripHeight)

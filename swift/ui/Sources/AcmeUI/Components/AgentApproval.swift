@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public enum AcmeAgentApprovalTone: String, Sendable, Hashable, CaseIterable {
     case low
@@ -70,6 +71,23 @@ public struct AcmeAgentApproval: View {
         }
     }
 
+    private var riskLabel: String {
+        switch resolvedTone {
+        case .low: return labels.riskLow
+        case .medium: return labels.riskMedium
+        case .high: return labels.riskHigh
+        }
+    }
+
+    private func statusLabel(_ status: AcmeAgentApprovalStatus) -> String {
+        switch status {
+        case .pending: return labels.statusPending
+        case .approved: return labels.approved
+        case .rejected: return labels.rejected
+        case .edited: return labels.edited
+        }
+    }
+
     private var statusBadgeTone: BadgeTone {
         switch status {
         case .pending: return .neutral
@@ -93,12 +111,14 @@ public struct AcmeAgentApproval: View {
                     AcmeIcon(.shield, size: .sm, color: accentColor)
                     VStack(alignment: .leading, spacing: theme.space.s1) {
                         AcmeText(title, variant: .bodyStrong, tone: .primary)
+                        // In words as well: the color of the edge is not the only sign.
+                        AcmeText(riskLabel, variant: .footnote, tone: .secondary)
                         if let description, !description.isEmpty {
                             AcmeText(description, variant: .detail, tone: .secondary)
                         }
                     }
                     Spacer(minLength: theme.space.s2)
-                    AcmeBadge(status.rawValue.capitalized, tone: statusBadgeTone)
+                    AcmeBadge(statusLabel(status), tone: statusBadgeTone)
                 }
 
                 if let details, !details.isEmpty {
@@ -146,11 +166,17 @@ public struct AcmeAgentApproval: View {
             }
             .padding(theme.space.s3)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // What is asked to be approved is never cut short.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .background(c.backgroundSurface)
         .clipShape(shape)
         .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+        .onChange(of: status) { _, next in
+            guard next != .pending else { return }
+            UIAccessibility.post(notification: .announcement, argument: statusLabel(next))
+        }
     }
 }

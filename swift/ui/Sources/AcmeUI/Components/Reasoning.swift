@@ -25,6 +25,31 @@ public struct AcmeReasoningStep: Sendable, Equatable, Hashable, Identifiable {
     }
 }
 
+/// Counts the seconds of a stream, one update each. It keeps the last count when the stream ends,
+/// and goes on from where it was when its view comes back while the stream still runs.
+@MainActor
+@Observable
+final class ElapsedSeconds {
+    private(set) var seconds: Int?
+    @ObservationIgnored private var start: ContinuousClock.Instant?
+
+    /// Counts till its task is cancelled. `beat` is a second, but for a test that cannot wait.
+    func count(beat: Duration = .seconds(1)) async {
+        let clock = ContinuousClock()
+        let start = start ?? clock.now
+        self.start = start
+        while !Task.isCancelled {
+            let elapsed = Int((clock.now - start) / beat)
+            if elapsed != seconds { seconds = elapsed }
+            try? await clock.sleep(until: start.advanced(by: beat * (elapsed + 1)))
+        }
+    }
+
+    func end() {
+        start = nil
+    }
+}
+
 /// Collapsible chain-of-thought disclosure displaying streaming or completed reasoning steps and elapsed duration.
 public struct AcmeReasoning: View {
     private let steps: [AcmeReasoningStep]
@@ -37,6 +62,7 @@ public struct AcmeReasoning: View {
     private let onOpenChange: ((Bool) -> Void)?
 
     @State private var uncontrolledOpen: Bool
+    @State private var elapsed = ElapsedSeconds()
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
 
@@ -73,17 +99,12 @@ public struct AcmeReasoning: View {
         onOpenChange?(next)
     }
 
-    private func formattedDuration(_ ms: Double) -> String {
-        if ms >= 1000 {
-            return String(format: "%.1fs", ms / 1000.0)
-        }
-        return "\(Int(ms.rounded()))ms"
-    }
-
     public var body: some View {
         let c = theme.colors
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
         let headerTitle = title ?? labels.reasoning
+        let counts = streaming && durationMs == nil
+        let duration = durationMs.map(formatDurationMs) ?? elapsed.seconds.map { "\($0)s" }
 
         VStack(alignment: .leading, spacing: 0) {
             SwiftUI.Button(action: toggle) {
@@ -98,8 +119,9 @@ public struct AcmeReasoning: View {
                         AcmeText(summary, variant: .detail, tone: .secondary, lineLimit: 1)
                     }
                     Spacer(minLength: theme.space.s2)
-                    if let durationMs {
-                        AcmeText(formattedDuration(durationMs), variant: .footnote, tone: .secondary)
+                    if let duration {
+                        AcmeText(duration, variant: .footnote, tone: .secondary)
+                            .monospacedDigit()
                     }
                     AcmeIcon(
                         isOpen ? .chevronUp : .chevronDown,
@@ -112,7 +134,8 @@ public struct AcmeReasoning: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(headerTitle)
+            .accessibilityLabel([headerTitle, summary].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue(duration ?? "")
 
             if isOpen {
                 Rectangle()
@@ -131,6 +154,9 @@ public struct AcmeReasoning: View {
                                 }
                             }
                         }
+                        // The indicator tells the status by its shape and color alone.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(spokenName(of: step))
                     }
                 }
                 .padding(theme.space.s3)
@@ -140,6 +166,22 @@ public struct AcmeReasoning: View {
         .background(c.backgroundSurface)
         .clipShape(shape)
         .overlay(shape.strokeBorder(c.borderDefault, lineWidth: theme.border.widthThin))
+        .task(id: counts) {
+            if counts {
+                await elapsed.count()
+            } else {
+                elapsed.end()
+            }
+        }
+    }
+
+    private func spokenName(of step: AcmeReasoningStep) -> String {
+        let status = switch step.status {
+        case .pending: labels.statusPending
+        case .running: labels.statusRunning
+        case .done: labels.statusSuccess
+        }
+        return [step.label, status, step.detail ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     @ViewBuilder

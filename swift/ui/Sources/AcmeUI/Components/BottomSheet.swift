@@ -177,9 +177,14 @@ private struct DraggableSheetContainer<SheetContent: View>: View {
                     style: .continuous
                 )
                 sheetBody
-                    .background(shape.fill(c.sheetBackground))
                     .clipShape(shape)
-                    .acmeShadow(theme.shadow.overlay)
+                    .background {
+                        // Down to the edge of the screen, under the home indicator. The content
+                        // stays above it.
+                        shape.fill(c.sheetBackground)
+                            .acmeShadow(theme.shadow.overlay)
+                            .ignoresSafeArea(.container, edges: .bottom)
+                    }
             case .glass:
                 GlassPanel(cornerRadius: corner, topCornersOnly: true, sheet: true) {
                     sheetBody

@@ -4270,6 +4270,13 @@
           ],
           "kind": "system",
           "note": "NSH has no log role: the feed is a named region, and each new Message is announced once it is complete. In a long feed, one that arrives while the reader is elsewhere is announced when it comes into view."
+        },
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "In a long feed, a message that arrives while the reader is elsewhere is announced when it comes into view."
         }
       ]
     },
@@ -6635,6 +6642,9 @@
               },
               "description": {
                 "type": "string"
+              },
+              "optional": {
+                "type": "boolean"
               }
             }
           },
@@ -12166,6 +12176,9 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled": {
+                "type": "boolean"
               }
             }
           },

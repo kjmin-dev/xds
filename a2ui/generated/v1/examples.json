@@ -296,6 +296,175 @@
     ]
   },
   {
+    "name": "choices",
+    "title": "Which one was chosen",
+    "description": "Lists and menus whose items send one action between them. Each writes the id of the item that was chosen to the path the agent bound, and the action's context reads it.",
+    "components": [
+      "BarList",
+      "Column",
+      "CommandPalette",
+      "Sources",
+      "SplitButton"
+    ],
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "choices",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "paletteOpen": true
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "choices",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "split",
+                "ranking",
+                "sources",
+                "palette"
+              ]
+            },
+            {
+              "id": "split",
+              "component": "SplitButton",
+              "label": "Publish",
+              "items": [
+                {
+                  "id": "draft",
+                  "label": "Save as draft"
+                },
+                {
+                  "id": "schedule",
+                  "label": "Schedule publish"
+                }
+              ],
+              "chosenId": {
+                "@path": "/publishAs"
+              },
+              "onPress": {
+                "event": {
+                  "name": "publish"
+                }
+              },
+              "onSelect": {
+                "event": {
+                  "name": "publishAs",
+                  "context": {
+                    "as": {
+                      "@path": "/publishAs"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "ranking",
+              "component": "BarList",
+              "label": "Top pages",
+              "items": [
+                {
+                  "id": "home",
+                  "label": "Home",
+                  "value": 420
+                },
+                {
+                  "id": "docs",
+                  "label": "Docs",
+                  "value": 310
+                }
+              ],
+              "chosenId": {
+                "@path": "/page"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "openPage",
+                  "context": {
+                    "page": {
+                      "@path": "/page"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "sources",
+              "component": "Sources",
+              "label": "Cited sources",
+              "variant": "list",
+              "items": [
+                {
+                  "id": "spec",
+                  "title": "A2UI specification",
+                  "domain": "a2ui.org"
+                },
+                {
+                  "id": "tokens",
+                  "title": "Design tokens",
+                  "domain": "example.com"
+                }
+              ],
+              "chosenId": {
+                "@path": "/source"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "openSource",
+                  "context": {
+                    "source": {
+                      "@path": "/source"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "palette",
+              "component": "CommandPalette",
+              "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+              "open": {
+                "@path": "/paletteOpen"
+              },
+              "label": "Quick actions",
+              "commands": [
+                {
+                  "id": "doctor",
+                  "label": "Run doctor"
+                },
+                {
+                  "id": "theme",
+                  "label": "Change theme"
+                }
+              ],
+              "chosenId": {
+                "@path": "/command"
+              },
+              "onSelect": {
+                "event": {
+                  "name": "runCommand",
+                  "context": {
+                    "command": {
+                      "@path": "/command"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "name": "confirm",
     "title": "A dialog",
     "description": "A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent.",
@@ -370,6 +539,174 @@
               "onPress": {
                 "event": {
                   "name": "delete"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "conversation",
+    "title": "An answer and a reply to it",
+    "description": "What a person does with an agent's answer: opens how it was reached, looks at another branch and rates it, then takes away an attachment and types a mention. Each is written to the data model before its action is sent.",
+    "components": [
+      "Column",
+      "Message",
+      "PromptInput",
+      "Reasoning",
+      "ToolCall"
+    ],
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "conversation",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "branch": 1,
+            "prompt": "",
+            "files": [
+              {
+                "id": "brief",
+                "label": "brief.pdf"
+              },
+              {
+                "id": "logo",
+                "label": "logo.svg"
+              }
+            ],
+            "toolOpen": false,
+            "thinkingOpen": false
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "conversation",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "thinking",
+                "tool",
+                "answer",
+                "prompt"
+              ]
+            },
+            {
+              "id": "thinking",
+              "component": "Reasoning",
+              "title": "Reasoning",
+              "steps": [
+                {
+                  "id": "read",
+                  "label": "Read the brief",
+                  "status": "done"
+                }
+              ],
+              "open": {
+                "@path": "/thinkingOpen"
+              },
+              "onOpenChange": {
+                "event": {
+                  "name": "thinking",
+                  "context": {
+                    "open": {
+                      "@path": "/thinkingOpen"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "tool",
+              "component": "ToolCall",
+              "name": "search_files",
+              "status": "success",
+              "input": "{ \"query\": \"brief\" }",
+              "open": {
+                "@path": "/toolOpen"
+              },
+              "onOpenChange": {
+                "event": {
+                  "name": "tool",
+                  "context": {
+                    "open": {
+                      "@path": "/toolOpen"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "answer",
+              "component": "Message",
+              "role": "assistant",
+              "content": "Two pages are enough.",
+              "branchIndex": {
+                "@path": "/branch"
+              },
+              "branchCount": 3,
+              "feedback": {
+                "@path": "/feedback"
+              },
+              "onBranchChange": {
+                "event": {
+                  "name": "branch",
+                  "context": {
+                    "branch": {
+                      "@path": "/branch"
+                    }
+                  }
+                }
+              },
+              "onFeedback": {
+                "event": {
+                  "name": "rate",
+                  "context": {
+                    "feedback": {
+                      "@path": "/feedback"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "prompt",
+              "component": "PromptInput",
+              "label": "Message assistant",
+              "value": {
+                "@path": "/prompt"
+              },
+              "attachments": {
+                "@path": "/files"
+              },
+              "typing": {
+                "@path": "/typing"
+              },
+              "onRemoveAttachment": {
+                "event": {
+                  "name": "detach",
+                  "context": {
+                    "files": {
+                      "@path": "/files"
+                    }
+                  }
+                }
+              },
+              "onTrigger": {
+                "event": {
+                  "name": "suggest",
+                  "context": {
+                    "typing": {
+                      "@path": "/typing"
+                    }
+                  }
                 }
               }
             }
@@ -659,6 +996,90 @@
     ]
   },
   {
+    "name": "edit-cells",
+    "title": "A table a person edits",
+    "description": "A table whose cells can be edited. The cell and its new text are written to the data model, and the agent, which keeps the rows, sends them with the text in them.",
+    "components": [
+      "Column",
+      "Table"
+    ],
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "edit-cells",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "rows": [
+              {
+                "id": "1",
+                "cells": [
+                  "Ada Lovelace",
+                  "Engineer"
+                ]
+              },
+              {
+                "id": "2",
+                "cells": [
+                  "Grace Hopper",
+                  "Architect"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "edit-cells",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "people"
+              ]
+            },
+            {
+              "id": "people",
+              "component": "Table",
+              "label": "People",
+              "columns": [
+                {
+                  "key": "name",
+                  "label": "Name"
+                },
+                {
+                  "key": "role",
+                  "label": "Role",
+                  "editable": true
+                }
+              ],
+              "rows": {
+                "@path": "/rows"
+              },
+              "cellEdit": {
+                "@path": "/edit"
+              },
+              "onCellEdit": {
+                "event": {
+                  "name": "editCell",
+                  "context": {
+                    "edit": {
+                      "@path": "/edit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "name": "extended-components",
     "title": "Extended workflow components",
     "description": "AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette.",
@@ -816,9 +1237,17 @@
                   "label": "Run doctor"
                 }
               ],
+              "chosenId": {
+                "@path": "/command"
+              },
               "onSelect": {
                 "event": {
-                  "name": "command"
+                  "name": "command",
+                  "context": {
+                    "command": {
+                      "@path": "/command"
+                    }
+                  }
                 }
               }
             }
@@ -1465,6 +1894,77 @@
                   "context": {
                     "days": {
                       "@path": "/reminders/days"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "reorder",
+    "title": "A list put in another order",
+    "description": "A sortable list whose items are in the data model. A move writes them there in the new order, with whatever else the agent keeps in them, and the action's context has them.",
+    "components": [
+      "Column",
+      "SortableList"
+    ],
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "reorder",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "steps": [
+              {
+                "id": "tokens",
+                "label": "Tokens",
+                "owner": "ada"
+              },
+              {
+                "id": "tests",
+                "label": "Tests",
+                "owner": "grace"
+              },
+              {
+                "id": "docs",
+                "label": "Docs",
+                "owner": "alan"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "reorder",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "steps"
+              ]
+            },
+            {
+              "id": "steps",
+              "component": "SortableList",
+              "label": "Build steps",
+              "items": {
+                "@path": "/steps"
+              },
+              "onReorder": {
+                "event": {
+                  "name": "reorderSteps",
+                  "context": {
+                    "steps": {
+                      "@path": "/steps"
                     }
                   }
                 }
@@ -2299,9 +2799,17 @@
                   "name": "publish"
                 }
               },
+              "chosenId": {
+                "@path": "/publishAs"
+              },
               "onSelect": {
                 "event": {
-                  "name": "publish_alt"
+                  "name": "publish_alt",
+                  "context": {
+                    "as": {
+                      "@path": "/publishAs"
+                    }
+                  }
                 }
               }
             },
@@ -2632,7 +3140,24 @@
             "lightboxOpen": false,
             "lightboxIndex": 0,
             "tourOpen": false,
-            "tourStep": 0
+            "tourStep": 0,
+            "buildSteps": [
+              {
+                "id": "tokens",
+                "label": "Tokens",
+                "description": "Compile DTCG tokens"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "disabled": true
+              },
+              {
+                "id": "tests",
+                "label": "Tests",
+                "description": "Run contract checks"
+              }
+            ]
           }
         }
       },
@@ -2795,23 +3320,9 @@
               "id": "sortable",
               "component": "SortableList",
               "label": "Build steps",
-              "items": [
-                {
-                  "id": "tokens",
-                  "label": "Tokens",
-                  "description": "Compile DTCG tokens"
-                },
-                {
-                  "id": "review",
-                  "label": "Review",
-                  "disabled": true
-                },
-                {
-                  "id": "tests",
-                  "label": "Tests",
-                  "description": "Run contract checks"
-                }
-              ]
+              "items": {
+                "@path": "/buildSteps"
+              }
             },
             {
               "id": "scroll_area",

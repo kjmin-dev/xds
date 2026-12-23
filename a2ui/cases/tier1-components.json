@@ -131,7 +131,10 @@
               { "id": "schedule", "label": "Schedule publish" }
             ],
             "onPress": { "event": { "name": "publish" } },
-            "onSelect": { "event": { "name": "publish_alt" } }
+            "chosenId": { "@path": "/publishAs" },
+            "onSelect": {
+              "event": { "name": "publish_alt", "context": { "as": { "@path": "/publishAs" } } }
+            }
           },
           {
             "id": "input_group",

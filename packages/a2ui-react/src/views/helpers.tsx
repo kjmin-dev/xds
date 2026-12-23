@@ -123,9 +123,21 @@ export const given = <Props extends object>(props: Props) =>
     [Key in keyof Props]?: Exclude<Props[Key], undefined>;
   };
 
-/** An action, called the way a component calls its handler. */
+/** An action with nothing to write first, called the way a component calls its handler. */
 export const send = (action: (() => Promise<void>) | undefined) =>
   action === undefined ? undefined : () => void action();
+
+/**
+ * An action whose event has a value, which A2UI's actions have no place for: the value is written
+ * to the path the agent bound, then the action is sent, whose context reads it there. Without a
+ * path nothing is written.
+ */
+export const report =
+  <Value,>(write: (value: Value) => void, action: (() => Promise<void>) | undefined) =>
+  (value: Value) => {
+    write(value);
+    void action?.();
+  };
 
 /**
  * An address the agent gave a link, if it has a scheme that A2UI's own `openUrl` opens. Any

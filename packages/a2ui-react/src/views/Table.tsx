@@ -1,5 +1,5 @@
 import { Table } from "@acme/ui";
-import { items, type View } from "./helpers.tsx";
+import { items, report, type View } from "./helpers.tsx";
 
 // The agent sorts the rows, so the table shows its sort and asks for another: a press on a
 // sortable column's header, a change of the selection or of the page writes what the person asked
@@ -85,7 +85,7 @@ export const view: View<"Table"> = ({ props }) => (
     columnsLabel={props.columnsLabel}
     groupBy={props.groupBy}
     editable={props.editable}
-    onCellEdit={props.onCellEdit ? () => void props.onCellEdit?.() : undefined}
+    onCellEdit={report(props.setCellEdit, props.onCellEdit)}
     editCellLabel={props.editCellLabel}
   />
 );

@@ -15,7 +15,12 @@
           "lightboxOpen": false,
           "lightboxIndex": 0,
           "tourOpen": false,
-          "tourStep": 0
+          "tourStep": 0,
+          "buildSteps": [
+            { "id": "tokens", "label": "Tokens", "description": "Compile DTCG tokens" },
+            { "id": "review", "label": "Review", "disabled": true },
+            { "id": "tests", "label": "Tests", "description": "Run contract checks" }
+          ]
         }
       }
     },
@@ -139,11 +144,7 @@
             "id": "sortable",
             "component": "SortableList",
             "label": "Build steps",
-            "items": [
-              { "id": "tokens", "label": "Tokens", "description": "Compile DTCG tokens" },
-              { "id": "review", "label": "Review", "disabled": true },
-              { "id": "tests", "label": "Tests", "description": "Run contract checks" }
-            ]
+            "items": { "@path": "/buildSteps" }
           },
           {
             "id": "scroll_area",

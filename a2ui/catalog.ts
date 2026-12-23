@@ -94,11 +94,18 @@ type Prop = {
   /** The props of an `object`. */
   props?: Record<string, Prop>;
   /**
-   * A `list` or an `object` an agent may also give whole as a path in the data model, which an
-   * `updateDataModel` then replaces without the component being sent again, and which the
-   * component writes when the entry names it in `value`.
+   * A `list`, an `object` or an `enum` an agent may also give whole as a path in the data model,
+   * which an `updateDataModel` then replaces without the component being sent again, and which
+   * the component writes when the entry names it in `value`.
    */
   bind?: boolean;
+  /**
+   * The prop that holds what the event of an `action` says: which item was chosen, the page asked
+   * for. An action has no value of its own, so the component writes it to the path the prop is
+   * bound to before it sends the action, whose `context` reads it. One that is not in `value` is
+   * the agent's own, such as the text a CopyButton copies, and nothing has to be written.
+   */
+  carries?: string;
 };
 
 /**
@@ -158,6 +165,7 @@ export type Component = {
   accessibility: string;
   options?: Record<string, string[]>;
   clients: Record<string, unknown>;
+  api?: { events?: Record<string, { type: string }> };
   differences?: { option?: string; value?: string; kind: string; note: string }[];
   a2ui?: Entry;
 };
@@ -214,6 +222,10 @@ class CatalogError extends Error {}
 const boundOf = (entry: Exclude<Entry, { omit: string }>): string[] =>
   entry.value === undefined ? [] : [entry.value].flat();
 
+/** The prop a component writes before it sends the action, if the action has a value to carry. */
+const carriedBy = (entry: Exclude<Entry, { omit: string }>, prop: Prop) =>
+  prop.carries !== undefined && boundOf(entry).includes(prop.carries) ? prop.carries : undefined;
+
 function checkProp(where: string, name: string, prop: Prop) {
   if (!TYPES.has(prop.type)) throw new CatalogError(`${where}: ${name} has no type A2UI knows`);
   if (prop.type === "enum" && !prop.values?.length)
@@ -230,9 +242,18 @@ function checkProp(where: string, name: string, prop: Prop) {
         );
     }
   }
-  if (prop.bind !== undefined && (prop.bind !== true || !["list", "object"].includes(prop.type)))
-    throw new CatalogError(`${where}: only a list or an object is given "bind": true`);
+  if (
+    prop.bind !== undefined &&
+    (prop.bind !== true || !["list", "object", "enum"].includes(prop.type))
+  )
+    throw new CatalogError(`${where}: only a list, an object or an enum is given "bind": true`);
+  if (prop.carries !== undefined && prop.type !== "action")
+    throw new CatalogError(`${where}: only an action carries a value, and ${name} is not one`);
 }
+
+/** Whether the contract's event hands its handler a value: `(id: string) => void`. */
+const hasValue = (event: { type: string } | undefined) =>
+  event !== undefined && !/^\(\s*\)/.test(event.type);
 
 /**
  * The contract's own names reach an agent unchanged: every field is a prop, every flag a boolean
@@ -262,6 +283,17 @@ export function checkEntry(component: Component, entry: Entry) {
     const prop = entry.props[value];
     if (!flags.includes(value) && !bindable(prop))
       throw new CatalogError(`${where}: value ${value} is not a flag or a prop A2UI binds`);
+  }
+  // An action that keeps what its event says from the agent tells it only that something happened.
+  for (const [name, { type, carries }] of Object.entries(entry.props)) {
+    if (type !== "action") continue;
+    if (carries === undefined) {
+      if (hasValue(component.api?.events?.[name]))
+        throw new CatalogError(
+          `${where}: the event ${name} has a value, which an action has not: name the prop that holds it in "carries"`,
+        );
+    } else if (!(carries in entry.props) && !flags.includes(carries))
+      throw new CatalogError(`${where}: ${name} carries ${carries}, which is not a prop or a flag`);
   }
   if (entry.checks === "error" && entry.props.error?.type !== "string")
     throw new CatalogError(`${where}: checks needs an error prop to show their messages in`);
@@ -379,11 +411,10 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       return ref("Action", description);
     case "enum": {
       const values = prop.values ?? [];
-      return {
-        type: typeof values[0],
-        enum: values,
-        ...(description ? { description } : {}),
-      };
+      const schema = { type: typeof values[0], enum: values };
+      return prop.bind
+        ? bound(schema, description)
+        : { ...schema, ...(description ? { description } : {}) };
     }
     case "treeNodes":
       defs.add("TreeNode");
@@ -405,7 +436,7 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
 }
 
 /**
- * A list or an object an agent may bind, with the path beside it: the renderer reads the whole
+ * A list, an object or an enumeration an agent may bind, with the path beside it: the renderer reads the whole
  * value from the data model then, as it reads a string.
  */
 function bound(schema: Schema, description: string | undefined): Schema {
@@ -446,14 +477,19 @@ function componentSchema(
     const only = component.differences?.find(
       (difference) => difference.kind === "only" && difference.option === name && !difference.value,
     );
-    const described = only
-      ? {
-          ...prop,
-          description: [prop.description, `Only some clients use it: ${only.note}`]
-            .filter(Boolean)
-            .join(" "),
-        }
-      : prop;
+    const carried = carriedBy(entry, prop);
+    const described = {
+      ...prop,
+      description:
+        [
+          prop.description,
+          carried &&
+            `Bind \`${carried}\` to a path: what the person did is written there before this is sent, and the event's \`context\` reads it.`,
+          only && `Only some clients use it: ${only.note}`,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined,
+    };
     properties[name] = propSchema(described, defs);
     if (prop.required) required.push(name);
   }
@@ -486,7 +522,7 @@ function instructions(name: CatalogName, components: Component[]): string {
     "",
     `Lay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with ${name === "core" ? "this catalog" : `the xds catalog (${catalogId("core")})`} as its default, give Row, Column and List \`"@catalogId": "${BASIC_CATALOG}"\`, and give a function call, such as \`required\` in a check or \`formatString\`, \`"catalogId": "${BASIC_CATALOG}"\`. ${name === "core" ? "" : `Give each component of this catalog \`"@catalogId": "${id}"\`. `}Leave out a component's options to take the app's defaults.`,
     "",
-    "A component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.",
+    "A component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. An action has no value of its own: which item was chosen, or the order after a move, is in the path of the prop its description names. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.",
     "",
     "## Accessibility",
     "",
@@ -720,6 +756,7 @@ function typeScript(
  */
 function rules(components: Component[]) {
   const bound: Record<string, string[]> = {};
+  const carried: Record<string, Record<string, string>> = {};
   const views: string[] = [];
   const byComponent: Record<string, Rule[]> = {};
   for (const component of components) {
@@ -727,13 +764,19 @@ function rules(components: Component[]) {
     if (!entry || "omit" in entry) continue;
     const changed = boundOf(entry).filter((prop) => !entry.shows?.includes(prop));
     if (changed.length > 0) bound[component.name] = changed;
+    const written = Object.entries(entry.props).flatMap(([name, prop]) => {
+      const value = carriedBy(entry, prop);
+      return value === undefined ? [] : [[name, value] as const];
+    });
+    if (written.length > 0) carried[component.name] = Object.fromEntries(written);
     if (entry.view) views.push(component.name);
     if (entry.rules?.length) byComponent[component.name] = entry.rules;
   }
   return {
     $description:
-      "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
+      "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `carried`: the actions whose event has a value, by the prop whose path the component writes it to first. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
     bound,
+    carried,
     views,
     rules: byComponent,
   };

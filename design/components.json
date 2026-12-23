@@ -1346,10 +1346,16 @@
           "sort": {
             "type": "boolean"
           },
+          "chosenId": {
+            "type": "string",
+            "description": "The `id` of the item the person chose last. The component shows nothing for it."
+          },
           "onSelect": {
-            "type": "action"
+            "type": "action",
+            "carries": "chosenId"
           }
-        }
+        },
+        "value": "chosenId"
       }
     },
     {
@@ -3381,7 +3387,8 @@
           },
           "onCopy": {
             "type": "action",
-            "description": "Sent when the user copies the code."
+            "description": "Sent when the user copies the code.",
+            "carries": "code"
           }
         }
       }
@@ -4101,12 +4108,20 @@
           "empty": {
             "type": "string"
           },
+          "chosenId": {
+            "type": "string",
+            "description": "The `id` of the command the person chose last. The component shows nothing for it."
+          },
           "onSelect": {
             "type": "action",
-            "description": "Sent when a command is selected."
+            "description": "Sent when a command is selected.",
+            "carries": "chosenId"
           }
         },
-        "value": "open"
+        "value": [
+          "open",
+          "chosenId"
+        ]
       },
       "behaviors": {
         "groupsCommands": {
@@ -4436,7 +4451,8 @@
           },
           "onCopy": {
             "type": "action",
-            "description": "Sent after copying the value."
+            "description": "Sent after copying the value.",
+            "carries": "value"
           }
         }
       },
@@ -6724,7 +6740,8 @@
             "type": "children"
           },
           "onStepChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "currentStep"
           },
           "onComplete": {
             "type": "action"
@@ -7503,10 +7520,12 @@
             "type": "string"
           },
           "onIndexChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "index"
           },
           "onOpenChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "open"
           }
         },
         "value": [
@@ -8497,13 +8516,15 @@
             "values": [
               "up",
               "down"
-            ]
+            ],
+            "bind": true
           },
           "children": {
             "type": "children"
           },
           "onBranchChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "branchIndex"
           },
           "onCopy": {
             "type": "action"
@@ -8512,9 +8533,18 @@
             "type": "action"
           },
           "onFeedback": {
-            "type": "action"
+            "type": "action",
+            "carries": "feedback"
           }
-        }
+        },
+        "value": [
+          "branchIndex",
+          "feedback"
+        ],
+        "shows": [
+          "branchIndex",
+          "feedback"
+        ]
       },
       "behaviors": {
         "animatesStreaming": {
@@ -8824,7 +8854,8 @@
             "type": "string"
           },
           "onChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "value"
           }
         },
         "value": "value",
@@ -10097,7 +10128,9 @@
                 "type": "string",
                 "required": true
               }
-            }
+            },
+            "bind": true,
+            "description": "What is attached. Bind it to a path, which a removal writes without the attachment."
           },
           "submitLabel": {
             "type": "string"
@@ -10108,35 +10141,64 @@
           "attachLabel": {
             "type": "string"
           },
+          "typing": {
+            "type": "object",
+            "bind": true,
+            "description": "What the person is typing after `@` or `/`, for the agent to offer what it could be. The component shows nothing for it.",
+            "props": {
+              "trigger": {
+                "type": "enum",
+                "values": [
+                  "@",
+                  "/"
+                ],
+                "required": true
+              },
+              "query": {
+                "type": "string",
+                "description": "The text after the character.",
+                "required": true
+              }
+            }
+          },
           "onChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "value"
           },
           "onSubmit": {
-            "type": "action"
+            "type": "action",
+            "carries": "value"
           },
           "onStop": {
             "type": "action"
           },
           "onModelChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "model"
           },
           "onAttach": {
             "type": "action"
           },
           "onRemoveAttachment": {
-            "type": "action"
+            "type": "action",
+            "carries": "attachments"
           },
           "onTrigger": {
-            "type": "action"
+            "type": "action",
+            "carries": "typing"
           }
         },
         "value": [
           "value",
-          "model"
+          "model",
+          "attachments",
+          "typing"
         ],
         "shows": [
           "value",
-          "model"
+          "model",
+          "attachments",
+          "typing"
         ]
       },
       "behaviors": {
@@ -10728,9 +10790,11 @@
             "type": "number"
           },
           "onOpenChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "open"
           }
-        }
+        },
+        "value": "open"
       },
       "behaviors": {
         "countsElapsed": {
@@ -10968,7 +11032,8 @@
           },
           "onSubmit": {
             "type": "action",
-            "description": "Sent when the person submits the query with Enter."
+            "description": "Sent when the person submits the query with Enter.",
+            "carries": "value"
           },
           "clearLabel": {
             "type": "string",
@@ -12247,7 +12312,8 @@
               "disabled": {
                 "type": "boolean"
               }
-            }
+            },
+            "description": "The items in the order shown. Bind it to a path, which a move writes in the new order."
           },
           "moveUpLabel": {
             "type": "string"
@@ -12256,9 +12322,11 @@
             "type": "string"
           },
           "onReorder": {
-            "type": "action"
+            "type": "action",
+            "carries": "items"
           }
-        }
+        },
+        "value": "items"
       },
       "behaviors": {
         "dragsToReorder": {
@@ -12413,10 +12481,16 @@
               }
             }
           },
+          "chosenId": {
+            "type": "string",
+            "description": "The `id` of the source the person chose last. The component shows nothing for it."
+          },
           "onSelect": {
-            "type": "action"
+            "type": "action",
+            "carries": "chosenId"
           }
-        }
+        },
+        "value": "chosenId"
       },
       "behaviors": {
         "previewsCitation": {
@@ -12806,11 +12880,17 @@
             "type": "action",
             "description": "Sent when the primary button is pressed."
           },
+          "chosenId": {
+            "type": "string",
+            "description": "The `id` of the menu item the person chose last. The component shows nothing for it."
+          },
           "onSelect": {
             "type": "action",
-            "description": "Sent when a secondary menu item is chosen."
+            "description": "Sent when a secondary menu item is chosen.",
+            "carries": "chosenId"
           }
-        }
+        },
+        "value": "chosenId"
       }
     },
     {
@@ -13052,7 +13132,8 @@
             "required": true
           },
           "onExpandedChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "expanded"
           }
         },
         "value": "expanded",
@@ -14344,7 +14425,8 @@
           },
           "onSortChange": {
             "type": "action",
-            "description": "Sent when a person presses a sortable column's header, after the sort asked for is written to the path `sort` is bound to. Read it in the event's `context`, sort the rows and send them."
+            "description": "Sent when a person presses a sortable column's header. Sort the rows and send them.",
+            "carries": "sort"
           },
           "empty": {
             "type": "string",
@@ -14364,7 +14446,8 @@
           },
           "onSelectedRowsChange": {
             "type": "action",
-            "description": "Sent when a person changes the selection, after it is written to the path `selectedRows` is bound to."
+            "description": "Sent when a person changes the selection.",
+            "carries": "selectedRows"
           },
           "selectAllLabel": {
             "type": "string"
@@ -14386,7 +14469,8 @@
           },
           "onPageChange": {
             "type": "action",
-            "description": "Sent when a person changes the page, after it is written to the path `page` is bound to. With `totalRows`, send that page's rows."
+            "description": "Sent when a person changes the page. With `totalRows`, send that page's rows.",
+            "carries": "page"
           },
           "resizeColumnLabel": {
             "type": "string"
@@ -14396,7 +14480,8 @@
             "description": "The IDs of currently expanded rows when `expandable` is on."
           },
           "onExpandedRowsChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "expandedRows"
           },
           "expandRowLabel": {
             "type": "string"
@@ -14420,7 +14505,8 @@
             "description": "Active per-column filter queries."
           },
           "onFiltersChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "filters"
           },
           "filterColumnLabel": {
             "type": "string"
@@ -14430,7 +14516,8 @@
             "description": "Keys of columns currently hidden by the column visibility toggle."
           },
           "onHiddenColumnsChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "hiddenColumns"
           },
           "columnsLabel": {
             "type": "string"
@@ -14439,8 +14526,31 @@
             "type": "key",
             "description": "Column key used to group visible rows under labeled group headers."
           },
+          "cellEdit": {
+            "type": "object",
+            "bind": true,
+            "description": "The cell the person edited last and its new text. The agent keeps the rows: put the text in them and send them.",
+            "props": {
+              "rowId": {
+                "type": "key",
+                "description": "The `id` of the row.",
+                "required": true
+              },
+              "column": {
+                "type": "key",
+                "description": "The `key` of the column.",
+                "required": true
+              },
+              "value": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
           "onCellEdit": {
-            "type": "action"
+            "type": "action",
+            "carries": "cellEdit",
+            "description": "Sent when a person changes the text of an `editable` column's cell."
           },
           "editCellLabel": {
             "type": "string"
@@ -14452,7 +14562,8 @@
           "page",
           "expandedRows",
           "filters",
-          "hiddenColumns"
+          "hiddenColumns",
+          "cellEdit"
         ],
         "shows": [
           "sort",
@@ -14460,7 +14571,8 @@
           "page",
           "expandedRows",
           "filters",
-          "hiddenColumns"
+          "hiddenColumns",
+          "cellEdit"
         ]
       },
       "behaviors": {
@@ -16584,9 +16696,11 @@
             "type": "number"
           },
           "onOpenChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "open"
           }
-        }
+        },
+        "value": "open"
       }
     },
     {
@@ -16962,10 +17076,12 @@
             "type": "string"
           },
           "onStepChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "currentStep"
           },
           "onOpenChange": {
-            "type": "action"
+            "type": "action",
+            "carries": "open"
           },
           "onComplete": {
             "type": "action"

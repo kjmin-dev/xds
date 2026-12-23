@@ -1,0 +1,289 @@
+{
+  "name": "conversation",
+  "title": "An answer and a reply to it",
+  "description": "What a person does with an agent's answer: opens how it was reached, looks at another branch and rates it, then takes away an attachment and types a mention. Each is written to the data model before its action is sent.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "conversation",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "branch": 1,
+          "prompt": "",
+          "files": [
+            {
+              "id": "brief",
+              "label": "brief.pdf"
+            },
+            {
+              "id": "logo",
+              "label": "logo.svg"
+            }
+          ],
+          "toolOpen": false,
+          "thinkingOpen": false
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "conversation",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["thinking", "tool", "answer", "prompt"]
+          },
+          {
+            "id": "thinking",
+            "component": "Reasoning",
+            "title": "Reasoning",
+            "steps": [
+              {
+                "id": "read",
+                "label": "Read the brief",
+                "status": "done"
+              }
+            ],
+            "open": {
+              "@path": "/thinkingOpen"
+            },
+            "onOpenChange": {
+              "event": {
+                "name": "thinking",
+                "context": {
+                  "open": {
+                    "@path": "/thinkingOpen"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "tool",
+            "component": "ToolCall",
+            "name": "search_files",
+            "status": "success",
+            "input": "{ \"query\": \"brief\" }",
+            "open": {
+              "@path": "/toolOpen"
+            },
+            "onOpenChange": {
+              "event": {
+                "name": "tool",
+                "context": {
+                  "open": {
+                    "@path": "/toolOpen"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "answer",
+            "component": "Message",
+            "role": "assistant",
+            "content": "Two pages are enough.",
+            "branchIndex": {
+              "@path": "/branch"
+            },
+            "branchCount": 3,
+            "feedback": {
+              "@path": "/feedback"
+            },
+            "onBranchChange": {
+              "event": {
+                "name": "branch",
+                "context": {
+                  "branch": {
+                    "@path": "/branch"
+                  }
+                }
+              }
+            },
+            "onFeedback": {
+              "event": {
+                "name": "rate",
+                "context": {
+                  "feedback": {
+                    "@path": "/feedback"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "prompt",
+            "component": "PromptInput",
+            "label": "Message assistant",
+            "value": {
+              "@path": "/prompt"
+            },
+            "attachments": {
+              "@path": "/files"
+            },
+            "typing": {
+              "@path": "/typing"
+            },
+            "onRemoveAttachment": {
+              "event": {
+                "name": "detach",
+                "context": {
+                  "files": {
+                    "@path": "/files"
+                  }
+                }
+              }
+            },
+            "onTrigger": {
+              "event": {
+                "name": "suggest",
+                "context": {
+                  "typing": {
+                    "@path": "/typing"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Helpful",
+      "pressed": false
+    },
+    {
+      "role": "button",
+      "name": "search_files",
+      "exact": false,
+      "expanded": false
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Reasoning"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "search_files",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Previous branch"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Helpful"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Remove brief.pdf"
+      }
+    },
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Message assistant"
+      },
+      "text": "Ask @gr"
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Reasoning",
+      "expanded": true
+    },
+    {
+      "role": "button",
+      "name": "search_files",
+      "exact": false,
+      "expanded": true
+    },
+    {
+      "role": "button",
+      "name": "Helpful",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Remove brief.pdf",
+      "absent": true
+    },
+    {
+      "role": "button",
+      "name": "Remove logo.svg"
+    }
+  ],
+  "actions": [
+    {
+      "name": "thinking",
+      "context": {
+        "open": true
+      }
+    },
+    {
+      "name": "tool",
+      "context": {
+        "open": true
+      }
+    },
+    {
+      "name": "branch",
+      "context": {
+        "branch": 0
+      }
+    },
+    {
+      "name": "rate",
+      "context": {
+        "feedback": "up"
+      }
+    },
+    {
+      "name": "detach",
+      "context": {
+        "files": [
+          {
+            "id": "logo",
+            "label": "logo.svg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "suggest",
+      "context": {
+        "typing": {
+          "trigger": "@",
+          "query": "gr"
+        }
+      }
+    }
+  ],
+  "data": {
+    "/branch": 0,
+    "/feedback": "up",
+    "/prompt": "Ask @gr",
+    "/toolOpen": true,
+    "/thinkingOpen": true
+  }
+}

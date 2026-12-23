@@ -1,5 +1,5 @@
 import { CommandPalette } from "@acme/ui";
-import { type View } from "./helpers.tsx";
+import { report, type View } from "./helpers.tsx";
 
 export const view: View<"CommandPalette"> = ({ props }) => (
   <CommandPalette
@@ -17,9 +17,9 @@ export const view: View<"CommandPalette"> = ({ props }) => (
       shortcut: cmd.shortcut,
       disabled: cmd.disabled,
     }))}
-    onSelect={() => {
+    onSelect={(id) => {
       props.setOpen(false);
-      void props.onSelect?.();
+      report(props.setChosenId, props.onSelect)(id);
     }}
   />
 );

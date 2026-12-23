@@ -1,5 +1,5 @@
 import { Sources } from "@acme/ui";
-import { items, linkHref, type View } from "./helpers.tsx";
+import { items, linkHref, report, type View } from "./helpers.tsx";
 
 export const view: View<"Sources"> = ({ props }) => (
   <Sources
@@ -12,6 +12,6 @@ export const view: View<"Sources"> = ({ props }) => (
       domain: item.domain,
       snippet: item.snippet,
     }))}
-    onSelect={props.onSelect ? () => void props.onSelect?.() : undefined}
+    onSelect={report(props.setChosenId, props.onSelect)}
   />
 );

@@ -1,0 +1,124 @@
+{
+  "name": "reorder",
+  "title": "A list put in another order",
+  "description": "A sortable list whose items are in the data model. A move writes them there in the new order, with whatever else the agent keeps in them, and the action's context has them.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "reorder",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "steps": [
+            {
+              "id": "tokens",
+              "label": "Tokens",
+              "owner": "ada"
+            },
+            {
+              "id": "tests",
+              "label": "Tests",
+              "owner": "grace"
+            },
+            {
+              "id": "docs",
+              "label": "Docs",
+              "owner": "alan"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "reorder",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["steps"]
+          },
+          {
+            "id": "steps",
+            "component": "SortableList",
+            "label": "Build steps",
+            "items": {
+              "@path": "/steps"
+            },
+            "onReorder": {
+              "event": {
+                "name": "reorderSteps",
+                "context": {
+                  "steps": {
+                    "@path": "/steps"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Move up Tokens",
+      "disabled": true
+    },
+    {
+      "role": "button",
+      "name": "Move down Docs",
+      "disabled": true
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Move down Tokens"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Move up Tests",
+      "disabled": true
+    },
+    {
+      "role": "button",
+      "name": "Move up Tokens",
+      "disabled": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "reorderSteps",
+      "context": {
+        "steps": [
+          {
+            "id": "tests",
+            "label": "Tests",
+            "owner": "grace"
+          },
+          {
+            "id": "tokens",
+            "label": "Tokens",
+            "owner": "ada"
+          },
+          {
+            "id": "docs",
+            "label": "Docs",
+            "owner": "alan"
+          }
+        ]
+      }
+    }
+  ],
+  "data": {
+    "/steps/0/id": "tests"
+  }
+}

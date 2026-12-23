@@ -1,11 +1,14 @@
 {
-  "$description": "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
+  "$description": "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `carried`: the actions whose event has a value, by the prop whose path the component writes it to first. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
   "bound": {
     "Accordion": [
       "expanded"
     ],
     "AlertDialog": [
       "open"
+    ],
+    "BarList": [
+      "chosenId"
     ],
     "BottomSheet": [
       "open"
@@ -39,7 +42,8 @@
       "values"
     ],
     "CommandPalette": [
-      "open"
+      "open",
+      "chosenId"
     ],
     "DatePicker": [
       "value"
@@ -80,6 +84,9 @@
     "Rating": [
       "value"
     ],
+    "Reasoning": [
+      "open"
+    ],
     "SearchField": [
       "value"
     ],
@@ -93,6 +100,15 @@
     "Slider": [
       "value",
       "values"
+    ],
+    "SortableList": [
+      "items"
+    ],
+    "Sources": [
+      "chosenId"
+    ],
+    "SplitButton": [
+      "chosenId"
     ],
     "Switch": [
       "checked"
@@ -112,10 +128,76 @@
     "ToggleGroup": [
       "values"
     ],
+    "ToolCall": [
+      "open"
+    ],
     "TreeView": [
       "expanded",
       "selected"
     ]
+  },
+  "carried": {
+    "BarList": {
+      "onSelect": "chosenId"
+    },
+    "CommandPalette": {
+      "onSelect": "chosenId"
+    },
+    "FormWizard": {
+      "onStepChange": "currentStep"
+    },
+    "Lightbox": {
+      "onIndexChange": "index",
+      "onOpenChange": "open"
+    },
+    "Message": {
+      "onBranchChange": "branchIndex",
+      "onFeedback": "feedback"
+    },
+    "NativeSelect": {
+      "onChange": "value"
+    },
+    "PromptInput": {
+      "onChange": "value",
+      "onSubmit": "value",
+      "onModelChange": "model",
+      "onRemoveAttachment": "attachments",
+      "onTrigger": "typing"
+    },
+    "Reasoning": {
+      "onOpenChange": "open"
+    },
+    "SearchField": {
+      "onSubmit": "value"
+    },
+    "SortableList": {
+      "onReorder": "items"
+    },
+    "Sources": {
+      "onSelect": "chosenId"
+    },
+    "SplitButton": {
+      "onSelect": "chosenId"
+    },
+    "Spoiler": {
+      "onExpandedChange": "expanded"
+    },
+    "Table": {
+      "onSortChange": "sort",
+      "onSelectedRowsChange": "selectedRows",
+      "onPageChange": "page",
+      "onExpandedRowsChange": "expandedRows",
+      "onFiltersChange": "filters",
+      "onHiddenColumnsChange": "hiddenColumns",
+      "onCellEdit": "cellEdit"
+    },
+    "ToolCall": {
+      "onOpenChange": "open"
+    },
+    "Tour": {
+      "onStepChange": "currentStep",
+      "onOpenChange": "open"
+    }
   },
   "views": [
     "AlertDialog",

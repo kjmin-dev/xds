@@ -1,5 +1,5 @@
 import { BarList } from "@acme/ui";
-import type { View } from "./helpers.tsx";
+import { report, type View } from "./helpers.tsx";
 
 export const view: View<"BarList"> = ({ props }) => (
   <BarList
@@ -15,6 +15,7 @@ export const view: View<"BarList"> = ({ props }) => (
     size={props.size}
     showValues={props.showValues}
     sort={props.sort}
-    onSelect={props.onSelect ? () => void props.onSelect?.() : undefined}
+    // Its rows are buttons only where a press says something to the agent.
+    onSelect={props.onSelect && report(props.setChosenId, props.onSelect)}
   />
 );

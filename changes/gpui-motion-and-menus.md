@@ -1,1 +1,0 @@
-- **GPUI library** — `set_motion(MotionPreference::Reduced)` also stills what GPUI animates itself, such as the entrance of an overlay and a spinner. A `Menu` is never taller than the window: it scrolls, and keeps the focused item in view.

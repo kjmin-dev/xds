@@ -1,1 +1,0 @@
-- **Preview comparison** — `mise run compare:previews` takes the widths and color modes side by side, in about half the time, and draws them without the GPU, so that a busy machine no longer changes a few pixels at the edge of a curve.

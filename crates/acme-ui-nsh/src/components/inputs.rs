@@ -11,7 +11,7 @@ use nsh_core::keymap::When;
 use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
-use crate::a11y::{apply_style, format_pin_digit_label, format_remove_label, styled_root};
+use crate::a11y::{Said, apply_style, format_pin_digit_label, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::pickers::fold_search;
@@ -178,7 +178,16 @@ impl IntoElement for TextField {
             token_color(|c| c.field_background)
         };
 
-        let mut field = nsh_base::input()
+        let said = Said {
+            invalid,
+            ..Said::of(
+                self.label.as_ref(),
+                self.description.as_ref(),
+                self.error.as_ref(),
+            )
+        };
+        let mut field = said
+            .on(nsh_base::input())
             .default_value(self.value.to_string())
             .multiline(self.multiline)
             .masked(self.secure)
@@ -345,7 +354,14 @@ impl IntoElement for SearchField {
         let clear_lbl = self.clear_label.unwrap_or(l.clear);
         let disabled = self.disabled;
 
-        let mut field = nsh_base::input()
+        // The magnifying glass shows what the field is for, so its label is only said.
+        let said = Said {
+            name: self.label,
+            message: None,
+            invalid: self.state == FieldState::Error,
+        };
+        let mut field = said
+            .on(nsh_base::input())
             .value(move || query.get().to_string())
             .readonly(disabled)
             .flex_1()
@@ -419,15 +435,7 @@ impl IntoElement for SearchField {
                 },
             ));
 
-        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
-        if let Some(lbl) = self.label {
-            col = col.child(
-                text(lbl)
-                    .typography(t.typography.label)
-                    .text_color(token_color(|c| c.text_primary)),
-            );
-        }
-        apply_style(col.child(frame), self.style).into_element()
+        apply_style(frame, self.style).into_element()
     }
 }
 
@@ -599,7 +607,13 @@ impl IntoElement for NumberField {
             })
             .child(icon(tokens::Icon::Plus).icon_size(IconSize::Sm));
 
-        let input_el = nsh_base::input()
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        let input_el = said
+            .on(nsh_base::input())
             .value(move || number(val.get(), &shown_tag))
             .readonly(disabled)
             .flex_1()
@@ -773,66 +787,78 @@ impl IntoElement for PinInput {
         let on_complete = self.on_complete;
         let disabled = self.disabled;
 
-        let mut cells = view().flex_row().items_center().gap(px(t.space.s2));
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        let mut cells = said
+            .clone()
+            .on(view().role(AccessibilityRole::Group))
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2));
         for idx in 0..len {
             let digit_label = format_pin_digit_label(l.pin_digit.as_str(), idx + 1, len);
             let on_c = on_change.clone();
             let on_done = on_complete.clone();
-            let cell = nsh_base::input()
-                .value(move || {
-                    code.with(|s| s.chars().nth(idx).map_or_default(|ch| ch.to_string()))
-                })
-                .max_length(1)
-                .masked(self.mask)
-                .readonly(disabled)
-                .label(SharedString::from(digit_label))
-                .size(px(s.control_md))
-                .rounded(px(t.radius.md))
-                .bg(if disabled {
-                    token_color(|c| c.background_disabled)
-                } else {
-                    token_color(|c| c.field_background)
-                })
-                .border_1()
-                .border_color(if self.error.is_some() {
-                    token_color(|c| c.status_danger)
-                } else {
-                    token_color(|c| c.field_border)
-                })
-                .typography(t.typography.heading)
-                .text_color(token_color(|c| c.text_primary))
-                .on_change(move |raw: &str| {
-                    let ch = raw.chars().next().filter(|c| match input_type {
-                        PinInputType::Numeric => c.is_ascii_digit(),
-                        PinInputType::Alphanumeric => c.is_ascii_alphanumeric(),
-                    });
-                    let next_str = code.with_untracked(|cur| {
-                        let mut chars: Vec<char> = cur.chars().collect();
-                        if chars.len() <= idx {
-                            chars.resize(idx + 1, ' ');
-                        }
-                        if let Some(c) = ch {
-                            chars[idx] = c;
-                        } else if idx < chars.len() {
-                            chars.remove(idx);
-                        }
-                        let trimmed: String = chars
-                            .into_iter()
-                            .filter(|c| !c.is_whitespace())
-                            .take(len)
-                            .collect();
-                        SharedString::from(trimmed)
-                    });
-                    code.set(next_str.clone());
-                    if let Some(cb) = &on_c {
-                        cb(next_str.clone());
-                    }
-                    if next_str.chars().count() == len
-                        && let Some(cb) = &on_done
-                    {
-                        cb(next_str);
-                    }
+            let cell = Said {
+                name: Some(SharedString::from(digit_label)),
+                message: None,
+                ..said
+            }
+            .on(nsh_base::input())
+            .value(move || code.with(|s| s.chars().nth(idx).map_or_default(|ch| ch.to_string())))
+            .max_length(1)
+            .masked(self.mask)
+            .readonly(disabled)
+            .size(px(s.control_md))
+            .rounded(px(t.radius.md))
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.field_background)
+            })
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.field_border)
+            })
+            .typography(t.typography.heading)
+            .text_color(token_color(|c| c.text_primary))
+            .on_change(move |raw: &str| {
+                let ch = raw.chars().next().filter(|c| match input_type {
+                    PinInputType::Numeric => c.is_ascii_digit(),
+                    PinInputType::Alphanumeric => c.is_ascii_alphanumeric(),
                 });
+                let next_str = code.with_untracked(|cur| {
+                    let mut chars: Vec<char> = cur.chars().collect();
+                    if chars.len() <= idx {
+                        chars.resize(idx + 1, ' ');
+                    }
+                    if let Some(c) = ch {
+                        chars[idx] = c;
+                    } else if idx < chars.len() {
+                        chars.remove(idx);
+                    }
+                    let trimmed: String = chars
+                        .into_iter()
+                        .filter(|c| !c.is_whitespace())
+                        .take(len)
+                        .collect();
+                    SharedString::from(trimmed)
+                });
+                code.set(next_str.clone());
+                if let Some(cb) = &on_c {
+                    cb(next_str.clone());
+                }
+                if next_str.chars().count() == len
+                    && let Some(cb) = &on_done
+                {
+                    cb(next_str);
+                }
+            });
             cells = cells.child(cell);
         }
 
@@ -1062,7 +1088,13 @@ impl IntoElement for TagInput {
         });
         let (submit, typed) = (add.clone(), add.clone());
         let field = element_ref();
-        let mut input_el = nsh_base::input()
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        let mut input_el = said
+            .on(nsh_base::input())
             .element_ref(&field)
             .value(move || draft.get().to_string())
             .readonly(disabled)
@@ -1412,6 +1444,12 @@ styled_root!(FormField);
 impl IntoElement for FormField {
     fn into_element(self) -> AnyElement {
         let t = theme();
+        // The control is the app's, and made already: the group around it says the label.
+        let said = Said::of(
+            Some(&self.label),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
         let mut label_row = view().flex_row().items_center().gap(px(t.space.s1)).child(
             text(self.label)
                 .typography(t.typography.label)
@@ -1429,7 +1467,8 @@ impl IntoElement for FormField {
             );
         }
 
-        let mut col = view()
+        let mut col = said
+            .on(view().role(AccessibilityRole::Group))
             .flex_col()
             .w_full()
             .gap(px(t.space.s1))
@@ -1958,7 +1997,16 @@ impl IntoElement for FileUpload {
         })
         .style_when(move || files.with(Vec::is_empty), |st| st.hidden());
 
-        let mut col = view().flex_col().w_full().gap(px(t.space.s2));
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        let mut col = said
+            .on(view().role(AccessibilityRole::Region))
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s2));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)

@@ -13,6 +13,7 @@ import {
 import { nameLabel } from "./labels-core.ts";
 import { useLabels } from "./labels.ts";
 import { PartText as Text } from "./Text.tsx";
+import { FieldHint } from "./theme.ts";
 import { TimePicker } from "./TimePicker.tsx";
 
 export type DateTimePickerSize = "sm" | "md";
@@ -88,31 +89,33 @@ export function DateTimePicker(props: DateTimePickerProps) {
   return (
     <View style={[styles.root, style]}>
       <Text variant="label">{label}</Text>
-      <View style={styles.row}>
-        <View style={styles.slot}>
-          <DatePicker
-            label={nameLabel(labels.dateField, label)}
-            value={day}
-            min={dateTimeParts(min).day}
-            max={dateTimeParts(max).day}
-            placeholder={placeholder}
-            disabled={disabled}
-            onChange={(next) => update(withDay(current, next, range))}
-          />
+      <FieldHint value={error ?? description}>
+        <View style={styles.row}>
+          <View style={styles.slot}>
+            <DatePicker
+              label={nameLabel(labels.dateField, label)}
+              value={day}
+              min={dateTimeParts(min).day}
+              max={dateTimeParts(max).day}
+              placeholder={placeholder}
+              disabled={disabled}
+              onChange={(next) => update(withDay(current, next, range))}
+            />
+          </View>
+          <View style={styles.slot}>
+            <TimePicker
+              label={nameLabel(labels.timeField, label)}
+              value={time}
+              min={times.min}
+              max={times.max}
+              step={step}
+              locale={clockLocale(use24Hour)}
+              disabled={disabled}
+              onChange={(next) => update(withTime(current, next, dayOf(new Date()), range))}
+            />
+          </View>
         </View>
-        <View style={styles.slot}>
-          <TimePicker
-            label={nameLabel(labels.timeField, label)}
-            value={time}
-            min={times.min}
-            max={times.max}
-            step={step}
-            locale={clockLocale(use24Hour)}
-            disabled={disabled}
-            onChange={(next) => update(withTime(current, next, dayOf(new Date()), range))}
-          />
-        </View>
-      </View>
+      </FieldHint>
       {description && !error ? (
         <Text variant="detail" tone="secondary">
           {description}

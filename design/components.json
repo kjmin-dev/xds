@@ -4904,7 +4904,7 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.",
+      "accessibility": "The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field. Where each end has a field of its own, the field is named by the label and its end.",
       "tokens": [
         "color.field",
         "color.date-picker",
@@ -5201,7 +5201,7 @@
         "disabled",
         "error"
       ],
-      "accessibility": "A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation. The two fields are named by the label and what they hold (`dateField` and `timeField` from Labels).",
+      "accessibility": "A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation. The two fields are named by the label and what they hold (`dateField` and `timeField` from Labels), and described by the help or the error.",
       "tokens": [
         "color.field",
         "color.date-picker",
@@ -6513,7 +6513,7 @@
         "disabled",
         "error"
       ],
-      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics.",
+      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics. On NSH the label, the help and the error are those of the group around the control.",
       "tokens": [
         "color.field",
         "color.text",

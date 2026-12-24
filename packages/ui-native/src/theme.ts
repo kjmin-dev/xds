@@ -291,6 +291,13 @@ export function useMenuLongPress(): {
 export const MenuOpen = createContext<boolean | undefined>(undefined);
 
 /**
+ * What describes the fields a component is made of: the help or the error it shows once for them
+ * all. A DateTimePicker sets it around its two fields, and each says it to a screen reader as it
+ * would its own.
+ */
+export const FieldHint = createContext<string | undefined>(undefined);
+
+/**
  * How the newest message of a Conversation is said to a screen reader when it is complete: its
  * text, and whether more of it is still to come. A Conversation sets it around that message
  * alone, since only the message knows its text; elsewhere there is nothing to say.

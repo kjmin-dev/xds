@@ -2,7 +2,7 @@ import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 // What DatePicker and DateRangePicker share: the field that opens the calendar, and the parts of
 // the calendar drawn from the `date-picker` tokens (a month's heading, the weekday initials, the
 // days of a month with their circles and a range's band).
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useMemo, useState } from "react";
 import {
   I18nManager,
   Pressable,
@@ -35,7 +35,7 @@ import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
-import { type Theme, themed, useColors, useControl, useTheme } from "./theme.ts";
+import { FieldHint, type Theme, themed, useColors, useControl, useTheme } from "./theme.ts";
 
 /**
  * The names of the device's locale, read once: the locale can only change with the app
@@ -115,6 +115,7 @@ export function DateField({
   const text = shown ?? placeholder;
   // While its calendar is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
+  const hint = useContext(FieldHint);
   const outline = fieldOutline(useTheme(), colors, open, error !== undefined);
   return (
     <>
@@ -126,7 +127,7 @@ export function DateField({
         // The day comes first: it is what changes, and what a person listens for.
         aria-label={fieldName(label, text)}
         // React Native has no ARIA prop for a hint.
-        accessibilityHint={error ?? description}
+        accessibilityHint={error ?? description ?? hint}
         aria-disabled={disabled}
         aria-expanded={open}
         disabled={disabled}

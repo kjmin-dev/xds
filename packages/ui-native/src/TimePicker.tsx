@@ -1,5 +1,5 @@
 import { clock } from "@acme/tokens/icons";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -15,7 +15,7 @@ import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
-import { themed, useColors, useTheme } from "./theme.ts";
+import { FieldHint, themed, useColors, useTheme } from "./theme.ts";
 import { formatTime, type IsoTime, timeOptions } from "./timeOptions.ts";
 
 export type { IsoTime };
@@ -88,6 +88,7 @@ export function TimePicker({
   );
   const chosen = options.findIndex((option) => option.value === value);
   const shown = value === undefined ? placeholder : formatTime(value, locale) || placeholder;
+  const hint = useContext(FieldHint);
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
   // One function for every row and every render, so that choosing draws again the two rows
   // whose check mark changed, and not the rest of the list.
@@ -113,7 +114,7 @@ export function TimePicker({
         aria-label={label}
         {...(shown === undefined ? {} : { "aria-valuetext": shown })}
         // React Native has no ARIA prop for a hint.
-        accessibilityHint={error ?? description}
+        accessibilityHint={error ?? description ?? hint}
         aria-disabled={disabled}
         aria-expanded={isOpen}
         disabled={disabled}

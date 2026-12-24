@@ -184,7 +184,9 @@ export function TagInput(props: TagInputProps) {
           editable={!disabled && !isFull(current, maxTags)}
           placeholder={current.length === 0 ? placeholder : undefined}
           placeholderTextColor={colors.fieldPlaceholder}
-          accessibilityLabel={label}
+          aria-label={label}
+          aria-invalid={Boolean(error)}
+          accessibilityHint={error ?? description}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChangeText={(text) => {

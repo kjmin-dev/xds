@@ -1479,6 +1479,7 @@ impl IntoElement for CommandPalette {
         }
 
         let mut search = nsh_base::input()
+            .optional_label(self.label.clone())
             .value(move || query.get().to_string())
             .auto_focus(true)
             .flex_1()

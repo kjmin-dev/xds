@@ -9,12 +9,11 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use chrono::{Datelike as _, NaiveDate};
-use nsh_core::AccessibilityValue;
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 use unicode_normalization::UnicodeNormalization as _;
 
-use crate::a11y::{apply_style, styled_root};
+use crate::a11y::{Said, apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
@@ -58,19 +57,6 @@ impl SelectOption {
     }
 }
 
-/// What a field with a name of its own shows, for a screen reader: the name stands in for it.
-fn shown_value(
-    named: bool,
-    shown: impl Fn() -> SharedString + 'static,
-) -> impl Fn() -> Option<AccessibilityValue> + 'static {
-    move || {
-        named.then(|| AccessibilityValue {
-            text: Some(shown().as_ref().into()),
-            ..AccessibilityValue::default()
-        })
-    }
-}
-
 /// Dropdown selector with native virtualized list rendering for large option sets. Where a
 /// finger presses it, its options open as full list rows of a
 /// [`BottomSheet`](crate::BottomSheet) titled with `label`.
@@ -87,7 +73,7 @@ pub struct Select {
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     control_height: Option<f32>,
-    name: Option<SharedString>,
+    said: Option<Said>,
     style: StyleRefinement,
 }
 
@@ -106,7 +92,7 @@ impl Select {
             on_change: None,
             on_values_change: None,
             control_height: None,
-            name: None,
+            said: None,
             style: StyleRefinement::default(),
         }
     }
@@ -170,10 +156,10 @@ impl Select {
         self
     }
 
-    /// What names the field for a screen reader, which reads what it shows as its value: for a
-    /// component that is made of it and shows no label over it.
-    pub(crate) fn name(mut self, name: SharedString) -> Self {
-        self.name = Some(name);
+    /// What a screen reader hears of the field in place of its own label and message: for a
+    /// component that is made of it, and shows them once for all its fields.
+    pub(crate) fn said(mut self, said: Said) -> Self {
+        self.said = Some(said);
         self
     }
 }
@@ -225,12 +211,18 @@ impl IntoElement for Select {
             }
         };
 
-        let trigger = nsh_base::button()
+        let said = self.said.unwrap_or_else(|| {
+            Said::of(
+                self.label.as_ref(),
+                self.description.as_ref(),
+                self.error.as_ref(),
+            )
+        });
+        let trigger = said
+            .on_button(nsh_base::button(), trigger_text.clone())
             .disabled(disabled)
             .expanded(move || Some(open.get()))
             .has_popup(true)
-            .accessibility_label(self.name.clone())
-            .accessibility_value(shown_value(self.name.is_some(), trigger_text.clone()))
             .flex_row()
             .items_center()
             .justify_between()
@@ -570,6 +562,11 @@ impl IntoElement for Combobox {
         let multiple = self.multiple;
         let disabled = self.disabled;
         let invalid = self.error.is_some();
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
         let empty_lbl = self.empty_label.unwrap_or(l.no_matches);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
@@ -654,7 +651,9 @@ impl IntoElement for Combobox {
                 })
         };
 
-        let mut search_input = nsh_base::input()
+        let mut search_input = said
+            .clone()
+            .on(nsh_base::input())
             .value(move || query.get().to_string())
             .readonly(disabled)
             .flex_1()
@@ -745,7 +744,8 @@ impl IntoElement for Combobox {
                         .unwrap_or_else(|| placeholder.clone())
                 }
             };
-            let control = nsh_base::button()
+            let control = said
+                .on_button(nsh_base::button(), summary.clone())
                 .disabled(disabled)
                 .expanded(move || Some(open.get()))
                 .has_popup(true)
@@ -834,6 +834,9 @@ impl IntoElement for Combobox {
                 .child(
                     nsh_base::button()
                         .disabled(disabled)
+                        .accessibility_label(said.name)
+                        .expanded(move || Some(open.get()))
+                        .has_popup(true)
                         .size(px(s.icon_md))
                         .items_center()
                         .justify_center()
@@ -950,7 +953,7 @@ pub struct DatePicker {
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<NaiveDate>)>>,
     control_height: Option<f32>,
-    name: Option<SharedString>,
+    said: Option<Said>,
     chosen: Option<Signal<Option<NaiveDate>>>,
     allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
     style: StyleRefinement,
@@ -971,7 +974,7 @@ impl DatePicker {
             disabled: false,
             on_change: None,
             control_height: None,
-            name: None,
+            said: None,
             chosen: None,
             allows: None,
             style: StyleRefinement::default(),
@@ -1048,10 +1051,10 @@ impl DatePicker {
         self
     }
 
-    /// What names the field for a screen reader, which reads what it shows as its value: for a
-    /// component that is made of it and shows no label over it.
-    pub(crate) fn name(mut self, name: SharedString) -> Self {
-        self.name = Some(name);
+    /// What a screen reader hears of the field in place of its own label and message: for a
+    /// component that is made of it, and shows them once for all its fields.
+    pub(crate) fn said(mut self, said: Said) -> Self {
+        self.said = Some(said);
         self
     }
 
@@ -1099,11 +1102,17 @@ impl IntoElement for DatePicker {
                 |d| SharedString::from(d.to_string()),
             )
         };
-        let trigger = nsh_base::button()
+        let said = self.said.unwrap_or_else(|| {
+            Said::of(
+                self.label.as_ref(),
+                self.description.as_ref(),
+                self.error.as_ref(),
+            )
+        });
+        let trigger = said
+            .on_button(nsh_base::button(), shown.clone())
             .disabled(disabled)
             .expanded(move || Some(open.get()))
-            .accessibility_label(self.name.clone())
-            .accessibility_value(shown_value(self.name.is_some(), shown.clone()))
             .flex_row()
             .items_center()
             .justify_between()
@@ -1672,7 +1681,19 @@ impl DateRangePicker {
         let placeholder = self
             .placeholder
             .unwrap_or_else(|| SharedString::from("YYYY-MM-DD – YYYY-MM-DD"));
-        let field = nsh_base::button()
+        let shown = move || {
+            committed.get().map_or_else(
+                || placeholder.clone(),
+                |range| SharedString::from(format!("{} – {}", range.start, range.end)),
+            )
+        };
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        let field = said
+            .on_button(nsh_base::button(), shown.clone())
             .disabled(disabled)
             .expanded(move || Some(open.get()))
             .has_popup(true)
@@ -1701,16 +1722,11 @@ impl DateRangePicker {
                 }
             })
             .child(
-                text(move || {
-                    committed.get().map_or_else(
-                        || placeholder.clone(),
-                        |range| SharedString::from(format!("{} – {}", range.start, range.end)),
-                    )
-                })
-                .flex_1()
-                .truncate()
-                .typography(t.typography.body)
-                .text_color(token_color(|c| c.text_primary)),
+                text(shown)
+                    .flex_1()
+                    .truncate()
+                    .typography(t.typography.body)
+                    .text_color(token_color(|c| c.text_primary)),
             )
             .child(
                 icon(tokens::Icon::Calendar)
@@ -1768,8 +1784,25 @@ impl IntoElement for DateRangePicker {
         let on_change = self.on_change;
         let on_start = on_change.clone();
 
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        // Each field shows which end it is, and says whose.
+        let end_of = |end: &SharedString| {
+            let name = self.label.as_ref().map_or_else(
+                || end.clone(),
+                |label| SharedString::from(format!("{label}, {end}")),
+            );
+            said.named(Some(name))
+        };
+        let start_label = self.start_label.unwrap_or(l.start);
+        let end_label = self.end_label.unwrap_or(l.end);
+
         let mut start_picker = DatePicker::new()
-            .label(self.start_label.unwrap_or(l.start))
+            .said(end_of(&start_label))
+            .label(start_label)
             .value(self.value.map(|r| r.start))
             .chosen(start_val)
             .disabled(self.disabled)
@@ -1788,7 +1821,8 @@ impl IntoElement for DateRangePicker {
                 }
             });
         let mut end_picker = DatePicker::new()
-            .label(self.end_label.unwrap_or(l.end))
+            .said(end_of(&end_label))
+            .label(end_label)
             .value(self.value.map(|r| r.end))
             .chosen(end_val)
             .allows(move |end| {
@@ -1872,7 +1906,7 @@ pub struct TimePicker {
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     hours24: bool,
     control_height: Option<f32>,
-    name: Option<SharedString>,
+    said: Option<Said>,
     style: StyleRefinement,
 }
 
@@ -1923,7 +1957,7 @@ impl TimePicker {
             on_change: None,
             hours24: false,
             control_height: None,
-            name: None,
+            said: None,
             style: StyleRefinement::default(),
         }
     }
@@ -2007,10 +2041,10 @@ impl TimePicker {
         self
     }
 
-    /// What names the field for a screen reader, which reads what it shows as its value: for a
-    /// component that is made of it and shows no label over it.
-    pub(crate) fn name(mut self, name: SharedString) -> Self {
-        self.name = Some(name);
+    /// What a screen reader hears of the field in place of its own label and message: for a
+    /// component that is made of it, and shows them once for all its fields.
+    pub(crate) fn said(mut self, said: Said) -> Self {
+        self.said = Some(said);
         self
     }
 }
@@ -2036,8 +2070,8 @@ impl IntoElement for TimePicker {
         if let Some(height) = self.control_height {
             sel = sel.control_height(height);
         }
-        if let Some(name) = self.name {
-            sel = sel.name(name);
+        if let Some(said) = self.said {
+            sel = sel.said(said);
         }
         if let Some(lbl) = self.label {
             sel = sel.label(lbl);
@@ -2268,16 +2302,20 @@ impl IntoElement for DateTimePicker {
                 .as_ref()
                 .map(|label| SharedString::from(template.replace("{name}", label)))
         };
-        let (date_name, time_name) = (part(&labels().date_field), part(&labels().time_field));
-        if let Some(name) = date_name {
-            dp = dp.name(name);
-        }
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
+        dp = dp.said(said.named(part(&labels().date_field)));
+        let said_time = said.named(part(&labels().time_field));
 
         let (step, disabled, hours24) = (self.step, self.disabled, self.use24_hour);
         // Made again with the times of another day, and with a time that day moved.
         let tp = dynamic(move || {
             let (first, last) = bounds.get();
             let mut tp = TimePicker::new()
+                .said(said_time.clone())
                 .step(step)
                 .hours24(hours24)
                 .control_height(height)
@@ -2290,9 +2328,6 @@ impl IntoElement for DateTimePicker {
             }
             if let Some(time) = time_sig.get() {
                 tp = tp.value(time);
-            }
-            if let Some(name) = time_name.clone() {
-                tp = tp.name(name);
             }
             let on_change = on_change.clone();
             tp.on_change(move |tm| {
@@ -2513,6 +2548,11 @@ impl IntoElement for ColorPicker {
             controls = controls.child(swatch_row);
         }
 
+        let said = Said::of(
+            self.label.as_ref(),
+            self.description.as_ref(),
+            self.error.as_ref(),
+        );
         let mut col = view().flex_col().w_full().gap(px(t.space.s2));
         if let Some(lbl) = self.label.clone() {
             col = col.child(
@@ -2527,7 +2567,7 @@ impl IntoElement for ColorPicker {
             let open = signal(false);
             col = col
                 .child(
-                    nsh_base::button()
+                    said.on_button(nsh_base::button(), move || current.get())
                         .disabled(disabled)
                         .expanded(move || Some(open.get()))
                         .has_popup(true)
@@ -2574,7 +2614,8 @@ impl IntoElement for ColorPicker {
                     controls,
                 ));
         } else {
-            col = col.child(controls);
+            // The hex field and the swatches have names of their own.
+            col = said.on(col.role(AccessibilityRole::Group)).child(controls);
         }
 
         if let Some(err) = self.error {

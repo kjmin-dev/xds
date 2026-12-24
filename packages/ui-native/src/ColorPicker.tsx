@@ -220,6 +220,7 @@ export function ColorPicker({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: hex }}
+        accessibilityHint={error ?? description}
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}

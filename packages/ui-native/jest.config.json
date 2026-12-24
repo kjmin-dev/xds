@@ -1,0 +1,16 @@
+{
+  "projects": [
+    {
+      "preset": "jest-expo/ios",
+      "setupFiles": ["react-native-gesture-handler/jestSetup", "<rootDir>/test/setup.ts"],
+      "testMatch": ["<rootDir>/test/**/*.test.tsx"],
+      "fakeTimers": { "enableGlobally": true }
+    },
+    {
+      "preset": "jest-expo/android",
+      "setupFiles": ["react-native-gesture-handler/jestSetup", "<rootDir>/test/setup.ts"],
+      "testMatch": ["<rootDir>/test/**/*.test.tsx"],
+      "fakeTimers": { "enableGlobally": true }
+    }
+  ]
+}

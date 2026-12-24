@@ -34,6 +34,9 @@ mod charts;
 /// The shell, the bars, the overlays and what a finger moves.
 #[path = "headless/layout.rs"]
 mod layout;
+/// What a screen reader hears of each field.
+#[path = "headless/names.rs"]
+mod names;
 /// What the options of the contract do.
 #[path = "headless/options.rs"]
 mod options;

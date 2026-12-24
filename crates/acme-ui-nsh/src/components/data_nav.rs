@@ -1931,6 +1931,7 @@ impl IntoElement for Table {
                                 .border_color(token_color(|c| c.border_control))
                                 .child(
                                     nsh_base::input()
+                                        .label(SharedString::from(ph.clone()))
                                         .default_value(current_val)
                                         .placeholder(ph)
                                         .w_full()
@@ -2111,6 +2112,10 @@ impl IntoElement for Table {
                                         .border_color(token_color(|c| c.accent_default))
                                         .child(
                                             nsh_base::input()
+                                                .label(SharedString::from(format!(
+                                                    "{edit_cell_label}: {}",
+                                                    col.label
+                                                )))
                                                 .default_value(val.to_string())
                                                 .w_full()
                                                 .typography(t.typography.body)

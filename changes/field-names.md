@@ -1,0 +1,3 @@
+- **Fields** — On NSH a screen reader hears the label of a field, and the help or the error under it. The label was only drawn over it: `TextField`, `NumberField`, `TagInput`, `Combobox`, `FileUpload` and `FormField` had no name, and `Select`, `NativeSelect`, `DatePicker`, `DateRangePicker`, `TimePicker` and `ColorPicker` said what they hold and not what it is for. A field with an error also says that it is invalid, and the fields in a `Table` and a `CommandPalette` have names.
+  - On React Native `TagInput`, `ColorPicker` and both fields of a `DateTimePicker` say the help or the error under them, as the other fields did.
+- **SearchField** — On NSH its `label` names the field and is no longer drawn over it, as on every other client.

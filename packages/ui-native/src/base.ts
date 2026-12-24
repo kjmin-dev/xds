@@ -149,6 +149,7 @@ export {
   type Control,
   type ControlSize,
   controlHeight,
+  FieldHint,
   InText,
   MenuLongPress,
   MenuOpen,

@@ -10,7 +10,7 @@ use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::{apply_style, styled_root};
+use crate::a11y::{Said, apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::tier3::Items;
@@ -997,8 +997,12 @@ impl IntoElement for NativeSelect {
             .unwrap_or_else(|| labels().choose);
         let has_error = self.error.is_some();
 
-        let trigger = nsh_base::button()
+        let shown = display_text.clone();
+        let trigger = Said::of(Some(&self.label), None, self.error.as_ref())
+            .on_button(nsh_base::button(), move || shown.clone())
             .disabled(self.disabled)
+            .expanded(move || Some(open.get()))
+            .has_popup(true)
             .child(
                 view()
                     .flex_row()

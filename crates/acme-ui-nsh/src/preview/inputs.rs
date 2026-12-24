@@ -17,7 +17,9 @@ pub(super) fn render() -> AnyElement {
         .required(true)
         .child(TextField::new().placeholder("jane@acme.dev"));
 
-    let search = SearchField::new().placeholder("Filter components...");
+    let search = SearchField::new()
+        .label("Filter")
+        .placeholder("Filter components...");
     let number = NumberField::new(42.0).label("Quantity").min(0.0).max(999.0);
     let pin = PinInput::new(4).label("Verification code");
     let tags = TagInput::new()

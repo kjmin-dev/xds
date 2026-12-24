@@ -195,11 +195,18 @@ minimumReleaseAgeExclude:
   - "@a2ui/web_core@0.18.0"
   # @endif
 # @endif
-# @if template
+# @if mobile-react-native template
 
-# Wrangler (tools/deploy) deploys the two sites as static assets, which needs neither package's
-# install script. Deployments run with a credential, so nothing runs that does not have to.
+# Packages whose install script does not run, and that work without it.
 allowBuilds:
+  # @endif
+  # @if mobile-react-native
+  # Jest's file watcher, which finds a binary for the machine among its dependencies.
+  "@parcel/watcher": false
+  # @endif
+  # @if template
+  # Wrangler (tools/deploy) deploys the two sites as static assets, which needs neither package's
+  # install script. Deployments run with a credential, so nothing runs that does not have to.
   esbuild: false
   workerd: false
 # @endif

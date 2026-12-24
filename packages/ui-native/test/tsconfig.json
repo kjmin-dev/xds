@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // The test that reads the contract and the sources.
+    "types": ["node"]
+  },
+  "include": ["."],
+  "exclude": []
+}

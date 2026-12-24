@@ -1583,6 +1583,12 @@ fn run_native(
         }
     }
 
+    let caveat = channel.caveat(
+        &groups
+            .iter()
+            .flat_map(|group| group.components.iter().cloned())
+            .collect(),
+    );
     let written: Vec<&str> = planned.iter().map(|(path, _)| path.as_str()).collect();
     let result = json!({
         "dryRun": args.dry_run,
@@ -1600,6 +1606,7 @@ fn run_native(
         "kept": kept,
         "conflicts": conflicts,
         "index": channel.index_file().map(|name| format!("{dir}/{name}")),
+        "caveat": &caveat,
     });
     if out.json {
         return Ok(result);
@@ -1653,6 +1660,10 @@ fn run_native(
     say!(out);
     say!(out, "Next steps");
     say!(out, "  {}", channel.next_step(&dir, &compose_package));
+    if let Some(caveat) = &caveat {
+        say!(out);
+        say!(out, "{} {caveat}", style.yellow("Before you build:"));
+    }
     Ok(result)
 }
 
@@ -2718,6 +2729,7 @@ mod tests {
         )
         .expect("swift eject");
         assert_eq!(swift_res["library"], "XdsUI");
+        assert!(swift_res["caveat"].is_null(), "{}", swift_res["caveat"]);
         assert_eq!(swift_res["dir"], "Sources/Components/Xds");
         let badge_swift =
             fs::read_to_string(swift_app.path().join("Sources/Components/Xds/Badge.swift"))
@@ -2769,6 +2781,7 @@ mod tests {
         )
         .expect("flutter eject");
         assert_eq!(flutter_res["library"], "xds_ui");
+        assert!(flutter_res["caveat"].is_null());
         assert_eq!(
             flutter_res["ejected"][0]["components"],
             json!(["Button", "IconButton"])
@@ -2813,6 +2826,8 @@ mod tests {
         )
         .expect("compose eject");
         assert_eq!(compose_res["library"], "io.github.kjmin-dev:xds-ui");
+        // The app hears that the copy is one to adapt.
+        assert!(compose_res["caveat"].is_string());
         assert_eq!(compose_res["package"], "com.demo.ui");
         assert_eq!(
             compose_res["ejected"][0]["components"],
@@ -2847,6 +2862,7 @@ mod tests {
         )
         .expect("gpui eject");
         assert_eq!(gpui_res["library"], "xds-ui");
+        assert!(gpui_res["caveat"].is_string());
         let breadcrumb_rs =
             fs::read_to_string(gpui_app.path().join("src/components/xds/breadcrumb.rs"))
                 .expect("breadcrumb.rs");

@@ -28,6 +28,7 @@ use crate::combobox::fold_text;
 use crate::components::shadow;
 use crate::controls::IconSize;
 use crate::controls::Step;
+use crate::controls::composes;
 use crate::controls::icon;
 use crate::controls::move_index;
 use crate::direction::DirectionalExt as _;
@@ -671,6 +672,11 @@ impl RenderOnce for CommandPalette {
                 }
             })
             .capture_action(move |_: &Enter, window, cx| {
+                let input = state.read(cx).input.clone();
+                if composes(&input, window, cx) {
+                    cx.stop_propagation();
+                    return;
+                }
                 let kept = state.read(cx);
                 let reached = kept.active().map(|place| kept.shown[place]);
                 if let Some(id) = reached.map(|index| kept.commands[index].id.clone()) {

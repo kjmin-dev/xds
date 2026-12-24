@@ -6,6 +6,7 @@ import {
   chevronRight,
   type IconGlyph,
 } from "@acme/tokens/icons";
+import { type CompositionKey, isCompositionKey } from "./composition.ts";
 
 /** A column of a Table. */
 export type TableColumn = {
@@ -17,11 +18,11 @@ export type TableColumn = {
   align?: "start" | "end";
   /** Its header is a button that asks for the rows sorted by it, through `onSortChange`. */
   sortable?: boolean;
-  /** Enables a per-column filter input for this column. */
+  /** Puts a filter over this column, or with `false` leaves it out of a `filterable` table. */
   filterable?: boolean;
-  /** Enables inline cell editing for cells in this column. */
+  /** Lets its cells be edited, or with `false` leaves them out of an `editable` table. */
   editable?: boolean;
-  /** Whether this column can be hidden via `columnToggle`. Defaults to true when `columnToggle` is on. */
+  /** With `false` the column cannot be hidden through `columnToggle`. */
   hideable?: boolean;
 };
 
@@ -92,7 +93,7 @@ export type TableBaseProps = {
   expandRowLabel?: string;
   /** Accessible name for collapsing a row. */
   collapseRowLabel?: string;
-  /** Enables per-column filter inputs across all columns. */
+  /** Puts a filter over each column that does not say otherwise itself. */
   filterable?: boolean;
   /** Controlled list of active per-column filters. */
   filters?: readonly TableFilter[];
@@ -106,7 +107,7 @@ export type TableBaseProps = {
   columnsLabel?: string;
   /** Column key used to group visible rows under labeled group headers. */
   groupBy?: string;
-  /** Enables inline cell editing across all columns. */
+  /** Lets the cells of each column that does not say otherwise itself be edited. */
   editable?: boolean;
   /** Accessible name prefix for editable cells and inline editors. */
   editCellLabel?: string;
@@ -122,6 +123,41 @@ export function columnGrowth(header: Element): 1 | -1 {
 
 export function clampColumnWidth(width: number): number {
   return Math.max(TABLE_MIN_COLUMN_WIDTH, Math.min(TABLE_MAX_COLUMN_WIDTH, Math.round(width)));
+}
+
+/** Whether a column has what a flag turns on: what it says itself wins over what the table says. */
+export function tableColumnHas(
+  column: TableColumn,
+  flag: "editable" | "filterable",
+  table: boolean | undefined,
+): boolean {
+  return column[flag] ?? table ?? false;
+}
+
+/** The columns that `columnToggle` lists. */
+export function hideableTableColumns(columns: readonly TableColumn[]): TableColumn[] {
+  return columns.filter((column) => column.hideable !== false);
+}
+
+/**
+ * What a key does in the field of a cell being edited, or `undefined` where it is the field's own
+ * or the input method's.
+ */
+export function tableEditKey(
+  event: CompositionKey & { readonly key: string },
+): "commit" | "cancel" | undefined {
+  if (isCompositionKey(event)) return undefined;
+  return event.key === "Enter" ? "commit" : event.key === "Escape" ? "cancel" : undefined;
+}
+
+/**
+ * Once an edit that a key ended is drawn: puts the focus on the button that is back in the field's
+ * place. Whatever the app gave the focus to meanwhile, such as a dialog, keeps it.
+ */
+export function focusEditedCell(cell: Element | null | undefined): void {
+  const active = document.activeElement;
+  if (active && active !== document.body) return;
+  cell?.querySelector<HTMLElement>(`.${TABLE_PARTS.cellBtn}`)?.focus();
 }
 
 export function visibleTableColumns(

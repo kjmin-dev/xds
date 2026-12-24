@@ -98,16 +98,18 @@
     class={CONVERSATION_PARTS.feed}
   >
     <div bind:this={messages} class={CONVERSATION_PARTS.messages} style={feed.style}>
-      {#if renderItem && rows.length > 0}
+      {#if renderItem}
         {#each rows as { key, index } (key)}
           <div data-index={index} class={CONVERSATION_PARTS.row}>{@render renderItem(index)}</div>
         {/each}
-      {:else if !renderItem && children}
-        {@render children()}
-      {:else if empty}
-        <div class={CONVERSATION_PARTS.empty}>{empty}</div>
+      {:else}
+        {@render children?.()}
       {/if}
     </div>
+    <!-- Shown by the stylesheet while there are no messages before it. -->
+    {#if empty}
+      <div class={CONVERSATION_PARTS.empty}>{empty}</div>
+    {/if}
   </div>
   {#if !feed.atBottom}
     <button type="button" class={CONVERSATION_PARTS.jump} onclick={handleJump}>

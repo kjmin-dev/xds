@@ -38,6 +38,10 @@ test("Enter adds the suggestion reached, or what was typed", () => {
   // Nothing to add: the key is the form's.
   assert.equal(press("Enter"), undefined);
   assert.equal(press("Enter", open(1), "re", true), undefined);
+  // Safari marks the Enter that ends a composition with this code alone.
+  const ending = { key: "Enter", isComposing: false, keyCode: 229 };
+  const field = { draft: "re", tags: 1, matches, state: open() };
+  assert.equal(tagInputKey(ending, field), undefined);
 });
 
 test("Escape closes the list, and is the page's once it is closed", () => {

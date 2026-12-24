@@ -75,8 +75,8 @@ export type Views<Name extends keyof ResolvedProps> = { [Key in Name]: View<Key>
 export const glyph = (name: CatalogIcon | undefined): IconGlyph | undefined =>
   name === undefined ? undefined : icons[name];
 
-export function mapTreeNodes(nodes: readonly CatalogTreeNode[]): TreeNode[] {
-  return nodes.map((node) => ({
+export function mapTreeNodes(nodes: readonly CatalogTreeNode[] | undefined): TreeNode[] {
+  return items(nodes).map((node) => ({
     ...node,
     icon: glyph(node.icon),
     children: node.children ? mapTreeNodes(node.children) : undefined,
@@ -112,6 +112,27 @@ export function children(buildChild: BuildChild, list: ChildList | undefined): R
 export const items = <Item extends object>(list: readonly Item[] | undefined): readonly Item[] =>
   Array.isArray(list)
     ? list.filter((item: unknown): item is Item => typeof item === "object" && item !== null)
+    : [];
+
+/** The texts of such a list, for a component that takes plain ones. */
+export const texts = (list: readonly string[] | undefined): string[] =>
+  Array.isArray(list) ? list.map(String) : [];
+
+/** A text of such a list's item, for a component that searches it or takes it apart. */
+export const givenText = (value: string | undefined): string | undefined =>
+  value === undefined ? undefined : String(value);
+
+/** As `texts`, for a list that says something by not being given at all. */
+export const givenTexts = (list: readonly string[] | undefined): string[] | undefined =>
+  list === undefined ? undefined : texts(list);
+
+/**
+ * The numbers of such a list. What is no number stays in its place as one that is none, which a
+ * chart leaves a gap for.
+ */
+export const numbers = (list: readonly number[] | undefined): number[] =>
+  Array.isArray(list)
+    ? list.map((item: unknown) => (typeof item === "number" ? item : Number.NaN))
     : [];
 
 /**

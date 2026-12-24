@@ -22,6 +22,7 @@ use crate::MenuItem;
 use crate::TypographyExt as _;
 use crate::button;
 use crate::components::field_frame;
+use crate::controls::composes;
 use crate::controls::removable_tag;
 use crate::direction;
 use crate::icon_button;
@@ -397,10 +398,7 @@ impl RenderOnce for PromptInput {
                 move |_: &Enter, window, cx| {
                     // Enter takes the word an input method offers: it neither sends the text
                     // nor starts a line.
-                    let composes = field.update(cx, |field, cx| {
-                        field.marked_text_range(window, cx).is_some()
-                    });
-                    if composes {
+                    if composes(&field, window, cx) {
                         cx.stop_propagation();
                     }
                 }

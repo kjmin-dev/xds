@@ -6,7 +6,9 @@ import {
   createRowScroller,
   expandIcon,
   filterTableRows,
+  focusEditedCell,
   groupTableRows,
+  hideableTableColumns,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
@@ -16,8 +18,11 @@ import {
   TABLE_PARTS,
   type TableBaseProps,
   type TableCellEdit,
+  type TableColumn,
   type TableFilter,
   type TableSort,
+  tableColumnHas,
+  tableEditKey,
   tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
@@ -26,7 +31,7 @@ import {
   toggleTableRowSelection,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import Checkbox from "./Checkbox.vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
@@ -71,7 +76,10 @@ const internalFilters = ref<TableFilter[]>([]);
 const internalHiddenColumns = ref<string[]>([]);
 const editingCell = ref<{ rowId: string; columnKey: string } | null>(null);
 const draftValue = ref("");
-let editClosed = false;
+// The cell whose text is still to be handed over: a field that goes loses the focus too, after its
+// text was taken or given up, or once another cell is open.
+let openEdit: { rowId: string; columnKey: string } | null = null;
+let editedCell: Element | null = null;
 
 const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : undefined);
 const activeExpandedRows = computed(() =>
@@ -86,7 +94,7 @@ const activeHiddenColumns = computed(() =>
 const visibleColumns = computed(() =>
   visibleTableColumns(props.columns, activeHiddenColumns.value),
 );
-const hideableColumns = computed(() => props.columns.filter((column) => column.hideable !== false));
+const hideableColumns = computed(() => hideableTableColumns(props.columns));
 const filteredRows = computed(() =>
   filterTableRows(props.rows, props.columns, activeFilters.value),
 );
@@ -104,7 +112,7 @@ const groups = computed(() =>
 );
 const isGrouped = computed(() => Boolean(props.groupBy && groups.value.length > 0));
 const showFilterRow = computed(() =>
-  Boolean(props.filterable || visibleColumns.value.some((entry) => entry.column.filterable)),
+  visibleColumns.value.some(({ column }) => tableColumnHas(column, "filterable", props.filterable)),
 );
 const selectAll = computed(() => tableSelectAllState(visibleRows.value, props.selectedRows));
 const colSpan = computed(() =>
@@ -141,10 +149,10 @@ const isRowSelected = (id: string) => Boolean(props.selectable && props.selected
 const isRowExpanded = (id: string) =>
   Boolean(props.expandable && activeExpandedRows.value.includes(id));
 const isColumnVisible = (key: string) => !activeHiddenColumns.value.includes(key);
-const isCellEditing = (rowId: string, columnKey: string, columnEditable?: boolean) =>
-  Boolean(props.editable || columnEditable) &&
+const isCellEditing = (rowId: string, column: TableColumn) =>
+  tableColumnHas(column, "editable", props.editable) &&
   editingCell.value?.rowId === rowId &&
-  editingCell.value?.columnKey === columnKey;
+  editingCell.value?.columnKey === column.key;
 
 const handlePageChange = (nextPage: number) => {
   if (props.page === undefined) internalPage.value = nextPage;
@@ -176,33 +184,47 @@ const focusCellInput = (el: unknown) => {
   }
 };
 
-const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
-  editClosed = false;
-  editingCell.value = { rowId, columnKey };
-  draftValue.value = currentValue;
-};
-
 const commitEdit = (rowId: string, columnKey: string, value: string) => {
-  if (editClosed) return;
-  editClosed = true;
+  if (openEdit?.rowId !== rowId || openEdit.columnKey !== columnKey) return;
+  openEdit = null;
   editingCell.value = null;
   emit("cellEdit", { rowId, column: columnKey, value });
 };
 
+const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+  // A press leaves the open field first, and a click from a script or a screen reader does not.
+  if (openEdit) commitEdit(openEdit.rowId, openEdit.columnKey, draftValue.value);
+  openEdit = { rowId, columnKey };
+  editingCell.value = { rowId, columnKey };
+  draftValue.value = currentValue;
+};
+
 const cancelEdit = () => {
-  editClosed = true;
+  openEdit = null;
   editingCell.value = null;
 };
 
 const handleEditKeyDown = (rowId: string, columnKey: string, event: KeyboardEvent) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    commitEdit(rowId, columnKey, (event.target as HTMLInputElement).value);
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    cancelEdit();
-  }
+  const action = tableEditKey(event);
+  if (!action) return;
+  event.preventDefault();
+  const field = event.currentTarget as HTMLInputElement;
+  editedCell = field.parentElement;
+  if (action === "cancel") cancelEdit();
+  else commitEdit(rowId, columnKey, field.value);
 };
+
+// As the field goes, and not a tick later: a dialog around the table would by then have put the
+// focus that was lost with it somewhere else.
+watch(
+  editingCell,
+  (editing) => {
+    if (editing) return;
+    focusEditedCell(editedCell);
+    editedCell = null;
+  },
+  { flush: "post" },
+);
 
 const startResize = (key: string, event: PointerEvent) => {
   const header = (event.currentTarget as HTMLButtonElement | null)?.parentElement;
@@ -331,7 +353,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             :class="TABLE_PARTS.filterCell"
           >
             <input
-              v-if="filterable || column.filterable"
+              v-if="tableColumnHas(column, 'filterable', filterable)"
               type="text"
               :class="TABLE_PARTS.filterInput"
               :aria-label="`${resolvedFilterColumnLabel}: ${column.label}`"
@@ -385,10 +407,11 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                   :class="[TABLE_PARTS.cell, end(column.align)]"
                 >
                   <input
-                    v-if="isCellEditing(row.id, column.key, column.editable)"
+                    v-if="isCellEditing(row.id, column)"
                     :ref="focusCellInput"
                     type="text"
                     :class="TABLE_PARTS.cellInput"
+                    data-uses-escape=""
                     :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`"
                     :value="draftValue"
                     @input="draftValue = ($event.target as HTMLInputElement).value"
@@ -398,7 +421,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                     "
                   />
                   <button
-                    v-else-if="editable || column.editable"
+                    v-else-if="tableColumnHas(column, 'editable', editable)"
                     type="button"
                     :class="TABLE_PARTS.cellBtn"
                     :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[index] ?? ''}`"
@@ -459,10 +482,11 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                 :class="[TABLE_PARTS.cell, end(column.align)]"
               >
                 <input
-                  v-if="isCellEditing(row.id, column.key, column.editable)"
+                  v-if="isCellEditing(row.id, column)"
                   :ref="focusCellInput"
                   type="text"
                   :class="TABLE_PARTS.cellInput"
+                  data-uses-escape=""
                   :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`"
                   :value="draftValue"
                   @input="draftValue = ($event.target as HTMLInputElement).value"
@@ -470,7 +494,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                   @blur="commitEdit(row.id, column.key, ($event.target as HTMLInputElement).value)"
                 />
                 <button
-                  v-else-if="editable || column.editable"
+                  v-else-if="tableColumnHas(column, 'editable', editable)"
                   type="button"
                   :class="TABLE_PARTS.cellBtn"
                   :aria-label="`${resolvedEditCellLabel}: ${column.label}, ${row.cells[index] ?? ''}`"

@@ -1,3 +1,5 @@
+import { type CompositionKey, isCompositionKey } from "./composition.ts";
+
 export type TagInputSize = "sm" | "md";
 
 export type TagInputBaseProps = {
@@ -82,7 +84,7 @@ export type TagInputAction =
  * `shown` are the suggestions listed now, and `matches` those there would be with the list open.
  */
 export function tagInputKey(
-  event: { key: string; isComposing?: boolean },
+  event: CompositionKey & { readonly key: string },
   {
     draft,
     tags,
@@ -96,7 +98,7 @@ export function tagInputKey(
   },
 ): TagInputAction | undefined {
   // The key ends a syllable that an input method is still composing, not the tag.
-  if (event.isComposing) return undefined;
+  if (isCompositionKey(event)) return undefined;
   const shown = state.open ? matches : [];
   switch (event.key) {
     case "ArrowDown":
@@ -145,6 +147,9 @@ export function tagInputAttributes(
     role: "combobox",
     "aria-autocomplete": "list",
     "aria-expanded": open ? "true" : "false",
+    // Escape closes the list; once it is closed the key is for what the field sits in, such as a
+    // dialog (escape.ts).
+    "data-uses-escape": open ? "" : undefined,
     "aria-controls": open ? listId : undefined,
     "aria-activedescendant":
       shown[active] === undefined ? undefined : tagSuggestionId(listId, active),

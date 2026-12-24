@@ -100,6 +100,40 @@ impl NativeChannel {
         }
     }
 
+    /// What an app has to know before it takes copies of `components`: those that do not compile
+    /// as they are, since they use names that the library does not export.
+    pub fn caveat(self, components: &BTreeSet<String>) -> Option<String> {
+        match self {
+            Self::Flutter => None,
+            Self::Compose => Some(
+                "Most copies do not compile as they are: they use names that are `internal` to \
+                 the library, such as `LocalLabels`. Replace those by hand, or keep the \
+                 library's component."
+                    .to_owned(),
+            ),
+            Self::Gpui => Some(
+                "Most copies do not compile as they are: they use modules and functions that are \
+                 private to the crate. Replace those by hand, or keep the library's component."
+                    .to_owned(),
+            ),
+            Self::Swift => {
+                let gaps: Vec<String> = SWIFT_GAPS
+                    .iter()
+                    .filter(|(component, _)| components.contains(*component))
+                    .map(|(component, name)| format!("{component} (`{name}`)"))
+                    .collect();
+                (!gaps.is_empty()).then(|| {
+                    format!(
+                        "These copies do not compile as they are, since they use a type that is \
+                         internal to the library: {}. Replace it by hand, or keep the library's \
+                         component.",
+                        gaps.join(", ")
+                    )
+                })
+            }
+        }
+    }
+
     /// Human-readable next-step guidance shown after ejecting.
     pub fn next_step(self, dir: &str, package: &str) -> String {
         match self {
@@ -491,6 +525,18 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Components of `SwiftUI` whose copy does not compile yet: the type they need stands in the file of
+/// another component, and has to move to one of its own first, as `PickerParts.swift` did.
+const SWIFT_GAPS: &[(&str, &str)] = &[
+    ("Card", "ResolvedCardAppearance"),
+    ("Chip", "ResolvedChipAppearance"),
+    ("ColorPicker", "NativeSingleLineField"),
+    ("IconButton", "XdsActionButtonStyle"),
+    ("NumberField", "EntryField"),
+    ("PinInput", "EntryField"),
+    ("SearchField", "NativeSingleLineField"),
+];
+
 fn render_swift(
     groups: &[&NativeGroup],
     component_files: &mut BTreeMap<String, String>,
@@ -554,6 +600,7 @@ fn render_flutter(
         .iter()
         .map(|group| group.file_name.as_str())
         .collect();
+    let exports = DartExports::load(&all_component_files)?;
     let tpl = template::template();
 
     let mut queue: Vec<(String, String, bool)> = groups
@@ -567,13 +614,8 @@ fn render_flutter(
             continue;
         }
         let renamed = extract_template_source(NativeChannel::Flutter, &tpl_path)?;
-        let (rewritten, helpers) = rewrite_dart_imports(
-            &renamed,
-            is_component,
-            ejected_files,
-            &all_component_files,
-            &tpl.files,
-        );
+        let (rewritten, helpers) =
+            rewrite_dart_imports(&file_name, &renamed, ejected_files, &exports, &tpl.files);
         for helper in helpers {
             if !visited.contains(&helper) {
                 let helper_tpl = format!("flutter/ui/lib/src/{helper}");
@@ -589,35 +631,372 @@ fn render_flutter(
     Ok(())
 }
 
-/// Extracts top-level public Dart type/function names declared in `text` so `package:xds_ui`
-/// imports can `hide` them and avoid ambiguous export errors.
-fn dart_public_declarations(text: &str) -> Vec<String> {
-    let mut names = BTreeSet::new();
-    for line in text.lines() {
-        let trimmed = line.trim_start();
-        if trimmed != line {
+/// The name of the function, getter or constant a line of Dart declares: the word before its
+/// parameters, its arrow or its value, outside the types' own `<…>`, as in
+/// `List<(int, int)> pairs(` and `const maxTags =`.
+fn dart_member_name(line: &str) -> String {
+    let mut depth = 0_usize;
+    let mut word = String::new();
+    let mut last = String::new();
+    for ch in line.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            if depth == 0 {
+                word.push(ch);
+            }
             continue;
         }
-        let rest = trimmed
-            .strip_prefix("abstract ")
-            .or_else(|| trimmed.strip_prefix("base "))
-            .or_else(|| trimmed.strip_prefix("final "))
-            .or_else(|| trimmed.strip_prefix("sealed "))
-            .or_else(|| trimmed.strip_prefix("interface "))
-            .unwrap_or(trimmed);
-        for keyword in ["class ", "enum ", "typedef ", "mixin ", "extension "] {
-            if let Some(after) = rest.strip_prefix(keyword) {
-                let ident: String = after
-                    .chars()
-                    .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
-                    .collect();
-                if !ident.is_empty() && !ident.starts_with('_') {
-                    names.insert(ident);
-                }
-            }
+        if !word.is_empty() {
+            last = std::mem::take(&mut word);
+        }
+        match ch {
+            '<' => depth += 1,
+            '>' => depth = depth.saturating_sub(1),
+            '(' | '=' | ';' | '{' if depth == 0 => return last,
+            _ => {}
         }
     }
-    names.into_iter().collect()
+    String::new()
+}
+
+/// Names declared at the top level of a Dart file that another file can see: its types, functions,
+/// getters and constants.
+fn dart_public_declarations(text: &str) -> BTreeSet<String> {
+    const TYPES: &[&str] = &[
+        "class ",
+        "enum ",
+        "typedef ",
+        "mixin ",
+        "extension type ",
+        "extension ",
+    ];
+    const MODIFIERS: &[&str] = &["abstract ", "base ", "final ", "sealed ", "interface "];
+    const NOT_DECLARATIONS: &[&str] = &[
+        "import ", "export ", "library", "part ", "//", "/*", "*", "@", "}", ")", "]",
+    ];
+    let ident = |text: &str| -> String {
+        text.chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+            .collect()
+    };
+    let mut names = BTreeSet::new();
+    for line in text.lines() {
+        if line.is_empty()
+            || line.starts_with(char::is_whitespace)
+            || NOT_DECLARATIONS.iter().any(|start| line.starts_with(start))
+        {
+            continue;
+        }
+        let mut rest = line;
+        while let Some(after) = MODIFIERS.iter().find_map(|word| rest.strip_prefix(word)) {
+            rest = after;
+        }
+        let name = if let Some(after) = TYPES.iter().find_map(|word| rest.strip_prefix(word)) {
+            ident(after)
+        } else {
+            dart_member_name(line)
+        };
+        // `extension on List` has no name.
+        if !name.is_empty() && name != "on" && !name.starts_with('_') {
+            names.insert(name);
+        }
+    }
+    names
+}
+
+/// The path and the `show` or `hide` of a Dart import or export of a file beside this one.
+fn relative_directive<'line>(line: &'line str, keyword: &str) -> Option<(&'line str, &'line str)> {
+    let rest = line.trim().strip_prefix(keyword)?.strip_prefix(" '")?;
+    let (path, combinators) = rest.split_once('\'')?;
+    if path.starts_with("dart:") || path.starts_with("package:") {
+        return None;
+    }
+    Some((path, combinators.strip_suffix(';')?.trim()))
+}
+
+/// The lines of a Dart file with each import and export on one line, where the formatter broke it
+/// before its `show` or `hide`.
+fn dart_lines(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    let mut open = false;
+    for line in text.lines() {
+        if open {
+            let directive = lines
+                .last_mut()
+                .expect("an open directive has a first line");
+            directive.push(' ');
+            directive.push_str(line.trim());
+        } else {
+            lines.push(line.to_owned());
+        }
+        open = (open || line.starts_with("import '") || line.starts_with("export '"))
+            && !line.trim_end().ends_with(';');
+    }
+    lines
+}
+
+/// What each component's file declares, and which of those names the library keeps to itself: a
+/// file is exported whole, or without what its `show` leaves out or its `hide` names.
+struct DartExports {
+    declared: BTreeMap<String, BTreeSet<String>>,
+    kept: BTreeMap<String, BTreeSet<String>>,
+    /// The names that a copy takes from the library (`dart_types_of_defaults`).
+    stay: BTreeSet<String>,
+}
+
+/// The words of a Dart file's code, without those of its comments.
+fn dart_words(text: &str) -> BTreeSet<String> {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .flat_map(|line| line.split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_'))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// A type declared at the top level of a Dart file: its name, its header up to the `{`, the words
+/// of its declaration, and whether it says what an option may be, as an enum or a sealed class
+/// does and a widget does not.
+struct DartType {
+    name: String,
+    header: String,
+    words: BTreeSet<String>,
+    of_option: bool,
+}
+
+/// The top-level function or constant that starts at the first of `lines`: its name and its words.
+fn dart_member(lines: &[&str]) -> Option<(String, BTreeSet<String>)> {
+    let first = *lines.first()?;
+    if first.is_empty() || !first.starts_with(|ch: char| ch.is_ascii_alphabetic()) {
+        return None;
+    }
+    let name = dart_public_declarations(first).pop_first()?;
+    Some((name, dart_words(&lines[..dart_end(lines)].join("\n"))))
+}
+
+/// How many of `lines` the top-level declaration that starts at the first of them takes: up to the
+/// `;` or the `}` that ends it with every bracket closed.
+fn dart_end(lines: &[&str]) -> usize {
+    let mut depth = 0_i32;
+    for (at, line) in lines.iter().enumerate() {
+        let code = line.split("//").next().unwrap_or_default().trim_end();
+        for ch in code.chars() {
+            match ch {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        if depth == 0 && code.ends_with([';', '}']) {
+            return at + 1;
+        }
+    }
+    lines.len()
+}
+
+/// The type whose declaration starts at the first of `lines`.
+fn dart_type(lines: &[&str]) -> Option<DartType> {
+    const KINDS: &[(&str, bool)] = &[
+        ("enum ", true),
+        ("sealed class ", true),
+        ("abstract interface class ", true),
+        ("abstract class ", false),
+        ("final class ", false),
+        ("class ", false),
+    ];
+    let (rest, of_option) = KINDS
+        .iter()
+        .find_map(|&(start, of_option)| Some((lines.first()?.strip_prefix(start)?, of_option)))?;
+    let mut header = String::new();
+    for line in lines {
+        header.push_str(line);
+        header.push(' ');
+        if line.contains('{') {
+            break;
+        }
+    }
+    let name = rest
+        .chars()
+        .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+        .collect();
+    Some(DartType {
+        name,
+        header,
+        words: dart_words(&lines[..dart_end(lines)].join("\n")),
+        of_option,
+    })
+}
+
+/// The types that a copy of `text` takes from the library: those of the options that `Defaults`
+/// uses, since with types of its own `Defaults` would give a copy values of others, every type
+/// under one of them, since a sealed class has none outside its file, and the values they hold.
+fn dart_types_of_defaults(text: &str, defaults: &BTreeSet<String>) -> BTreeSet<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let types: Vec<DartType> = (0..lines.len())
+        .filter_map(|at| dart_type(&lines[at..]))
+        .collect();
+    let mut stay: BTreeSet<String> = types
+        .iter()
+        .filter(|declared| declared.of_option && defaults.contains(&declared.name))
+        .map(|declared| declared.name.clone())
+        .collect();
+    loop {
+        let before = stay.len();
+        for declared in &types {
+            let above = declared
+                .header
+                .split_once(" implements ")
+                .or_else(|| declared.header.split_once(" extends "))
+                .map(|(_, above)| dart_words(above));
+            let held = !declared.header.contains("Widget")
+                && types.iter().any(|other| {
+                    stay.contains(&other.name) && other.words.contains(&declared.name)
+                });
+            if held || above.is_some_and(|above| !above.is_disjoint(&stay)) {
+                stay.insert(declared.name.clone());
+            }
+        }
+        if stay.len() == before {
+            break;
+        }
+    }
+    // What reads a private type of the library has to be the library's too.
+    let hidden: BTreeSet<String> = stay
+        .iter()
+        .filter(|name| name.starts_with('_'))
+        .cloned()
+        .collect();
+    let readers: Vec<String> = (0..lines.len())
+        .filter(|&at| dart_type(&lines[at..]).is_none())
+        .filter_map(|at| dart_member(&lines[at..]))
+        .filter(|(_, words)| !words.is_disjoint(&hidden))
+        .map(|(name, _)| name)
+        .collect();
+    stay.extend(readers);
+    stay
+}
+
+/// `text` without its declarations of the names in `stay`, and whether it had any.
+fn without_dart_declarations(text: &str, stay: &BTreeSet<String>) -> (String, bool) {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<&str> = Vec::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let rest = &lines[at..];
+        let name = dart_type(rest)
+            .map(|declared| declared.name)
+            .or_else(|| dart_member(rest).map(|(name, _)| name));
+        if !name.is_some_and(|name| stay.contains(&name)) {
+            out.push(lines[at]);
+            at += 1;
+            continue;
+        }
+        while out
+            .last()
+            .is_some_and(|line| line.starts_with("///") || line.starts_with('@'))
+        {
+            out.pop();
+        }
+        if out.last().is_some_and(|line| line.is_empty()) {
+            out.pop();
+        }
+        at += dart_end(rest);
+    }
+    let removed = out.len() < lines.len();
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    (result, removed)
+}
+
+impl DartExports {
+    fn load(files: &BTreeSet<&str>) -> Result<Self> {
+        let source = |name: &str| {
+            extract_template_source(
+                NativeChannel::Flutter,
+                &format!("flutter/ui/lib/src/{name}"),
+            )
+        };
+        let mut declared = BTreeMap::new();
+        let mut stay = BTreeSet::new();
+        let defaults = dart_words(&source("defaults.dart")?);
+        for &file in files {
+            let text = source(file)?;
+            stay.append(&mut dart_types_of_defaults(&text, &defaults));
+            declared.insert(file.to_owned(), dart_public_declarations(&text));
+        }
+        let mut kept = BTreeMap::new();
+        for barrel in ["components.dart", "overlays.dart"] {
+            for line in dart_lines(&source(barrel)?) {
+                let Some((path, combinators)) = relative_directive(&line, "export") else {
+                    continue;
+                };
+                // Some are no component's: haptics, the surfaces of glass.
+                if !declared.contains_key(path) {
+                    declared.insert(path.to_owned(), dart_public_declarations(&source(path)?));
+                }
+                let names = &declared[path];
+                let listed = |list: &str| -> BTreeSet<String> {
+                    list.split(',').map(|name| name.trim().to_owned()).collect()
+                };
+                let kept_names = if let Some(list) = combinators.strip_prefix("show ") {
+                    names.difference(&listed(list)).cloned().collect()
+                } else if let Some(list) = combinators.strip_prefix("hide ") {
+                    listed(list)
+                } else {
+                    BTreeSet::new()
+                };
+                kept.insert(path.to_owned(), kept_names);
+            }
+        }
+        Ok(Self {
+            declared,
+            kept,
+            stay,
+        })
+    }
+
+    /// The names of `file` that an import of the library brings.
+    fn exported(&self, file: &str) -> BTreeSet<String> {
+        match (self.declared.get(file), self.kept.get(file)) {
+            (Some(declared), Some(kept)) => declared.difference(kept).cloned().collect(),
+            _ => BTreeSet::new(),
+        }
+    }
+
+    /// The import of a file copied beside this one, without the names that stay in the library,
+    /// or nothing where `text` uses no other.
+    fn import_of_copy(&self, line: &str, file: &str, text: &str) -> Option<String> {
+        let words = dart_words(text);
+        let Some(declared) = self.declared.get(file) else {
+            return Some(line.to_owned());
+        };
+        if !declared
+            .iter()
+            .any(|name| words.contains(name) && !self.stay.contains(name))
+        {
+            return None;
+        }
+        let Some((import, shown)) = line.split_once(" show ") else {
+            return Some(line.to_owned());
+        };
+        let left: Vec<&str> = shown
+            .trim_end_matches(';')
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !self.stay.contains(*name))
+            .collect();
+        (!left.is_empty()).then(|| format!("{import} show {};", left.join(", ")))
+    }
+
+    /// Whether `text` uses a name of `file` that the library keeps to itself, so that the copy
+    /// needs a copy of that file too.
+    fn needs_a_copy(&self, file: &str, text: &str) -> bool {
+        let Some(kept) = self.kept.get(file) else {
+            return false;
+        };
+        let words = dart_words(text);
+        kept.iter().any(|name| words.contains(name))
+    }
 }
 
 /// Flutter widget names that `package:xds_ui/xds_ui.dart` shadows, paired with the xds source file
@@ -625,19 +1004,21 @@ fn dart_public_declarations(text: &str) -> Vec<String> {
 /// without hiding one of these (meaning it uses Flutter's widget), we hide the xds one from
 /// `package:xds_ui/xds_ui.dart` to avoid ambiguous imports.
 const FLUTTER_SHADOWED_WIDGETS: &[(&str, &str)] = &[
+    ("AspectRatio", "aspect_ratio.dart"),
     ("Banner", "badges.dart"),
     ("Icon", "icon.dart"),
     ("RadioGroup", "choices.dart"),
+    ("Stack", "stack.dart"),
     ("Table", "table.dart"),
     ("TableRow", "table.dart"),
     ("Text", "text.dart"),
 ];
 
 fn rewrite_dart_imports(
+    file_name: &str,
     text: &str,
-    is_component: bool,
     ejected_files: &BTreeSet<String>,
-    all_component_files: &BTreeSet<&str>,
+    exports: &DartExports,
     template_files: &template::Files,
 ) -> (String, Vec<String>) {
     let mut out = Vec::new();
@@ -645,29 +1026,38 @@ fn rewrite_dart_imports(
     let mut library_insert_index: Option<usize> = None;
     let mut helpers = Vec::new();
     let mut imported_xds_files: BTreeSet<&str> = BTreeSet::new();
+    // What the files copied beside this one declare: the library exports the same names.
+    let mut copied: BTreeSet<String> = BTreeSet::new();
 
-    for line in text.lines() {
-        let trimmed = line.trim();
-        let relative = trimmed
-            .strip_prefix("import '")
-            .and_then(|rest| rest.strip_suffix("';"))
-            .filter(|path| !path.starts_with("dart:") && !path.starts_with("package:"));
-
-        let Some(rel) = relative else {
-            out.push(line.to_owned());
+    let (text, from_library) = without_dart_declarations(text, &exports.stay);
+    let text = text.as_str();
+    needs_library_import |= from_library;
+    let lines = dart_lines(text);
+    for line in &lines {
+        let Some((rel, _)) = relative_directive(line, "import") else {
+            out.push(line.clone());
             continue;
         };
 
         imported_xds_files.insert(rel);
 
-        if ejected_files.contains(rel) {
-            out.push(line.to_owned());
+        // The scopes of the theme, the defaults and the labels are the library's alone: a copy of
+        // one would hear nothing of what the app sets.
+        let public = FLUTTER_PUBLIC_FILES.contains(&rel);
+        if !public && (ejected_files.contains(rel) || exports.needs_a_copy(rel, text)) {
+            copied.extend(exports.exported(rel));
+            needs_library_import = true;
+            if let Some(import) = exports.import_of_copy(line, rel, text) {
+                if !ejected_files.contains(rel) {
+                    helpers.push(rel.to_owned());
+                }
+                out.push(import);
+            }
             continue;
         }
 
-        let is_public_or_token = FLUTTER_PUBLIC_FILES.contains(&rel)
-            || rel.starts_with("tokens/")
-            || all_component_files.contains(rel);
+        let is_public_or_token =
+            public || rel.starts_with("tokens/") || exports.declared.contains_key(rel);
 
         if is_public_or_token {
             needs_library_import = true;
@@ -676,7 +1066,7 @@ fn rewrite_dart_imports(
             }
         } else if template_files.contains_key(&format!("flutter/ui/lib/src/{rel}")) {
             helpers.push(rel.to_owned());
-            out.push(line.to_owned());
+            out.push(line.clone());
         } else {
             needs_library_import = true;
             if library_insert_index.is_none() {
@@ -686,11 +1076,9 @@ fn rewrite_dart_imports(
     }
 
     if needs_library_import {
-        let mut hidden: BTreeSet<String> = if is_component {
-            dart_public_declarations(text).into_iter().collect()
-        } else {
-            BTreeSet::new()
-        };
+        let mut hidden = exports.exported(file_name);
+        hidden.append(&mut copied);
+        hidden.retain(|name| !exports.stay.contains(name));
         let imports_flutter_widgets = text.contains("package:flutter/widgets.dart");
         if imports_flutter_widgets {
             for &(widget, source_file) in FLUTTER_SHADOWED_WIDGETS {
@@ -853,6 +1241,134 @@ fn rewrite_rust_imports(
 mod tests {
     use super::*;
 
+    /// Every component of the Flutter library, each ejected alone and then all of them together.
+    fn flutter_copies() -> Vec<(String, RenderedNative)> {
+        let catalog = NativeCatalog::load(NativeChannel::Flutter).expect("the catalog");
+        let names: BTreeSet<String> = catalog
+            .groups
+            .iter()
+            .flat_map(|group| group.components.iter().cloned())
+            .collect();
+        names
+            .iter()
+            .map(|name| (name.clone(), BTreeSet::from([name.clone()])))
+            .chain([("--all".to_owned(), names.clone())])
+            .map(|(name, set)| {
+                let copies = catalog.render_ejected(&set, "").expect("the copies");
+                (name, copies)
+            })
+            .collect()
+    }
+
+    /// `mise run check:library-flutter` compiles the copies. This says the same of their imports
+    /// without Flutter: a name comes from one place, and every file a copy names is there.
+    #[test]
+    fn an_ejected_flutter_component_gets_each_name_from_one_place() {
+        let mut wrong = Vec::new();
+        for (ejected, copies) in flutter_copies() {
+            let files: BTreeMap<&String, &String> = copies
+                .component_files
+                .iter()
+                .chain(&copies.support_files)
+                .collect();
+            for (file, text) in &files {
+                let hidden: BTreeSet<&str> = text
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("import 'package:xds_ui/xds_ui.dart' hide ")?
+                            .strip_suffix(';')
+                    })
+                    .into_iter()
+                    .flat_map(|names| names.split(", "))
+                    .collect();
+                let words = dart_words(text);
+                for widget in ["AspectRatio", "Stack"] {
+                    let own = files
+                        .values()
+                        .any(|text| dart_public_declarations(text).contains(widget));
+                    if words.contains(widget) && !own && !hidden.contains(widget) {
+                        wrong.push(format!(
+                            "{ejected}: {file} takes {widget} from two libraries"
+                        ));
+                    }
+                }
+                for line in text.lines() {
+                    if let Some((path, _)) = relative_directive(line, "import")
+                        && !files.contains_key(&path.to_owned())
+                    {
+                        wrong.push(format!(
+                            "{ejected}: {file} imports {path}, which is not copied"
+                        ));
+                    }
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_flutter_copy_takes_the_options_of_defaults_from_the_library() {
+        for (ejected, copies) in flutter_copies() {
+            for (file, text) in &copies.component_files {
+                for name in [
+                    "ButtonVariant",
+                    "ButtonVariantStyle",
+                    "ControlSize",
+                    "BadgeTone",
+                ] {
+                    assert!(
+                        !dart_public_declarations(text).contains(name),
+                        "{ejected}: {file} declares {name}, which `Defaults` uses"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_swift_component_whose_copy_does_not_compile_says_so() {
+        let of = |name: &str| NativeChannel::Swift.caveat(&BTreeSet::from([name.to_owned()]));
+        assert_eq!(of("Badge"), None);
+        assert!(of("Card").is_some_and(|text| text.contains("Card (`ResolvedCardAppearance`)")));
+    }
+
+    #[test]
+    fn reads_the_declarations_of_a_dart_file() {
+        let text = "\
+import 'a.dart'
+    show A;
+enum Size { small, large }
+
+/// A color.
+Color? resolve(Ref ref) =>
+    switch (ref) {
+      _None() => null,
+    };
+List<(int, int)> pairs(int count) => [];
+extension on List<int> {}
+const maxTags = 3;
+sealed class Ref {}
+final class _None extends Ref {}
+class Tag extends StatelessWidget {
+  void build() {}
+}
+";
+        assert_eq!(
+            dart_public_declarations(text)
+                .into_iter()
+                .collect::<Vec<_>>(),
+            ["Ref", "Size", "Tag", "maxTags", "pairs", "resolve"]
+        );
+        assert_eq!(dart_lines(text)[0], "import 'a.dart' show A;");
+        // `Defaults` holds a `Ref`: what is under it stays with it, and what reads that.
+        let stay = dart_types_of_defaults(text, &BTreeSet::from(["Ref".to_owned()]));
+        assert_eq!(stay.iter().collect::<Vec<_>>(), ["Ref", "_None", "resolve"]);
+        let (left, removed) = without_dart_declarations(text, &stay);
+        assert!(removed);
+        assert!(!left.contains("resolve") && !left.contains("A color") && !left.contains("Ref"));
+        assert!(left.contains("pairs(int count)") && left.contains("class Tag"));
+    }
+
     fn internal_types(text: &str) -> Vec<String> {
         text.lines()
             .filter_map(|line| {
@@ -873,18 +1389,6 @@ mod tests {
             .flat_map(|line| line.split(|c: char| !c.is_alphanumeric() && c != '_'))
             .any(|word| word == wanted)
     }
-
-    /// Components whose copy does not compile yet: the type they need stands in the file of
-    /// another component, and has to move to one of its own first, as `PickerParts.swift` did.
-    const KNOWN_GAPS: &[(&str, &str)] = &[
-        ("Card", "ResolvedCardAppearance"),
-        ("Chip", "ResolvedChipAppearance"),
-        ("ColorPicker", "NativeSingleLineField"),
-        ("IconButton", "XdsActionButtonStyle"),
-        ("NumberField", "EntryField"),
-        ("PinInput", "EntryField"),
-        ("SearchField", "NativeSingleLineField"),
-    ];
 
     /// The ejected files import the library, which shows them its public names only.
     #[test]
@@ -927,7 +1431,7 @@ mod tests {
                 }
             }
         }
-        let known: Vec<(String, String)> = KNOWN_GAPS
+        let known: Vec<(String, String)> = SWIFT_GAPS
             .iter()
             .map(|&(component, name)| (component.to_owned(), name.to_owned()))
             .collect();

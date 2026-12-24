@@ -3,6 +3,7 @@ import {
   type DiffViewBaseProps,
   classes,
   diffLinePrefix,
+  diffLineType,
   diffStats,
   rootAttributes,
   rootPart,
@@ -44,7 +45,7 @@ export function DiffView(props: DiffViewProps) {
       <div className={DIFF_VIEW_PARTS.body}>
         {layout === "unified"
           ? lines.map((line, index) => (
-              <div key={index} className={DIFF_VIEW_PARTS.line} data-type={line.type}>
+              <div key={index} className={DIFF_VIEW_PARTS.line} data-type={diffLineType(line.type)}>
                 {showLineNumbers && (
                   <>
                     <span className={DIFF_VIEW_PARTS.gutter} aria-hidden="true">

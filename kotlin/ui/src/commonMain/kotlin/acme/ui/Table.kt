@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -91,9 +95,11 @@ import kotlin.math.roundToInt
  * @param label The column's header.
  * @param end Aligns the column to the end, for numbers, so that their digits line up.
  * @param sortable Makes its header a button that asks for the rows sorted by it.
- * @param filterable Allows filtering by this column when `filterable` is enabled on [Table].
- * @param editable Allows inline editing of cells in this column when `editable` is enabled on [Table].
- * @param hideable Allows toggling this column's visibility when `columnToggle` is enabled on [Table].
+ * @param filterable Puts a filter over this column, or with false leaves it out of a [Table] with
+ *   `filterable`, which decides when this is null.
+ * @param editable Lets a person edit the cells of this column, or with false leaves it out of a
+ *   [Table] with `editable`, which decides when this is null.
+ * @param hideable With false the column cannot be hidden through `columnToggle` of [Table].
  */
 @Immutable
 class TableColumn(
@@ -101,9 +107,9 @@ class TableColumn(
     val label: String,
     val end: Boolean = false,
     val sortable: Boolean = false,
-    val filterable: Boolean = false,
-    val editable: Boolean = false,
-    val hideable: Boolean = false,
+    val filterable: Boolean? = null,
+    val editable: Boolean? = null,
+    val hideable: Boolean? = null,
 )
 
 /** A row of a [Table]: its values, one for each column, in the columns' order. */
@@ -318,7 +324,7 @@ private fun TableCells(
 }
 
 private sealed interface TableDisplayItem {
-    data class GroupHeader(val label: String, val count: Int) : TableDisplayItem
+    data class GroupHeader(val value: String, val count: Int) : TableDisplayItem
     data class DataRow(val row: TableRow, val rowIndex: Int) : TableDisplayItem
 }
 
@@ -345,6 +351,8 @@ private sealed interface TableDisplayItem {
  * @param stickyFirstColumn Keeps the first column, with the checkbox and the expand button before
  *   it, at the leading edge while the table scrolls sideways. Where they would take more than two
  *   thirds of the table they scroll with the rest, which would have no room to be read in.
+ * @param onCellEdit Called with the text of an edited cell on Enter, once the person leaves it, or
+ *   before another cell opens. Escape leaves the cell as it was.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -389,7 +397,6 @@ fun Table(
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
-    val labels = LocalLabels.current
     var internalPage by remember { mutableStateOf(1) }
     var internalExpandedRows by remember { mutableStateOf(emptyList<String>()) }
     var internalFilters by remember { mutableStateOf(emptyList<TableFilter>()) }
@@ -408,12 +415,8 @@ fun Table(
     val visibleColumns = remember(columns, hiddenSet) {
         columns.withIndex().filter { it.value.key !in hiddenSet }
     }
-    val hasFilterableFlag = remember(columns) { columns.any { it.filterable } }
-    val hasEditableFlag = remember(columns) { columns.any { it.editable } }
-    val toggleableColumns = remember(columns) {
-        val hideable = columns.filter { it.hideable }
-        hideable.ifEmpty { columns }
-    }
+    fun canFilter(column: TableColumn) = column.filterable ?: filterable
+    val toggleableColumns = remember(columns) { columns.filter { it.hideable != false } }
 
     val filteredRows = remember(rows, columns, activeFilters) {
         val nonBlank = activeFilters.filter { it.value.isNotBlank() }
@@ -453,7 +456,7 @@ fun Table(
             buildList<TableDisplayItem> {
                 var rowIndex = 0
                 for ((groupKey, groupRows) in groups) {
-                    add(TableDisplayItem.GroupHeader(groupKey.ifEmpty { "—" }, groupRows.size))
+                    add(TableDisplayItem.GroupHeader(groupKey, groupRows.size))
                     for (row in groupRows) {
                         add(TableDisplayItem.DataRow(row, rowIndex++))
                     }
@@ -483,7 +486,7 @@ fun Table(
             val (length, width) = (if (column.end) endCellWords else cellWords).longest(texts)
             // A header is one line, with the arrow of a sortable one.
             val header = headerWords.width(column.label) + if (column.sortable) arrowRoom else 0
-            val filter = if (filterable && (column.filterable || !hasFilterableFlag)) filterRoom else 0
+            val filter = if (canFilter(column)) filterRoom else 0
             ColumnNeed(
                 weight = (maxOf(length, column.label.length + if (column.sortable) 2 else 0) + 4).toFloat(),
                 least = maxOf(maxOf(width, header) + cellPadding, filter),
@@ -534,8 +537,9 @@ fun Table(
 
     fun commitEdit() {
         val active = editingCell ?: return
-        onCellEdit?.invoke(TableCellEdit(rowId = active.first, column = active.second, value = editingValue))
+        // Closed first: closing takes the focus from it, and the text is handed over once.
         editingCell = null
+        onCellEdit?.invoke(TableCellEdit(rowId = active.first, column = active.second, value = editingValue))
     }
 
     // A card's corners: a table is a card of rows.
@@ -589,14 +593,12 @@ fun Table(
         fun RenderFilterCell(visibleIndex: Int) {
             val column = visibleColumns[visibleIndex].value
             Box(Modifier.width(columnWidths[visibleIndex]).padding(horizontal = Space.s2, vertical = Space.s1)) {
-                if (column.filterable || !hasFilterableFlag) {
+                if (canFilter(column)) {
                     TableInlineInput(
                         value = filterMap[column.key] ?: "",
                         onValueChange = { updateFilter(column.key, it) },
                         placeholder = filterColumnLabel,
                         accessibilityLabel = "$filterColumnLabel: ${column.label}",
-                        onSubmit = null,
-                        onCancel = null,
                     )
                 }
             }
@@ -627,7 +629,7 @@ fun Table(
                 },
                 others = { for (index in 1..visibleColumns.lastIndex) RenderHeaderCell(index) },
             )
-            if (filterable) {
+            if (visibleColumns.any { canFilter(it.value) }) {
                 TableDivider()
                 TableCells(
                     stuckAcross,
@@ -645,48 +647,30 @@ fun Table(
         fun RenderCell(row: TableRow, rowIndex: Int, visibleIndex: Int) {
             val (origIndex, column) = visibleColumns[visibleIndex]
             val cellValue = row.cells.getOrElse(origIndex) { "" }
-            val canEdit = editable && (column.editable || !hasEditableFlag)
-            val isEditing = canEdit && editingCell == (row.id to column.key)
+            val canEdit = column.editable ?: editable
+            val cell = row.id to column.key
+            val isEditing = canEdit && editingCell == cell
             if (isEditing) {
-                Row(
-                    Modifier
+                CellEditor(
+                    value = editingValue,
+                    onValueChange = { editingValue = it },
+                    label = "$editCellLabel: ${column.label}",
+                    // Not for the cell that opened in its place, which takes the focus from it.
+                    onCommit = { if (editingCell == cell) commitEdit() },
+                    onCancel = { editingCell = null },
+                    modifier = Modifier
                         .width(columnWidths[visibleIndex])
                         .padding(horizontal = Space.s2, vertical = Space.s1),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.s1),
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        TableInlineInput(
-                            value = editingValue,
-                            onValueChange = { editingValue = it },
-                            placeholder = "",
-                            accessibilityLabel = "$editCellLabel: ${column.label}",
-                            onSubmit = ::commitEdit,
-                            onCancel = { editingCell = null },
-                        )
-                    }
-                    IconButton(
-                        icon = IconName.Check,
-                        label = labels.confirm,
-                        onClick = ::commitEdit,
-                        variant = ButtonVariant.Ghost,
-                        size = ControlSize.Sm,
-                    )
-                    IconButton(
-                        icon = IconName.X,
-                        label = labels.cancel,
-                        onClick = { editingCell = null },
-                        variant = ButtonVariant.Ghost,
-                        size = ControlSize.Sm,
-                    )
-                }
+                )
             } else if (canEdit) {
                 Box(
                     Modifier
                         .width(columnWidths[visibleIndex])
                         .focusRing(RoundedCornerShape(Radius.sm))
                         .clickable(role = Role.Button) {
-                            editingCell = row.id to column.key
+                            // A touch does not take the focus from the cell that is open.
+                            commitEdit()
+                            editingCell = cell
                             editingValue = cellValue
                         }
                         .padding(horizontal = Space.s3, vertical = Space.s2)
@@ -783,7 +767,7 @@ fun Table(
                     .semantics { heading() },
             ) {
                 BasicText(
-                    text = "${header.label} (${header.count})",
+                    text = "${header.value.ifEmpty { "—" }} (${header.count})",
                     style = Typography.label.resolved(colors.tableHeaderText),
                 )
             }
@@ -806,7 +790,7 @@ fun Table(
                         displayItems,
                         key = { item ->
                             when (item) {
-                                is TableDisplayItem.GroupHeader -> "group:${item.label}"
+                                is TableDisplayItem.GroupHeader -> "group:${item.value}"
                                 is TableDisplayItem.DataRow -> "row:${item.row.id}"
                             }
                         },
@@ -892,6 +876,7 @@ fun Table(
                         count = pageCount,
                         value = activePage,
                         onValueChange = { next ->
+                            commitEdit()
                             if (page == null) internalPage = next
                             onPageChange?.invoke(next)
                         },
@@ -921,6 +906,76 @@ private fun SelectCell(
     }
 }
 
+/**
+ * A cell while it is edited: a field, which takes the focus, and the buttons that keep what is
+ * typed or drop it. The buttons are a part of the field: going to one of them does not leave it.
+ */
+@Composable
+private fun CellEditor(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    onCommit: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier,
+) {
+    val labels = LocalLabels.current
+    val field = remember { FocusRequester() }
+    val edit = remember { FieldEdit(value, caret = value.length) }
+    // Null until the field has had it. A press on a button takes the focus from the field before it
+    // gives it to the button, so whether it left them is known once the press is dealt with.
+    var focused by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(field) { field.requestFocus() }
+    LaunchedEffect(focused) { if (focused == false) onCommit() }
+    Row(
+        modifier
+            .onFocusChanged { if (it.hasFocus || focused != null) focused = it.hasFocus }
+            .onPreviewKeyEvent { event ->
+                when {
+                    edit.composes(event) -> true
+                    event.key != Key.Escape -> false
+                    else -> {
+                        if (event.type == KeyEventType.KeyDown) onCancel()
+                        true
+                    }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s1),
+    ) {
+        TableInlineInput(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = "",
+            accessibilityLabel = label,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(field)
+                .onPreviewKeyEvent { event ->
+                    val submits = event.key in EnterKeys
+                    if (submits && event.type == KeyEventType.KeyDown) onCommit()
+                    submits
+                },
+            edit = edit,
+            onSubmit = onCommit,
+        )
+        IconButton(
+            icon = IconName.Check,
+            label = labels.confirm,
+            onClick = onCommit,
+            variant = ButtonVariant.Ghost,
+            size = ControlSize.Sm,
+        )
+        IconButton(
+            icon = IconName.X,
+            label = labels.cancel,
+            onClick = onCancel,
+            variant = ButtonVariant.Ghost,
+            size = ControlSize.Sm,
+        )
+    }
+}
+
 /** Compact inline text input for column filters and inline cell editing. */
 @Composable
 private fun TableInlineInput(
@@ -928,43 +983,27 @@ private fun TableInlineInput(
     onValueChange: (String) -> Unit,
     placeholder: String,
     accessibilityLabel: String,
-    onSubmit: (() -> Unit)?,
-    onCancel: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    edit: FieldEdit = remember { FieldEdit(value) },
+    onSubmit: (() -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val shape = RoundedCornerShape(Radius.sm)
     val style = Typography.body.resolved(colors.fieldText)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = edit.shown(value),
+        onValueChange = { if (edit.take(it)) onValueChange(it.text) },
         singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(colors.fieldBorderFocus),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSubmit?.invoke() }),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.fieldBackground)
             .border(Border.widthThin, colors.fieldBorder, shape)
             .padding(horizontal = Space.s2, vertical = Space.s1)
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.Enter -> {
-                            onSubmit?.invoke()
-                            onSubmit != null
-                        }
-                        Key.Escape -> {
-                            onCancel?.invoke()
-                            onCancel != null
-                        }
-                        else -> false
-                    }
-                } else {
-                    false
-                }
-            }
             .semantics { contentDescription = accessibilityLabel },
         decorationBox = { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {

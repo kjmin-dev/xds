@@ -1,0 +1,1 @@
+- **Table** — On Flutter a table with `pageSize` and no `page` keeps its own page, so its other pages can be reached. It showed the first one alone. A `page` past the last one shows the last, and not an empty table.

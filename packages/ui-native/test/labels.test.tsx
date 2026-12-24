@@ -507,6 +507,7 @@ const ELSEWHERE: Record<string, string> = {
   "NativeSelect.choose": PLACEHOLDER,
   "PinInput.pinDigit": "it is one text field, named by its label",
   "Select.choose": PLACEHOLDER,
+  "Table.cancel": "an edited cell has no button for it: Escape cancels the edit",
   "Table.resizeColumn": "a finger does not resize a column",
   "TimePicker.choose": PLACEHOLDER,
 };

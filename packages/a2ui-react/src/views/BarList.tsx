@@ -1,14 +1,16 @@
 import { BarList } from "@acme/ui";
-import { report, type View } from "./helpers.tsx";
+import { items, report, type View } from "./helpers.tsx";
 
 export const view: View<"BarList"> = ({ props }) => (
   <BarList
     label={props.label ?? ""}
-    items={(props.items ?? []).map((item, index) => ({
+    items={items(props.items).map((item, index) => ({
       id: item.id ?? String(index),
       label: item.label ?? "",
-      value: item.value ?? 0,
-      formattedValue: item.formattedValue,
+      // A value that is no number has no bar, and says that it has none as a chart's table does.
+      ...(typeof item.value === "number"
+        ? { value: item.value, formattedValue: item.formattedValue }
+        : { value: 0, formattedValue: item.formattedValue ?? "–" }),
     }))}
     max={props.max}
     tone={props.tone}

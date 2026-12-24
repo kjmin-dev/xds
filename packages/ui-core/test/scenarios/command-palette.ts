@@ -1,6 +1,11 @@
 import { builder } from "../../src/preview/model.ts";
 
-type State = { open: boolean; picked: string; loaded: "some" | "more" | "one" | "mixed" };
+type State = {
+  open: boolean;
+  picked: string;
+  loaded: "some" | "more" | "one" | "mixed";
+  summoned: boolean;
+};
 const { ui, el, screen } = builder<State>();
 
 const COMMANDS = [
@@ -20,7 +25,7 @@ const LOADED = {
 
 export function commandPalette() {
   return screen(
-    { open: false, picked: "None", loaded: "some" },
+    { open: false, picked: "None", loaded: "some", summoned: false },
     el(
       "div",
       {},
@@ -37,6 +42,12 @@ export function commandPalette() {
         commands: (s) => LOADED[s.loaded],
         onOpenChange: (_, open) => ({ open }),
         onSelect: (_, id) => ({ picked: `Picked: ${id}` }),
+      }),
+      ui.CommandPalette({
+        open: (s) => s.summoned,
+        label: "Summoned",
+        commands: COMMANDS,
+        onOpenChange: (_, summoned) => ({ summoned }),
       }),
     ),
   );

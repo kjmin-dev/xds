@@ -1,5 +1,5 @@
 //! Validate and export project-defined visual variants (`design/variants.json` or
-//! `xds.variants.json`) across all nine clients and opt-in extended A2UI catalogs.
+//! `xds.variants.json`) across the clients and opt-in extended A2UI catalogs.
 
 use std::ffi::OsStr;
 use std::fs;

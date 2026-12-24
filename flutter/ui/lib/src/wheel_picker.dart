@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' as w;
@@ -63,6 +64,25 @@ class _WheelPickerState extends w.State<WheelPicker> {
   int get _chosen =>
       widget.options.indexWhere((option) => option.value == widget.value);
 
+  /// How tall an option is: a row of the list, and what a larger text adds to its line.
+  double _extent = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final theme = AcmeTheme.of(context), body = theme.typography.body;
+    final grown =
+        (w.MediaQuery.textScalerOf(context).scale(body.fontSize!) -
+            body.fontSize!) *
+        (body.height ?? 1);
+    final extent = theme.sizes.listRowCompact + math.max(0, grown);
+    if (extent == _extent) return;
+    _extent = extent;
+    // The wheel keeps how far it is turned in pixels, which is at another option once the
+    // options have another height.
+    if (_wheel.hasClients) _wheel.position.correctPixels(_middle * extent);
+  }
+
   @override
   void didUpdateWidget(WheelPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -98,8 +118,6 @@ class _WheelPickerState extends w.State<WheelPicker> {
       );
     }
   }
-
-  double get _extent => AcmeTheme.of(context).sizes.listRowCompact;
 
   bool get _atRest =>
       (_wheel.offset - _wheel.selectedItem * _extent).abs() < 0.5;

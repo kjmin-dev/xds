@@ -1,9 +1,9 @@
 import { SegmentedControl } from "@acme/ui";
-import { type View } from "./helpers.tsx";
+import { items, type View } from "./helpers.tsx";
 
 export const view: View<"SegmentedControl"> = ({ props }) => (
   <SegmentedControl
-    options={(props.options ?? []).map((option) => ({
+    options={items(props.options).map((option) => ({
       value: option.value ?? "",
       label: option.label ?? "",
     }))}

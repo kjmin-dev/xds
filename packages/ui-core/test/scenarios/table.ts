@@ -194,3 +194,61 @@ export function tableRows(): Screen {
     el("p", {}, "Page: ", (state) => state.asked),
   ]);
 }
+
+type EditsState = { edits: string; draws: number; open: boolean };
+
+const PEOPLE = [
+  { id: "ada", cells: ["Ada", "Engineer", "London"] },
+  { id: "alan", cells: ["Alan", "Logician", "Bletchley"] },
+];
+
+/**
+ * Tables whose cells are edited: one that turns its flags on, and whose columns say yes, no and
+ * nothing, one that leaves them off, and one in a dialog. The owner takes no edit, and gives new
+ * objects for the same rows each time it draws.
+ */
+export function tableEdits(): Screen {
+  const { ui, el, screen } = builder<EditsState>();
+  const rows = ({ draws }: EditsState) =>
+    PEOPLE.map((row) => ({ ...row, details: `Draw ${draws}` }));
+  const onCellEdit = ({ edits }: EditsState, { rowId, column, value }: TableCellEdit) => ({
+    edits: `${edits} ${rowId}:${column}=${value}`,
+  });
+  return screen({ edits: "", draws: 0, open: false }, [
+    ui.Table({
+      label: "Flags on",
+      columns: [
+        { key: "name", label: "Name" },
+        { key: "role", label: "Role", editable: false, filterable: false, hideable: false },
+        { key: "city", label: "City", editable: true, filterable: true, hideable: true },
+      ],
+      rows,
+      editable: true,
+      filterable: true,
+      columnToggle: true,
+      onCellEdit,
+    }),
+    ui.Table({
+      label: "Flags off",
+      columns: [
+        { key: "name", label: "Name" },
+        { key: "role", label: "Role", editable: false, filterable: false },
+        { key: "city", label: "City", editable: true, filterable: true },
+      ],
+      rows,
+      onCellEdit,
+    }),
+    el("output", { "aria-label": "Edits" }, ({ edits }) => edits),
+    ui.Button({ onPress: ({ draws }) => ({ draws: draws + 1 }) }, "Draw again"),
+    ui.Button({ onPress: () => ({ open: true }) }, "Open dialog"),
+    ui.Dialog(
+      { open: ({ open }) => open, onClose: () => ({ open: false }), title: "People" },
+      ui.Table({
+        label: "In a dialog",
+        columns: [{ key: "name", label: "Name", editable: true }],
+        rows,
+        onCellEdit,
+      }),
+    ),
+  ]);
+}

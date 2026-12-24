@@ -26,7 +26,7 @@
 
 <script lang="ts">
   import { circleX, search } from "@acme/tokens/icons";
-  import { classes, rootAttributes, rootPart } from "@acme/ui-core";
+  import { classes, isCompositionKey, rootAttributes, rootPart } from "@acme/ui-core";
   import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepValue } from "./controlled.ts";
   import Icon from "./Icon.svelte";
@@ -112,7 +112,7 @@
       oncompositionend={(event) => keepValue(event.currentTarget, () => control.current)}
       onkeydown={(event) => {
         // While a composition is open, Enter and Escape belong to the input method.
-        if (event.isComposing) return;
+        if (isCompositionKey(event)) return;
         if (event.key === "Enter" && onSubmit) {
           event.preventDefault();
           onSubmit(control.current);

@@ -1,5 +1,5 @@
 import { Menu } from "@acme/ui";
-import { glyph, child, type View } from "./helpers.tsx";
+import { child, glyph, items, type View } from "./helpers.tsx";
 
 export const view: View<"Menu"> = ({ props, buildChild }) => (
   <Menu
@@ -7,7 +7,7 @@ export const view: View<"Menu"> = ({ props, buildChild }) => (
     label={props.label ?? ""}
     align={props.align}
     triggerMode={props.triggerMode}
-    items={(props.items ?? []).map((item) =>
+    items={items(props.items).map((item) =>
       item.separator
         ? "separator"
         : {

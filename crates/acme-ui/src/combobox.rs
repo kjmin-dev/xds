@@ -32,6 +32,7 @@ use crate::components::shadow;
 use crate::controls::IconSize;
 use crate::controls::Step;
 use crate::controls::ValueHandler;
+use crate::controls::composes;
 use crate::controls::icon;
 use crate::controls::move_index;
 use crate::controls::removable_tag;
@@ -850,6 +851,11 @@ impl RenderOnce for Combobox {
             .capture_action({
                 let (state, options, choose) = (state.clone(), options, choose.clone());
                 move |_: &Enter, window, cx| {
+                    let input = state.read(cx).input.clone();
+                    if composes(&input, window, cx) {
+                        cx.stop_propagation();
+                        return;
+                    }
                     let combo = state.read(cx);
                     match combo.rows(&options, cx).1 {
                         Some(row) if combo.open => choose(row, window, cx),

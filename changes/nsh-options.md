@@ -1,2 +1,3 @@
 - **NSH library** — Options that were taken and ignored now work: `copied_duration` of `CopyButton`, `duration` of `Toast` (5 s by default, and 0 keeps it), `completed_label` of `Steps`, `locale` of `NumberField` and `TimePicker`, `suggestions` of `TagInput`, `trigger_mode` of `Menu`, `shortcut` of `CommandPalette` (`mod+k` by default), the limits and `use24_hour` of the date pickers, and the sticky header, sticky first column and resizable columns of `Table`.
   - Toasts now leave by themselves, and `ToastQueue` shows one at a time.
+  - In TSX a `Conversation` keeps the height its `style` or its parent gives it and scrolls. It grew to its messages. A `Message` shows its buttons only where the app listens to one of its events.

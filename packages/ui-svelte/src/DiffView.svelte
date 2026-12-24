@@ -12,6 +12,7 @@
     DIFF_VIEW_PARTS,
     classes,
     diffLinePrefix,
+    diffLineType,
     diffStats,
     rootAttributes,
     rootPart,
@@ -56,7 +57,7 @@
   <div class={DIFF_VIEW_PARTS.body}>
     {#if layout === "unified"}
       {#each lines as line, index (index)}
-        <div class={DIFF_VIEW_PARTS.line} data-type={line.type}>
+        <div class={DIFF_VIEW_PARTS.line} data-type={diffLineType(line.type)}>
           {#if showLineNumbers}
             <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.oldLine ?? ""}</span>
             <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">{line.newLine ?? ""}</span>

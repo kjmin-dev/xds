@@ -8,7 +8,8 @@ export const view: View<"DiffView"> = ({ props }) => (
     layout={props.layout}
     showLineNumbers={props.showLineNumbers}
     lines={items(props.lines).map((line) => ({
-      type: line.type ?? "context",
+      // An agent may name a line that did not change in its own way.
+      type: line.type === "added" || line.type === "removed" ? line.type : "context",
       content: line.content ?? "",
       oldLine: line.oldLine,
       newLine: line.newLine,

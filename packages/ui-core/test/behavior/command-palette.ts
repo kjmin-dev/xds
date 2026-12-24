@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { pressInComposition } from "./helpers.ts";
 
 export function describeCommandPalette(mount: Mount) {
   describe("CommandPalette", () => {
@@ -13,6 +14,28 @@ export function describeCommandPalette(mount: Mount) {
       await input.fill("deploy");
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Picked: deploy")).toBeVisible();
+    });
+
+    test("its shortcut opens it, closes it, and opens it again", async () => {
+      await mount("command-palette");
+      const palette = page.getByRole("dialog", { name: "Summoned" });
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await expect.element(palette).toBeVisible();
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await expect.element(palette).not.toBeInTheDocument();
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await expect.element(palette).toBeVisible();
+    });
+
+    test("Enter that ends a composition chooses nothing", async () => {
+      await mount("command-palette");
+      await page.getByRole("button", { name: "Open palette" }).click();
+      const input = page.getByRole("combobox", { name: "Command palette" });
+      await input.fill("deploy");
+      expect(pressInComposition(input.element(), "Enter")).toBe(true);
+      expect(pressInComposition(input.element(), "Escape")).toBe(true);
+      await expect.element(page.getByText("Picked: deploy")).not.toBeInTheDocument();
+      await expect.element(input).toHaveValue("deploy");
     });
 
     test("commands are listed under the names of their groups", async () => {

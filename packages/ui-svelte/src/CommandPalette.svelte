@@ -20,6 +20,7 @@
     filterCommands,
     firstEnabledCommandIndex,
     groupCommands,
+    isCompositionKey,
     lastEnabledCommandIndex,
     nextEnabledCommandIndex,
     rootAttributes,
@@ -91,6 +92,7 @@
   }
 
   function onInputKeyDown(event: KeyboardEvent) {
+    if (isCompositionKey(event)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       onOpenChange?.(false);

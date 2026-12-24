@@ -11,11 +11,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -25,12 +29,24 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -90,7 +106,7 @@ class TableBehaviorTest {
             for (sticky in listOf(true, false)) {
                 runComposeUiTest {
                     show {
-                        Table("People", people, rows(count), Modifier.width(900.dp).height(300.dp), stickyHeader = sticky, filterable = true)
+                        Table("People", people, rows(count), Modifier.width(900.dp).height(300.dp), stickyHeader = sticky)
                     }
                     val (header, filter, row) = Triple(header().top, filter().top, text("Person2 Lovelace").top)
                     scrollBy(y = 60f)
@@ -117,7 +133,7 @@ class TableBehaviorTest {
                         val table = @Composable {
                             Table(
                                 "People", people, rows(60), Modifier.width(900.dp), onSortChange = { pressed += it },
-                                stickyHeader = sticky, filterable = true, groupBy = "team",
+                                stickyHeader = sticky, groupBy = "team",
                             )
                         }
                         if (lazy) {
@@ -273,5 +289,178 @@ class TableBehaviorTest {
         // They do not fit: as wide as they need, and the table scrolls.
         assertEquals(listOf(50, 50, 50), columnWidths(even, 120))
         assertEquals(100, columnWidths(List(3) { ColumnNeed(1f, 5) }, 100).sum())
+    }
+
+    // behavior: Table.paginates
+    @Test
+    fun aPagePastTheLastShowsTheLast() {
+        runComposeUiTest {
+            show { Table("People", people, rows(5), Modifier.width(900.dp), page = 9, pageSize = 2) }
+            onNodeWithText("Person4 Lovelace").assertExists()
+        }
+        runComposeUiTest {
+            // On its own third page, a filter leaves it one.
+            var filters by mutableStateOf(emptyList<TableFilter>())
+            show { Table("People", people, rows(5), Modifier.width(900.dp), pageSize = 2, filters = filters) }
+            onNodeWithContentDescription("3", substring = true).performClick()
+            onNodeWithText("Person4 Lovelace").assertExists()
+            filters = listOf(TableFilter("name", "Person1"))
+            onNodeWithText("Person1 Lovelace").assertExists()
+        }
+    }
+
+    // behavior: Table.columnsDecide
+    @Test
+    fun whatAColumnSaysOfItselfWinsOverTheTable() {
+        val columns = listOf(
+            TableColumn("silent", "Silent"),
+            TableColumn("yes", "Yes", filterable = true, editable = true, hideable = true),
+            TableColumn("no", "No", filterable = false, editable = false, hideable = false),
+        )
+        for (on in listOf(false, true)) {
+            runComposeUiTest {
+                show {
+                    Table(
+                        "Rows", columns, listOf(TableRow("1", listOf("a", "b", "c"))), Modifier.width(900.dp),
+                        filterable = on, editable = on, columnToggle = true,
+                    )
+                }
+                for ((column, cell, says) in listOf(Triple("Silent", "a", on), Triple("Yes", "b", true), Triple("No", "c", false))) {
+                    val count = if (says) 1 else 0
+                    onAllNodesWithContentDescription("Filter column: $column").assertCountEquals(count)
+                    onAllNodesWithContentDescription("$cell, Edit cell: $column").assertCountEquals(count)
+                }
+                onNodeWithText("Columns").performClick()
+                val boxes = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
+                boxes.assertCountEquals(2)
+                boxes[0].assert(hasAnyName("Silent"))
+                boxes[1].assert(hasAnyName("Yes"))
+            }
+        }
+    }
+
+    private fun hasAnyName(name: String) = hasText(name) or hasContentDescription(name) or hasAnyDescendant(hasText(name))
+
+    /** A table in which the first cell is open, with "Lovelace" typed in it. */
+    private inner class Editing(private val test: ComposeUiTest) {
+        val keyboard = InputMethod()
+        val edits = mutableListOf<TableCellEdit>()
+        val typed = TableCellEdit("1", "name", "Lovelace")
+
+        init {
+            val columns = listOf(TableColumn("name", "Name"), TableColumn("team", "Team"))
+            val rows = listOf(
+                TableRow("1", listOf("Ada", "Core")),
+                TableRow("2", listOf("Grace", "Platform")),
+                TableRow("3", listOf("Alan", "Design")),
+            )
+            test.show {
+                keyboard.Host {
+                    Column {
+                        Table("People", columns, rows, Modifier.width(900.dp), pageSize = 2, editable = true, onCellEdit = { edits += it })
+                        SearchField("Elsewhere", "", {})
+                    }
+                }
+            }
+            open("Ada")
+            test.field().assertIsFocused().performTextReplacement("Lovelace")
+        }
+
+        private fun open(cell: String) = test.onNodeWithText(cell, useUnmergedTree = true).performClick()
+    }
+
+    private fun ComposeUiTest.field() = onNodeWithContentDescription("Edit cell: Name")
+
+    // behavior: Table.editsCells
+    @Test
+    fun anEditedCellIsHandedOverOnceOnEnterAndAsTheFocusLeavesIt() {
+        val ways = listOf<ComposeUiTest.() -> Unit>(
+            { field().performKeyInput { pressKey(Key.Enter) } },
+            { field().performImeAction() },
+            { onNodeWithContentDescription("Elsewhere").performClick() },
+            { onNodeWithContentDescription("Confirm").performClick() },
+            { onNodeWithContentDescription("Confirm").performMouseInput { click() } },
+            // The page it is on goes away.
+            { onNodeWithContentDescription("2", substring = true).performClick() },
+        )
+        for ((index, leave) in ways.withIndex()) {
+            runComposeUiTest {
+                val editing = Editing(this)
+                leave()
+                waitForIdle()
+                assertEquals(listOf(editing.typed), editing.edits, "$index")
+                field().assertDoesNotExist()
+            }
+        }
+    }
+
+    // behavior: Table.editsCells
+    @Test
+    fun anEditedCellStaysAsItWasOnEscapeAndCancel() {
+        val ways = listOf<ComposeUiTest.() -> Unit>(
+            { field().performKeyInput { pressKey(Key.Escape) } },
+            { onNodeWithContentDescription("Cancel").performClick() },
+            { onNodeWithContentDescription("Cancel").performMouseInput { click() } },
+        )
+        for ((index, leave) in ways.withIndex()) {
+            runComposeUiTest {
+                val editing = Editing(this)
+                leave()
+                waitForIdle()
+                assertEquals(emptyList(), editing.edits, "$index")
+                field().assertDoesNotExist()
+                onNodeWithText("Ada", useUnmergedTree = true).assertExists()
+            }
+        }
+    }
+
+    // behavior: Table.editsCells
+    @Test
+    fun anEditedCellIsHandedOverBeforeAnotherOpens() {
+        // A touch leaves the focus where it is, and a mouse takes it as it goes down.
+        for (mouse in listOf(false, true)) {
+            runComposeUiTest {
+                val editing = Editing(this)
+                val other = onNodeWithText("Platform", useUnmergedTree = true)
+                if (mouse) other.performMouseInput { click() } else other.performClick()
+                waitForIdle()
+                assertEquals(listOf(editing.typed), editing.edits, "mouse $mouse")
+                val next = onNodeWithContentDescription("Edit cell: Team")
+                next.assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+                waitForIdle()
+                assertEquals(listOf(editing.typed, TableCellEdit("2", "team", "Platform")), editing.edits, "mouse $mouse")
+            }
+        }
+    }
+
+    // behavior: Table.editsCells
+    @Test
+    fun theEnterThatEndsACompositionIsTheInputMethods() = runComposeUiTest {
+        val editing = Editing(this)
+        runOnIdle { editing.keyboard.compose("한") }
+        field().performKeyInput {
+            pressKey(Key.Enter)
+            pressKey(Key.Escape)
+        }
+        waitForIdle()
+        assertEquals(emptyList(), editing.edits)
+        field().assertExists()
+        runOnIdle { editing.keyboard.finish() }
+        field().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals("Lovelace한", editing.edits.single().value)
+    }
+
+    @Test
+    fun aGroupOfNothingAndOneNamedByADashAreTwoInALongTable() = runComposeUiTest {
+        val rows = List(120) { TableRow("$it", listOf("Person$it", if (it < 3) "" else "—")) }
+        show {
+            Table(
+                "People", listOf(TableColumn("name", "Name"), TableColumn("team", "Team")), rows,
+                Modifier.width(900.dp).height(300.dp), groupBy = "team",
+            )
+        }
+        onNodeWithText("— (3)").assertExists()
+        onNodeWithText("— (117)").assertExists()
     }
 }

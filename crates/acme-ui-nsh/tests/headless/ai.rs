@@ -234,6 +234,29 @@ fn a_conversation_that_fits_is_as_tall_as_its_messages_and_at_its_end() {
 }
 
 #[test]
+fn a_conversation_scrolls_in_the_height_its_parent_gives_it() {
+    let _guard = serial();
+    for device in DEVICES {
+        for rows in [false, true] {
+            let mut app = mount_on(device, move || {
+                let feed = Conversation::new("Chat");
+                let feed = if rows {
+                    feed.count(20_usize).render_item(message)
+                } else {
+                    (0..20).fold(feed, |feed, index| feed.child(message(index)))
+                };
+                // As the style of a TSX component does, which is on a view around it.
+                view().h(px(300.0)).child(feed).into_element()
+            });
+            assert_eq!(chat_bounds(&app).size.height.0, 300.0, "{device:?} {rows}");
+            assert!(at_end(&app), "{device:?} {rows}");
+            app.scroll("label:Chat", px(-100.0)).expect("scroll up");
+            assert!(app.screen().shows("Jump to latest"));
+        }
+    }
+}
+
+#[test]
 fn a_long_conversation_makes_the_messages_near_the_view_and_keeps_its_place() {
     let _guard = serial();
     for device in DEVICES {

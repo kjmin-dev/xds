@@ -66,7 +66,6 @@ export function Conversation(props: ConversationProps) {
       );
     }
   }
-  const messages = layout ? (rows.length > 0 ? rows : null) : children;
 
   return (
     <div
@@ -88,8 +87,10 @@ export function Conversation(props: ConversationProps) {
         className={CONVERSATION_PARTS.feed}
       >
         <div ref={messagesRef} className={CONVERSATION_PARTS.messages} style={feed.style}>
-          {messages ?? (empty ? <div className={CONVERSATION_PARTS.empty}>{empty}</div> : null)}
+          {layout ? rows : children}
         </div>
+        {/* Shown by the stylesheet while there are no messages before it. */}
+        {empty && <div className={CONVERSATION_PARTS.empty}>{empty}</div>}
       </div>
       {!feed.atBottom && (
         <button

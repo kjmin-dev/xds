@@ -1,0 +1,1 @@
+- **Input methods** — Enter that ends a composition, as in Korean, Japanese or Chinese, is the input method's. On the web it added a tag to a `TagInput` and ran a command of a `CommandPalette`, and in Safari, which marks that key in a way of its own, it also submitted a `SearchField` and the hex field of a `ColorPicker`.

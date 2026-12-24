@@ -840,3 +840,145 @@ fn an_app_shell_shows_the_navigation_its_own_width_has_room_for() {
     let app = mount(move || shell(AppShellSizeClass::Compact).into_element());
     assert_eq!(shown(&app), [true, false, false], "the app's word wins");
 }
+
+/// How many fields and how many cells' buttons have a name.
+fn named(app: &Headless, name: &str) -> (usize, usize) {
+    let nodes = app.screen().layout_nodes();
+    let inputs = nodes
+        .iter()
+        .filter(|node| node.kind == nsh_core::ViewKind::Input)
+        .count();
+    let all = app.screen().count(&format!("label:{name}")).expect(name);
+    (inputs, all - inputs)
+}
+
+#[test]
+fn a_column_decides_over_what_its_table_says() {
+    // behavior: Table.columnsDecide
+    let _guard = serial();
+    for on in [false, true] {
+        let mut app = mount(move || {
+            let columns = [
+                TableColumn::new("own", "Own")
+                    .filterable(true)
+                    .editable(true)
+                    .hideable(true),
+                TableColumn::new("table", "Table"),
+                TableColumn::new("never", "Never")
+                    .filterable(false)
+                    .editable(false)
+                    .hideable(false),
+            ];
+            Table::new(columns, [TableRow::new("1", ids(&["a", "b", "c"]))])
+                .filterable(on)
+                .editable(on)
+                .column_toggle(true)
+                .into_element()
+        });
+        let holds = |app: &Headless, what: &str| {
+            ["Own", "Table", "Never"].map(|column| {
+                let found = app.screen().count(&format!("label:{what}: {column}"));
+                found.expect("a name") == 1
+            })
+        };
+        assert_eq!(holds(&app, "Filter column"), [true, on, false], "{on}");
+        assert_eq!(holds(&app, "Edit cell"), [true, on, false], "{on}");
+        // The text over the column, and the button that hides it.
+        let hides = |column: &str| app.screen().count(&format!("text:{column}"));
+        assert_eq!(["Own", "Table", "Never"].map(hides), [Ok(2), Ok(2), Ok(1)]);
+        // Without a column that has one there is no row of filters.
+        let top = |app: &Headless| {
+            let cell = app.screen().layout("text:c").expect("one").expect("placed");
+            cell.bounds.origin.y.0
+        };
+        let before = top(&app);
+        app.press("text:Own >> nth=0").expect("hide the column");
+        assert_eq!(top(&app) < before - 20.0, !on);
+    }
+}
+
+/// Two rows whose names can be edited, and what the app hears.
+fn edited(on: Device) -> (Headless, Arc<Mutex<Vec<String>>>) {
+    let edits = Arc::new(Mutex::new(Vec::new()));
+    let heard = Arc::clone(&edits);
+    let app = mount_on(on, move || {
+        let heard = Arc::clone(&heard);
+        let rows = ["Ada", "Grace"].map(|name| TableRow::new(name, ids(&[name])));
+        let table = Table::new([TableColumn::new("name", "Name")], rows)
+            .editable(true)
+            .on_cell_edit(move |edit| {
+                let said = format!("{} {}", edit.row_id, edit.value);
+                heard.lock().expect("edits").push(said);
+            });
+        view().child(table).child(button("After")).into_element()
+    });
+    (app, edits)
+}
+
+#[test]
+fn an_edit_is_handed_over_once_or_left_alone() {
+    // behavior: Table.editsCells
+    const CELL: &str = "label:Edit cell: Name >> nth=0";
+    const NEXT: &str = "label:Edit cell: Name >> nth=1";
+    let _guard = serial();
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let (mut app, edits) = edited(device);
+        let said = || std::mem::take(&mut *edits.lock().expect("edits"));
+        let name = "Edit cell: Name";
+
+        app.press(CELL).expect("open a cell");
+        assert_eq!(named(&app, name), (1, 1), "a field in place of its button");
+        app.type_text("text:Ada", "!").expect("type");
+        app.submit("text:Ada!").expect("Return");
+        assert_eq!(said(), ["Ada Ada!"], "{device:?}");
+        assert_eq!(named(&app, name), (0, 2));
+
+        // The button that cancels, for which a desktop's field would lose the focus.
+        app.press(CELL).expect("open a cell");
+        app.type_text("text:Ada", "?").expect("type");
+        app.press("label:Cancel").expect("cancel");
+        assert_eq!((named(&app, name), said()), ((0, 2), vec![]), "{device:?}");
+
+        // Another cell takes the field after the text of the first is handed over.
+        app.press(CELL).expect("open a cell");
+        app.type_text("text:Ada", "?").expect("type");
+        app.press(NEXT).expect("open the next");
+        assert_eq!(said(), ["Ada Ada?"], "{device:?}");
+        assert!(app.screen().input_text("text:Grace").is_ok(), "{device:?}");
+        assert_eq!(named(&app, name), (1, 1));
+
+        app.press("label:Edit cell").expect("the button that saves");
+        assert_eq!(said(), ["Grace Grace"], "{device:?}");
+        assert_eq!(named(&app, name), (0, 2));
+    }
+}
+
+#[test]
+fn the_keys_edit_a_cell_and_give_it_the_focus_back() {
+    let _guard = serial();
+    let (mut app, edits) = edited(Device::Desktop);
+    let said = || std::mem::take(&mut *edits.lock().expect("edits"));
+    let open = |app: &Headless| named(app, "Edit cell: Name").0 == 1;
+    app.press_key("tab").expect("go to the first cell");
+    app.press_key("enter").expect("open it");
+    assert!(open(&app));
+    app.press_key("x").expect("type in it");
+    app.compose("text:Adax", "は").expect("compose");
+    app.press_key("enter").expect("Return takes the word");
+    assert!(open(&app) && said().is_empty());
+    app.press_key("enter").expect("Return hands it over");
+    assert!(!open(&app));
+    assert_eq!(said(), ["Ada Adaxは"]);
+
+    app.press_key("enter").expect("open it again");
+    assert!(open(&app), "the cell has the focus back");
+    app.press_key("y").expect("type in it");
+    app.press_key("escape").expect("leave it as it was");
+    assert!(!open(&app) && said().is_empty());
+    app.press_key("enter").expect("open it again");
+    assert!(open(&app), "after Escape too");
+    app.press_key("z").expect("type in it");
+    app.press_key("tab").expect("leave the field");
+    assert!(!open(&app));
+    assert_eq!(said(), ["Ada Adaz"], "leaving the field hands it over");
+}

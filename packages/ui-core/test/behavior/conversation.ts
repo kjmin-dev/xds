@@ -294,7 +294,26 @@ export function describeConversation(mount: Mount) {
 
     test("says so when there are no messages", async () => {
       await mount("conversation");
-      await expect.element(log("New chat")).toHaveTextContent("Ask a question to begin.");
+      const empty = log("New chat").getByText("Ask a question to begin.");
+      await expect.element(empty).toBeVisible();
+    });
+
+    test("says so for a list that turns out empty, until a message is there", async () => {
+      await mount("conversation-empty");
+      const empty = (label: string) => log(label).getByText("Nothing here yet.");
+      for (const label of ["Empty list", "Empty long feed"]) {
+        await expect.element(empty(label)).toBeVisible();
+      }
+      await press("Ask or clear");
+      await expect.element(log("Empty list").getByText("Second")).toBeVisible();
+      await expect.element(log("Empty long feed").getByText("Only")).toBeVisible();
+      for (const label of ["Empty list", "Empty long feed"]) {
+        await expect.element(empty(label)).not.toBeVisible();
+      }
+      await press("Ask or clear");
+      for (const label of ["Empty list", "Empty long feed"]) {
+        await expect.element(empty(label)).toBeVisible();
+      }
     });
   });
 }

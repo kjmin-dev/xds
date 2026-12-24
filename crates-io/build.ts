@@ -21,6 +21,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
+import { componentCount } from "../npm/component-count.ts";
 import { DOCS_SITE, REPOSITORY_URL, SOCIAL_IMAGE } from "../npm/package-metadata.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import {
@@ -33,6 +34,7 @@ import { listThemes } from "../tools/design-build/src/themes.ts";
 
 /** The crates, in the order a release publishes them: each before the crates that need it. */
 export const CRATES = ["xds-tokens", "xds-ui"] as const;
+const COMPONENTS = componentCount("desktop-gpui");
 export type Crate = (typeof CRATES)[number];
 
 export const DOCS = `${DOCS_SITE}/libraries/gpui/`;
@@ -64,8 +66,7 @@ The GPUI components in [\`xds-ui\`](https://crates.io/crates/xds-ui) draw with a
 `,
   },
   "xds-ui": {
-    description:
-      "46 accessible GPUI desktop components for the xds cross-platform design system, styled with DTCG tokens and WCAG contrast-checked themes.",
+    description: `${COMPONENTS} accessible GPUI desktop components for the xds cross-platform design system, styled with DTCG tokens and WCAG contrast-checked themes.`,
     keywords: ["gpui", "design-system", "ui", "components", "desktop"],
     readme: `# xds-ui
 
@@ -73,11 +74,11 @@ ${BANNER}
 
 [Documentation](${DOCS}) · [Components](${COMPONENTS_DOCS}) · [All libraries](${OVERVIEW_DOCS}) · [GitHub](${REPOSITORY_URL})
 
-46 accessible desktop components for [xds](${DOCS_SITE}) built on GPUI and GPUI Component — sharing DTCG design tokens, WCAG contrast checks, and the same component contract as xds's web (React, Solid, Vue, Svelte), React Native, Compose Multiplatform, Flutter, and SwiftUI libraries.
+${COMPONENTS} accessible desktop components for [xds](${DOCS_SITE}) built on GPUI and GPUI Component — sharing DTCG design tokens, WCAG contrast checks, and the same component contract as xds's web (React, Solid, Vue, Svelte), React Native, Compose Multiplatform, Flutter, and SwiftUI libraries.
 
 ## Highlights
 
-- **46 components on one contract** — buttons, fields, selects, comboboxes, date/time pickers, dialogs, menus, popovers, tables, sidebars, tooltips, and toast queues.
+- **${COMPONENTS} components on one contract** — buttons, fields, selects, comboboxes, date/time pickers, dialogs, menus, popovers, tables, sidebars, tooltips, and toast queues.
 - **WCAG contrast-checked themes** — 5 built-in presets (\`xds_ui::tokens::themes\`) across light, dark, and more-contrast modes, plus custom themes via \`npx @xds/cli export-theme --format gpui\`.
 - **Runtime customization** — configure default component options (\`set_defaults\`), localized UI strings (\`set_labels\`), and RTL layout at runtime.
 - **Re-exports included** — exposes \`xds_ui::tokens\` and the exact \`xds_ui::gpui_kit\` it was built against.

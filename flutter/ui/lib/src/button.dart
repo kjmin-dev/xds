@@ -343,7 +343,22 @@ class _ResolvedAppearance {
 
 /// Resolves a [ButtonColorRef] against [theme] (shared by custom Button, Badge, and Banner specs).
 Color? resolveVariantColor(ButtonColorRef ref, AcmeThemeData theme) =>
-    _resolveColor(ref, theme);
+    switch (ref) {
+      _NoneButtonColorRef() => null,
+      _TransparentButtonColorRef() => const Color(0x00000000),
+      _TokenButtonColorRef(:final token) => theme.colors.color(token),
+      _CustomButtonColorRef(
+        :final light,
+        :final dark,
+        :final lightMore,
+        :final darkMore,
+      ) =>
+        theme.contrast == Contrast.more
+            ? (theme.brightness == Brightness.dark
+                  ? (darkMore ?? dark)
+                  : (lightMore ?? light))
+            : (theme.brightness == Brightness.dark ? dark : light),
+    };
 
 /// Resolves a [ButtonBorderWidthRef] against [theme].
 double resolveVariantBorderWidth(
@@ -351,30 +366,16 @@ double resolveVariantBorderWidth(
   AcmeThemeData theme,
 ) => _resolveBorderWidth(ref, theme);
 
-Color? _resolveColor(ButtonColorRef ref, AcmeThemeData theme) => switch (ref) {
-  _NoneButtonColorRef() => null,
-  _TransparentButtonColorRef() => const Color(0x00000000),
-  _TokenButtonColorRef(:final token) => theme.colors.color(token),
-  _CustomButtonColorRef(
-    :final light,
-    :final dark,
-    :final lightMore,
-    :final darkMore,
-  ) =>
-    theme.contrast == Contrast.more
-        ? (theme.brightness == Brightness.dark
-              ? (darkMore ?? dark)
-              : (lightMore ?? light))
-        : (theme.brightness == Brightness.dark ? dark : light),
-};
-
-Color? _resolveFill(ButtonColorRef ref, AcmeThemeData theme) => switch (ref) {
-  _NoneButtonColorRef() || _TransparentButtonColorRef() => null,
-  _ => _resolveColor(ref, theme),
-};
+/// The color of a fill, or null for one that draws nothing. It asks for the resolved color and not
+/// for the kind of [ref], which only this library can tell: an app's copy of this file
+/// (`xds eject`) takes [ButtonColorRef] from the package.
+Color? _resolveFill(ButtonColorRef ref, AcmeThemeData theme) {
+  final color = resolveVariantColor(ref, theme);
+  return color?.a == 0 ? null : color;
+}
 
 Color _resolveFg(ButtonColorRef ref, AcmeThemeData theme) =>
-    _resolveColor(ref, theme) ?? theme.colors.textPrimary;
+    resolveVariantColor(ref, theme) ?? theme.colors.textPrimary;
 
 ShadowToken? _resolveShadow(ButtonShadowRef ref, AcmeThemeData theme) =>
     switch (ref) {
@@ -412,20 +413,23 @@ _ResolvedAppearance _resolveAppearance(
       return _ResolvedAppearance(
         background: _resolveFill(appearance.background, theme),
         foreground: _resolveFg(appearance.foreground, theme),
-        borderColor: _resolveColor(appearance.borderColor, theme),
+        borderColor: resolveVariantColor(appearance.borderColor, theme),
         borderWidth: _resolveBorderWidth(appearance.borderWidth, theme),
         shadow: _resolveShadow(appearance.shadow, theme),
         radius: _resolveRadius(appearance.radius, theme),
         hover: _ResolvedState(
           background: _resolveFill(appearance.hover.background, theme),
           foreground: _resolveFg(appearance.hover.foreground, theme),
-          borderColor: _resolveColor(appearance.hover.borderColor, theme),
+          borderColor: resolveVariantColor(appearance.hover.borderColor, theme),
           shadow: _resolveShadow(appearance.hover.shadow, theme),
         ),
         pressed: _ResolvedState(
           background: _resolveFill(appearance.pressed.background, theme),
           foreground: _resolveFg(appearance.pressed.foreground, theme),
-          borderColor: _resolveColor(appearance.pressed.borderColor, theme),
+          borderColor: resolveVariantColor(
+            appearance.pressed.borderColor,
+            theme,
+          ),
           shadow: _resolveShadow(appearance.pressed.shadow, theme),
         ),
         selected: sel == null
@@ -435,13 +439,13 @@ _ResolvedAppearance _resolveAppearance(
                 backgroundHover: _resolveFill(sel.backgroundHover, theme),
                 backgroundPressed: _resolveFill(sel.backgroundPressed, theme),
                 foreground: _resolveFg(sel.foreground, theme),
-                borderColor: _resolveColor(sel.borderColor, theme),
+                borderColor: resolveVariantColor(sel.borderColor, theme),
                 shadow: _resolveShadow(sel.shadow, theme),
                 fillIcon: sel.fillIcon,
               ),
         disabledBackground: _resolveFill(appearance.disabled.background, theme),
         disabledForeground: _resolveFg(appearance.disabled.foreground, theme),
-        disabledBorderColor: _resolveColor(
+        disabledBorderColor: resolveVariantColor(
           appearance.disabled.borderColor,
           theme,
         ),

@@ -4,6 +4,7 @@ import 'dart:ui' show FontFeature, SemanticsRole;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' show ViewportOffset;
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' hide Icon, Table, TableRow;
 
 import 'button.dart';
@@ -25,9 +26,9 @@ class TableColumn {
     required this.label,
     this.end = false,
     this.sortable = false,
-    this.filterable = false,
-    this.editable = false,
-    this.hideable = false,
+    this.filterable,
+    this.editable,
+    this.hideable,
   });
 
   /// Names the column, for [TableSort], [TableFilter], and [TableCellEdit].
@@ -42,14 +43,16 @@ class TableColumn {
   /// Makes its header a button that asks for the rows sorted by it.
   final bool sortable;
 
-  /// Allows filtering by this column when `filterable` is enabled on [Table].
-  final bool filterable;
+  /// Puts a filter over this column, or with false leaves it out of a [Table] with `filterable`,
+  /// which decides when this is null.
+  final bool? filterable;
 
-  /// Allows inline editing of cells in this column when `editable` is enabled on [Table].
-  final bool editable;
+  /// Lets a person edit the cells of this column, or with false leaves it out of a [Table] with
+  /// `editable`, which decides when this is null.
+  final bool? editable;
 
-  /// Allows toggling this column's visibility when `columnToggle` is enabled on [Table].
-  final bool hideable;
+  /// With false the column cannot be hidden through `columnToggle` of [Table].
+  final bool? hideable;
 }
 
 /// A row of a [Table]: its values, one for each column, in the columns' order.
@@ -320,7 +323,8 @@ class Table extends StatefulWidget {
   /// Called with the updated list of selected row IDs.
   final ValueChanged<List<String>>? onSelectedRowsChanged;
 
-  /// Current 1-based page number when paginated.
+  /// The page shown, from 1, where the app keeps it. Without it the table keeps its own. A page
+  /// past the last one shows the last.
   final int? page;
 
   /// Number of rows per page when paginated.
@@ -329,7 +333,7 @@ class Table extends StatefulWidget {
   /// Total row count across all pages (defaults to `rows.length`).
   final int? totalRows;
 
-  /// Called when the user selects another page.
+  /// Called with the page a person asks for.
   final ValueChanged<int>? onPageChanged;
 
   /// Enables expandable detail rows.
@@ -347,7 +351,7 @@ class Table extends StatefulWidget {
   /// Accessible label for collapsing a row (`collapseRow` from [Labels] unless set).
   final String? collapseRowLabel;
 
-  /// Enables per-column filter inputs under the header row.
+  /// Puts a filter over every column that does not say otherwise.
   final bool filterable;
 
   /// Active per-column filter queries (uncontrolled when null).
@@ -374,10 +378,11 @@ class Table extends StatefulWidget {
   /// Column key used to group visible rows under labeled group headers.
   final String? groupBy;
 
-  /// Enables inline cell editing.
+  /// Lets a person edit the cells of every column that does not say otherwise.
   final bool editable;
 
-  /// Called when an inline cell edit is committed.
+  /// Called with the text of an edited cell on Enter, once the person leaves it, or before
+  /// another cell opens. Escape leaves the cell as it was.
   final ValueChanged<TableCellEdit>? onCellEdit;
 
   /// Accessible label prefix for editable cells (`editCell` from [Labels] unless set).
@@ -391,6 +396,7 @@ class _TableState extends State<Table> {
   List<String> _internalExpanded = const [];
   List<TableFilter> _internalFilters = const [];
   List<String> _internalHidden = const [];
+  int _internalPage = 1;
   bool _columnMenuOpen = false;
   (String, String)? _editingCell;
   String _editingValue = '';
@@ -514,6 +520,9 @@ class _TableState extends State<Table> {
     widget.onFiltersChanged?.call(next);
   }
 
+  bool _canFilter(TableColumn column) => column.filterable ?? widget.filterable;
+  bool _canEdit(TableColumn column) => column.editable ?? widget.editable;
+
   void _toggleColumnHidden(String columnKey) {
     final current = _activeHidden;
     final next = current.contains(columnKey)
@@ -525,14 +534,28 @@ class _TableState extends State<Table> {
     widget.onHiddenColumnsChanged?.call(next);
   }
 
+  void _showPage(int page) {
+    // A touch on the pager does not take the focus from the cell that goes with its page.
+    _commitEdit();
+    if (widget.page == null) {
+      setState(() => _internalPage = page);
+      if (_rowScroll.hasClients) _rowScroll.jumpTo(0);
+    }
+    widget.onPageChanged?.call(page);
+  }
+
+  /// Hands over the text of the cell that is open. It is closed first: closing takes the focus
+  /// from it, and the text is handed over once.
   void _commitEdit() {
     final active = _editingCell;
     if (active == null) return;
+    setState(() => _editingCell = null);
     widget.onCellEdit?.call(
       TableCellEdit(rowId: active.$1, column: active.$2, value: _editingValue),
     );
-    setState(() => _editingCell = null);
   }
+
+  void _cancelEdit() => setState(() => _editingCell = null);
 
   @override
   Widget build(BuildContext context) {
@@ -546,14 +569,8 @@ class _TableState extends State<Table> {
       for (final (index, column) in widget.columns.indexed)
         if (!hiddenSet.contains(column.key)) (index, column),
     ];
-    final hasFilterableFlag = widget.columns.any((col) => col.filterable);
-    final hasEditableFlag = widget.columns.any((col) => col.editable);
-    final hideableColumns = widget.columns
-        .where((col) => col.hideable)
-        .toList();
-    final toggleableColumns = hideableColumns.isNotEmpty
-        ? hideableColumns
-        : widget.columns;
+    final filters = visibleColumns.any((entry) => _canFilter(entry.$2));
+    final edits = visibleColumns.any((entry) => _canEdit(entry.$2));
 
     final nonBlankFilters = _activeFilters
         .where((f) => f.value.trim().isNotEmpty)
@@ -575,9 +592,10 @@ class _TableState extends State<Table> {
     final selectedSet = widget.selectedRows.toSet();
     final total = widget.totalRows ?? filteredRows.length;
     final pageCount = widget.pageSize != null && widget.pageSize! > 0
-        ? (total + widget.pageSize! - 1) ~/ widget.pageSize!
-        : 0;
-    final currentPage = widget.page ?? 1;
+        ? math.max(1, (total + widget.pageSize! - 1) ~/ widget.pageSize!)
+        : 1;
+    // Fewer rows, as a filter leaves, can end before the page that was shown.
+    final currentPage = (widget.page ?? _internalPage).clamp(1, pageCount);
     final visibleRows =
         widget.pageSize != null &&
             widget.pageSize! > 0 &&
@@ -841,10 +859,9 @@ class _TableState extends State<Table> {
                 final cellValue = origIndex < item.cells.length
                     ? item.cells[origIndex]
                     : '';
-                final canEdit =
-                    widget.editable && (column.editable || !hasEditableFlag);
-                final isEditing =
-                    canEdit && _editingCell == (item.id, column.key);
+                final canEdit = _canEdit(column);
+                final cell = (item.id, column.key);
+                final isEditing = canEdit && _editingCell == cell;
                 if (isEditing) {
                   return Semantics(
                     role: SemanticsRole.cell,
@@ -855,38 +872,59 @@ class _TableState extends State<Table> {
                         horizontal: theme.space.s2,
                         vertical: theme.space.s1,
                       ),
-                      child: Row(
-                        spacing: theme.space.s1,
-                        children: [
-                          Expanded(
-                            child: FieldInput(
-                              label:
-                                  '${widget.editCellLabel ?? labels.editCell}: ${column.label}',
-                              value: _editingValue,
-                              onChanged: (v) =>
-                                  setState(() => _editingValue = v),
-                              onSubmit: (_) => _commitEdit(),
-                              rows: 1,
-                              disabled: false,
-                              autofocus: true,
-                            ),
+                      // The buttons are a part of the field: neither a press on them nor the
+                      // Tab key that goes to them leaves it, or Cancel would come too late.
+                      child: TextFieldTapRegion(
+                        child: Focus(
+                          canRequestFocus: false,
+                          skipTraversal: true,
+                          includeSemantics: false,
+                          onFocusChange: (focused) {
+                            if (!focused && _editingCell == cell) _commitEdit();
+                          },
+                          onKeyEvent: (_, event) {
+                            if (event is! KeyDownEvent ||
+                                event.logicalKey != LogicalKeyboardKey.escape) {
+                              return KeyEventResult.ignored;
+                            }
+                            _cancelEdit();
+                            return KeyEventResult.handled;
+                          },
+                          child: Row(
+                            spacing: theme.space.s1,
+                            children: [
+                              Expanded(
+                                child: FieldInput(
+                                  label:
+                                      '${widget.editCellLabel ?? labels.editCell}: ${column.label}',
+                                  value: _editingValue,
+                                  onChanged: (v) =>
+                                      setState(() => _editingValue = v),
+                                  onSubmit: (_) => _commitEdit(),
+                                  onEnter: (_) => _commitEdit(),
+                                  onEscape: _cancelEdit,
+                                  rows: 1,
+                                  disabled: false,
+                                  autofocus: true,
+                                ),
+                              ),
+                              IconButton(
+                                icon: IconName.check,
+                                label: labels.confirm,
+                                variant: ButtonVariant.ghost,
+                                size: ControlSize.sm,
+                                onPressed: _commitEdit,
+                              ),
+                              IconButton(
+                                icon: IconName.x,
+                                label: labels.cancel,
+                                variant: ButtonVariant.ghost,
+                                size: ControlSize.sm,
+                                onPressed: _cancelEdit,
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            icon: IconName.check,
-                            label: labels.confirm,
-                            variant: ButtonVariant.ghost,
-                            size: ControlSize.sm,
-                            onPressed: _commitEdit,
-                          ),
-                          IconButton(
-                            icon: IconName.x,
-                            label: labels.cancel,
-                            variant: ButtonVariant.ghost,
-                            size: ControlSize.sm,
-                            onPressed: () =>
-                                setState(() => _editingCell = null),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   );
@@ -907,10 +945,14 @@ class _TableState extends State<Table> {
                     label:
                         '$cellValue, ${widget.editCellLabel ?? labels.editCell}: ${column.label}',
                     child: Pressable(
-                      onPressed: () => setState(() {
-                        _editingCell = (item.id, column.key);
-                        _editingValue = cellValue;
-                      }),
+                      onPressed: () {
+                        // A touch does not take the focus from the cell that is open.
+                        _commitEdit();
+                        setState(() {
+                          _editingCell = cell;
+                          _editingValue = cellValue;
+                        });
+                      },
                       radius: BorderRadius.circular(theme.radius.sm),
                       minTarget: false,
                       alignment: column.end
@@ -991,7 +1033,7 @@ class _TableState extends State<Table> {
           columns: columns,
           order: 0,
         ),
-        if (widget.filterable)
+        if (filters)
           row(
             [
               for (final (_, column) in visibleColumns)
@@ -1000,7 +1042,7 @@ class _TableState extends State<Table> {
                     horizontal: theme.space.s2,
                     vertical: theme.space.s1,
                   ),
-                  child: (column.filterable || !hasFilterableFlag)
+                  child: _canFilter(column)
                       ? Semantics(
                           role: SemanticsRole.cell,
                           container: true,
@@ -1115,8 +1157,7 @@ class _TableState extends State<Table> {
           [
             measured.least[index],
             // Room to type in.
-            if (widget.filterable && (column.filterable || !hasFilterableFlag))
-              theme.space.s16,
+            if (_canFilter(column)) theme.space.s16,
             if (_editingCell?.$2 == column.key)
               theme.space.s16 + 2 * (buttonWidth + theme.space.s1),
           ].reduce(math.max),
@@ -1134,7 +1175,7 @@ class _TableState extends State<Table> {
           lead + theme.space.s16 <= view;
       // Typing in a filter or a cell changes the rows, and so whether the columns fit. The field
       // keeps its place in the tree, and with it the focus, either way.
-      final scrolls = sideways || widget.filterable || widget.editable;
+      final scrolls = sideways || filters || edits;
       Widget content(ViewportOffset? offset) => buildContent(
         _Columns(widths, offset: offset, stuck: stuck),
         bounded: bounded,
@@ -1207,12 +1248,13 @@ class _TableState extends State<Table> {
                       spacing: theme.space.s3,
                       runSpacing: theme.space.s1,
                       children: [
-                        for (final col in toggleableColumns)
-                          Checkbox(
-                            checked: !hiddenSet.contains(col.key),
-                            label: col.label,
-                            onChanged: (_) => _toggleColumnHidden(col.key),
-                          ),
+                        for (final col in widget.columns)
+                          if (col.hideable ?? true)
+                            Checkbox(
+                              checked: !hiddenSet.contains(col.key),
+                              label: col.label,
+                              onChanged: (_) => _toggleColumnHidden(col.key),
+                            ),
                       ],
                     ),
                   ),
@@ -1231,7 +1273,7 @@ class _TableState extends State<Table> {
           ),
         ),
       );
-      if (pageCount <= 1 || widget.onPageChanged == null) return tableBox;
+      if (pageCount <= 1) return tableBox;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: theme.space.s3,
@@ -1248,7 +1290,7 @@ class _TableState extends State<Table> {
             child: Pagination(
               count: pageCount,
               value: currentPage,
-              onChanged: widget.onPageChanged!,
+              onChanged: _showPage,
             ),
           ),
         ],

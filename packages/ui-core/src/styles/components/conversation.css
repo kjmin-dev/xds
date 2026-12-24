@@ -3,7 +3,7 @@
  * control that goes back to its end.
  *
  * Parts: `.acme-conversation` (the frame), `__feed` (what scrolls), `__messages` (what holds the
- * messages), `__row` (a message of a long feed), `__empty`, `__jump`.
+ * messages), `__row` (a message of a long feed), `__empty` (after `__messages`), `__jump`.
  * States: `[data-windowed]` on the root of a feed that draws only the messages near the view.
  */
 @layer components {
@@ -60,6 +60,14 @@
     font-size: var(--acme-typography-body-size);
     line-height: var(--acme-typography-body-line-height);
     color: var(--acme-color-text-secondary);
+  }
+
+  /*
+   * Always there after the messages, and shown while there are none. The page is what knows: an app
+   * gives a list that turns out empty, in whose place a framework leaves comments and white space.
+   */
+  .acme-conversation__messages:has(> *) + .acme-conversation__empty {
+    display: none;
   }
 
   .acme-conversation__jump {

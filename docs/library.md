@@ -121,7 +121,7 @@ Rules that make the layers hold together:
 
 ### Visual variants scope and roadmap
 
-Visual variants use a bounded extension boundary so the core component contract stays predictable across all nine clients:
+Visual variants use a bounded extension boundary so the core component contract stays predictable across the clients:
 
 | Scope | Components | Why |
 | --- | --- | --- |

@@ -55,7 +55,6 @@ const rows = computed(() => {
     .slice(value.start, value.end)
     .map((key, place) => ({ key, index: value.start + place }));
 });
-const isEmpty = computed(() => (layout.value ? rows.value.length === 0 : !slots.default));
 
 const handleJump = () => {
   jump();
@@ -91,8 +90,9 @@ const handleJump = () => {
           </div>
         </template>
         <slot v-else />
-        <div v-if="isEmpty && empty" :class="CONVERSATION_PARTS.empty">{{ empty }}</div>
       </div>
+      <!-- Shown by the stylesheet while there are no messages before it. -->
+      <div v-if="empty" :class="CONVERSATION_PARTS.empty">{{ empty }}</div>
     </div>
     <button v-if="!atBottom" type="button" :class="CONVERSATION_PARTS.jump" @click="handleJump">
       <Icon :icon="arrowDown" size="sm" />

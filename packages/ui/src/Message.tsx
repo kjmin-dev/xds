@@ -56,6 +56,8 @@ export function Message(props: MessageProps) {
   const resolvedAuthor = messageAuthorLabel(role, author, labels);
   const hasBranches = branchCount !== undefined && branchCount > 1;
   const clampedBranch = hasBranches ? clampBranchIndex(branchIndex, branchCount) : 0;
+  const firstBranch = clampedBranch <= 0;
+  const lastBranch = clampedBranch >= (branchCount ?? 1) - 1;
   const hasActions = Boolean(onCopy || onRegenerate || onFeedback);
   const showFooter = hasBranches || hasActions;
 
@@ -83,12 +85,16 @@ export function Message(props: MessageProps) {
         <div className={MESSAGE_PARTS.footer}>
           {hasBranches && (
             <div className={MESSAGE_PARTS.branches}>
+              {/* At an end it only says that it is disabled: the native attribute would drop the
+                focus of the person who has just pressed it. */}
               <button
                 type="button"
                 className={MESSAGE_PARTS.action}
                 aria-label={labels.previousBranch}
-                disabled={clampedBranch <= 0}
-                onClick={() => onBranchChange?.(clampedBranch - 1)}
+                aria-disabled={firstBranch || undefined}
+                onClick={() => {
+                  if (!firstBranch) onBranchChange?.(clampedBranch - 1);
+                }}
               >
                 <Icon icon={chevronLeft} size="sm" />
               </button>
@@ -104,8 +110,10 @@ export function Message(props: MessageProps) {
                 type="button"
                 className={MESSAGE_PARTS.action}
                 aria-label={labels.nextBranch}
-                disabled={clampedBranch >= branchCount - 1}
-                onClick={() => onBranchChange?.(clampedBranch + 1)}
+                aria-disabled={lastBranch || undefined}
+                onClick={() => {
+                  if (!lastBranch) onBranchChange?.(clampedBranch + 1);
+                }}
               >
                 <Icon icon={chevronRight} size="sm" />
               </button>

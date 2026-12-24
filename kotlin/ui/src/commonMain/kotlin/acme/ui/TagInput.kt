@@ -129,6 +129,7 @@ fun TagInput(
     val shape = RoundedCornerShape(Radius.md)
     var uncontrolled by remember { mutableStateOf(defaultValues) }
     var draft by remember { mutableStateOf("") }
+    val edit = remember { FieldEdit(draft) }
     val current = values ?: uncontrolled
     val atLimit = maxTags != null && current.size >= maxTags
     val paddingV = if (size == TagInputSize.Sm) Space.s1 else Space.s2
@@ -203,14 +204,18 @@ fun TagInput(
                     )
                 }
                 BasicTextField(
-                    value = draft,
-                    onValueChange = { text ->
-                        if (text.endsWith(",") || text.endsWith("\n")) {
-                            // What cannot be added stays, without the comma.
-                            type(text.dropLast(1))
-                            commit(draft)
-                        } else {
-                            type(text)
+                    value = edit.shown(draft),
+                    onValueChange = { change ->
+                        val text = change.text
+                        when {
+                            // Only the caret moved.
+                            !edit.take(change) -> Unit
+                            text.endsWith(",") || text.endsWith("\n") -> {
+                                // What cannot be added stays, without the comma.
+                                type(text.dropLast(1))
+                                commit(draft)
+                            }
+                            else -> type(text)
                         }
                     },
                     modifier = Modifier
@@ -229,6 +234,7 @@ fun TagInput(
                             }
                         }
                         .onPreviewKeyEvent { event ->
+                            if (edit.composes(event)) return@onPreviewKeyEvent true
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (event.key) {
                                 Key.DirectionDown, Key.DirectionUp -> {

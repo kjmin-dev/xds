@@ -34,7 +34,12 @@ export 'icon.dart' show Icon, IconSize;
 export 'indicators.dart';
 export 'input_group.dart';
 export 'labels.dart'
-    show BuiltInLabels, ComponentLabels, Labels, directionForLocale;
+    show
+        BuiltInLabels,
+        ComponentLabels,
+        Labels,
+        LabelsScope,
+        directionForLocale;
 export 'lightbox.dart';
 export 'link.dart';
 export 'message.dart';

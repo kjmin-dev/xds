@@ -1082,6 +1082,45 @@ void main() {
       },
     );
 
+    testWidgets('gives a larger text the room it needs, and settles as before', (
+      tester,
+    ) async {
+      final reported = <String>[];
+      final app = wheel(reported, value: 'b');
+      Future<void> show(double scale) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: app,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final wheelAt = find.byType(ListWheelScrollView);
+      double row() => tester.getSize(wheelAt).height / 5;
+      await show(1);
+      expect(row(), extent);
+      expect(middle(tester), 'Beta');
+      // The option stays in the middle as the text grows, and is not reported.
+      await show(3);
+      expect(
+        row(),
+        greaterThanOrEqualTo(tester.getSize(find.text('Beta')).height),
+      );
+      expect(row(), greaterThan(extent));
+      expect(middle(tester), 'Beta');
+      expect(reported, isEmpty);
+      await tester.timedDrag(
+        wheelAt,
+        Offset(0, row() * 1.1),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(middle(tester), 'Alpha');
+      expect(reported, ['a']);
+    });
+
     testWidgets('is adjusted by assistive technology and the arrow keys', (
       tester,
     ) async {

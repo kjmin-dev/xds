@@ -143,28 +143,23 @@ export function PromptInput(props: PromptInputProps) {
           )}
         </div>
         <div className={PROMPT_INPUT_PARTS.trailing}>
-          {streaming ? (
-            <button
-              type="button"
-              className={PROMPT_INPUT_PARTS.stop}
-              aria-label={resolvedStop}
-              onClick={onStop}
-            >
-              <Icon icon={square} size="sm" />
-              <span>{resolvedStop}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={PROMPT_INPUT_PARTS.submit}
-              aria-label={resolvedSubmit}
-              disabled={!submittable}
-              onClick={() => onSubmit?.(value)}
-            >
-              <Icon icon={send} size="sm" />
-              <span>{resolvedSubmit}</span>
-            </button>
-          )}
+          {/* One button that is Send or Stop, so that it keeps the focus as a press turns it into
+            the other. With nothing to send it only says that it is disabled: the native attribute
+            would drop the focus as the prompt that was sent is cleared. */}
+          <button
+            type="button"
+            className={streaming ? PROMPT_INPUT_PARTS.stop : PROMPT_INPUT_PARTS.submit}
+            aria-label={streaming ? resolvedStop : resolvedSubmit}
+            disabled={disabled && !streaming}
+            aria-disabled={(!streaming && !submittable) || undefined}
+            onClick={() => {
+              if (streaming) onStop?.();
+              else if (submittable) onSubmit?.(value);
+            }}
+          >
+            <Icon icon={streaming ? square : send} size="sm" />
+            <span>{streaming ? resolvedStop : resolvedSubmit}</span>
+          </button>
         </div>
       </div>
     </div>

@@ -59,6 +59,8 @@
   const resolvedAuthor = $derived(messageAuthorLabel(role, author, labels()));
   const hasBranches = $derived(branchCount !== undefined && branchCount > 1);
   const clampedBranch = $derived(hasBranches ? clampBranchIndex(branchIndex, branchCount ?? 0) : 0);
+  const firstBranch = $derived(clampedBranch <= 0);
+  const lastBranch = $derived(clampedBranch >= (branchCount ?? 1) - 1);
   const hasActions = $derived(Boolean(onCopy || onRegenerate || onFeedback));
 </script>
 
@@ -90,12 +92,16 @@
     <div class={MESSAGE_PARTS.footer}>
       {#if hasBranches}
         <div class={MESSAGE_PARTS.branches}>
+          <!-- At an end it only says that it is disabled: the native attribute would drop the focus
+            of the person who has just pressed it. -->
           <button
             type="button"
             class={MESSAGE_PARTS.action}
             aria-label={labels().previousBranch}
-            disabled={clampedBranch <= 0}
-            onclick={() => onBranchChange?.(clampedBranch - 1)}
+            aria-disabled={firstBranch || undefined}
+            onclick={() => {
+              if (!firstBranch) onBranchChange?.(clampedBranch - 1);
+            }}
           >
             <Icon icon={chevronLeft} size="sm" />
           </button>
@@ -109,8 +115,10 @@
             type="button"
             class={MESSAGE_PARTS.action}
             aria-label={labels().nextBranch}
-            disabled={clampedBranch >= (branchCount ?? 1) - 1}
-            onclick={() => onBranchChange?.(clampedBranch + 1)}
+            aria-disabled={lastBranch || undefined}
+            onclick={() => {
+              if (!lastBranch) onBranchChange?.(clampedBranch + 1);
+            }}
           >
             <Icon icon={chevronRight} size="sm" />
           </button>

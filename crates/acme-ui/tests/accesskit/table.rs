@@ -23,10 +23,10 @@ fn wide(count: usize) -> Table {
         "people",
         "People",
         [
-            TableColumn::new("name", "Name").sortable().filterable(),
-            TableColumn::new("role", "Responsibility"),
-            TableColumn::new("city", "City"),
-            TableColumn::new("team", "Department"),
+            TableColumn::new("name", "Name").sortable(),
+            TableColumn::new("role", "Responsibility").filterable(false),
+            TableColumn::new("city", "City").filterable(false),
+            TableColumn::new("team", "Department").filterable(false),
         ],
     )
     .rows((0..count).map(|index| {
@@ -532,7 +532,176 @@ fn check_resizing(harness: &mut Harness) {
     rtl(harness, false);
 }
 
+fn check_columns_decide(harness: &mut Harness) {
+    // behavior: Table.columnsDecide
+    // What the table says holds for the column that says nothing, and the others say it
+    // themselves.
+    let hidden = Rc::new(RefCell::new(Vec::<SharedString>::new()));
+    for on in [false, true] {
+        let window = {
+            let hidden = hidden.clone();
+            stage(harness, move |_, _| {
+                let column = |key: &'static str, label| TableColumn::new(key, label);
+                Table::new(
+                    "tools",
+                    "Tools",
+                    [
+                        column("own", "Own")
+                            .filterable(true)
+                            .editable(true)
+                            .hideable(true),
+                        column("table", "Table"),
+                        column("never", "Never")
+                            .filterable(false)
+                            .editable(false)
+                            .hideable(false),
+                    ],
+                )
+                .rows([TableRow::new("1", ["a", "b", "c"])])
+                .filterable(on)
+                .editable(on)
+                .column_toggle(true)
+                .hidden_columns(hidden.borrow().clone())
+            })
+        };
+        let fields = |harness: &Harness| labels_of(harness, window, Role::TextInput);
+        let filters = |harness: &Harness| fields(harness).len();
+        assert_eq!(
+            fields(harness),
+            if on {
+                vec!["Filter column: Own", "Filter column: Table"]
+            } else {
+                vec!["Filter column: Own"]
+            }
+        );
+        assert_eq!(labels_of(harness, window, Role::Button), ["Own", "Table"]);
+        for (text, edits) in [("a", true), ("b", on), ("c", false)] {
+            let before = filters(harness);
+            press(harness, window, Role::Cell, text);
+            assert_eq!(
+                filters(harness) - before,
+                usize::from(edits),
+                "{text}, {on}"
+            );
+            if edits {
+                harness.dispatch_key(window, "escape");
+            }
+        }
+        // Without a column that has one there is no row of filters.
+        if !on {
+            hidden.borrow_mut().push("own".into());
+            harness.settle(window, 2);
+            assert_eq!(filters(harness), 0);
+            assert!(rect(harness, window, Role::Cell, "b").is_some());
+            hidden.borrow_mut().clear();
+        }
+        harness.close(window);
+    }
+}
+
+fn type_text(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
+    harness.with_input(window, |field| field.replace_text_in_range(None, text));
+}
+
+fn check_edits(harness: &mut Harness) {
+    // behavior: Table.editsCells
+    let names = Rc::new(RefCell::new(["Ada", "Grace"].map(String::from)));
+    let edits = Rc::new(RefCell::new(Vec::<String>::new()));
+    let window = {
+        let edits = edits.clone();
+        stage(harness, move |_, _| {
+            let (kept, edits) = (names.clone(), edits.clone());
+            let rows: Vec<TableRow> = names
+                .borrow()
+                .iter()
+                .enumerate()
+                .map(|(index, name)| TableRow::new(index.to_string(), [name.clone()]))
+                .collect();
+            Table::new("people", "People", [TableColumn::new("name", "Name")])
+                .rows(rows)
+                .editable(true)
+                .on_cell_edit(move |edit, _, _| {
+                    let row: usize = edit.row_id.parse().expect("a row");
+                    kept.borrow_mut()[row] = edit.value.to_string();
+                    edits.borrow_mut().push(format!("{row} {}", edit.value));
+                })
+        })
+    };
+    let said = || std::mem::take(&mut *edits.borrow_mut());
+    let field = "Edit cell: Name";
+    let open = |harness: &Harness| field_count(harness, window, field);
+
+    // Enter hands the text over once, and gives the cell its focus back.
+    press(harness, window, Role::Cell, "Ada");
+    assert_eq!(focused(harness, window), field);
+    type_text(harness, window, "!");
+    harness.dispatch_key_press(window, "enter");
+    harness.settle(window, 2);
+    assert_eq!(said(), ["0 Ada!"]);
+    assert_eq!(
+        (open(harness), focused(harness, window)),
+        (0, "Ada!".into())
+    );
+
+    // From there the keys open it again, and Escape leaves the cell as it was.
+    harness.dispatch_key_press(window, "enter");
+    assert_eq!(focused(harness, window), field);
+    type_text(harness, window, "?");
+    harness.dispatch_key_press(window, "escape");
+    harness.settle(window, 2);
+    assert_eq!(
+        (open(harness), focused(harness, window)),
+        (0, "Ada!".into())
+    );
+
+    // So does the button, which the focus would leave the field for.
+    press(harness, window, Role::Cell, "Ada!");
+    type_text(harness, window, "?");
+    press(harness, window, Role::Button, "Cancel");
+    assert_eq!(
+        (open(harness), focused(harness, window)),
+        (0, "Ada!".into())
+    );
+    assert_eq!(said(), Vec::<String>::new());
+    press(harness, window, Role::Cell, "Ada!");
+    type_text(harness, window, "!");
+    press(harness, window, Role::Button, "Edit cell");
+    assert_eq!(said(), ["0 Ada!!"]);
+
+    // Another cell takes the field after the text of the first was handed over.
+    press(harness, window, Role::Cell, "Ada!!");
+    type_text(harness, window, "!");
+    press(harness, window, Role::Cell, "Grace");
+    assert_eq!(said(), ["0 Ada!!!"]);
+    assert_eq!((open(harness), focused(harness, window)), (1, field.into()));
+
+    // Enter that takes the word of an input method ends no edit.
+    harness.with_input(window, |field| {
+        field.replace_and_mark_text_in_range(None, "ni", None);
+    });
+    harness.dispatch_key(window, "enter");
+    assert_eq!((open(harness), said()), (1, Vec::new()));
+    harness.with_input(window, |field| field.replace_text_in_range(None, "你"));
+
+    // The focus leaves the field for nothing in the table.
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.blur(cx))
+        .expect("window is open");
+    harness.settle(window, 3);
+    assert_eq!((open(harness), said()), (0, vec!["1 Grace你".into()]));
+    harness.close(window);
+}
+
+/// How many text fields have a name.
+fn field_count(harness: &Harness, window: AnyWindowHandle, label: &str) -> usize {
+    let fields = labels_of(harness, window, Role::TextInput);
+    fields.iter().filter(|name| *name == label).count()
+}
+
 pub fn check(harness: &mut Harness) {
+    check_columns_decide(harness);
+    check_edits(harness);
     check_selection(harness);
     check_pages(harness);
     check_resizing(harness);

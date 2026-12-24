@@ -6,7 +6,9 @@ import {
   createRowScroller,
   expandIcon,
   filterTableRows,
+  focusEditedCell,
   groupTableRows,
+  hideableTableColumns,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
@@ -20,6 +22,8 @@ import {
   type TableFilter,
   type TableRow,
   type TableSort,
+  tableColumnHas,
+  tableEditKey,
   tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
@@ -28,7 +32,14 @@ import {
   toggleTableRowSelection,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { Fragment, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  type PointerEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -124,7 +135,10 @@ export function Table(props: TableProps) {
   const [internalHiddenColumns, setInternalHiddenColumns] = useState<string[]>([]);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnKey: string } | null>(null);
   const [draftValue, setDraftValue] = useState("");
-  const editClosedRef = useRef(false);
+  // The cell whose text is still to be handed over: a field that goes loses the focus too, after
+  // its text was taken or given up, or once another cell is open.
+  const openEditRef = useRef<{ rowId: string; columnKey: string } | null>(null);
+  const editedCellRef = useRef<Element | null>(null);
 
   const activeExpandedRows = expandedRows !== undefined ? expandedRows : internalExpandedRows;
   const activeFilters = filters !== undefined ? filters : internalFilters;
@@ -137,7 +151,9 @@ export function Table(props: TableProps) {
   const visibleRows = paged.rows;
   const groups = groupBy ? groupTableRows(visibleRows, columns, groupBy) : [];
   const isGrouped = Boolean(groupBy && groups.length > 0);
-  const showFilterRow = Boolean(filterable || visibleColumns.some((c) => c.column.filterable));
+  const showFilterRow = visibleColumns.some(({ column }) =>
+    tableColumnHas(column, "filterable", filterable),
+  );
   const selectAll = tableSelectAllState(visibleRows, selectedRows);
   const selectedSet = new Set(selectedRows ?? []);
   const expandedSet = new Set(activeExpandedRows);
@@ -178,23 +194,33 @@ export function Table(props: TableProps) {
     onHiddenColumnsChange?.(next);
   };
 
-  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
-    editClosedRef.current = false;
-    setEditingCell({ rowId, columnKey });
-    setDraftValue(currentValue);
-  };
-
   const commitEdit = (rowId: string, columnKey: string, value: string) => {
-    if (editClosedRef.current) return;
-    editClosedRef.current = true;
+    const open = openEditRef.current;
+    if (open?.rowId !== rowId || open.columnKey !== columnKey) return;
+    openEditRef.current = null;
     setEditingCell(null);
     onCellEdit?.({ rowId, column: columnKey, value });
   };
 
+  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+    // A press leaves the open field first, and a click from a script or a screen reader does not.
+    const open = openEditRef.current;
+    if (open) commitEdit(open.rowId, open.columnKey, draftValue);
+    openEditRef.current = { rowId, columnKey };
+    setEditingCell({ rowId, columnKey });
+    setDraftValue(currentValue);
+  };
+
   const cancelEdit = () => {
-    editClosedRef.current = true;
+    openEditRef.current = null;
     setEditingCell(null);
   };
+
+  useLayoutEffect(() => {
+    if (editingCell) return;
+    focusEditedCell(editedCellRef.current);
+    editedCellRef.current = null;
+  }, [editingCell]);
 
   const startResize = (key: string, event: PointerEvent<HTMLButtonElement>) => {
     const header = event.currentTarget.parentElement;
@@ -263,7 +289,7 @@ export function Table(props: TableProps) {
           )}
           {visibleColumns.map(({ column, index }) => {
             const cellValue = row.cells[index] ?? "";
-            const isEditable = Boolean(editable || column.editable);
+            const isEditable = tableColumnHas(column, "editable", editable);
             const isEditing =
               isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === column.key;
             return (
@@ -276,19 +302,19 @@ export function Table(props: TableProps) {
                     type="text"
                     className={TABLE_PARTS.cellInput}
                     aria-label={`${editCellLabel}: ${column.label}, ${row.cells[0] ?? row.id}`}
+                    data-uses-escape=""
                     value={draftValue}
                     ref={(element) => {
                       if (element && document.activeElement !== element) element.focus();
                     }}
                     onChange={(event) => setDraftValue(event.currentTarget.value)}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        commitEdit(row.id, column.key, event.currentTarget.value);
-                      } else if (event.key === "Escape") {
-                        event.preventDefault();
-                        cancelEdit();
-                      }
+                      const action = tableEditKey(event.nativeEvent);
+                      if (!action) return;
+                      event.preventDefault();
+                      editedCellRef.current = event.currentTarget.parentElement;
+                      if (action === "cancel") cancelEdit();
+                      else commitEdit(row.id, column.key, event.currentTarget.value);
                     }}
                     onBlur={(event) => commitEdit(row.id, column.key, event.currentTarget.value)}
                   />
@@ -333,22 +359,20 @@ export function Table(props: TableProps) {
       {columnToggle && (
         <div className={TABLE_PARTS.toolbar} role="group" aria-label={columnsLabel}>
           <span className={TABLE_PARTS.toolbarLabel}>{columnsLabel}</span>
-          {columns
-            .filter((column) => column.hideable !== false)
-            .map((column) => {
-              const isVisible = !hiddenSet.has(column.key);
-              return (
-                <button
-                  key={column.key}
-                  type="button"
-                  className={TABLE_PARTS.columnToggle}
-                  aria-pressed={isVisible}
-                  onClick={() => handleToggleColumn(column.key)}
-                >
-                  {column.label}
-                </button>
-              );
-            })}
+          {hideableTableColumns(columns).map((column) => {
+            const isVisible = !hiddenSet.has(column.key);
+            return (
+              <button
+                key={column.key}
+                type="button"
+                className={TABLE_PARTS.columnToggle}
+                aria-pressed={isVisible}
+                onClick={() => handleToggleColumn(column.key)}
+              >
+                {column.label}
+              </button>
+            );
+          })}
         </div>
       )}
       <table
@@ -427,7 +451,7 @@ export function Table(props: TableProps) {
               )}
               {visibleColumns.map(({ column }) => (
                 <td key={column.key} className={TABLE_PARTS.filterCell}>
-                  {(filterable || column.filterable) && (
+                  {tableColumnHas(column, "filterable", filterable) && (
                     <input
                       type="text"
                       className={TABLE_PARTS.filterInput}

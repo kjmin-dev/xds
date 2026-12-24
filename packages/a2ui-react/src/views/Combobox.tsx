@@ -1,5 +1,5 @@
 import { Combobox } from "@acme/ui";
-import { fieldError, items, type View } from "./helpers.tsx";
+import { fieldError, givenTexts, items, type View } from "./helpers.tsx";
 
 export const view: View<"Combobox"> = ({ props }) => (
   <Combobox
@@ -12,7 +12,7 @@ export const view: View<"Combobox"> = ({ props }) => (
     value={props.value}
     onChange={props.setValue}
     multiple={props.multiple}
-    values={props.values}
+    values={givenTexts(props.values)}
     onValuesChange={props.setValues}
     placeholder={props.placeholder}
     description={props.description}

@@ -10,11 +10,11 @@ export type TableColumnSpec = {
   align?: "start" | "end";
   /** Its header is a button that asks for the rows sorted by it, through `onSortChange`. */
   sortable?: boolean;
-  /** Whether a per-column filter input is shown when `filterable` is on. Defaults to `true`. */
+  /** Whether the column has a filter, whatever the table's `filterable` says, which it takes unless set. */
   filterable?: boolean;
-  /** Whether cells in this column can be edited inline when `editable` is on. Defaults to `true`. */
+  /** Whether its cells can be edited, whatever the table's `editable` says, which it takes unless set. */
   editable?: boolean;
-  /** Whether this column can be hidden via `columnToggle`. Defaults to `true`. */
+  /** `false` for a column that cannot be hidden through `columnToggle`. */
   hideable?: boolean;
 };
 
@@ -55,7 +55,7 @@ export function visibleTableColumns<T extends TableColumnSpec>(
   for (let index = 0; index < columns.length; index++) {
     const column = columns[index];
     if (!column) continue;
-    if (column.hideable === false || !hidden.has(column.key)) {
+    if (!hidden.has(column.key)) {
       result.push({ column, index });
     }
   }

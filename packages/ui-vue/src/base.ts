@@ -73,6 +73,7 @@ export {
   x,
 } from "@acme/tokens/icons";
 export {
+  isCompositionKey,
   isControlled,
   AVATAR_SIZE,
   type AvatarSize,
@@ -80,6 +81,7 @@ export {
   buttonClass,
   captureFocusOrigin,
   type ComponentLabels,
+  type CompositionKey,
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,

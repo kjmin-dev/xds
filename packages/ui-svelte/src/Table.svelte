@@ -39,7 +39,9 @@
     createRowScroller,
     expandIcon,
     filterTableRows,
+    focusEditedCell,
     groupTableRows,
+    hideableTableColumns,
     isVirtualTable,
     nextSort,
     paginatedTableRows,
@@ -49,6 +51,8 @@
     sortIcon,
     TABLE_PARTS,
     type TableRow,
+    tableColumnHas,
+    tableEditKey,
     tableFilterValue,
     tableSelectAllState,
     toggleAllTableRows,
@@ -57,6 +61,7 @@
     toggleTableRowSelection,
     visibleTableColumns,
   } from "@acme/ui-core";
+  import { flushSync } from "svelte";
   import Checkbox from "./Checkbox.svelte";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
@@ -113,7 +118,9 @@
   let internalHiddenColumns = $state<string[]>([]);
   let editingCell = $state<{ rowId: string; columnKey: string } | null>(null);
   let draftValue = $state("");
-  let editClosed = false;
+  // The cell whose text is still to be handed over: a field that goes loses the focus too, after
+  // its text was taken or given up, or once another cell is open.
+  let openEdit: { rowId: string; columnKey: string } | null = null;
 
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
   const activeExpandedRows = $derived(
@@ -124,7 +131,7 @@
     hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns,
   );
   const visibleColumns = $derived(visibleTableColumns(columns, activeHiddenColumns));
-  const hideableColumns = $derived(columns.filter((column) => column.hideable !== false));
+  const hideableColumns = $derived(hideableTableColumns(columns));
   const filteredRows = $derived(filterTableRows(rows, columns, activeFilters));
   const paged = $derived(
     paginatedTableRows(filteredRows, page ?? internalPage, pageSize, totalRows),
@@ -133,7 +140,7 @@
   const groups = $derived(groupBy ? groupTableRows(visibleRows, columns, groupBy) : []);
   const isGrouped = $derived(Boolean(groupBy && groups.length > 0));
   const showFilterRow = $derived(
-    Boolean(filterable || visibleColumns.some((entry) => entry.column.filterable)),
+    visibleColumns.some(({ column }) => tableColumnHas(column, "filterable", filterable)),
   );
   const selectAll = $derived(tableSelectAllState(visibleRows, selectedRows));
   const colSpan = $derived(
@@ -186,22 +193,40 @@
     if (document.activeElement !== node) node.focus();
   }
 
-  function startEdit(rowId: string, columnKey: string, currentValue: string) {
-    editClosed = false;
-    editingCell = { rowId, columnKey };
-    draftValue = currentValue;
-  }
-
   function commitEdit(rowId: string, columnKey: string, value: string) {
-    if (editClosed) return;
-    editClosed = true;
+    if (openEdit?.rowId !== rowId || openEdit.columnKey !== columnKey) return;
+    openEdit = null;
     editingCell = null;
     onCellEdit?.({ rowId, column: columnKey, value });
   }
 
+  function startEdit(rowId: string, columnKey: string, currentValue: string) {
+    // A press leaves the open field first, and a click from a script or a screen reader does not.
+    if (openEdit) commitEdit(openEdit.rowId, openEdit.columnKey, draftValue);
+    openEdit = { rowId, columnKey };
+    editingCell = { rowId, columnKey };
+    draftValue = currentValue;
+  }
+
   function cancelEdit() {
-    editClosed = true;
+    openEdit = null;
     editingCell = null;
+  }
+
+  function handleEditKey(
+    rowId: string,
+    columnKey: string,
+    event: KeyboardEvent & { currentTarget: HTMLInputElement },
+  ) {
+    const action = tableEditKey(event);
+    if (!action) return;
+    event.preventDefault();
+    const { value, parentElement: cell } = event.currentTarget;
+    if (action === "cancel") cancelEdit();
+    else commitEdit(rowId, columnKey, value);
+    // At once: a dialog around the table would put the focus that goes with the field elsewhere.
+    flushSync();
+    focusEditedCell(cell);
   }
 
   function startResize(key: string, event: PointerEvent) {
@@ -270,7 +295,7 @@
     {/if}
     {#each visibleColumns as entry (entry.column.key)}
       {@const cellValue = row.cells[entry.index] ?? ""}
-      {@const isEditable = Boolean(editable || entry.column.editable)}
+      {@const isEditable = tableColumnHas(entry.column, "editable", editable)}
       {@const isEditing =
         isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === entry.column.key}
       <td class={classes(TABLE_PARTS.cell, end(entry.column.align))}>
@@ -279,20 +304,13 @@
             type="text"
             class={TABLE_PARTS.cellInput}
             aria-label={`${effectiveEditCellLabel}: ${entry.column.label}, ${row.cells[0] ?? row.id}`}
+            data-uses-escape=""
             value={draftValue}
             use:focusOnMount
             oninput={(event) => {
               draftValue = event.currentTarget.value;
             }}
-            onkeydown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitEdit(row.id, entry.column.key, event.currentTarget.value);
-              } else if (event.key === "Escape") {
-                event.preventDefault();
-                cancelEdit();
-              }
-            }}
+            onkeydown={(event) => handleEditKey(row.id, entry.column.key, event)}
             onblur={(event) => commitEdit(row.id, entry.column.key, event.currentTarget.value)}
           />
         {:else if isEditable}
@@ -414,7 +432,7 @@
           {/if}
           {#each visibleColumns as entry (entry.column.key)}
             <td class={TABLE_PARTS.filterCell}>
-              {#if filterable || entry.column.filterable}
+              {#if tableColumnHas(entry.column, "filterable", filterable)}
                 <input
                   type="text"
                   class={TABLE_PARTS.filterInput}

@@ -188,4 +188,58 @@ final class TableTests: XCTestCase {
         }
         XCTAssertEqual(try rest(sticky: true), try rest(sticky: false))
     }
+
+    // behavior: Table.columnsDecide
+    func testWhatAColumnSaysWinsOverTheTable() throws {
+        let columns = [
+            TableColumn(key: "yes", title: "Yes", filterable: true, editable: true, hideable: true),
+            TableColumn(key: "no", title: "No", filterable: false, editable: false, hideable: false),
+            TableColumn(key: "table", title: "Table"),
+        ]
+        func keys(_ matches: (AcmeTableColumn) -> Bool) -> [String] { columns.filter(matches).map(\.key) }
+        XCTAssertEqual(keys { AcmeTable.canEdit($0, editable: true) }, ["yes", "table"])
+        XCTAssertEqual(keys { AcmeTable.canEdit($0, editable: false) }, ["yes"])
+        XCTAssertEqual(keys { AcmeTable.hasFilter($0, filterable: true) }, ["yes", "table"])
+        XCTAssertEqual(keys { AcmeTable.hasFilter($0, filterable: false) }, ["yes"])
+        XCTAssertEqual(AcmeTable.hideable(columns).map(\.key), ["yes", "table"])
+        XCTAssertEqual(AcmeTable.hideable([columns[1]]), [], "not all of them where none is left")
+
+        // The fields of the filters, as they are drawn.
+        for (filterable, count) in [(true, 2), (false, 1)] {
+            let hosted = HostedView(
+                AcmeTheme {
+                    AcmeTable(
+                        label: "Orders", columns: columns, rows: [TableRow(id: "1", cells: [:])],
+                        filterable: filterable)
+                })
+            XCTAssertEqual(hosted.views(UITextField.self).count, count)
+        }
+    }
+
+    // behavior: Table.editsCells
+    // A press on a cell is out of reach here, as is a hardware keyboard, so what the table does on
+    // each is tested as the rule it goes by.
+    func testTheTextOfAnEditedCellIsHandedOverOnce() {
+        let name = TableCellEditor.Cell(rowId: "1", column: "name")
+        let owner = TableCellEditor.Cell(rowId: "2", column: "owner")
+        let plan = AcmeTableCellEdit(rowId: "1", column: "name", value: "Plan")
+
+        var editor = TableCellEditor()
+        XCTAssertNil(editor.open(name, text: "Brief"))
+        editor.draft = "Plan"
+        XCTAssertEqual(editor.commit(name), plan)
+        XCTAssertNil(editor.commit(name), "the field loses the focus after Return")
+
+        XCTAssertNil(editor.open(name, text: "Brief"))
+        editor.draft = "Plan"
+        XCTAssertEqual(editor.open(owner, text: "Grace"), plan)
+        XCTAssertEqual(editor.draft, "Grace")
+        XCTAssertNil(editor.commit(name), "the first field loses the focus after the second is open")
+        XCTAssertEqual(editor.cell, owner)
+
+        editor.draft = "Joan"
+        editor.cancel()
+        XCTAssertNil(editor.commit(owner))
+        XCTAssertNil(editor.cell)
+    }
 }

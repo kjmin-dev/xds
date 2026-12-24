@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
+use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
@@ -1099,15 +1100,13 @@ pub struct TableColumn {
     /// Lines the column's texts up at its end, as numbers are read.
     #[prop(default)]
     pub numeric: bool,
-    /// Enables a per-column filter input when the table is `filterable`.
-    #[prop(default)]
-    pub filterable: bool,
-    /// Enables inline cell editing when the table is `editable`.
-    #[prop(default)]
-    pub editable: bool,
-    /// Allows the column to be toggled from the column visibility toolbar.
-    #[prop(default)]
-    pub hideable: bool,
+    /// Puts a filter over this column, or with `false` leaves it out of a `filterable` table.
+    pub filterable: Option<bool>,
+    /// Lets a person edit the cells of this column, or with `false` leaves it out of an
+    /// `editable` table.
+    pub editable: Option<bool>,
+    /// With `false` the column cannot be hidden through `columnToggle`.
+    pub hideable: Option<bool>,
 }
 
 impl TableColumn {
@@ -1118,9 +1117,9 @@ impl TableColumn {
             width: None,
             sortable: false,
             numeric: false,
-            filterable: false,
-            editable: false,
-            hideable: false,
+            filterable: None,
+            editable: None,
+            hideable: None,
         }
     }
 
@@ -1140,19 +1139,33 @@ impl TableColumn {
         self
     }
 
+    /// Puts a filter over this column, or with `false` leaves it out of a `filterable` table.
     pub const fn filterable(mut self, filterable: bool) -> Self {
-        self.filterable = filterable;
+        self.filterable = Some(filterable);
         self
     }
 
+    /// Lets a person edit the cells of this column, or with `false` leaves it out of an
+    /// `editable` table.
     pub const fn editable(mut self, editable: bool) -> Self {
-        self.editable = editable;
+        self.editable = Some(editable);
         self
     }
 
+    /// With `false` the column cannot be hidden through `column_toggle`.
     pub const fn hideable(mut self, hideable: bool) -> Self {
-        self.hideable = hideable;
+        self.hideable = Some(hideable);
         self
+    }
+
+    /// Whether it has a filter in a table that is `filterable` or not.
+    fn filters(&self, table: bool) -> bool {
+        self.filterable.unwrap_or(table)
+    }
+
+    /// Whether its cells can be edited in a table that is `editable` or not.
+    fn edits(&self, table: bool) -> bool {
+        self.editable.unwrap_or(table)
     }
 }
 
@@ -1256,6 +1269,7 @@ pub struct Table {
     editable: bool,
     on_cell_edit: Option<Rc<dyn Fn(TableCellEdit)>>,
     edit_cell_label: Option<SharedString>,
+    pub(crate) editing: Option<CellEditing>,
     style: StyleRefinement,
 }
 
@@ -1301,6 +1315,7 @@ impl Table {
             editable: false,
             on_cell_edit: None,
             edit_cell_label: None,
+            editing: None,
             style: StyleRefinement::default(),
         }
     }
@@ -1433,6 +1448,7 @@ impl Table {
         self
     }
 
+    /// Puts a filter over every column that does not say otherwise itself.
     pub const fn filterable(mut self, filterable: bool) -> Self {
         self.filterable = filterable;
         self
@@ -1484,6 +1500,7 @@ impl Table {
         self
     }
 
+    /// Lets a person edit the cells of every column that does not say otherwise itself.
     pub const fn editable(mut self, editable: bool) -> Self {
         self.editable = editable;
         self
@@ -1549,6 +1566,229 @@ fn no_rows(empty: Option<SharedString>) -> AnyElement {
     place.into_element()
 }
 
+/// A cell of a [`Table`], by its row's id and its column's.
+type CellKey = (SharedString, SharedString);
+
+type CellEditHandler = Rc<dyn Fn(TableCellEdit)>;
+
+/// The cell of a [`Table`] whose field is open, and what was typed in it. A `Copy` handle, which
+/// a TSX table keeps while a change of its props makes the table again.
+#[derive(Clone, Copy)]
+pub(crate) struct CellEditing {
+    open: Signal<Option<CellKey>>,
+    draft: Stored<SharedString>,
+    /// The cell that has the keyboard focus, or has it back once its field is gone.
+    focused: Stored<Option<CellKey>>,
+}
+
+impl CellEditing {
+    pub(crate) fn new() -> Self {
+        Self {
+            open: signal(None),
+            draft: stored(SharedString::from("")),
+            focused: stored(None),
+        }
+    }
+
+    fn is_open(self, cell: &CellKey) -> bool {
+        self.open.with(|open| open.as_ref() == Some(cell))
+    }
+
+    /// Opens the field of `cell`, after the text of the one that is open is handed over.
+    fn open(self, cell: CellKey, text: SharedString, on_edit: Option<&CellEditHandler>) {
+        self.commit(on_edit);
+        self.draft.replace(text);
+        self.open.set(Some(cell));
+    }
+
+    /// Closes the field and hands its text to the app. With no field open it does nothing, so
+    /// what closes a field and what follows from that hand it over once.
+    fn commit(self, on_edit: Option<&CellEditHandler>) {
+        let Some((row, column)) = self.open.get_untracked() else {
+            return;
+        };
+        self.open.set(None);
+        if let Some(on_edit) = on_edit {
+            on_edit(TableCellEdit::new(row, column, self.draft.get()));
+        }
+    }
+
+    /// Closes the field and leaves the cell as it was.
+    fn cancel(self) {
+        self.open.set(None);
+    }
+
+    /// Has the cell take the focus its field is about to lose.
+    fn give_back_focus(self) {
+        // A finger moves none.
+        if input() == Input::Pointer {
+            self.focused.replace(self.open.get_untracked());
+        }
+    }
+}
+
+/// A cell whose text a press turns into a field. Each is made again by itself, so that a field
+/// that closes leaves the cell the pointer or the Tab key went to in place.
+fn editable_cell(
+    editing: CellEditing,
+    key: CellKey,
+    text: SharedString,
+    column: TableColumn,
+    edit_cell_label: SharedString,
+    on_edit: Option<CellEditHandler>,
+) -> impl IntoElement {
+    let name = SharedString::from(format!("{edit_cell_label}: {}", column.label));
+    let is_open = {
+        let key = key.clone();
+        computed(move || editing.is_open(&key))
+    };
+    dynamic(move || {
+        if is_open.get() {
+            cell_field(
+                editing,
+                key.clone(),
+                name.clone(),
+                edit_cell_label.clone(),
+                on_edit.clone(),
+            )
+        } else {
+            let button = cell_button(editing, key.clone(), text.clone(), &column, on_edit.clone());
+            vec![button.label(name.clone()).into_element()]
+        }
+    })
+}
+
+/// The text of a cell, which a press or the Return key opens the field of.
+fn cell_button(
+    editing: CellEditing,
+    key: CellKey,
+    text: SharedString,
+    column: &TableColumn,
+    on_edit: Option<CellEditHandler>,
+) -> View {
+    let t = theme();
+    let button_ref = element_ref();
+    let returns = editing.focused.with(|cell| cell.as_ref() == Some(&key));
+    let (back, focused, blurred) = (key.clone(), key.clone(), key.clone());
+    let shown = cell_text(text.clone(), column, t);
+    let button = view()
+        .role(AccessibilityRole::Button)
+        .element_ref(&button_ref)
+        .w_full()
+        .px(px(t.space.s1))
+        .py(px(t.space.s0_5))
+        .rounded(px(t.radius.sm))
+        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+        // A press leaves the focus in the field that is open, whose text the press then hands
+        // over: an app that draws the table again for it would take the press away.
+        .focusable(move || editing.open.with(Option::is_none))
+        .on_focus(move || {
+            editing.focused.replace(Some(focused.clone()));
+        })
+        .on_blur(move || {
+            editing.focused.with(|cell| {
+                cell.take_if(|cell| *cell == blurred);
+            });
+        })
+        .on_press(move |(): &()| editing.open(key.clone(), text.clone(), on_edit.as_ref()))
+        .child(shown);
+    if returns {
+        // The focus goes to a view that is on screen, which this one is once it has a place.
+        button.on_layout(move |_: &Bounds<Points>| {
+            if editing.focused.with(|cell| cell.as_ref() == Some(&back)) {
+                button_ref.focus();
+            }
+        })
+    } else {
+        button
+    }
+}
+
+/// The field of the cell that is open, and the buttons that end the edit.
+fn cell_field(
+    editing: CellEditing,
+    key: CellKey,
+    name: SharedString,
+    edit_cell_label: SharedString,
+    on_edit: Option<CellEditHandler>,
+) -> Vec<AnyElement> {
+    let t = theme();
+    let cancel = move || {
+        editing.give_back_focus();
+        editing.cancel();
+    };
+    // Only the edit ends, and not what the table is in.
+    on_key_with(
+        "escape",
+        KeyOptions {
+            when: When::Always,
+            ..KeyOptions::default()
+        },
+        move |_| cancel(),
+    );
+    let (submit, leave) = (on_edit.clone(), on_edit.clone());
+    let field = nsh_base::input()
+        .label(name)
+        .default_value(editing.draft.get().to_string())
+        .auto_focus(true)
+        .w_full()
+        .typography(t.typography.body)
+        .text_color(token_color(|c| c.text_primary))
+        .on_change(move |text: &str| {
+            editing.draft.replace(SharedString::from(text.to_owned()));
+        })
+        .on_submit(move |_: &str| {
+            editing.give_back_focus();
+            editing.commit(submit.as_ref());
+        })
+        .on_blur(move || {
+            // Not where another cell is open by now, whose field took the focus.
+            if untracked(|| editing.is_open(&key)) {
+                editing.commit(leave.as_ref());
+            }
+        });
+    // The focus stays in the field, which hands over its text once it loses it.
+    let action = |label: SharedString, shown: tokens::Icon, tint: AdaptiveColor| {
+        view()
+            .role(AccessibilityRole::Button)
+            .label(label)
+            .focusable(false)
+            .p(px(t.space.s0_5))
+            .rounded(px(t.radius.sm))
+            .hover(|st| st.bg(token_color(|c| c.control_hover)))
+            .child(icon(shown).icon_size(IconSize::Sm).text_color(tint))
+    };
+    vec![
+        view()
+            .flex_1()
+            .px(px(t.space.s1))
+            .py(px(t.space.s0_5))
+            .rounded(px(t.radius.sm))
+            .bg(token_color(|c| c.background_surface))
+            .border_1()
+            .border_color(token_color(|c| c.accent_default))
+            .child(field)
+            .into_element(),
+        action(
+            edit_cell_label,
+            tokens::Icon::Check,
+            token_color(|c| c.text_accent),
+        )
+        .on_press(move |(): &()| {
+            editing.give_back_focus();
+            editing.commit(on_edit.as_ref());
+        })
+        .into_element(),
+        action(
+            labels().cancel,
+            tokens::Icon::X,
+            token_color(|c| c.text_secondary),
+        )
+        .on_press(move |(): &()| cancel())
+        .into_element(),
+    ]
+}
+
 impl IntoElement for Table {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -1562,8 +1802,7 @@ impl IntoElement for Table {
         let filters_sig = signal(self.filters);
         let hidden_sig: Signal<Rc<Ids>> =
             signal(Rc::new(self.hidden_columns.into_iter().collect()));
-        let editing_cell: Signal<Option<(SharedString, SharedString)>> = signal(None);
-        let editing_draft: Signal<SharedString> = signal(SharedString::from(""));
+        let editing = self.editing.unwrap_or_else(CellEditing::new);
 
         // The rows the filters let through, and of those the ones of the page shown, by their
         // places. With `total_rows` the app gives the rows of one page alone.
@@ -1601,8 +1840,10 @@ impl IntoElement for Table {
         let selectable = self.selectable;
         let expandable = self.expandable;
         let filterable = self.filterable;
+        let has_filters = columns.iter().any(|col| col.filters(filterable));
         let column_toggle = self.column_toggle;
         let editable = self.editable;
+        let has_edits = columns.iter().any(|col| col.edits(editable));
         let group_by = self.group_by;
 
         let on_sort = self.on_sort_change;
@@ -1652,7 +1893,7 @@ impl IntoElement for Table {
         };
 
         let use_rich_mode =
-            expandable || filterable || column_toggle || editable || group_by.is_some();
+            expandable || has_filters || column_toggle || has_edits || group_by.is_some();
 
         let mut container = view()
             .flex_col()
@@ -1675,7 +1916,6 @@ impl IntoElement for Table {
             let bar_label = columns_label;
             container = container.child(dynamic(move || {
                 let hidden_now = hidden_sig.get();
-                let has_hideable = cols_for_bar.iter().any(|c| c.hideable);
                 let mut bar = view()
                     .flex_row()
                     .flex_wrap()
@@ -1704,7 +1944,7 @@ impl IntoElement for Table {
                             ),
                     );
                 for col in cols_for_bar.iter() {
-                    if has_hideable && !col.hideable {
+                    if col.hideable == Some(false) {
                         continue;
                     }
                     let col_id = col.id.clone();
@@ -1884,12 +2124,16 @@ impl IntoElement for Table {
         };
 
         // Per-column filter row.
-        if filterable {
+        if has_filters {
             let cols_for_filter = columns.clone();
             let on_filters_cb = on_filters.clone();
             let filter_lbl = filter_column_label;
             header = header.child(dynamic(move || {
                 let hidden_now = hidden_sig.get();
+                let shows = |col: &TableColumn| !hidden_now.contains(&col.id);
+                if !(cols_for_filter.iter()).any(|col| shows(col) && col.filters(filterable)) {
+                    return view().into_element();
+                }
                 let line = view()
                     .flex_row()
                     .items_center()
@@ -1905,13 +2149,10 @@ impl IntoElement for Table {
                     leading.push(view().w(px(LEADING_WIDTH)).into_element());
                 }
 
-                for col in cols_for_filter.iter() {
-                    if hidden_now.contains(&col.id) {
-                        continue;
-                    }
+                for col in cols_for_filter.iter().filter(|col| shows(col)) {
                     // The gap to the next field is the cell's own, so the columns stay in line.
                     let mut cell = layout.sized(view(), col).pe(px(t.space.s2));
-                    if col.filterable {
+                    if col.filters(filterable) {
                         let col_id = col.id.clone();
                         let current_val = filters_sig.with_untracked(|fs| {
                             fs.iter()
@@ -1983,7 +2224,6 @@ impl IntoElement for Table {
             dynamic(move || {
                 let hidden_now = hidden_sig.get();
                 let expanded_now = expanded.get();
-                let active_edit = editing_cell.get();
 
                 let shown_now = shown.get();
                 let filtered: Vec<&TableRow> = shown_now.iter().map(|&at| &rows_ref[at]).collect();
@@ -2084,118 +2324,17 @@ impl IntoElement for Table {
                             .get(col_idx)
                             .cloned()
                             .unwrap_or_else(|| SharedString::from(""));
-                        let is_editing = editable
-                            && col.editable
-                            && active_edit
-                                .as_ref()
-                                .is_some_and(|(r, c)| r == &row_id && c == &col.id);
-
                         let mut cell =
                             layout.sized(view().flex_row().items_center().gap(px(t.space.s1)), col);
-
-                        if is_editing {
-                            let commit_row = row_id.clone();
-                            let commit_col = col.id.clone();
-                            let on_edit_submit = on_cell_edit.clone();
-                            let on_edit_btn = on_cell_edit.clone();
-                            let commit_row_btn = row_id.clone();
-                            let commit_col_btn = col.id.clone();
-                            cell = cell
-                                .child(
-                                    view()
-                                        .flex_1()
-                                        .px(px(t.space.s1))
-                                        .py(px(t.space.s0_5))
-                                        .rounded(px(t.radius.sm))
-                                        .bg(token_color(|c| c.background_surface))
-                                        .border_1()
-                                        .border_color(token_color(|c| c.accent_default))
-                                        .child(
-                                            nsh_base::input()
-                                                .label(SharedString::from(format!(
-                                                    "{edit_cell_label}: {}",
-                                                    col.label
-                                                )))
-                                                .default_value(val.to_string())
-                                                .w_full()
-                                                .typography(t.typography.body)
-                                                .text_color(token_color(|c| c.text_primary))
-                                                .on_change(move |next_val: &str| {
-                                                    editing_draft.set(SharedString::from(
-                                                        next_val.to_owned(),
-                                                    ));
-                                                })
-                                                .on_submit(move |submitted: &str| {
-                                                    editing_cell.set(None);
-                                                    if let Some(cb) = &on_edit_submit {
-                                                        cb(TableCellEdit::new(
-                                                            commit_row.clone(),
-                                                            commit_col.clone(),
-                                                            submitted.to_owned(),
-                                                        ));
-                                                    }
-                                                }),
-                                        ),
-                                )
-                                .child(
-                                    nsh_base::button()
-                                        .accessibility_label(Some(edit_cell_label.clone()))
-                                        .p(px(t.space.s0_5))
-                                        .rounded(px(t.radius.sm))
-                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                        .on_press(move |(): &()| {
-                                            let next_val = editing_draft.get_untracked();
-                                            editing_cell.set(None);
-                                            if let Some(cb) = &on_edit_btn {
-                                                cb(TableCellEdit::new(
-                                                    commit_row_btn.clone(),
-                                                    commit_col_btn.clone(),
-                                                    next_val,
-                                                ));
-                                            }
-                                        })
-                                        .child(
-                                            icon(tokens::Icon::Check)
-                                                .icon_size(IconSize::Sm)
-                                                .text_color(token_color(|c| c.text_accent)),
-                                        ),
-                                )
-                                .child(
-                                    nsh_base::button()
-                                        .p(px(t.space.s0_5))
-                                        .rounded(px(t.radius.sm))
-                                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                        .on_press(move |(): &()| {
-                                            editing_cell.set(None);
-                                        })
-                                        .child(
-                                            icon(tokens::Icon::X)
-                                                .icon_size(IconSize::Sm)
-                                                .text_color(token_color(|c| c.text_secondary)),
-                                        ),
-                                );
-                        } else if editable && col.editable {
-                            let start_row = row_id.clone();
-                            let start_col = col.id.clone();
-                            let start_val = val.clone();
-                            cell = cell.child(
-                                nsh_base::button()
-                                    .accessibility_label(Some(SharedString::from(format!(
-                                        "{edit_cell_label}: {}",
-                                        col.label
-                                    ))))
-                                    .w_full()
-                                    .px(px(t.space.s1))
-                                    .py(px(t.space.s0_5))
-                                    .rounded(px(t.radius.sm))
-                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                    .on_press(move |(): &()| {
-                                        editing_draft.set(start_val.clone());
-                                        editing_cell
-                                            .set(Some((start_row.clone(), start_col.clone())));
-                                    })
-                                    .child(cell_text(val, col, t)),
-                            );
+                        if col.edits(editable) {
+                            cell = cell.child(editable_cell(
+                                editing,
+                                (row_id.clone(), col.id.clone()),
+                                val,
+                                col.clone(),
+                                edit_cell_label.clone(),
+                                on_cell_edit.clone(),
+                            ));
                         } else {
                             cell = cell.child(cell_text(val, col, t));
                         }

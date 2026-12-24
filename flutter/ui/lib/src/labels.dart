@@ -1526,8 +1526,9 @@ class Labels extends StatelessWidget {
   }
 }
 
-/// Hands labels already merged to a route drawn outside the widgets they were given in. The
-/// package does not export it.
+/// Hands labels already merged to a route drawn outside the widgets they were given in, as the
+/// library's overlays and an app's copy of one (`xds eject`) do. An app sets its own with
+/// [Labels].
 class LabelsScope extends StatelessWidget {
   const LabelsScope({super.key, required this.value, required this.child});
 

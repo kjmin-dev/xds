@@ -3,3 +3,4 @@
   - `Tour` lights the element a step names in `target` and places its card beside it. `Lightbox` moves by keys and swipes, holds the focus and gives it back.
   - `SortableList` is reordered by dragging and by its move buttons, `SwipeableRow` and `WheelPicker` follow the finger, and their gestures have haptic feedback.
   - `Toolbar` has one tab stop and moves with the arrow keys, `Menubar` has the keyboard of a desktop's menu bar, and `ScrollArea` fades the edges that have more to show.
+  - On React Native the haptic feedback comes from `expo-haptics`, a new optional peer of `@xds/react-native`. Without it there is none.

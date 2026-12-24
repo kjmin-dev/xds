@@ -14,6 +14,7 @@
 
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { componentCount } from "../../../npm/component-count.ts";
 import {
   type ColorToken,
   loadModel,
@@ -640,8 +641,7 @@ for (const [index, entry] of [
     source: "docs/react-native-library.md",
     path: "react-native",
     title: "React Native (npm)",
-    description:
-      "Install and customize @xds/react-native from npm in Expo and bare React Native apps: 55 touch components, DTCG tokens, WCAG themes, and adaptive glass.",
+    description: `Install and customize @xds/react-native from npm in Expo and bare React Native apps: ${componentCount("mobile-react-native")} touch components, DTCG tokens, WCAG themes, and adaptive glass.`,
   },
   {
     source: "docs/compose-library.md",
@@ -654,15 +654,13 @@ for (const [index, entry] of [
     source: "docs/gpui-library.md",
     path: "gpui",
     title: "GPUI (crates.io)",
-    description:
-      "Install and customize xds-ui and xds-tokens from crates.io in Rust GPUI desktop apps: 54 accessible components styled with DTCG tokens and WCAG themes.",
+    description: `Install and customize xds-ui and xds-tokens from crates.io in Rust GPUI desktop apps: ${componentCount("desktop-gpui")} accessible components styled with DTCG tokens and WCAG themes.`,
   },
   {
     source: "docs/flutter-library.md",
     path: "flutter",
     title: "Flutter (pub.dev)",
-    description:
-      "Install and customize xds_ui from pub.dev in Flutter apps: 55 accessible components on the widgets layer with DTCG tokens and WCAG themes.",
+    description: `Install and customize xds_ui from pub.dev in Flutter apps: ${componentCount("dart-flutter")} accessible components on the widgets layer with DTCG tokens and WCAG themes.`,
   },
   {
     source: "docs/swift-library.md",

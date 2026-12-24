@@ -1,12 +1,12 @@
 import { TagInput } from "@acme/ui";
-import { fieldError, type View } from "./helpers.tsx";
+import { fieldError, givenTexts, texts, type View } from "./helpers.tsx";
 
 export const view: View<"TagInput"> = ({ props }) => (
   <TagInput
     label={props.label ?? ""}
-    values={props.values ?? []}
+    values={texts(props.values)}
     onValuesChange={props.setValues}
-    suggestions={props.suggestions}
+    suggestions={givenTexts(props.suggestions)}
     placeholder={props.placeholder}
     description={props.description}
     error={fieldError(props)}

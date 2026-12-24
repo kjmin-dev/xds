@@ -123,6 +123,34 @@ final class ChartTests: XCTestCase {
         XCTAssertEqual(value(.donut, locale: "en_US"), "Q1: iOS 1,240.5; Q2: iOS -3")
     }
 
+    func testTheSlicesStartAtTheColorOfTheSeries() throws {
+        let c = defaultTheme.light
+        // The first slice is the right half, and the second the left one.
+        for (colorIndex, right, left) in [
+            (nil, c.chart1, c.chart2), (3, c.chart3, c.chart4), (6, c.chart6, c.chart1),
+        ] {
+            for variant in [AcmeChartVariant.pie, .donut] {
+                let hosted = HostedView(
+                    AcmeTheme(colorScheme: .light) {
+                        AcmeChart(
+                            label: "Share", variant: variant,
+                            series: [
+                                AcmeChartSeries(id: "a", label: "A", data: [1, 1], colorIndex: colorIndex)
+                            ],
+                            height: 300, showLegend: false)
+                    })
+                let pixels = try XCTUnwrap(hosted.image(of: hosted.window.bounds).flatMap(Pixels.init))
+                func shows(_ color: Color, _ half: Range<Int>) -> Bool {
+                    !pixels.columns(rows: 0..<pixels.height, within: half) {
+                        Pixels.near($0, UIColor(color))
+                    }.isEmpty
+                }
+                XCTAssertTrue(shows(right, 200..<380), "\(variant) \(String(describing: colorIndex))")
+                XCTAssertTrue(shows(left, 10..<190), "\(variant) \(String(describing: colorIndex))")
+            }
+        }
+    }
+
     func testLinesBreakAtAValueTheyDoNotHave() {
         let plot = plot([1, 2, 3], count: 4, bars: false)
         XCTAssertEqual(plot.runs([1, .nan, 2, 3]).map(\.count), [1, 2])

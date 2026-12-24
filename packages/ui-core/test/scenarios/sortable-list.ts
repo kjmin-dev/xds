@@ -10,8 +10,12 @@ const ITEMS: readonly SortableListItem[] = [
 ];
 
 export function sortableList(): Screen {
-  const { ui, el, screen } = builder<{ order: readonly string[]; reports: number }>();
-  return screen({ order: ITEMS.map((item) => item.id), reports: 0 }, [
+  const { ui, el, show, screen } = builder<{
+    order: readonly string[];
+    reports: number;
+    shown: boolean;
+  }>();
+  return screen({ order: ITEMS.map((item) => item.id), reports: 0, shown: true }, [
     el(
       "div",
       { id: "scroller", style: { height: "400px", "overflow-y": "auto" } },
@@ -27,6 +31,8 @@ export function sortableList(): Screen {
       }),
     ),
     ui.SortableList({ label: "Locked", disabled: true, items: ITEMS.slice(0, 2) }),
+    show(({ shown }) => shown, ui.SortableList({ label: "Leaving", items: ITEMS.slice(0, 2) })),
+    ui.Button({ onPress: () => ({ shown: false }) }, "Take away"),
     el("output", { "aria-label": "Order" }, (state) => state.order.join(" ")),
     el("output", { "aria-label": "Reports" }, (state) => String(state.reports)),
   ]);

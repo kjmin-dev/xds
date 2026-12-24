@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -56,6 +57,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -745,6 +747,36 @@ class LayoutTouchTest {
         drag(-60f)
         assertEquals(listOf("l", "x"), picked.reported)
         assertEquals(large, middleRow())
+    }
+
+    @Test
+    fun aLargerTextHasTheRoomItNeedsAndTheWheelSettlesAsBefore() = runComposeUiTest {
+        val picked = Picked("l")
+        var scale by mutableStateOf(1f)
+        show {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                WheelPicker("Size", sizes, picked.value, Modifier.width(300.dp).testTag("wheel")) {
+                    picked.reported += it
+                    picked.value = it
+                }
+            }
+        }
+        fun row() = onNodeWithTag("wheel").fetchSemanticsNode().let { it.size.height } / 5f
+        val before = row()
+        scale = 3f
+        waitForIdle()
+        // A line of the text, which is three times as high.
+        assertTrue(row() >= before + 40, "$before, ${row()}")
+        assertTrue(picked.reported.isEmpty())
+        drag(-row() * 0.9f)
+        assertEquals(listOf("x"), picked.reported)
+        val settled = middleRow()
+        // Where an option chosen by the app is: in the middle, and not beside it.
+        picked.value = "l"
+        waitForIdle()
+        picked.value = "x"
+        waitForIdle()
+        assertEquals(settled, middleRow())
     }
 
     // behavior: WheelPicker.followsValue

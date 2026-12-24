@@ -58,6 +58,7 @@
 
   const labels = useLabels();
   const submittable = $derived(canSubmitPrompt(value, disabled, streaming));
+  const shownModel = $derived(model ?? models?.[0]?.value ?? "");
   const resolvedSubmit = $derived(submitLabel ?? labels().send);
   const resolvedStop = $derived(stopLabel ?? labels().stop);
   const resolvedAttach = $derived(attachLabel ?? labels().attach);
@@ -134,8 +135,11 @@
           class={PROMPT_INPUT_PARTS.model}
           aria-label={labels().model}
           {disabled}
-          value={model ?? models[0]?.value ?? ""}
-          onchange={(event) => onModelChange?.(event.currentTarget.value)}
+          value={shownModel}
+          onchange={(event) => {
+            onModelChange?.(event.currentTarget.value);
+            keepValue(event.currentTarget, () => shownModel);
+          }}
         >
           {#each models as option (option.value)}
             <option value={option.value}>{option.label}</option>
@@ -144,28 +148,23 @@
       {/if}
     </div>
     <div class={PROMPT_INPUT_PARTS.trailing}>
-      {#if streaming}
-        <button
-          type="button"
-          class={PROMPT_INPUT_PARTS.stop}
-          aria-label={resolvedStop}
-          onclick={() => onStop?.()}
-        >
-          <Icon icon={square} size="sm" />
-          <span>{resolvedStop}</span>
-        </button>
-      {:else}
-        <button
-          type="button"
-          class={PROMPT_INPUT_PARTS.submit}
-          aria-label={resolvedSubmit}
-          disabled={!submittable}
-          onclick={() => onSubmit?.(value)}
-        >
-          <Icon icon={send} size="sm" />
-          <span>{resolvedSubmit}</span>
-        </button>
-      {/if}
+      <!-- One button that is Send or Stop, so that it keeps the focus as a press turns it into the
+        other. With nothing to send it only says that it is disabled: the native attribute would drop
+        the focus as the prompt that was sent is cleared. -->
+      <button
+        type="button"
+        class={streaming ? PROMPT_INPUT_PARTS.stop : PROMPT_INPUT_PARTS.submit}
+        aria-label={streaming ? resolvedStop : resolvedSubmit}
+        disabled={disabled && !streaming}
+        aria-disabled={(!streaming && !submittable) || undefined}
+        onclick={() => {
+          if (streaming) onStop?.();
+          else if (submittable) onSubmit?.(value);
+        }}
+      >
+        <Icon icon={streaming ? square : send} size="sm" />
+        <span>{streaming ? resolvedStop : resolvedSubmit}</span>
+      </button>
     </div>
   </div>
 </div>

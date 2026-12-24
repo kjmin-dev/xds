@@ -46,7 +46,21 @@ export function describeFormWizard(mount: Mount) {
       const korean = page.getByRole("region", { name: "Korean setup" });
       expect(korean.element().textContent).not.toMatch(/Step|Next|Back|Optional/);
       const blocked = page.getByRole("region", { name: "Blocked" });
-      await expect.element(blocked.getByRole("button", { name: "Next" })).toBeDisabled();
+      const next = blocked.getByRole("button", { name: "Next" });
+      await expect.element(next).toHaveAttribute("aria-disabled", "true");
+    });
+
+    test("Next keeps the focus at a step that cannot be left yet, and does nothing", async () => {
+      await mount("form-wizard");
+      const wizard = page.getByRole("region", { name: "Checked" });
+      const next = wizard.getByRole("button", { name: "Next" });
+      (next.element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(wizard.getByRole("status")).toHaveTextContent("Step 2 of 3");
+      await expect.element(next).toHaveAttribute("aria-disabled", "true");
+      await expect.element(next).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(wizard.getByRole("status")).toHaveTextContent("Step 2 of 3");
     });
   });
 }

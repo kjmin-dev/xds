@@ -3729,13 +3729,16 @@ export const CORE_CATALOG: CatalogDocument = {
                 "description": "Its header is a button that asks for the rows sorted by this column. Give the table `onSortChange`."
               },
               "filterable": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean"
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Puts a filter over this column, or with `false` leaves it out of a `filterable` table."
               },
               "editable": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean"
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Lets a person edit the cells of this column, or with `false` leaves it out of an `editable` table."
               },
               "hideable": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean"
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "With `false` the column cannot be hidden through `columnToggle`."
               }
             },
             "required": [

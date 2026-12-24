@@ -1,3 +1,4 @@
 - **A2UI** — An action tells the agent what the person did, and not only that something happened. The component writes it to the path the agent bound before the action is sent, whose `context` reads it: which item was chosen (`chosenId` of `BarList`, `CommandPalette`, `Sources` and `SplitButton`), the new order (`items` of `SortableList`), the branch and the rating of a `Message`, the attachments left and the mention being typed in a `PromptInput` (`attachments`, `typing`), the edited cell of a `Table` (`cellEdit`), and whether a `Reasoning` or a `ToolCall` is open.
   - With `open` bound, a `Reasoning` and a `ToolCall` open and close, and a `SortableList` moves its items at once. They waited for the agent.
   - `xds a2ui validate` warns (`unread-value`) about an action that has no path for its event's value.
+  - With `--strict` that warning fails a stream that passed before.

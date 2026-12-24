@@ -1,5 +1,5 @@
 import { ALERT_DIALOG_PARTS, type AlertDialogBaseProps, classes, rootPart } from "@acme/ui-core";
-import { createEffect, createUniqueId, onCleanup, Show } from "solid-js";
+import { createEffect, createUniqueId, Show } from "solid-js";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -42,7 +42,7 @@ export function AlertDialog(props: AlertDialogProps) {
         }
       };
       window.addEventListener("keydown", onKeyDown);
-      onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+      return () => window.removeEventListener("keydown", onKeyDown);
     },
   );
 

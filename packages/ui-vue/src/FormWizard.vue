@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Multi-step form container pairing step indicators with validation-gated navigation.
 import {
+  buttonClass,
   clampWizardStep,
   countLabel,
   FORM_WIZARD_PARTS,
@@ -43,6 +44,7 @@ const back = () => {
   emit("stepChange", current.value - 1);
 };
 const forward = () => {
+  if (!canAdvance) return;
   if (last.value) emit("complete");
   else emit("stepChange", current.value + 1);
 };
@@ -88,16 +90,20 @@ const forward = () => {
       >
         {{ previousLabel ?? labels.back }}
       </Button>
-      <!-- One button through every step, so that it keeps the focus as the last one renames it. -->
-      <Button
-        variant="primary"
-        size="sm"
-        :class="last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next"
-        :disabled="!canAdvance"
-        @press="forward"
+      <!-- One button through every step, so that it keeps the focus as the last one renames it. A
+        step that cannot be left yet only says so: the native attribute, which is all a Button has,
+        would drop the focus of the person who came to it with this button. -->
+      <button
+        type="button"
+        :class="[
+          buttonClass({ variant: 'primary', size: 'sm' }),
+          last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next,
+        ]"
+        :aria-disabled="!canAdvance || undefined"
+        @click="forward"
       >
         {{ last ? (completeLabel ?? labels.complete) : (nextLabel ?? labels.next) }}
-      </Button>
+      </button>
     </div>
   </div>
 </template>

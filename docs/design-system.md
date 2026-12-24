@@ -61,7 +61,7 @@ The three-tier token structure follows the same model used in Material Design 3 
 
 ### Desktop accessibility
 
-Each desktop client is verified automatically in CI against its accessibility tree or browser engine across all 74 contract components (including `AlertDialog`, `CodeBlock`, `Collapsible`, `CommandPalette`, `CopyButton`, `DateTimePicker`, `Fieldset`, `FormField`, `TagInput`, `NumberField`, `PinInput`, `Steps`, `CheckboxGroup`, `Drawer`, `ToggleGroup`, `FileUpload`, `ProgressRing`, `NavigationRail`, `Kbd`, `HoverCard`, context `Menu`, `TreeView`, `Splitter`, `Rating`, `Carousel`, and `ColorPicker`):
+Each desktop client is verified automatically in CI against its accessibility tree or browser engine across the components it has (including `AlertDialog`, `CodeBlock`, `Collapsible`, `CommandPalette`, `CopyButton`, `DateTimePicker`, `Fieldset`, `FormField`, `TagInput`, `NumberField`, `PinInput`, `Steps`, `CheckboxGroup`, `Drawer`, `ToggleGroup`, `FileUpload`, `ProgressRing`, `NavigationRail`, `Kbd`, `HoverCard`, context `Menu`, `TreeView`, `Splitter`, `Rating`, `Carousel`, and `ColorPicker`):
 
 | Client | Automated verification | Known upstream platform limits |
 | --- | --- | --- |
@@ -516,5 +516,5 @@ Two intentional departures from those systems:
 | Mobile | Checked on the iOS simulator and Android emulator in both light and dark modes, but physical devices have not been checked | |
 | Desktop accessibility | Automated AccessKit (GPUI), Compose semantics/AWT (JVM), Chromium/Electron, and Playwright WebKit (Tauri) checks run in CI, and live macOS `NSAccessibility` (`AXUIElement` / `AXObserver`) bridge audits have passed with zero anomalies; human spoken-audio listening passes with VoiceOver, NVDA, and Orca remain open | See [Desktop accessibility](#desktop-accessibility), `tools/repo/desktop-a11y-checklist.md`, and `design/components.json` `differences` for verified coverage and confirmed upstream GPUI/Compose AWT bridge limits |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
-| Localization | No full app-level i18n framework is included; built-in component `Labels` presets (`en`, `ko`, `ja`, `zh-Hans`, `es`, `de`, `fr`, `ar` with LTR/RTL direction metadata) are generated from `design/locales.json` across all nine clients | Pass `locale` (and optional `applyDirection`) to `Labels` (or `set_locale_tag` in GPUI), override individual keys as needed, and test RTL previews via `?locale=ar` / `?dir=rtl` / `--locale ar` |
+| Localization | No full app-level i18n framework is included; built-in component `Labels` presets (`en`, `ko`, `ja`, `zh-Hans`, `es`, `de`, `fr`, `ar` with LTR/RTL direction metadata) are generated from `design/locales.json` for every client | Pass `locale` (and optional `applyDirection`) to `Labels` (or `set_locale_tag` in GPUI), override individual keys as needed, and test RTL previews via `?locale=ar` / `?dir=rtl` / `--locale ar` |
 | More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

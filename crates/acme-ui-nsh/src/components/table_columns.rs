@@ -243,6 +243,9 @@ impl Columns {
                 scroll()
                     .horizontal()
                     .bounces(false)
+                    // With the keyboard up for a cell's field, a tap on what ends the edit or on
+                    // another cell is that press, and not only the end of the keyboard.
+                    .keyboard_taps(KeyboardTaps::Handled)
                     .w_full()
                     .scroll_value(offset)
             })

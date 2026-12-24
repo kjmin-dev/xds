@@ -254,6 +254,7 @@ export {
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
 } from "./command-palette.ts";
+export { type CompositionKey, isCompositionKey } from "./composition.ts";
 export {
   type ConversationFeed,
   createConversationFeed,
@@ -349,6 +350,7 @@ export {
   type DiffViewBaseProps,
   type DiffViewLayout,
   diffLinePrefix,
+  diffLineType,
   diffStats,
   splitDiffRows,
 } from "./diff-view.ts";
@@ -709,7 +711,9 @@ export {
   columnSort,
   expandIcon,
   filterTableRows,
+  focusEditedCell,
   groupTableRows,
+  hideableTableColumns,
   nextSort,
   paginatedTableRows,
   setTableFilter,
@@ -721,6 +725,8 @@ export {
   type TableBaseProps,
   type TableCellEdit,
   type TableColumn,
+  tableColumnHas,
+  tableEditKey,
   type TableFilter,
   type TableRow,
   type TableRowGroup,

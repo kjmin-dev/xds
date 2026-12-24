@@ -1,5 +1,11 @@
 import { circleX, search } from "@acme/tokens/icons";
-import { classes, isControlled, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  isCompositionKey,
+  isControlled,
+  rootPart,
+  type SearchFieldBaseProps,
+} from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
@@ -82,7 +88,7 @@ export function SearchField(props: SearchFieldProps) {
           onBlur={(event) => props.onBlur?.(event)}
           onKeyDown={(event) => {
             // While a composition is open, Enter and Escape belong to the input method.
-            if (event.isComposing) return;
+            if (isCompositionKey(event)) return;
             if (event.key === "Enter" && props.onSubmit) {
               event.preventDefault();
               props.onSubmit(value.value());

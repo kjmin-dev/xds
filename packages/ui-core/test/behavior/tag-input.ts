@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { pressInComposition, wait } from "./helpers.ts";
 
 export function describeTagInput(mount: Mount) {
   describe("TagInput", () => {
@@ -31,6 +32,32 @@ export function describeTagInput(mount: Mount) {
       await expect.element(owners).toBeDisabled();
       await page.getByRole("button", { name: "Grace" }).click();
       await expect.element(owners).toBeEnabled();
+    });
+
+    test("Enter that ends a composition adds nothing", async () => {
+      await mount("tag-input");
+      const input = page.getByRole("combobox", { name: "Tags" });
+      await input.fill("한국어");
+      expect(pressInComposition(input.element(), "Enter")).toBe(true);
+      await expect.element(input).toHaveValue("한국어");
+      await expect.element(page.getByText("Count: 1")).toBeVisible();
+    });
+
+    test("Escape closes the suggestions first, and then the dialog around the field", async () => {
+      await mount("tag-input");
+      await page.getByRole("button", { name: "Open dialog" }).click();
+      const dialog = page.getByRole("dialog", { name: "Topics" });
+      const input = dialog.getByRole("combobox", { name: "In a dialog" });
+      const list = dialog.getByRole("listbox", { name: "In a dialog" });
+      await input.click();
+      await expect.element(list).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(list).not.toBeInTheDocument();
+      // A dialog that closes is still seen for a moment.
+      await wait(300);
+      await expect.element(dialog).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(dialog).not.toBeInTheDocument();
     });
 
     test("suggestions follow the text, and the keys reach them from the field", async () => {

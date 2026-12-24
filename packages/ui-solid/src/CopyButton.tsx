@@ -7,7 +7,7 @@ import {
   DEFAULT_COPIED_DURATION_MS,
   rootPart,
 } from "@acme/ui-core";
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -38,7 +38,7 @@ export function CopyButton(props: CopyButtonProps) {
     ([isCopied, ms]) => {
       if (!isCopied) return;
       const timer = window.setTimeout(() => setCopied(false), ms);
-      onCleanup(() => window.clearTimeout(timer));
+      return () => window.clearTimeout(timer);
     },
   );
 

@@ -1,10 +1,10 @@
 import { Steps } from "@acme/ui";
-import { type View } from "./helpers.tsx";
+import { items, type View } from "./helpers.tsx";
 
 export const view: View<"Steps"> = ({ props }) => (
   <Steps
     label={props.label ?? ""}
-    steps={(props.steps ?? []).map((item) => ({
+    steps={items(props.steps).map((item) => ({
       value: item.value ?? "",
       label: item.label ?? "",
       description: item.description,

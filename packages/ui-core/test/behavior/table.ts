@@ -2,6 +2,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
+import { pressInComposition, tab, wait } from "./helpers.ts";
 
 export function describeTable(mount: Mount) {
   describe("Table", () => {
@@ -133,6 +134,107 @@ export function describeTable(mount: Mount) {
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByText("Last edit: earth:moons=2")).toBeVisible();
       await expect.element(grid.getByRole("button", { name: "Edit cell: Moons, 2" })).toBeVisible();
+    });
+
+    const tableOf = (label: string) => page.getByRole("table", { name: label });
+    const cell = (label: string, name: string) =>
+      tableOf(label).getByRole("button", { name: `Edit cell: ${name}` });
+    const editor = (label: string, name: string) =>
+      tableOf(label).getByRole("textbox", { name: `Edit cell: ${name}` });
+    const edits = () => page.getByRole("status", { name: "Edits" }).element().textContent?.trim();
+
+    test("what a column says of its flags wins over what the table says", async () => {
+      // behavior: Table.columnsDecide
+      await mount("table-edits");
+      const columnsWith = (label: string, role: "button" | "textbox", name: string) =>
+        ["Name", "Role", "City"].filter(
+          (column) =>
+            tableOf(label)
+              .getByRole(role, { name: `${name}: ${column}`, exact: false })
+              .elements().length > 0,
+        );
+      expect(columnsWith("Flags on", "button", "Edit cell")).toEqual(["Name", "City"]);
+      expect(columnsWith("Flags on", "textbox", "Filter column")).toEqual(["Name", "City"]);
+      expect(columnsWith("Flags off", "button", "Edit cell")).toEqual(["City"]);
+      expect(columnsWith("Flags off", "textbox", "Filter column")).toEqual(["City"]);
+      const toggles = page.getByRole("group", { name: "Columns" }).getByRole("button").elements();
+      expect(toggles.map((toggle) => toggle.textContent?.trim())).toEqual(["Name", "City"]);
+    });
+
+    test("the text of a cell is handed over once, by Enter or by leaving it, and not by Escape", async () => {
+      // behavior: Table.editsCells
+      await mount("table-edits");
+      await cell("Flags on", "Name, Ada").click();
+      const field = editor("Flags on", "Name, Ada");
+      await field.fill("Ada L.");
+      // Enter that ends a composition takes the word, and Escape drops it.
+      expect(pressInComposition(field.element(), "Enter")).toBe(true);
+      expect(pressInComposition(field.element(), "Escape")).toBe(true);
+      await expect.element(field).toHaveValue("Ada L.");
+      expect(edits()).toBe("");
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(edits).toBe("ada:name=Ada L.");
+      // The keyboard goes on from the cell it was in.
+      await expect.element(cell("Flags on", "Name, Ada")).toHaveFocus();
+
+      await userEvent.keyboard("{Enter}");
+      await field.fill("Nobody");
+      await userEvent.keyboard("{Escape}");
+      await expect.element(cell("Flags on", "Name, Ada")).toHaveFocus();
+      expect(edits()).toBe("ada:name=Ada L.");
+
+      await userEvent.keyboard("{Enter}");
+      await field.fill("A.");
+      await tab();
+      await expect.poll(edits).toBe("ada:name=Ada L. ada:name=A.");
+      // Left for another place, the focus is not taken back.
+      expect(document.activeElement).not.toBe(document.body);
+      await expect.element(cell("Flags on", "Name, Ada")).not.toHaveFocus();
+    });
+
+    test("opening another cell hands over the text of the one that is open", async () => {
+      await mount("table-edits");
+      await cell("Flags on", "Name, Ada").click();
+      await editor("Flags on", "Name, Ada").fill("Ada L.");
+      await cell("Flags on", "City, London").click();
+      await expect.poll(edits).toBe("ada:name=Ada L.");
+      const city = editor("Flags on", "City, Ada");
+      await expect.element(city).toHaveFocus();
+      await city.fill("Marylebone");
+      // A screen reader clicks without taking the focus from the field first.
+      (cell("Flags on", "Name, Alan").element() as HTMLElement).click();
+      await expect.poll(edits).toBe("ada:name=Ada L. ada:city=Marylebone");
+      await expect.element(editor("Flags on", "Name, Alan")).toHaveFocus();
+      expect(edits()).toBe("ada:name=Ada L. ada:city=Marylebone");
+    });
+
+    test("new objects for the same rows leave the field of an open cell as it is", async () => {
+      await mount("table-edits");
+      await cell("Flags on", "Name, Ada").click();
+      const field = editor("Flags on", "Name, Ada");
+      await field.fill("Ada L.");
+      const before = field.element();
+      (page.getByRole("button", { name: "Draw again" }).element() as HTMLElement).click();
+      await wait(50);
+      expect(field.element()).toBe(before);
+      await expect.element(field).toHaveFocus();
+      await expect.element(field).toHaveValue("Ada L.");
+      expect(edits()).toBe("");
+    });
+
+    test("Escape in a cell of a table in a dialog leaves the dialog open", async () => {
+      await mount("table-edits");
+      await page.getByRole("button", { name: "Open dialog" }).click();
+      const dialog = page.getByRole("dialog", { name: "People" });
+      await cell("In a dialog", "Name, Ada").click();
+      await expect.element(editor("In a dialog", "Name, Ada")).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(cell("In a dialog", "Name, Ada")).toHaveFocus();
+      // A dialog that closes is still seen for a moment.
+      await wait(300);
+      await expect.element(dialog).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(dialog).not.toBeInTheDocument();
     });
 
     /** The frame of a table, which scrolls it. */

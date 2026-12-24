@@ -7,6 +7,7 @@ import {
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
+  isCompositionKey,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
   rootPart,
@@ -92,6 +93,7 @@ const choose = (id: string) => {
 };
 
 const onInputKeyDown = (event: KeyboardEvent) => {
+  if (isCompositionKey(event)) return;
   const items = filtered.value;
   const current = clampedActive.value;
   if (event.key === "Escape") {

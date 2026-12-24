@@ -1,5 +1,5 @@
 import { Table } from "@acme/ui";
-import { items, report, type View } from "./helpers.tsx";
+import { givenTexts, items, report, type View } from "./helpers.tsx";
 
 // The agent sorts the rows, so the table shows its sort and asks for another: a press on a
 // sortable column's header, a change of the selection or of the page writes what the person asked
@@ -9,7 +9,7 @@ import { items, report, type View } from "./helpers.tsx";
 export const view: View<"Table"> = ({ props }) => (
   <Table
     label={props.label ?? ""}
-    columns={(props.columns ?? []).map((column, index) => ({
+    columns={items(props.columns).map((column, index) => ({
       key: column.key ?? String(index),
       label: column.label ?? "",
       align: column.align,
@@ -39,7 +39,7 @@ export const view: View<"Table"> = ({ props }) => (
     resizableColumns={props.resizableColumns}
     resizeColumnLabel={props.resizeColumnLabel}
     selectable={props.selectable}
-    selectedRows={props.selectedRows}
+    selectedRows={givenTexts(props.selectedRows)}
     onSelectedRowsChange={(ids) => {
       props.setSelectedRows(ids);
       void props.onSelectedRowsChange?.();
@@ -54,7 +54,7 @@ export const view: View<"Table"> = ({ props }) => (
       void props.onPageChange?.();
     }}
     expandable={props.expandable}
-    expandedRows={props.expandedRows}
+    expandedRows={givenTexts(props.expandedRows)}
     onExpandedRowsChange={(ids) => {
       props.setExpandedRows(ids);
       void props.onExpandedRowsChange?.();
@@ -77,7 +77,7 @@ export const view: View<"Table"> = ({ props }) => (
     }}
     filterColumnLabel={props.filterColumnLabel}
     columnToggle={props.columnToggle}
-    hiddenColumns={props.hiddenColumns}
+    hiddenColumns={givenTexts(props.hiddenColumns)}
     onHiddenColumnsChange={(keys) => {
       props.setHiddenColumns(keys);
       void props.onHiddenColumnsChange?.();

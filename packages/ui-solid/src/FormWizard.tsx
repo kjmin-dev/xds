@@ -1,4 +1,5 @@
 import {
+  buttonClass,
   clampWizardStep,
   classes,
   countLabel,
@@ -31,6 +32,7 @@ export function FormWizard(props: FormWizardProps) {
   const current = () => clampWizardStep(props.currentStep, props.steps.length);
   const active = () => props.steps[current()];
   const last = () => current() >= props.steps.length - 1;
+  const canAdvance = () => props.canAdvance ?? true;
 
   return (
     <div
@@ -97,16 +99,24 @@ export function FormWizard(props: FormWizardProps) {
         >
           {props.previousLabel ?? labels().back}
         </Button>
-        {/* One button through every step, so that it keeps the focus as the last one renames it. */}
-        <Button
-          variant="primary"
-          size="sm"
-          class={last() ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next}
-          disabled={!(props.canAdvance ?? true)}
-          onPress={() => (last() ? props.onComplete?.() : props.onStepChange?.(current() + 1))}
+        {/* One button through every step, so that it keeps the focus as the last one renames it. A
+          step that cannot be left yet only says so: the native attribute, which is all a Button
+          has, would drop the focus of the person who came to it with this button. */}
+        <button
+          type="button"
+          class={classes(
+            buttonClass({ variant: "primary", size: "sm" }),
+            last() ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next,
+          )}
+          aria-disabled={canAdvance() ? undefined : "true"}
+          onClick={() => {
+            if (!canAdvance()) return;
+            if (last()) props.onComplete?.();
+            else props.onStepChange?.(current() + 1);
+          }}
         >
           {last() ? (props.completeLabel ?? labels().complete) : (props.nextLabel ?? labels().next)}
-        </Button>
+        </button>
       </div>
     </div>
   );

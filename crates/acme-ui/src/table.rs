@@ -11,19 +11,20 @@ use std::sync::Arc;
 use acme_tokens as tokens;
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::component::ThemeStyled as _;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{Enter, Escape, Input, InputEvent, InputState};
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, DragMoveEvent, ElementId, Empty,
-    Entity, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription,
-    TextStyle, Window, accesskit, div, px,
+    Entity, FocusHandle, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Subscription, TextStyle, Window, accesskit, div, px,
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::checkbox;
+use crate::controls::composes;
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::direction::along_line_key;
 use crate::direction::{Direction, DirectionalExt as _, direction};
@@ -117,9 +118,9 @@ pub struct TableColumn {
     label: SharedString,
     end: bool,
     sortable: bool,
-    filterable: bool,
-    editable: bool,
-    hideable: bool,
+    filterable: Option<bool>,
+    editable: Option<bool>,
+    hideable: Option<bool>,
 }
 
 impl TableColumn {
@@ -130,9 +131,9 @@ impl TableColumn {
             label: label.into(),
             end: false,
             sortable: false,
-            filterable: false,
-            editable: false,
-            hideable: false,
+            filterable: None,
+            editable: None,
+            hideable: None,
         }
     }
 
@@ -148,22 +149,33 @@ impl TableColumn {
         self
     }
 
-    /// Enables a per-column filter input when the table is `filterable`.
-    pub const fn filterable(mut self) -> Self {
-        self.filterable = true;
+    /// Puts a filter over this column, or with `false` leaves it out of a `filterable` table.
+    pub const fn filterable(mut self, filterable: bool) -> Self {
+        self.filterable = Some(filterable);
         self
     }
 
-    /// Enables inline cell editing when the table is `editable`.
-    pub const fn editable(mut self) -> Self {
-        self.editable = true;
+    /// Lets a person edit the cells of this column, or with `false` leaves it out of an
+    /// `editable` table.
+    pub const fn editable(mut self, editable: bool) -> Self {
+        self.editable = Some(editable);
         self
     }
 
-    /// Allows the column to be hidden from the column visibility toggle bar.
-    pub const fn hideable(mut self) -> Self {
-        self.hideable = true;
+    /// With `false` the column cannot be hidden through `column_toggle`.
+    pub const fn hideable(mut self, hideable: bool) -> Self {
+        self.hideable = Some(hideable);
         self
+    }
+
+    /// Whether it has a filter in a table that is `filterable` or not.
+    fn filters(&self, table: bool) -> bool {
+        self.filterable.unwrap_or(table)
+    }
+
+    /// Whether its cells can be edited in a table that is `editable` or not.
+    fn edits(&self, table: bool) -> bool {
+        self.editable.unwrap_or(table)
     }
 }
 
@@ -489,6 +501,7 @@ impl Table {
         self
     }
 
+    /// Puts a filter over every column that does not say otherwise itself.
     pub const fn filterable(mut self, filterable: bool) -> Self {
         self.filterable = filterable;
         self
@@ -543,6 +556,7 @@ impl Table {
         self
     }
 
+    /// Lets a person edit the cells of every column that does not say otherwise itself.
     pub const fn editable(mut self, editable: bool) -> Self {
         self.editable = editable;
         self
@@ -885,30 +899,97 @@ struct FilterInputHolder {
     _subscription: Subscription,
 }
 
+/// A cell that can be edited, by its row's id and its column's key.
+type CellKey = (SharedString, SharedString);
+
 /// Active inline cell editor state kept across frames.
 #[derive(Default)]
 struct EditingCell {
-    active: Option<(SharedString, SharedString)>,
-    input: Option<Entity<InputState>>,
+    active: Option<(CellKey, Entity<InputState>)>,
     on_cell_edit: Option<CellEditHandler>,
     subscription: Option<Subscription>,
+    /// The focus of each cell that can be edited, which an edit gives back to its cell.
+    handles: RefCell<HashMap<CellKey, FocusHandle>>,
 }
 
 impl EditingCell {
-    fn commit(&mut self, window: &mut Window, cx: &mut App) {
-        if let (Some((row_id, column)), Some(input)) = (self.active.take(), self.input.take()) {
+    /// Opens the field of `cell`, after the text of the one that is open is handed over.
+    fn open(
+        &mut self,
+        cell: CellKey,
+        text: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.commit(window, cx);
+        let input = cx.new(|cx| InputState::new(window, cx).default_value(text));
+        self.subscription = Some(cx.subscribe_in(
+            &input,
+            window,
+            |state: &mut Self, _, event: &InputEvent, window, cx| match event {
+                InputEvent::PressEnter { .. } => {
+                    state.give_back_focus(window, cx);
+                    state.commit(window, cx);
+                }
+                InputEvent::Blur => state.commit(window, cx),
+                InputEvent::Change | InputEvent::Focus => {}
+            },
+        ));
+        input.update(cx, |input, cx| {
+            // To go on from what the cell says.
+            let end = input.value().len();
+            input.set_selected_range(end..end, cx);
+            input.focus(window, cx);
+        });
+        self.active = Some((cell, input));
+        cx.notify();
+    }
+
+    /// Closes the field and hands its text to the app. With no field open it does nothing, so
+    /// what closes a field and what follows from that hand it over once.
+    fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(((row_id, column), input)) = self.active.take() else {
+            return;
+        };
+        self.subscription = None;
+        cx.notify();
+        if let Some(handler) = self.on_cell_edit.clone() {
             let value = input.read(cx).value();
-            drop(self.subscription.take());
-            if let Some(handler) = self.on_cell_edit.clone() {
-                handler(&TableCellEdit::new(row_id, column, value), window, cx);
-            }
+            handler(&TableCellEdit::new(row_id, column, value), window, cx);
         }
     }
 
-    fn cancel(&mut self) {
+    /// Closes the field and leaves the cell as it was.
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.give_back_focus(window, cx);
         self.active = None;
-        self.input = None;
-        drop(self.subscription.take());
+        self.subscription = None;
+        cx.notify();
+    }
+
+    fn give_back_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((cell, _)) = &self.active {
+            self.handle(cell, cx).focus(window, cx);
+        }
+    }
+
+    fn handle(&self, cell: &CellKey, cx: &App) -> FocusHandle {
+        let mut handles = self.handles.borrow_mut();
+        if let Some(handle) = handles.get(cell) {
+            return handle.clone();
+        }
+        let handle = cx.focus_handle().tab_index(0).tab_stop(true);
+        handles.insert(cell.clone(), handle.clone());
+        handle
+    }
+
+    /// Drops what was kept for rows that are gone, once there is more of it than cells.
+    fn keep_only(&self, rows: &Rows, columns: usize) {
+        let mut handles = self.handles.borrow_mut();
+        if handles.len() > rows.len() * columns {
+            let ids: HashSet<SharedString> = rows.ids().into_iter().collect();
+            handles.retain(|(row, _), _| ids.contains(row));
+        }
     }
 }
 
@@ -933,6 +1014,8 @@ struct Body {
     collapse_row_label: SharedString,
     editable: bool,
     edit_cell_label: SharedString,
+    cancel_label: SharedString,
+    /// Where any of the columns can be edited.
     editing: Option<Entity<EditingCell>>,
 }
 
@@ -1036,12 +1119,9 @@ impl Body {
 
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
-    fn row(&self, row_index: usize, row: &TableRow, cx: Option<&App>) -> AnyElement {
+    fn row(&self, row_index: usize, row: &TableRow, at: Option<(&Window, &App)>) -> AnyElement {
         let is_expanded = self.expandable && self.expanded_rows.iter().any(|id| id == &row.id);
-        let active_edit = self.editing.as_ref().zip(cx).and_then(|(entity, cx)| {
-            let state = entity.read(cx);
-            state.active.clone().zip(state.input.clone())
-        });
+        let editing = self.editing.as_ref().zip(at);
 
         let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
 
@@ -1103,24 +1183,41 @@ impl Body {
                     .get(*orig_index)
                     .cloned()
                     .unwrap_or_else(|| SharedString::from(""));
-                let is_editing_this = self.editable
-                    && column.editable
-                    && active_edit
-                        .as_ref()
-                        .is_some_and(|((r, c_key), _)| r == &row.id && c_key == &column.key);
+                let editing = editing.filter(|_| column.edits(self.editable));
+                let key: CellKey = (row.id.clone(), column.key.clone());
 
-                if is_editing_this
-                    && let Some((_, input_entity)) = &active_edit
-                    && let Some(editing_entity) = self.editing.clone()
+                if let Some((entity, (_, cx))) = editing
+                    && let Some((open, input)) = &entity.read(cx).active
+                    && *open == key
                 {
-                    let commit_entity = editing_entity.clone();
-                    let cancel_entity = editing_entity;
+                    let (escape_entity, commit_entity, cancel_entity) =
+                        (entity.clone(), entity.clone(), entity.clone());
+                    let field = input.clone();
                     return cell(self.t, self.dir, column.end, size)
                         .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
                         .role(Role::Cell)
                         .aria_row_index(row_index + 2)
                         .aria_column_index(column_index + 1)
                         .gap(px(self.t.space.s1))
+                        .capture_action({
+                            let field = field.clone();
+                            move |_: &Enter, window, cx| {
+                                if composes(&field, window, cx) {
+                                    cx.stop_propagation();
+                                }
+                            }
+                        })
+                        .capture_action(move |_: &Escape, window, cx| {
+                            if composes(&field, window, cx) {
+                                return;
+                            }
+                            // Only the edit ends, and not what the table is in.
+                            cx.stop_propagation();
+                            escape_entity.update(cx, |state, cx| state.cancel(window, cx));
+                        })
+                        // The field lets both keys go on once it has done with them.
+                        .on_action(|_: &Enter, _, _| {})
+                        .on_action(|_: &Escape, _, _| {})
                         .child(
                             div()
                                 .flex_1()
@@ -1131,9 +1228,10 @@ impl Body {
                                 .bg(color(self.c.background_surface))
                                 .border(px(self.t.border.width_thin))
                                 .border_color(color(self.c.accent_default))
-                                .child(Input::new(input_entity).appearance(false).aria_label(
-                                    format!("{}: {}", self.edit_cell_label, column.label),
-                                )),
+                                .child(Input::new(input).appearance(false).aria_label(format!(
+                                    "{}: {}",
+                                    self.edit_cell_label, column.label
+                                ))),
                         )
                         .child(
                             div()
@@ -1145,8 +1243,14 @@ impl Body {
                                 .p(px(self.t.space.s0_5))
                                 .text_color(color(self.c.accent_default))
                                 .hover(|b| b.bg(color(self.c.control_hover)))
+                                // The focus stays in the field, which hands over its text once it
+                                // loses it.
+                                .on_mouse_down(MouseButton::Left, |_, window, _| {
+                                    window.prevent_default();
+                                })
                                 .on_click(move |_, window, cx| {
                                     commit_entity.update(cx, |state, cx| {
+                                        state.give_back_focus(window, cx);
                                         state.commit(window, cx);
                                     });
                                 })
@@ -1156,14 +1260,18 @@ impl Body {
                             div()
                                 .id((self.id.clone(), format!("cancel-{}-{}", row.id, column.key)))
                                 .role(Role::Button)
+                                .aria_label(self.cancel_label.clone())
                                 .cursor_pointer()
                                 .rounded(px(self.t.radius.sm))
                                 .p(px(self.t.space.s0_5))
                                 .text_color(color(self.c.text_secondary))
                                 .hover(|b| b.bg(color(self.c.control_hover)))
-                                .on_click(move |_, _, cx| {
-                                    cancel_entity.update(cx, |state, _| {
-                                        state.cancel();
+                                .on_mouse_down(MouseButton::Left, |_, window, _| {
+                                    window.prevent_default();
+                                })
+                                .on_click(move |_, window, cx| {
+                                    cancel_entity.update(cx, |state, cx| {
+                                        state.cancel(window, cx);
                                     });
                                 })
                                 .child(icon(tokens::Icon::X).icon_size(IconSize::Xs)),
@@ -1179,42 +1287,21 @@ impl Body {
                     .aria_row_index(row_index + 2)
                     .aria_column_index(column_index + 1);
 
-                if self.editable
-                    && column.editable
-                    && let Some(editing_entity) = self.editing.clone()
-                {
-                    let row_id = row.id.clone();
-                    let col_key = column.key.clone();
-                    let initial_text = text.clone();
+                if let Some((entity, (window, cx))) = editing {
+                    let focus = entity.read(cx).handle(&key, cx);
+                    let focused = focus.is_focused(window);
+                    let (entity, initial) = (entity.clone(), text.clone());
                     cell_div
+                        .track_focus(&focus)
                         .cursor_pointer()
                         .rounded(px(self.t.radius.sm))
                         .hover(|c_div| c_div.bg(color(self.c.control_hover)))
                         .on_click(move |_, window, cx| {
-                            let initial = initial_text.clone();
-                            let r_id = row_id.clone();
-                            let c_k = col_key.clone();
-                            editing_entity.update(cx, |state, cx| {
-                                let input =
-                                    cx.new(|cx| InputState::new(window, cx).default_value(initial));
-                                let sub = cx.subscribe_in(
-                                    &input,
-                                    window,
-                                    |state: &mut EditingCell, _, event: &InputEvent, window, cx| {
-                                        if matches!(
-                                            event,
-                                            InputEvent::PressEnter { .. } | InputEvent::Blur
-                                        ) {
-                                            state.commit(window, cx);
-                                        }
-                                    },
-                                );
-                                state.active = Some((r_id, c_k));
-                                state.input = Some(input);
-                                state.subscription = Some(sub);
-                                cx.notify();
+                            entity.update(cx, |state, cx| {
+                                state.open(key.clone(), initial.clone(), window, cx);
                             });
                         })
+                        .when(focused, |cell| cell.focus_ring_style(window, cx))
                         .child(text)
                         .into_any_element()
                 } else {
@@ -1591,7 +1678,6 @@ impl RenderOnce for Table {
 
         // Optional column visibility toggle toolbar.
         let column_toolbar = self.column_toggle.then(|| {
-            let has_hideable = self.columns.iter().any(|col| col.hideable);
             let columns_label = self.columns_label.clone().unwrap_or(l.columns);
             let hidden_snapshot: Rc<[SharedString]> = Rc::from(self.hidden_columns.clone());
             let on_hidden = self.on_hidden_columns_change.clone();
@@ -1622,7 +1708,7 @@ impl RenderOnce for Table {
                 .children(
                     self.columns
                         .iter()
-                        .filter(|col| !has_hideable || col.hideable)
+                        .filter(|col| col.hideable != Some(false))
                         .map(|col| {
                             let col_key = col.key.clone();
                             let is_hidden = hidden_snapshot.iter().any(|h| h == &col_key);
@@ -1800,7 +1886,10 @@ impl RenderOnce for Table {
         ));
 
         // Optional per-column filter row.
-        let filter_row = self.filterable.then(|| {
+        let has_filters = visible_columns
+            .iter()
+            .any(|(_, column)| column.filters(self.filterable));
+        let filter_row = has_filters.then(|| {
             let filter_label = self.filter_column_label.clone().unwrap_or(l.filter_column);
             let mut filter_cells: Vec<AnyElement> =
                 Vec::with_capacity(visible_columns.len() + controls);
@@ -1811,7 +1900,7 @@ impl RenderOnce for Table {
                 filter_cells.push(select_cell(t).into_any_element());
             }
             for ((_, column), &size) in visible_columns.iter().zip(&sizes) {
-                if column.filterable {
+                if column.filters(self.filterable) {
                     let col_key = column.key.clone();
                     let current_value = self
                         .filters
@@ -1899,12 +1988,16 @@ impl RenderOnce for Table {
                 ))
         });
 
-        let editing = self.editable.then(|| {
+        let edits = visible_columns
+            .iter()
+            .any(|(_, column)| column.edits(self.editable));
+        let editing = edits.then(|| {
             let entity = window.use_keyed_state((self.id.clone(), "editing"), cx, |_, _| {
                 EditingCell::default()
             });
             entity.update(cx, |state, _| {
                 state.on_cell_edit.clone_from(&self.on_cell_edit);
+                state.keep_only(&rows, visible_columns.len());
             });
             entity
         });
@@ -1934,11 +2027,12 @@ impl RenderOnce for Table {
             collapse_row_label: self.collapse_row_label.unwrap_or(l.collapse_row),
             editable: self.editable,
             edit_cell_label: self.edit_cell_label.unwrap_or(l.edit_cell),
+            cancel_label: l.cancel,
             editing,
         });
 
         let can_virtualize =
-            !self.expandable && group_col_index.is_none() && !self.editable && !active_filters;
+            !self.expandable && group_col_index.is_none() && !edits && !active_filters;
 
         let (count, rows): (usize, Vec<AnyElement>) = match (&self.empty, rows) {
             (Some(empty), Rows::Given(ref given)) if given.is_empty() => (
@@ -2064,7 +2158,7 @@ impl RenderOnce for Table {
                                 .into_any_element(),
                         );
                         for (row_index, row) in members {
-                            out.push(body.row(row_index, row, Some(cx)));
+                            out.push(body.row(row_index, row, Some((&*window, &*cx))));
                         }
                     }
                     (filtered.len(), out)
@@ -2072,7 +2166,7 @@ impl RenderOnce for Table {
                     let elements = filtered
                         .iter()
                         .enumerate()
-                        .map(|(row_index, row)| body.row(row_index, row, Some(cx)))
+                        .map(|(row_index, row)| body.row(row_index, row, Some((&*window, &*cx))))
                         .collect();
                     (filtered.len(), elements)
                 }
@@ -2082,7 +2176,7 @@ impl RenderOnce for Table {
                 rows.shown(count);
                 let elements = (0..count)
                     .filter_map(|row_index| {
-                        Some(body.row(row_index, &rows.row(row_index)?, Some(cx)))
+                        Some(body.row(row_index, &rows.row(row_index)?, Some((&*window, &*cx))))
                     })
                     .collect();
                 (count, elements)
@@ -2238,8 +2332,8 @@ mod tests {
     #[test]
     fn filters_match_case_insensitively_across_columns() {
         let cols = [
-            TableColumn::new("name", "Name").filterable(),
-            TableColumn::new("role", "Role").filterable(),
+            TableColumn::new("name", "Name").filterable(true),
+            TableColumn::new("role", "Role").filterable(true),
         ];
         let rows = [
             TableRow::new("1", ["Ada Lovelace", "Engineer"]).details("First programmer"),

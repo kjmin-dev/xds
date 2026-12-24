@@ -6,7 +6,9 @@ import {
   createRowScroller,
   expandIcon,
   filterTableRows,
+  focusEditedCell,
   groupTableRows,
+  hideableTableColumns,
   isVirtualTable,
   nextSort,
   paginatedTableRows,
@@ -18,16 +20,20 @@ import {
   type TableCellEdit,
   type TableFilter,
   type TableRow,
+  type TableRowGroup,
   type TableSort,
+  tableColumnHas,
+  tableEditKey,
   tableFilterValue,
   tableSelectAllState,
   toggleAllTableRows,
   toggleExpandedRow,
   toggleHiddenColumn,
   toggleTableRowSelection,
+  type VisibleTableColumn,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, flush, For, Show } from "solid-js";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -58,6 +64,12 @@ export type TableProps = TableBaseProps &
 const ROOT = rootPart("Table");
 const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 
+// What the lists are keyed by: an app may give new objects for the same rows and columns, which
+// then keep their elements, and with them the focus and the field of a cell being edited.
+const rowKey = (row: TableRow) => row.id;
+const groupKey = (group: TableRowGroup) => group.key;
+const columnKey = ({ column }: VisibleTableColumn) => column.key;
+
 export function Table(props: TableProps) {
   const labels = useLabels();
   const [internalPage, setInternalPage] = createSignal(1);
@@ -69,7 +81,9 @@ export function Table(props: TableProps) {
     null,
   );
   const [draftValue, setDraftValue] = createSignal("");
-  let editClosed = false;
+  // The cell whose text is still to be handed over: a field that goes loses the focus too, after
+  // its text was taken or given up, or once another cell is open.
+  let openEdit: { rowId: string; columnKey: string } | null = null;
 
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
   const activeExpandedRows = () =>
@@ -81,9 +95,7 @@ export function Table(props: TableProps) {
   const visibleColumns = createMemo(() =>
     visibleTableColumns(props.columns, activeHiddenColumns()),
   );
-  const hideableColumns = createMemo(() =>
-    props.columns.filter((column) => column.hideable !== false),
-  );
+  const hideableColumns = createMemo(() => hideableTableColumns(props.columns));
   const hiddenColumnSet = createMemo(() => new Set(activeHiddenColumns()));
   const filteredRows = createMemo(() =>
     filterTableRows(props.rows, props.columns, activeFilters()),
@@ -102,7 +114,7 @@ export function Table(props: TableProps) {
   );
   const isGrouped = createMemo(() => Boolean(props.groupBy && groups().length > 0));
   const showFilterRow = createMemo(() =>
-    Boolean(props.filterable || visibleColumns().some((entry) => entry.column.filterable)),
+    visibleColumns().some(({ column }) => tableColumnHas(column, "filterable", props.filterable)),
   );
   const selectAll = createMemo(() => tableSelectAllState(visibleRows(), props.selectedRows));
   const colSpan = createMemo(() =>
@@ -155,22 +167,39 @@ export function Table(props: TableProps) {
     props.onHiddenColumnsChange?.(next);
   };
 
-  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
-    editClosed = false;
-    setEditingCell({ rowId, columnKey });
-    setDraftValue(currentValue);
-  };
-
   const commitEdit = (rowId: string, columnKey: string, value: string) => {
-    if (editClosed) return;
-    editClosed = true;
+    if (openEdit?.rowId !== rowId || openEdit.columnKey !== columnKey) return;
+    openEdit = null;
     setEditingCell(null);
     props.onCellEdit?.({ rowId, column: columnKey, value });
   };
 
+  const startEdit = (rowId: string, columnKey: string, currentValue: string) => {
+    // A press leaves the open field first, and a click from a script or a screen reader does not.
+    if (openEdit) commitEdit(openEdit.rowId, openEdit.columnKey, draftValue());
+    openEdit = { rowId, columnKey };
+    setEditingCell({ rowId, columnKey });
+    setDraftValue(currentValue);
+  };
+
   const cancelEdit = () => {
-    editClosed = true;
+    openEdit = null;
     setEditingCell(null);
+  };
+
+  const handleEditKey = (
+    rowId: string,
+    columnKey: string,
+    event: KeyboardEvent & { currentTarget: HTMLInputElement },
+  ) => {
+    const action = tableEditKey(event);
+    if (!action) return;
+    event.preventDefault();
+    const { value, parentElement: cell } = event.currentTarget;
+    if (action === "cancel") cancelEdit();
+    else commitEdit(rowId, columnKey, value);
+    flush();
+    focusEditedCell(cell);
   };
 
   const startResize = (key: string, event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
@@ -202,9 +231,13 @@ export function Table(props: TableProps) {
     setColumnWidths((prev) => ({ ...prev, [key]: clampColumnWidth(current + delta) }));
   };
 
-  const renderDataRow = (row: TableRow, rowIndex: () => number, isVirtualRow: () => boolean) => {
-    const isSelected = createMemo(() => Boolean(props.selectable && selectedSet().has(row.id)));
-    const isExpanded = createMemo(() => Boolean(props.expandable && expandedSet().has(row.id)));
+  const renderDataRow = (
+    row: () => TableRow,
+    rowIndex: () => number,
+    isVirtualRow: () => boolean,
+  ) => {
+    const isSelected = createMemo(() => Boolean(props.selectable && selectedSet().has(row().id)));
+    const isExpanded = createMemo(() => Boolean(props.expandable && expandedSet().has(row().id)));
     return (
       <>
         <tr
@@ -214,13 +247,13 @@ export function Table(props: TableProps) {
         >
           <Show when={props.expandable}>
             <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
-              <Show when={row.details !== undefined}>
+              <Show when={row().details !== undefined}>
                 <button
                   type="button"
                   class={TABLE_PARTS.expandBtn}
                   aria-expanded={isExpanded() ? "true" : "false"}
-                  aria-label={`${isExpanded() ? collapseRowLabel() : expandRowLabel()}: ${row.cells[0] ?? row.id}`}
-                  onClick={() => handleToggleExpand(row.id)}
+                  aria-label={`${isExpanded() ? collapseRowLabel() : expandRowLabel()}: ${row().cells[0] ?? row().id}`}
+                  onClick={() => handleToggleExpand(row().id)}
                 >
                   <Icon icon={expandIcon(isExpanded())} size="xs" />
                 </button>
@@ -230,33 +263,35 @@ export function Table(props: TableProps) {
           <Show when={props.selectable}>
             <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
               <Checkbox
-                aria-label={`${selectRowLabel()} ${row.cells[0] ?? row.id}`}
+                aria-label={`${selectRowLabel()} ${row().cells[0] ?? row().id}`}
                 checked={isSelected()}
                 onChange={() =>
-                  props.onSelectedRowsChange?.(toggleTableRowSelection(props.selectedRows, row.id))
+                  props.onSelectedRowsChange?.(
+                    toggleTableRowSelection(props.selectedRows, row().id),
+                  )
                 }
               />
             </td>
           </Show>
-          <For each={visibleColumns()}>
+          <For each={visibleColumns()} keyed={columnKey}>
             {(entry) => {
-              const cellValue = () => row.cells[entry.index] ?? "";
-              const isEditable = () => Boolean(props.editable || entry.column.editable);
+              const cellValue = () => row().cells[entry().index] ?? "";
+              const isEditable = () => tableColumnHas(entry().column, "editable", props.editable);
               const isEditing = () =>
                 isEditable() &&
-                editingCell()?.rowId === row.id &&
-                editingCell()?.columnKey === entry.column.key;
+                editingCell()?.rowId === row().id &&
+                editingCell()?.columnKey === entry().column.key;
               return (
-                <td class={classes(TABLE_PARTS.cell, end(entry.column.align))}>
+                <td class={classes(TABLE_PARTS.cell, end(entry().column.align))}>
                   <Show
                     when={isEditing()}
                     fallback={
-                      <Show when={isEditable()} fallback={row.cells[entry.index]}>
+                      <Show when={isEditable()} fallback={row().cells[entry().index]}>
                         <button
                           type="button"
                           class={TABLE_PARTS.cellBtn}
-                          aria-label={`${editCellLabel()}: ${entry.column.label}, ${cellValue()}`}
-                          onClick={() => startEdit(row.id, entry.column.key, cellValue())}
+                          aria-label={`${editCellLabel()}: ${entry().column.label}, ${cellValue()}`}
+                          onClick={() => startEdit(row().id, entry().column.key, cellValue())}
                         >
                           {cellValue()}
                         </button>
@@ -266,7 +301,8 @@ export function Table(props: TableProps) {
                     <input
                       type="text"
                       class={TABLE_PARTS.cellInput}
-                      aria-label={`${editCellLabel()}: ${entry.column.label}, ${row.cells[0] ?? row.id}`}
+                      aria-label={`${editCellLabel()}: ${entry().column.label}, ${row().cells[0] ?? row().id}`}
+                      data-uses-escape=""
                       value={draftValue()}
                       ref={(el) =>
                         queueMicrotask(() => {
@@ -274,17 +310,9 @@ export function Table(props: TableProps) {
                         })
                       }
                       onInput={(event) => setDraftValue(event.currentTarget.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          commitEdit(row.id, entry.column.key, event.currentTarget.value);
-                        } else if (event.key === "Escape") {
-                          event.preventDefault();
-                          cancelEdit();
-                        }
-                      }}
+                      onKeyDown={(event) => handleEditKey(row().id, entry().column.key, event)}
                       onBlur={(event) =>
-                        commitEdit(row.id, entry.column.key, event.currentTarget.value)
+                        commitEdit(row().id, entry().column.key, event.currentTarget.value)
                       }
                     />
                   </Show>
@@ -293,10 +321,10 @@ export function Table(props: TableProps) {
             }}
           </For>
         </tr>
-        <Show when={isExpanded() && row.details !== undefined}>
+        <Show when={isExpanded() && row().details !== undefined}>
           <tr class={TABLE_PARTS.detailRow}>
             <td class={TABLE_PARTS.detailCell} colspan={colSpan()}>
-              {row.details}
+              {row().details}
             </td>
           </tr>
         </Show>
@@ -363,28 +391,28 @@ export function Table(props: TableProps) {
                 />
               </th>
             </Show>
-            <For each={visibleColumns()}>
+            <For each={visibleColumns()} keyed={columnKey}>
               {(entry) => {
-                const column = entry.column;
-                const direction = () => columnSort(props.sort, column.key);
+                const column = () => entry().column;
+                const direction = () => columnSort(props.sort, column().key);
                 const widthStyle = () => {
-                  const w = columnWidths()[column.key];
+                  const w = columnWidths()[column().key];
                   return w ? { width: `${w}px`, "min-width": `${w}px` } : undefined;
                 };
                 return (
                   <th
                     scope="col"
                     aria-sort={direction()}
-                    class={classes(TABLE_PARTS.header, end(column.align))}
+                    class={classes(TABLE_PARTS.header, end(column().align))}
                     style={widthStyle()}
                   >
-                    <Show when={column.sortable} fallback={column.label}>
+                    <Show when={column().sortable} fallback={column().label}>
                       <button
                         type="button"
                         class={TABLE_PARTS.sort}
-                        onClick={() => props.onSortChange?.(nextSort(props.sort, column.key))}
+                        onClick={() => props.onSortChange?.(nextSort(props.sort, column().key))}
                       >
-                        {column.label}
+                        {column().label}
                         <Icon icon={sortIcon(direction())} size="xs" />
                       </button>
                     </Show>
@@ -393,10 +421,10 @@ export function Table(props: TableProps) {
                         type="button"
                         role="separator"
                         aria-orientation="vertical"
-                        aria-label={`${resizeLabel()}: ${column.label}`}
+                        aria-label={`${resizeLabel()}: ${column().label}`}
                         class={TABLE_PARTS.resize}
-                        onPointerDown={(event) => startResize(column.key, event)}
-                        onKeyDown={(event) => keyResize(column.key, event)}
+                        onPointerDown={(event) => startResize(column().key, event)}
+                        onKeyDown={(event) => keyResize(column().key, event)}
                       />
                     </Show>
                   </th>
@@ -414,18 +442,18 @@ export function Table(props: TableProps) {
                 {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- empty alignment cell in filter row */}
                 <td class={classes(TABLE_PARTS.filterCell, TABLE_PARTS.select)} />
               </Show>
-              <For each={visibleColumns()}>
+              <For each={visibleColumns()} keyed={columnKey}>
                 {(entry) => (
                   <td class={TABLE_PARTS.filterCell}>
-                    <Show when={props.filterable || entry.column.filterable}>
+                    <Show when={tableColumnHas(entry().column, "filterable", props.filterable)}>
                       <input
                         type="text"
                         class={TABLE_PARTS.filterInput}
-                        aria-label={`${filterColumnLabel()}: ${entry.column.label}`}
-                        placeholder={entry.column.label}
-                        value={tableFilterValue(activeFilters(), entry.column.key)}
+                        aria-label={`${filterColumnLabel()}: ${entry().column.label}`}
+                        placeholder={entry().column.label}
+                        value={tableFilterValue(activeFilters(), entry().column.key)}
                         onInput={(event) =>
-                          handleFilterChange(entry.column.key, event.currentTarget.value)
+                          handleFilterChange(entry().column.key, event.currentTarget.value)
                         }
                       />
                     </Show>
@@ -453,15 +481,15 @@ export function Table(props: TableProps) {
             <Show
               when={!isGrouped()}
               fallback={
-                <For each={groups()}>
+                <For each={groups()} keyed={groupKey}>
                   {(group) => (
                     <>
                       <tr class={TABLE_PARTS.groupRow}>
                         <td class={TABLE_PARTS.groupCell} colspan={colSpan()}>
-                          {group.key} ({group.rows.length})
+                          {group().key} ({group().rows.length})
                         </td>
                       </tr>
-                      <For each={group.rows}>
+                      <For each={group().rows} keyed={rowKey}>
                         {(row, rowIndex) => renderDataRow(row, rowIndex, () => false)}
                       </For>
                     </>
@@ -475,7 +503,7 @@ export function Table(props: TableProps) {
                   <td colspan={colSpan()} style={{ height: `${drawn.before()}px` }} />
                 </tr>
               </Show>
-              <For each={drawn.items()}>
+              <For each={drawn.items()} keyed={rowKey}>
                 {(row, rowIndex) => renderDataRow(row, rowIndex, virtual)}
               </For>
               <Show when={virtual() && drawn.after() > 0}>

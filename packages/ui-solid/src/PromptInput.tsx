@@ -33,6 +33,7 @@ const ROOT = rootPart("PromptInput");
 export function PromptInput(props: PromptInputProps) {
   const labels = useLabels();
   const submittable = () => canSubmitPrompt(props.value, props.disabled, props.streaming);
+  const model = () => props.model ?? props.models?.[0]?.value ?? "";
   const resolvedSubmit = () => props.submitLabel ?? labels().send;
   const resolvedStop = () => props.stopLabel ?? labels().stop;
   const resolvedAttach = () => props.attachLabel ?? labels().attach;
@@ -112,8 +113,11 @@ export function PromptInput(props: PromptInputProps) {
               class={PROMPT_INPUT_PARTS.model}
               aria-label={labels().model}
               disabled={props.disabled}
-              value={props.model ?? props.models?.[0]?.value ?? ""}
-              onChange={(event) => props.onModelChange?.(event.currentTarget.value)}
+              value={model()}
+              onChange={(event) => {
+                props.onModelChange?.(event.currentTarget.value);
+                keepValue(event.currentTarget, model);
+              }}
             >
               <For each={props.models}>
                 {(option) => <option value={option.value}>{option.label}</option>}
@@ -122,31 +126,23 @@ export function PromptInput(props: PromptInputProps) {
           </Show>
         </div>
         <div class={PROMPT_INPUT_PARTS.trailing}>
-          <Show
-            when={props.streaming}
-            fallback={
-              <button
-                type="button"
-                class={PROMPT_INPUT_PARTS.submit}
-                aria-label={resolvedSubmit()}
-                disabled={!submittable()}
-                onClick={() => props.onSubmit?.(props.value)}
-              >
-                <Icon icon={send} size="sm" />
-                <span>{resolvedSubmit()}</span>
-              </button>
-            }
+          {/* One button that is Send or Stop, so that it keeps the focus as a press turns it into
+            the other. With nothing to send it only says that it is disabled: the native attribute
+            would drop the focus as the prompt that was sent is cleared. */}
+          <button
+            type="button"
+            class={props.streaming ? PROMPT_INPUT_PARTS.stop : PROMPT_INPUT_PARTS.submit}
+            aria-label={props.streaming ? resolvedStop() : resolvedSubmit()}
+            disabled={props.disabled && !props.streaming}
+            aria-disabled={!props.streaming && !submittable() ? "true" : undefined}
+            onClick={() => {
+              if (props.streaming) props.onStop?.();
+              else if (submittable()) props.onSubmit?.(props.value);
+            }}
           >
-            <button
-              type="button"
-              class={PROMPT_INPUT_PARTS.stop}
-              aria-label={resolvedStop()}
-              onClick={() => props.onStop?.()}
-            >
-              <Icon icon={square} size="sm" />
-              <span>{resolvedStop()}</span>
-            </button>
-          </Show>
+            <Icon icon={props.streaming ? square : send} size="sm" />
+            <span>{props.streaming ? resolvedStop() : resolvedSubmit()}</span>
+          </button>
         </div>
       </div>
     </div>

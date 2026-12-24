@@ -39,6 +39,14 @@ export const DIFF_VIEW_PARTS = {
   splitCell: "acme-diff-view__split-cell",
 } as const;
 
+/**
+ * What a line is drawn as. Its type may come from data that nothing checked, such as an agent's: a
+ * line of any other type is one that did not change.
+ */
+export function diffLineType(type: string | undefined): DiffLineType {
+  return type === "added" || type === "removed" ? type : "context";
+}
+
 export function diffLinePrefix(type: DiffLineType): string {
   if (type === "added") return "+";
   if (type === "removed") return "-";
@@ -58,31 +66,28 @@ export function diffStats(lines: readonly DiffLine[]): { added: number; removed:
 /** Pairs consecutive removals and additions side-by-side for split layout. */
 export function splitDiffRows(lines: readonly DiffLine[]): DiffSplitRow[] {
   const rows: DiffSplitRow[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line) break;
-    if (line.type === "context") {
-      rows.push({ left: line, right: line });
-      i += 1;
+  let removed: DiffLine[] = [];
+  let added: DiffLine[] = [];
+  const pair = () => {
+    const count = Math.max(removed.length, added.length);
+    for (let j = 0; j < count; j += 1) rows.push({ left: removed[j], right: added[j] });
+    removed = [];
+    added = [];
+  };
+  for (const line of lines) {
+    const type = diffLineType(line.type);
+    if (type === "added") {
+      added.push(line);
       continue;
     }
-    const removed: DiffLine[] = [];
-    const added: DiffLine[] = [];
-    while (i < lines.length && lines[i]?.type === "removed") {
-      const item = lines[i];
-      if (item) removed.push(item);
-      i += 1;
-    }
-    while (i < lines.length && lines[i]?.type === "added") {
-      const item = lines[i];
-      if (item) added.push(item);
-      i += 1;
-    }
-    const count = Math.max(removed.length, added.length);
-    for (let j = 0; j < count; j += 1) {
-      rows.push({ left: removed[j], right: added[j] });
+    // Additions go beside the removals before them, and not beside those after them.
+    if (type === "context" || added.length > 0) pair();
+    if (type === "removed") removed.push(line);
+    else {
+      const same = line.type === type ? line : { ...line, type };
+      rows.push({ left: same, right: same });
     }
   }
+  pair();
   return rows;
 }

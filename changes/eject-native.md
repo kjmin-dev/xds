@@ -1,0 +1,2 @@
+- **CLI** — `xds eject --library flutter` writes copies that compile, for every component, alone and with `--all`. Most did not: they took a name from two libraries, or had an enum of their own where `Defaults` gives them the library's. `LabelsScope`, which the copies of the overlays need, is exported.
+  - For Compose, GPUI and seven SwiftUI components, whose copies use names that their library does not export, `xds eject` now says so (`caveat` in `--json`), and `docs/cli.md` lists them.

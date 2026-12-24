@@ -1,1 +1,0 @@
-- **Solid library** — `AlertDialog` and `CommandPalette` take their key listeners away when they close, and `CopyButton` its timer. An `AlertDialog` that had been open once went on calling `onCancel` at each press of Escape.

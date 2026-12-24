@@ -1,1 +1,0 @@
-- **Themes** — A theme file that an earlier `xds export-theme` wrote for React Native, Compose, Flutter, SwiftUI or GPUI has to be exported again: the new components add 39 colors to it, and it does not compile without them. An exported stylesheet for the web still loads, but gives the new components the default theme's colors.

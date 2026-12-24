@@ -1,1 +1,0 @@
-- **SwiftUI library** — A `BottomSheet`, solid or glass, reaches the edge of the screen under the home indicator, where a strip of the dimmed app used to show. Its content stays above the indicator.

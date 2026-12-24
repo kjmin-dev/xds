@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +53,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.maxTextLength
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
@@ -153,23 +158,17 @@ internal fun FieldFrame(
     maxRows: Int = rows,
     // Called after `onValueChange` with where the caret is too.
     onEdited: ((TextFieldValue) -> Unit)? = null,
+    // Given by a field whose keys depend on whether an input method is composing.
+    edit: FieldEdit = remember { FieldEdit(value) },
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val lines = if (multiline) rows.coerceAtLeast(1) else 1
-    // The app keeps the text and the field the caret and what an input method is composing, so a
-    // value the app gives back leaves both where they are.
-    var edit by remember { mutableStateOf(TextFieldValue(value)) }
-    val shown = edit.copy(text = value)
-    SideEffect {
-        if (shown.selection != edit.selection || shown.composition != edit.composition) edit = shown
-    }
-    var lastText by remember(value) { mutableStateOf(value) }
     fun edited(next: String) {
         onValueChange(next)
-        onEdited?.invoke(edit)
+        onEdited?.invoke(edit.value)
     }
     // Password masking applies only to single-line inputs.
     val masked = secure && !multiline
@@ -184,12 +183,10 @@ internal fun FieldFrame(
         // The input carries the label for a screen reader, which would otherwise hear it twice.
         if (labelShown) FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
         BasicTextField(
-            value = shown,
+            value = edit.shown(value),
             onValueChange = { change ->
-                edit = change
+                val changed = edit.take(change)
                 val next = change.text
-                val changed = next != lastText
-                lastText = next
                 when {
                     // Only the caret moved.
                     !changed -> Unit
@@ -249,6 +246,51 @@ internal fun FieldFrame(
         )
         FieldHelp(error, description, counter = maxLength?.let { "${value.length}/$it" })
     }
+}
+
+/** The keys that are Enter. */
+internal val EnterKeys = setOf(Key.Enter, Key.NumPadEnter)
+
+/**
+ * What a field keeps of a text that the app keeps: the caret, which starts at [caret], and what an
+ * input method is composing. A text the app gives back leaves both where they are.
+ */
+@Stable
+internal class FieldEdit(text: String, caret: Int = 0) {
+    var value by mutableStateOf(TextFieldValue(text, TextRange(caret)))
+        private set
+
+    // The text the app gave, and the one the field had last.
+    private var given = text
+    private var last = text
+
+    /** What the field shows for the app's [text]. */
+    @Composable
+    fun shown(text: String): TextFieldValue {
+        val shown = value.copy(text = text)
+        SideEffect {
+            if (shown.selection != value.selection || shown.composition != value.composition) value = shown
+            if (given != text) {
+                given = text
+                last = text
+            }
+        }
+        return shown
+    }
+
+    /** Keeps what the person did, and says whether it changed the text and not the caret alone. */
+    fun take(change: TextFieldValue): Boolean {
+        value = change
+        return (change.text != last).also { last = change.text }
+    }
+
+    /**
+     * Whether [event] is an Enter or an Escape that ends what an input method is composing. It is
+     * the input method's, and the field takes it without doing anything: passed on, it would be the
+     * field's own action, or close what is around it.
+     */
+    fun composes(event: KeyEvent): Boolean =
+        value.composition != null && (event.key in EnterKeys || event.key == Key.Escape)
 }
 
 /** The label above a field, which [Select] and [RadioGroup] put above theirs as well. */

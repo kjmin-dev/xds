@@ -5,11 +5,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use acme_ui::{
-    Collapsible, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, Labels,
-    NativeSelect, StatCard, TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels,
-    text,
+    Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, Labels,
+    NativeSelect, SearchField, SelectOption, StatCard, TagInput, Tracker, TrackerSegment,
+    TrackerTone, button, set_labels, text,
 };
 use gpui_kit::accesskit::Role;
+use gpui_kit::component::input::InputState;
 use gpui_kit::{AnyWindowHandle, ParentElement as _, SharedString, Styled as _, div, px};
 
 use super::layout::{drawn, enter, focused, rect, stage, walk};
@@ -31,6 +32,14 @@ fn named(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> 
         .filter(|node| node.role() == role)
         .filter_map(|node| node.label())
         .collect()
+}
+
+/// Has an input method compose `text` in the focused field.
+fn compose(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
+    harness.with_input(window, |field| {
+        field.replace_and_mark_text_in_range(None, text, None);
+    });
+    harness.settle(window, 2);
 }
 
 fn type_text(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
@@ -240,6 +249,12 @@ fn check_tag_input(harness: &mut Harness) {
     walk(harness, window, &["backspace"]);
     assert_eq!(last(&changes), ["Rust"]);
 
+    // Enter that takes the word an input method offers adds none.
+    compose(harness, window, "go");
+    let added = changes.borrow().len();
+    harness.dispatch_key(window, "enter");
+    assert_eq!(changes.borrow().len(), added);
+
     // A comma ends a tag.
     type_text(harness, window, "Go");
     type_text(harness, window, ",");
@@ -342,6 +357,15 @@ fn check_command_palette(harness: &mut Harness) {
     assert_eq!(options(harness), Vec::<String>::new());
     walk(harness, window, &["enter"]);
     assert_eq!(picked.borrow().len(), 1, "there is nothing to choose");
+    for _ in 0.."productionx".len() {
+        walk(harness, window, &["backspace"]);
+    }
+    compose(harness, window, "de");
+    harness.dispatch_key(window, "enter");
+    assert!(
+        open.get() && picked.borrow().len() == 1,
+        "Enter took a word"
+    );
     walk(harness, window, &["escape"]);
     assert!(!open.get(), "Escape asks to close it");
     harness.settle(window, 2);
@@ -355,6 +379,41 @@ fn check_command_palette(harness: &mut Harness) {
     press(harness, window, Role::ListBoxOption, "Deploy app");
     assert_eq!(picked.borrow().last().map(String::as_str), Some("deploy"));
     assert!(!open.get());
+    harness.close(window);
+}
+
+/// Enter that takes the word an input method offers is the input method's own.
+fn check_composition(harness: &mut Harness) {
+    let asked = Log::<String>::default();
+    let window = {
+        let asked = asked.clone();
+        stage(harness, move |window, cx| {
+            let query = window.use_keyed_state("query", cx, InputState::new);
+            let (submitted, chosen) = (asked.clone(), asked.clone());
+            div()
+                .w(px(400.0))
+                .child(
+                    SearchField::new("search", "Search", &query)
+                        .on_submit(move |text, _, _| submitted.borrow_mut().push(text.to_string())),
+                )
+                .child(
+                    Combobox::new("city", "City", [SelectOption::new("seoul", "Seoul")])
+                        .on_change(move |city, _, _| chosen.borrow_mut().push(city.to_string())),
+                )
+        })
+    };
+    for (field, label, typed) in [
+        (Role::SearchInput, "Search", "se"),
+        (Role::ComboBox, "City", "seoul"),
+    ] {
+        press(harness, window, field, label);
+        compose(harness, window, "se");
+        harness.dispatch_key(window, "enter");
+        assert_eq!(*asked.borrow(), Vec::<String>::new(), "{label}");
+        type_text(harness, window, "se");
+        harness.dispatch_key(window, "enter");
+        assert_eq!(std::mem::take(&mut *asked.borrow_mut()), [typed]);
+    }
     harness.close(window);
 }
 
@@ -400,5 +459,6 @@ pub fn check(harness: &mut Harness) {
     check_collapsible(harness);
     check_date_time_picker(harness);
     check_tag_input(harness);
+    check_composition(harness);
     check_labels(harness);
 }

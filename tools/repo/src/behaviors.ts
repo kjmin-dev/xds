@@ -28,7 +28,10 @@ export const TEST_SOURCES: Record<string, { roots: string[]; files: RegExp }> = 
     roots: ["kotlin/ui/src/jvmTest", "kotlin/ui/src/commonTest"],
     files: /\.kt$/,
   },
-  "mobile-react-native": { roots: ["packages/ui-native/src"], files: /\.test\.tsx?$/ },
+  "mobile-react-native": {
+    roots: ["packages/ui-native/src", "packages/ui-native/test"],
+    files: /\.test\.tsx?$/,
+  },
   "rust-nsh": { roots: ["crates/acme-ui-nsh/src", "crates/acme-ui-nsh/tests"], files: /\.rs$/ },
   web: { roots: ["packages/ui-core/test", "packages/ui-core/src"], files: /\.ts$/ },
 };

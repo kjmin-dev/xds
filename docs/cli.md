@@ -507,7 +507,7 @@ The command exits with code 1 if any check fails. Warnings do not affect the exi
 
 ### `xds eject <component>...`
 
-Copies components from an installed xds library into the app as its own sources, across all nine clients: JS/TS (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/react-native`) and native channels (`swift` / `XdsUI`, `flutter` / `xds_ui`, `compose` / `io.github.kjmin-dev:xds-ui`, `gpui` / `xds-ui`). See [Eject a component (web)](web-library.md#eject-a-component) and [Eject a component (React Native)](react-native-library.md#eject-a-component). Run it from the app's directory (the one with `package.json`, `Package.swift`, `pubspec.yaml`, `build.gradle.kts`, or `Cargo.toml`), or pass `--project <dir>`.
+Copies components from an installed xds library into the app as its own sources: JS/TS (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/react-native`) and native channels (`swift` / `XdsUI`, `flutter` / `xds_ui`, `compose` / `io.github.kjmin-dev:xds-ui`, `gpui` / `xds-ui`). See [Eject a component (web)](web-library.md#eject-a-component) and [Eject a component (React Native)](react-native-library.md#eject-a-component). Run it from the app's directory (the one with `package.json`, `Package.swift`, `pubspec.yaml`, `build.gradle.kts`, or `Cargo.toml`), or pass `--project <dir>`.
 
 ```console
 $ xds eject Dialog
@@ -529,8 +529,8 @@ Native channel examples:
 ```sh
 xds eject Badge --library swift                         # Sources/Components/Xds/Badge.swift
 xds eject Breadcrumb --library flutter                  # lib/components/xds/breadcrumb.dart + components.dart
-xds eject Card --library compose --package com.app.ui   # src/commonMain/kotlin/components/xds/Card.kt
-xds eject Breadcrumb --library gpui                     # src/components/xds/breadcrumb.rs + mod.rs
+xds eject Card --library compose --package com.app.ui   # src/commonMain/kotlin/components/xds/Card.kt, to adapt (below)
+xds eject Breadcrumb --library gpui                     # src/components/xds/breadcrumb.rs + mod.rs, to adapt (below)
 ```
 
 | Flag | Meaning |
@@ -545,6 +545,16 @@ xds eject Breadcrumb --library gpui                     # src/components/xds/bre
 | `--dry-run` | Print what would be written and write nothing |
 
 For JS/TS libraries, the copies come from the installed package in `node_modules`, so the CLI's version does not have to match the library's. For native channels, the copies come from the CLI's embedded template at the CLI's release version with `acme` placeholders renamed to `xds` and channel-idiomatic import/package rewrites applied. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for any npm packages the copies import that the app lacks.
+
+Whether the copy of a native component compiles as it is depends on what it needs from its library:
+
+| Channel | Copies |
+| --- | --- |
+| `flutter` | Every component's copy compiles, alone and with the others, which `mise run check:library-flutter` checks. The types of the options that `Defaults` uses, such as `ButtonVariant`, stay in the package, so an app's defaults reach its copies |
+| `swift` | All but those of Card, Chip, ColorPicker, IconButton, NumberField, PinInput and SearchField, which use a type that is internal to the library |
+| `compose`, `gpui` | Most do not. They use names that are `internal` to the Compose library or private to the crate, which you replace by hand |
+
+`xds eject` says so after it writes such a copy, and `--json` has it as `caveat`.
 
 ### `xds eject diff` and `xds eject upgrade`
 

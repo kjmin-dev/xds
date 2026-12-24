@@ -19,6 +19,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/p
 import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
+import { componentCount } from "../npm/component-count.ts";
 import { DOCS_SITE, REPOSITORY_URL, SOCIAL_IMAGE } from "../npm/package-metadata.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { dartThemeConstant, emitDartTheme } from "../tools/design-build/src/emit.ts";
@@ -26,13 +27,13 @@ import { loadModel } from "../tools/design-build/src/model.ts";
 import { listThemes } from "../tools/design-build/src/themes.ts";
 
 export const PACKAGE = "xds_ui";
+const COMPONENTS = componentCount("dart-flutter");
 
 export const DOCS = `${DOCS_SITE}/libraries/flutter/`;
 export const TOPICS = ["design-system", "design-tokens", "ui", "widgets", "theme"] as const;
 
 /** What pub.dev shows: its description must be 60 to 180 characters long. */
-export const DESCRIPTION =
-  "Cross-platform design system for Flutter on the widgets layer: 47 accessible components, DTCG design tokens, and WCAG contrast-checked themes without Material or Cupertino.";
+export const DESCRIPTION = `Cross-platform design system for Flutter on the widgets layer: ${COMPONENTS} accessible components, DTCG design tokens, and WCAG contrast-checked themes without Material or Cupertino.`;
 
 export const README = `# xds_ui
 
@@ -40,12 +41,12 @@ export const README = `# xds_ui
 
 [Documentation](${DOCS}) · [Components](${DOCS_SITE}/components/) · [All libraries](${DOCS_SITE}/libraries/overview/) · [GitHub](${REPOSITORY_URL})
 
-47 accessible Flutter components for Android and iOS from the [xds](${DOCS_SITE}) cross-platform design system — built directly on Flutter's \`widgets\` layer with no Material or Cupertino dependency, sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.
+${COMPONENTS} accessible Flutter components for Android and iOS from the [xds](${DOCS_SITE}) cross-platform design system — built directly on Flutter's \`widgets\` layer with no Material or Cupertino dependency, sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.
 
 ## Highlights
 
 - **Pure \`widgets\` layer** — zero Material or Cupertino runtime dependency, so your brand stays consistent across Android and iOS.
-- **47 touch components** — buttons, text fields, selects, comboboxes, date/time pickers, bottom sheets, top/tab bars, dialogs, menus, tables, and toast queues.
+- **${COMPONENTS} touch components** — buttons, text fields, selects, comboboxes, date/time pickers, bottom sheets, top/tab bars, dialogs, menus, tables, and toast queues.
 - **WCAG contrast-checked themes** — 5 built-in presets (\`package:xds_ui/themes.dart\`) across light, dark, and more-contrast modes, plus custom brand themes via \`npx @xds/cli export-theme --format flutter\`.
 - **Customizable \`Defaults\` & \`Labels\`** — override default component variants/sizes and localized accessibility strings per subtree, plus adaptive native glass surfaces.
 
@@ -76,7 +77,7 @@ void main() => runApp(
 
 ## Entry points
 
-- \`package:xds_ui/xds_ui.dart\` — all 47 components, \`XdsTheme\`, \`Defaults\`, and \`Labels\`.
+- \`package:xds_ui/xds_ui.dart\` — all ${COMPONENTS} components, \`XdsTheme\`, \`Defaults\`, and \`Labels\`.
 - \`package:xds_ui/tokens.dart\` — typed DTCG token models and \`defaultTheme\`.
 - \`package:xds_ui/themes.dart\` — preset themes (\`indigoTheme\`, \`oceanTheme\`, \`forestTheme\`, \`plumTheme\`, \`sunsetTheme\`).
 - \`package:xds_ui/preview.dart\` — full design preview screen showing every token and component.

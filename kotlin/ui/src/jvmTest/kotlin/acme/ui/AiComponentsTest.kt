@@ -299,6 +299,29 @@ class AiComponentsTest {
         }
     }
 
+    @Test
+    fun theEnterThatEndsACompositionSubmitsNothing() = runComposeUiTest {
+        val keyboard = InputMethod()
+        val prompt = Prompt()
+        show(Input.Pointer) {
+            keyboard.Host {
+                PromptInput("Prompt", prompt.value, onValueChange = { prompt.value = it }, onSubmit = { prompt.sent += it })
+            }
+        }
+        val field = onNode(hasSetTextAction())
+        field.performClick()
+        runOnIdle { keyboard.compose("한글") }
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals("한글", prompt.value)
+        assertTrue(prompt.sent.isEmpty())
+        // The composition ends with the text it had, and the next Enter is the prompt's.
+        runOnIdle { keyboard.finish() }
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("한글"), prompt.sent)
+    }
+
     // behavior: PromptInput.growsWithText
     @Test
     fun theFieldGrowsWithItsTextAndThenScrolls() = runComposeUiTest {

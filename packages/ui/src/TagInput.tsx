@@ -82,10 +82,12 @@ export function TagInput(props: TagInputProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const action = tagInputKey(
-      { key: event.key, isComposing: event.nativeEvent.isComposing },
-      { draft, tags: current.length, matches: filteredSuggestions, state: list },
-    );
+    const action = tagInputKey(event.nativeEvent, {
+      draft,
+      tags: current.length,
+      matches: filteredSuggestions,
+      state: list,
+    });
     if (!action || disabled) return;
     event.preventDefault();
     if (action.type === "add") commit(action.tag);

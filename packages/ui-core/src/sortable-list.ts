@@ -221,6 +221,12 @@ export function dragSortableRow(
     }
   };
   const scroll = () => {
+    // Its owner took the row away: the browser tells the page of the pointer it lost, and not the
+    // handle, which is no longer on it.
+    if (!row.isConnected) {
+      end(false);
+      return;
+    }
     const page = scroller === document.scrollingElement;
     const box = scroller.getBoundingClientRect();
     const by = sortableEdgeScroll(
@@ -282,7 +288,7 @@ export function dragSortableRow(
   handle.addEventListener("pointermove", move, { signal });
   handle.addEventListener("pointerup", () => end(true), { signal });
   handle.addEventListener("pointercancel", () => end(false), { signal });
-  // Also when the handle leaves the page during the drag.
+  // Also when the browser takes the pointer from the handle.
   handle.addEventListener("lostpointercapture", () => end(false), { signal });
   // On the window, and before the document's own listeners: an overlay around the list closes on
   // Escape, which here only ends the drag.

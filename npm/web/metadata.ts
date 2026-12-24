@@ -1,6 +1,7 @@
 // Discovery metadata and generated READMEs for the web npm packages (`@xds/tokens`, `@xds/core`,
 // `@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, and `@xds/a2ui-react`).
 
+import { componentCount } from "../component-count.ts";
 import { DOCS_SITE, PREVIEW_SITE, REPOSITORY_URL, SOCIAL_IMAGE } from "../package-metadata.ts";
 
 export type Framework = "react" | "solid" | "vue" | "svelte";
@@ -22,14 +23,11 @@ export const DESCRIPTIONS: Record<PackageKey, string> = {
   tokens:
     "DTCG design tokens, WCAG contrast-checked themes, CSS custom properties, and TypeScript constants for the xds cross-platform design system.",
   core: "Shared core for xds web UI libraries (@xds/react, @xds/solid, @xds/vue, @xds/svelte): prop contracts, class recipes, Zag.js helpers, and styles.",
-  react:
-    "Accessible React 19 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
-  solid:
-    "Accessible SolidJS 2 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
-  vue: "Accessible Vue 3 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
-  svelte:
-    "Accessible Svelte 5 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
-  a2ui: "A2UI v1 React renderer and catalog for the xds design system: render AI agent A2UI surfaces with 46 accessible @xds/react components and themes.",
+  react: `Accessible React 19 UI components for the xds cross-platform design system: ${componentCount("web-react")} WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.`,
+  solid: `Accessible SolidJS 2 UI components for the xds cross-platform design system: ${componentCount("web-solid")} WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.`,
+  vue: `Accessible Vue 3 UI components for the xds cross-platform design system: ${componentCount("web-vue")} WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.`,
+  svelte: `Accessible Svelte 5 UI components for the xds cross-platform design system: ${componentCount("web-svelte")} WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.`,
+  a2ui: "A2UI v1 React renderer and catalog for the xds design system: render AI agent A2UI surfaces with the accessible components and themes of @xds/react.",
 };
 
 export const KEYWORDS: Record<PackageKey, string[]> = {
@@ -238,7 +236,7 @@ export function webPackageReadme(key: PackageKey): string {
       "",
       `[Documentation](${a2uiDocs}) · [A2UI v1 catalog](${DOCS_SITE}/a2ui/v1/xds.json) · [Components](${componentsDocs}) · [GitHub](${REPOSITORY_URL})`,
       "",
-      `The [xds](${DOCS_SITE}) design system as an [A2UI](https://a2ui.org) v1 catalog: render AI agent surfaces with the 46 accessible components of \`@xds/react\`, using your app's light/dark mode and contrast-checked theme.`,
+      `The [xds](${DOCS_SITE}) design system as an [A2UI](https://a2ui.org) v1 catalog: render AI agent surfaces with the accessible components of \`@xds/react\`, using your app's light/dark mode and contrast-checked theme.`,
       "",
       "## Install",
       "",
@@ -297,7 +295,7 @@ export function webPackageReadme(key: PackageKey): string {
       '<html data-xds-theme="ocean">',
       "```",
       "",
-      `Every preset passes 249 WCAG foreground/background contrast pairings across light, dark, and more-contrast modes. Generate custom brand themes with \`npx @xds/cli check-theme\` and \`npx @xds/cli export-theme\`. See [Tokens](${tokensDocs}) and [xds as a library](${overviewDocs}).`,
+      `Every preset passes the WCAG contrast check of each foreground and background pair across light, dark, and more-contrast modes. Generate custom brand themes with \`npx @xds/cli check-theme\` and \`npx @xds/cli export-theme\`. See [Tokens](${tokensDocs}) and [xds as a library](${overviewDocs}).`,
       "",
     ].join("\n");
   }
@@ -310,7 +308,7 @@ export function webPackageReadme(key: PackageKey): string {
     "",
     `[Documentation](${webDocs}) · [Live preview](${PREVIEW_SITE}) · [Components](${componentsDocs}) · [GitHub](${REPOSITORY_URL})`,
     "",
-    `46 accessible ${label} components for the [xds](${DOCS_SITE}) cross-platform design system — sharing DTCG design tokens, WCAG contrast checks, and one component contract across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
+    `${componentCount(`web-${key}`)} accessible ${label} components for the [xds](${DOCS_SITE}) cross-platform design system — sharing DTCG design tokens, WCAG contrast checks, and one component contract across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
     "",
     "## Highlights",
     "",

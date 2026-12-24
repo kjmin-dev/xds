@@ -777,6 +777,10 @@ impl IntoElement for Conversation {
             .relative()
             .flex_col()
             .w_full()
+            // NSH shrinks nothing by itself. A TSX component's style is on the view around this
+            // one, and the feed has to come down to the height it gives.
+            .flex_shrink(1.0)
+            .min_h(px(0.0))
             .max_h(move || px(window().height.0))
             .rounded(px(t.radius.lg))
             .bg(token_color(|c| c.background_base))

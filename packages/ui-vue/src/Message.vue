@@ -51,6 +51,8 @@ const hasBranches = computed(() => props.branchCount !== undefined && props.bran
 const clampedBranch = computed(() =>
   hasBranches.value ? clampBranchIndex(props.branchIndex, props.branchCount ?? 0) : 0,
 );
+const firstBranch = computed(() => clampedBranch.value <= 0);
+const lastBranch = computed(() => clampedBranch.value >= (props.branchCount ?? 1) - 1);
 const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || props.onFeedback));
 </script>
 
@@ -75,12 +77,14 @@ const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || 
     </div>
     <div v-if="hasBranches || hasActions" :class="MESSAGE_PARTS.footer">
       <div v-if="hasBranches" :class="MESSAGE_PARTS.branches">
+        <!-- At an end it only says that it is disabled: the native attribute would drop the focus of
+          the person who has just pressed it. -->
         <button
           type="button"
           :class="MESSAGE_PARTS.action"
           :aria-label="labels.previousBranch"
-          :disabled="clampedBranch <= 0"
-          @click="emit('branchChange', clampedBranch - 1)"
+          :aria-disabled="firstBranch || undefined"
+          @click="!firstBranch && emit('branchChange', clampedBranch - 1)"
         >
           <Icon :icon="chevronLeft" size="sm" />
         </button>
@@ -94,8 +98,8 @@ const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || 
           type="button"
           :class="MESSAGE_PARTS.action"
           :aria-label="labels.nextBranch"
-          :disabled="clampedBranch >= (branchCount ?? 1) - 1"
-          @click="emit('branchChange', clampedBranch + 1)"
+          :aria-disabled="lastBranch || undefined"
+          @click="!lastBranch && emit('branchChange', clampedBranch + 1)"
         >
           <Icon :icon="chevronRight" size="sm" />
         </button>

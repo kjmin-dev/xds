@@ -231,7 +231,7 @@ function exportVariants(xds: string, file: string) {
 
 /**
  * The scaffolded Expo app, with the library in place of the project's packages. With `ejected`,
- * it ejects every component with `xds eject --all` and imports all 58 components from the copies.
+ * it ejects every component with `xds eject --all` and imports all of them from the copies.
  */
 async function expoConsumer(
   xds: string,

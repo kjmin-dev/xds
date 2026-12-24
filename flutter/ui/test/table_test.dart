@@ -3,8 +3,10 @@ import 'package:acme_ui/src/table.dart' show nextSort;
 import 'package:acme_ui/src/table_layout.dart' show columnWidths;
 import 'package:flutter/rendering.dart'
     show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsNode;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, TextEditingValue, TextInputAction, TextRange;
 import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -575,5 +577,315 @@ void main() {
     final field = tester.widget<w.EditableText>(find.byType(w.EditableText));
     expect(field.controller.text, 'Lovelace');
     expect(field.focusNode.hasFocus, isTrue);
+  });
+
+  // behavior: Table.paginates
+  group('a table that keeps its own page', () {
+    Finder pager(String page) =>
+        find.descendant(of: find.byType(Pagination), matching: find.text(page));
+
+    testWidgets('goes to the page that is pressed', (tester) async {
+      Future<void> show({void Function(int)? onPageChanged}) =>
+          tester.pumpWidget(
+            _host(
+              Table(
+                key: w.ValueKey(onPageChanged != null),
+                label: 'Rows',
+                columns: _two,
+                rows: _rows(3),
+                pageSize: 2,
+                onPageChanged: onPageChanged,
+              ),
+            ),
+          );
+      final asked = <int>[];
+      for (final onPageChanged in [null, asked.add]) {
+        await show(onPageChanged: onPageChanged);
+        expect(find.text('Row 1'), findsOneWidget);
+        expect(find.text('Row 2'), findsNothing);
+        await tester.tap(pager('2'));
+        await tester.pump();
+        expect(find.text('Row 1'), findsNothing);
+        expect(find.text('Row 2'), findsOneWidget);
+      }
+      expect(asked, [2]);
+    });
+
+    testWidgets('starts another page at its first row', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          w.SizedBox(
+            height: 300,
+            child: Table(
+              label: 'Rows',
+              columns: _two,
+              rows: _rows(80),
+              pageSize: 40,
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.text('Row 3'), const w.Offset(0, -200));
+      await tester.pump();
+      expect(find.text('Row 0').hitTestable(), findsNothing);
+      await tester.tap(pager('2'));
+      await tester.pump();
+      expect(find.text('Row 40').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('shows the last page for one past it', (tester) async {
+      Future<void> show({int? page, List<TableFilter>? filters}) =>
+          tester.pumpWidget(
+            _host(
+              Table(
+                label: 'Rows',
+                columns: _two,
+                rows: _rows(5),
+                pageSize: 2,
+                page: page,
+                filters: filters,
+              ),
+            ),
+          );
+      await show(page: 9);
+      expect(find.text('Row 4'), findsOneWidget);
+      expect(tester.widget<Pagination>(find.byType(Pagination)).value, 3);
+
+      // On its own third page, a filter leaves it one.
+      await show();
+      await tester.tap(pager('3'));
+      await tester.pump();
+      expect(find.text('Row 4'), findsOneWidget);
+      await show(
+        filters: const [TableFilter(column: 'name', value: 'Row 1')],
+      );
+      expect(find.text('Row 1'), findsOneWidget);
+      expect(find.byType(Pagination), findsNothing);
+    });
+  });
+
+  // behavior: Table.columnsDecide
+  group('what a column says of itself wins over the table', () {
+    for (final on in [false, true]) {
+      testWidgets('that has it ${on ? 'on' : 'off'}', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            Table(
+              label: 'Rows',
+              columns: const [
+                TableColumn(key: 'silent', label: 'Silent'),
+                TableColumn(
+                  key: 'yes',
+                  label: 'Yes',
+                  filterable: true,
+                  editable: true,
+                  hideable: true,
+                ),
+                TableColumn(
+                  key: 'no',
+                  label: 'No',
+                  filterable: false,
+                  editable: false,
+                  hideable: false,
+                ),
+              ],
+              rows: const [
+                TableRow(id: '1', cells: ['a', 'b', 'c']),
+              ],
+              filterable: on,
+              editable: on,
+              columnToggle: true,
+            ),
+          ),
+        );
+        expect([
+          for (final field in tester.widgetList<w.EditableText>(
+            find.byType(w.EditableText),
+          ))
+            tester
+                .getRect(find.byWidget(field))
+                .left
+                .compareTo(tester.getRect(find.text('Yes')).left - 20),
+        ], on ? [-1, 1] : [1]);
+        for (final (cell, edits) in [('a', on), ('b', true), ('c', false)]) {
+          expect(
+            find.bySemanticsLabel(RegExp('^$cell, Edit cell')),
+            edits ? findsOneWidget : findsNothing,
+            reason: cell,
+          );
+        }
+        await tester.tap(find.text('Columns'));
+        await tester.pump();
+        expect(
+          tester
+              .widgetList<Checkbox>(find.byType(Checkbox))
+              .map((box) => box.label),
+          ['Silent', 'Yes'],
+        );
+      });
+    }
+  });
+
+  // behavior: Table.editsCells
+  group('an edited cell', () {
+    final field = find.byType(w.EditableText);
+    late List<TableCellEdit> edits;
+    const typed = TableCellEdit(rowId: '1', column: 'name', value: 'Lovelace');
+
+    Future<void> open(WidgetTester tester, {bool typing = true}) async {
+      edits = [];
+      await tester.pumpWidget(
+        _host(
+          w.Column(
+            children: [
+              Table(
+                label: 'People',
+                columns: const [
+                  TableColumn(key: 'name', label: 'Name'),
+                  TableColumn(key: 'team', label: 'Team'),
+                ],
+                rows: const [
+                  TableRow(id: '1', cells: ['Ada', 'Core']),
+                  TableRow(id: '2', cells: ['Grace', 'Platform']),
+                  TableRow(id: '3', cells: ['Alan', 'Design']),
+                ],
+                editable: true,
+                pageSize: 2,
+                onCellEdit: edits.add,
+              ),
+              SearchField(label: 'Elsewhere', value: '', onChanged: (_) {}),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ada'));
+      await tester.pumpAndSettle();
+      if (typing) await tester.enterText(field.first, 'Lovelace');
+      await tester.pump();
+    }
+
+    testWidgets('is handed over once on Enter', (tester) async {
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(edits, [typed]);
+      expect(field, findsOneWidget);
+
+      // The key of a phone's keyboard, which also takes the focus from the field.
+      await open(tester);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(edits, [typed]);
+    });
+
+    testWidgets('is handed over once as the focus leaves it', (tester) async {
+      await open(tester);
+      await tester.tap(field.last);
+      await tester.pumpAndSettle();
+      expect(edits, [typed]);
+      expect(field, findsOneWidget);
+    });
+
+    testWidgets('stays as it was on Escape', (tester) async {
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(edits, isEmpty);
+      expect(field, findsOneWidget);
+      expect(find.text('Ada'), findsOneWidget);
+    });
+
+    testWidgets('keeps the Enter and Escape of an input method', (
+      tester,
+    ) async {
+      await open(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '한글',
+          selection: w.TextSelection.collapsed(offset: 2),
+          composing: TextRange(start: 1, end: 2),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(edits, isEmpty);
+      expect(field, findsNWidgets(2));
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '한글',
+          selection: w.TextSelection.collapsed(offset: 2),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(edits.single.value, '한글');
+    });
+
+    // A touch leaves the focus where it is, and a mouse takes it as it goes down.
+    for (final (kind, platform) in [
+      (PointerDeviceKind.touch, TargetPlatform.android),
+      (PointerDeviceKind.mouse, TargetPlatform.macOS),
+    ]) {
+      final variant = TargetPlatformVariant.only(platform);
+      testWidgets('is handed over before another opens by ${kind.name}', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.tap(find.text('Platform'), kind: kind);
+        await tester.pumpAndSettle();
+        expect(edits, [typed]);
+        final next = tester.widget<w.EditableText>(field.first);
+        expect(next.controller.text, 'Platform');
+        expect(next.focusNode.hasFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(edits, [
+          typed,
+          const TableCellEdit(rowId: '2', column: 'team', value: 'Platform'),
+        ]);
+      }, variant: variant);
+
+      testWidgets('is handed over before its page goes by ${kind.name}', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(Pagination),
+            matching: find.text('2'),
+          ),
+          kind: kind,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Alan'), findsOneWidget);
+        expect(edits, [typed]);
+      }, variant: variant);
+
+      testWidgets('takes a press on its buttons by ${kind.name}', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.tap(find.bySemanticsLabel('Cancel'), kind: kind);
+        await tester.pumpAndSettle();
+        expect(edits, isEmpty);
+        expect(field, findsOneWidget);
+        await open(tester);
+        await tester.tap(find.bySemanticsLabel('Confirm'), kind: kind);
+        await tester.pumpAndSettle();
+        expect(edits, [typed]);
+      }, variant: variant);
+    }
+
+    testWidgets('lets the Tab key reach its buttons', (tester) async {
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(edits, isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(edits, isEmpty);
+      expect(field, findsOneWidget);
+    });
   });
 }

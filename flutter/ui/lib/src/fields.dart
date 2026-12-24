@@ -247,6 +247,7 @@ class FieldInput extends w.StatefulWidget {
     this.maxRows,
     this.onEdited,
     this.onEnter,
+    this.onEscape,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -280,6 +281,10 @@ class FieldInput extends w.StatefulWidget {
   /// Called with the text for Enter without Shift, which then starts no line. Not while an input
   /// method is composing: that Enter is its own.
   final w.ValueChanged<String>? onEnter;
+
+  /// Called for Escape. Not while an input method is composing, which drops what it composes
+  /// with it: that one goes to nothing around the field either.
+  final w.VoidCallback? onEscape;
   @override
   w.State<FieldInput> createState() => _InputState();
 }
@@ -334,6 +339,14 @@ class _InputState extends w.State<FieldInput>
   bool _settling = false;
 
   w.KeyEventResult _key(w.FocusNode _, w.KeyEvent event) {
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        widget.onEscape != null) {
+      if (controller.value.isComposingRangeValid) {
+        return w.KeyEventResult.skipRemainingHandlers;
+      }
+      if (event is KeyDownEvent) widget.onEscape!();
+      return w.KeyEventResult.handled;
+    }
     final enter =
         event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter;
@@ -509,7 +522,7 @@ class _InputState extends w.State<FieldInput>
           pill: widget.search,
           child: input,
         );
-    if (widget.onEnter == null) return boxed;
+    if (widget.onEnter == null && widget.onEscape == null) return boxed;
     return w.Focus(
       canRequestFocus: false,
       skipTraversal: true,

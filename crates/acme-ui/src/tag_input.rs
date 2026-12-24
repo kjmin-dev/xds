@@ -29,6 +29,7 @@ use crate::components::field_note;
 use crate::components::field_outline;
 use crate::components::shadow;
 use crate::controls::Step;
+use crate::controls::composes;
 use crate::controls::move_index;
 use crate::controls::removable_tag;
 use crate::defaults::defaults;
@@ -615,6 +616,11 @@ impl RenderOnce for TagInput {
             .capture_action({
                 let state = state.clone();
                 move |_: &Enter, window, cx| {
+                    let input = state.read(cx).input.clone();
+                    if composes(&input, window, cx) {
+                        cx.stop_propagation();
+                        return;
+                    }
                     let kept = state.read(cx);
                     let reached = kept
                         .highlighted

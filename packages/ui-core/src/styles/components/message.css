@@ -121,13 +121,13 @@
     outline: none;
   }
 
-  .acme-message__action:disabled {
+  .acme-message__action[aria-disabled="true"] {
     opacity: 0.4;
     cursor: not-allowed;
   }
 
   @media (hover: hover) {
-    .acme-message__action:not(:disabled):hover {
+    .acme-message__action:not([aria-disabled="true"]):hover {
       background-color: var(--acme-color-background-base);
       color: var(--acme-color-text-primary);
     }

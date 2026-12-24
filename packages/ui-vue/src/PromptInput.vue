@@ -44,6 +44,7 @@ const emit = defineEmits<{
 
 const labels = useLabels();
 const submittable = computed(() => canSubmitPrompt(props.value, props.disabled, props.streaming));
+const shownModel = computed(() => props.model ?? props.models?.[0]?.value ?? "");
 const resolvedSubmit = computed(() => props.submitLabel ?? labels.value.send);
 const resolvedStop = computed(() => props.stopLabel ?? labels.value.stop);
 const resolvedAttach = computed(() => props.attachLabel ?? labels.value.attach);
@@ -66,6 +67,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
 const handleModelChange = (event: Event) => {
   const target = event.currentTarget as HTMLSelectElement;
   emit("modelChange", target.value);
+  keepValue(target, () => shownModel.value);
+};
+
+const handlePress = () => {
+  if (props.streaming) emit("stop");
+  else if (submittable.value) emit("submit", props.value);
 };
 </script>
 
@@ -119,7 +126,7 @@ const handleModelChange = (event: Event) => {
           :class="PROMPT_INPUT_PARTS.model"
           :aria-label="labels.model"
           :disabled="disabled"
-          :value="model ?? models[0]?.value ?? ''"
+          :value="shownModel"
           @change="handleModelChange"
         >
           <option v-for="option in models" :key="option.value" :value="option.value">
@@ -128,26 +135,19 @@ const handleModelChange = (event: Event) => {
         </select>
       </div>
       <div :class="PROMPT_INPUT_PARTS.trailing">
+        <!-- One button that is Send or Stop, so that it keeps the focus as a press turns it into the
+          other. With nothing to send it only says that it is disabled: the native attribute would
+          drop the focus as the prompt that was sent is cleared. -->
         <button
-          v-if="streaming"
           type="button"
-          :class="PROMPT_INPUT_PARTS.stop"
-          :aria-label="resolvedStop"
-          @click="emit('stop')"
+          :class="streaming ? PROMPT_INPUT_PARTS.stop : PROMPT_INPUT_PARTS.submit"
+          :aria-label="streaming ? resolvedStop : resolvedSubmit"
+          :disabled="disabled && !streaming"
+          :aria-disabled="(!streaming && !submittable) || undefined"
+          @click="handlePress"
         >
-          <Icon :icon="square" size="sm" />
-          <span>{{ resolvedStop }}</span>
-        </button>
-        <button
-          v-else
-          type="button"
-          :class="PROMPT_INPUT_PARTS.submit"
-          :aria-label="resolvedSubmit"
-          :disabled="!submittable"
-          @click="emit('submit', value)"
-        >
-          <Icon :icon="send" size="sm" />
-          <span>{{ resolvedSubmit }}</span>
+          <Icon :icon="streaming ? square : send" size="sm" />
+          <span>{{ streaming ? resolvedStop : resolvedSubmit }}</span>
         </button>
       </div>
     </div>

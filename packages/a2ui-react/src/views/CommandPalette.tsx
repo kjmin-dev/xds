@@ -1,5 +1,5 @@
 import { CommandPalette } from "@acme/ui";
-import { report, type View } from "./helpers.tsx";
+import { givenText, items, report, type View } from "./helpers.tsx";
 
 export const view: View<"CommandPalette"> = ({ props }) => (
   <CommandPalette
@@ -9,11 +9,11 @@ export const view: View<"CommandPalette"> = ({ props }) => (
     placeholder={props.placeholder}
     empty={props.empty}
     shortcut={props.shortcut}
-    commands={(props.commands ?? []).map((cmd, index) => ({
+    commands={items(props.commands).map((cmd, index) => ({
       id: cmd.id ?? String(index),
-      label: cmd.label ?? "",
-      description: cmd.description,
-      group: cmd.group,
+      label: String(cmd.label ?? ""),
+      description: givenText(cmd.description),
+      group: givenText(cmd.group),
       shortcut: cmd.shortcut,
       disabled: cmd.disabled,
     }))}

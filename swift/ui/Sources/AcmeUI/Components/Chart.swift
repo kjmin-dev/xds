@@ -76,11 +76,14 @@ public struct AcmeChart: View {
         [c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6]
     }
 
-    private func seriesColor(_ s: AcmeChartSeries, index: Int, colors c: ColorTokens) -> Color {
+    /// A color of the palette, counted from 1. Past its last they come round again.
+    private func color(_ number: Int, colors c: ColorTokens) -> Color {
         let pal = palette(colors: c)
-        let raw = s.colorIndex ?? (index + 1)
-        let slot = (((raw - 1) % pal.count) + pal.count) % pal.count
-        return pal[slot]
+        return pal[(((number - 1) % pal.count) + pal.count) % pal.count]
+    }
+
+    private func seriesColor(_ s: AcmeChartSeries, index: Int, colors c: ColorTokens) -> Color {
+        color(s.colorIndex ?? (index + 1), colors: c)
     }
 
     private struct PieSlice {
@@ -96,7 +99,6 @@ public struct AcmeChart: View {
         let total = raw.reduce(0.0, +)
         guard total > 0 else { return [] }
 
-        let pal = palette(colors: c)
         var start = -CGFloat.pi / 2
         var result: [PieSlice] = []
         for (i, val) in raw.enumerated() {
@@ -108,7 +110,8 @@ public struct AcmeChart: View {
             result.append(
                 PieSlice(
                     label: sliceLabel,
-                    color: pal[i % pal.count],
+                    // The series' color is the first slice's, and the others follow it.
+                    color: color((first.colorIndex ?? 1) + i, colors: c),
                     startAngle: start,
                     endAngle: end
                 )

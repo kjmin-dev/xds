@@ -16,11 +16,15 @@
 // build. With `android` and `ios`, the app is built for Android and for the iOS simulator, which
 // builds the package's native part from the package as pub.dev serves it.
 //
+// It also ejects every component of the library (`xds eject`), alone and all together, and
+// analyzes the copies: an app compiles them against the names that the package exports.
+//
 // The platforms default to render and android, and ios on macOS. Android needs the Android SDK
 // and a JDK; iOS needs Xcode. `--xds <binary>` names the CLI to scaffold and export with; by
 // default it is built from this repository.
 
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -389,6 +393,49 @@ async function render(dir: string, output: string, defines: string[] = []) {
   return pictures(output);
 }
 
+/**
+ * Compiles what `xds eject` copies into an app: each component alone, as an app takes one, and all
+ * of them together. Each set is a directory of one package, so that Dart analyzes them once.
+ */
+async function checkEjected(xds: string, library: string) {
+  const app = join(work, "ejected");
+  const pubspec = [
+    "name: ejected",
+    "publish_to: none",
+    "environment:",
+    "  sdk: ^3.14.0",
+    "dependencies:",
+    "  flutter:",
+    "    sdk: flutter",
+    `  ${PACKAGE}:`,
+    `    path: ${JSON.stringify(library)}`,
+    "",
+  ].join("\n");
+  const listed = JSON.parse(
+    execFileSync(xds, ["components", "--client", "dart-flutter", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  ) as { components: { name: string }[] };
+  const sets = [...listed.components.map(({ name }) => name), "--all"];
+  await mkdir(join(app, "lib"), { recursive: true });
+  await writeFile(join(app, "pubspec.yaml"), pubspec);
+  for (const set of sets) {
+    // `xds eject` keeps a record of what an app has ejected, so each set is an app of its own.
+    const one = join(work, "ejected-from", set.replace("--", ""));
+    await mkdir(one, { recursive: true });
+    await writeFile(join(one, "pubspec.yaml"), pubspec);
+    execFileSync(xds, ["eject", set, "--library", "flutter", "--json"], { cwd: one });
+    await rename(
+      join(one, "lib/components/xds"),
+      join(app, "lib", set.replace("--", "").toLowerCase()),
+    );
+  }
+  run(flutter(), ["pub", "get"], app);
+  run(flutter(), ["analyze", "--no-pub", "--no-fatal-infos"], app);
+  console.log(`The copies of ${sets.length - 1} components compile, alone and together.`);
+}
+
 // ----------------------------------------------------------------------------- the run
 
 const version = await releaseVersion(root);
@@ -403,6 +450,7 @@ const reference = join(work, "scaffold");
 await scaffold(xds, reference);
 run(flutter(), ["pub", "get", "--enforce-lockfile"], join(reference, "flutter"));
 const consumer = await consumerApp(xds, reference, library, version);
+await checkEjected(xds, library);
 
 if (platforms.has("render")) {
   // The custom theme as the scaffold's token build writes it.

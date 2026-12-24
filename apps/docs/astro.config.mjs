@@ -34,7 +34,7 @@ export default defineConfig({
       title: "xds",
       logo: { src: "./src/assets/xds-logo.svg", replacesTitle: true },
       description:
-        "One design system across different stacks: share DTCG design tokens, WCAG contrast-checked themes, and 58 components across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI—installed as libraries or scaffolded with the xds CLI.",
+        "One design system across different stacks: share DTCG design tokens, WCAG contrast-checked themes, and one component contract across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI—installed as libraries or scaffolded with the xds CLI.",
       head: [
         {
           tag: "link",
@@ -109,7 +109,7 @@ export default defineConfig({
             {
               label: "Component reference",
               description:
-                "all 58 component contracts, usage rules, options, and platform availability across nine clients",
+                "every component's contract, usage rules, options, and platform availability on each client",
               paths: ["components/**"],
             },
           ],

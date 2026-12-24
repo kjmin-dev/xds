@@ -52,9 +52,6 @@ export function Conversation(props: ConversationProps) {
     return layout ? layout.keys.slice(layout.start, layout.end) : [];
   });
   const windowed = createMemo(() => feed.layout() !== undefined);
-  const empty = () => (
-    <Show when={props.empty}>{(text) => <div class={CONVERSATION_PARTS.empty}>{text()}</div>}</Show>
-  );
 
   return (
     <div
@@ -80,15 +77,8 @@ export function Conversation(props: ConversationProps) {
           class={CONVERSATION_PARTS.messages}
           style={feed.style()}
         >
-          <Show
-            when={windowed()}
-            fallback={
-              <Show when={props.children} fallback={empty()}>
-                {props.children}
-              </Show>
-            }
-          >
-            <For each={drawn()} fallback={empty()}>
+          <Show when={windowed()} fallback={props.children}>
+            <For each={drawn()}>
               {(_, place) => {
                 const index = createMemo(() => start() + place());
                 return (
@@ -100,6 +90,10 @@ export function Conversation(props: ConversationProps) {
             </For>
           </Show>
         </div>
+        {/* Shown by the stylesheet while there are no messages before it. */}
+        <Show when={props.empty}>
+          {(text) => <div class={CONVERSATION_PARTS.empty}>{text()}</div>}
+        </Show>
       </div>
       <Show when={!feed.atBottom()}>
         <button

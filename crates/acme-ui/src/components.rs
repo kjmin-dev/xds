@@ -14,7 +14,9 @@ use acme_tokens as tokens;
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{
     Sizable as _, Size, ThemeStyled as _,
-    input::{Escape, Input, InputEditsEvent, InputEvent, InputState, Textarea, TextareaState},
+    input::{
+        Enter, Escape, Input, InputEditsEvent, InputEvent, InputState, Textarea, TextareaState,
+    },
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -36,7 +38,7 @@ use crate::a11y::{
 use crate::button_variants::resolve_card_appearance;
 
 use crate::controls::{
-    ClickHandler, IconSize, SpinnerSize, focus_handle, icon, icon_filled, spinner,
+    ClickHandler, IconSize, SpinnerSize, composes, focus_handle, icon, icon_filled, spinner,
 };
 use crate::defaults::defaults;
 use crate::direction::{Direction, DirectionalExt as _, along_line, direction};
@@ -1175,6 +1177,14 @@ impl SearchField {
         let disabled = self.disabled;
         div()
             .w_full()
+            .capture_action({
+                let state = state.clone();
+                move |_: &Enter, window, cx| {
+                    if composes(&state, window, cx) {
+                        cx.stop_propagation();
+                    }
+                }
+            })
             .capture_action(move |_: &Escape, window, cx| {
                 if disabled || state.read(cx).value().is_empty() {
                     cx.propagate();

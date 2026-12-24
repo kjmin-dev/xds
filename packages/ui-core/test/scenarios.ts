@@ -23,6 +23,7 @@ import { controlled } from "./scenarios/controlled.ts";
 import {
   conversation,
   conversationControlled,
+  conversationEmpty,
   conversationLong,
 } from "./scenarios/conversation.ts";
 import { copyButton } from "./scenarios/copy-button.ts";
@@ -72,7 +73,7 @@ import { spoiler } from "./scenarios/spoiler.ts";
 import { statCard } from "./scenarios/stat-card.ts";
 import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
-import { table, tableRows, tableSticky } from "./scenarios/table.ts";
+import { table, tableEdits, tableRows, tableSticky } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
@@ -114,6 +115,7 @@ export const SCREENS = {
   controlled: controlled(),
   conversation: conversation(),
   "conversation-controlled": conversationControlled(),
+  "conversation-empty": conversationEmpty(),
   "conversation-long": conversationLong(),
   "copy-button": copyButton(),
   "custom-variants": customVariants(),
@@ -163,6 +165,7 @@ export const SCREENS = {
   "status-dot": statusDot(),
   steps: steps(),
   table: table(),
+  "table-edits": tableEdits(),
   "table-rows": tableRows(),
   "table-sticky": tableSticky(),
   tabs: tabs(),

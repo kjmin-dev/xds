@@ -7,6 +7,7 @@ import {
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
+  isCompositionKey,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
   rootAttributes,
@@ -86,6 +87,7 @@ export function CommandPalette(props: CommandPaletteProps) {
   };
 
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isCompositionKey(event.nativeEvent)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       onOpenChange?.(false);

@@ -19,6 +19,7 @@
 
 <script lang="ts">
   import {
+    buttonClass,
     clampWizardStep,
     classes,
     countLabel,
@@ -114,15 +115,23 @@
     >
       {previousLabel ?? labels().back}
     </Button>
-    <!-- One button through every step, so that it keeps the focus as the last one renames it. -->
-    <Button
-      variant="primary"
-      size="sm"
-      class={last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next}
-      disabled={!canAdvance}
-      onPress={() => (last ? onComplete?.() : onStepChange?.(safeStep + 1))}
+    <!-- One button through every step, so that it keeps the focus as the last one renames it. A
+      step that cannot be left yet only says so: the native attribute, which is all a Button has,
+      would drop the focus of the person who came to it with this button. -->
+    <button
+      type="button"
+      class={classes(
+        buttonClass({ variant: "primary", size: "sm" }),
+        last ? FORM_WIZARD_PARTS.complete : FORM_WIZARD_PARTS.next,
+      )}
+      aria-disabled={!canAdvance || undefined}
+      onclick={() => {
+        if (!canAdvance) return;
+        if (last) onComplete?.();
+        else onStepChange?.(safeStep + 1);
+      }}
     >
       {last ? (completeLabel ?? labels().complete) : (nextLabel ?? labels().next)}
-    </Button>
+    </button>
   </div>
 </div>

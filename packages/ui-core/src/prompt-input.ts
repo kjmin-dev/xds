@@ -1,3 +1,5 @@
+import { type CompositionKey, isCompositionKey } from "./composition.ts";
+
 export type PromptOption = {
   value: string;
   label: string;
@@ -63,21 +65,13 @@ export function formatRemoveAttachmentLabel(template: string, name: string): str
   return template.replace("{name}", name);
 }
 
-type EnterKey = {
-  readonly key: string;
-  readonly shiftKey: boolean;
-  readonly isComposing: boolean;
-  readonly keyCode: number;
-};
+type EnterKey = CompositionKey & { readonly key: string; readonly shiftKey: boolean };
 
 /**
  * Whether a key pressed in the field submits: Enter, with a mouse or a trackpad at hand. On a
  * touch screen's keyboard, which has no Shift+Enter, Enter starts a line and the button submits.
  */
-export function submitsPrompt({ key, shiftKey, isComposing, keyCode }: EnterKey): boolean {
-  if (key !== "Enter" || shiftKey) return false;
-  // Enter that ends an input method's composition is the input method's. Safari ends the
-  // composition before it sends the key, and marks the key with this code alone.
-  if (isComposing || keyCode === 229) return false;
+export function submitsPrompt(event: EnterKey): boolean {
+  if (event.key !== "Enter" || event.shiftKey || isCompositionKey(event)) return false;
   return globalThis.matchMedia?.("(any-pointer: fine)").matches !== false;
 }

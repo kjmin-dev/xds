@@ -23,14 +23,11 @@ const ROWS = [
   { id: "3", cells: ["Logo.svg", "Ada Lovelace", "48 KB"] },
 ];
 
-test("visibleTableColumns respects hiddenColumns and hideable: false", () => {
+test("the app hides any column, also one that a person cannot", () => {
   const visible = visibleTableColumns(COLUMNS, ["name", "size"]);
   assert.deepEqual(
     visible.map((c) => ({ key: c.column.key, index: c.index })),
-    [
-      { key: "name", index: 0 },
-      { key: "owner", index: 1 },
-    ],
+    [{ key: "owner", index: 1 }],
   );
 });
 

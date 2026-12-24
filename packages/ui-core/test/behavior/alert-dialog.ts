@@ -17,6 +17,14 @@ export function describeAlertDialog(mount: Mount) {
       await page.getByRole("button", { name: "Open alert" }).click();
       await page.getByRole("button", { name: "Delete" }).click();
       await expect.element(page.getByText("Confirmed")).toBeVisible();
+
+      // Closed, it leaves Escape to the page.
+      expect(
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+        ),
+      ).toBe(true);
+      await expect.element(page.getByText("Confirmed")).toBeVisible();
     });
   });
 }

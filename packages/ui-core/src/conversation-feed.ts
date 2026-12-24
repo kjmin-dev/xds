@@ -158,7 +158,7 @@ export type ConversationFeed = {
   view: () => FeedView;
   subscribe: (listener: () => void) => () => void;
   /**
-   * Follows `scroller`, whose only child `content` holds the messages, and returns what stops it.
+   * Follows `scroller`, whose child `content` holds the messages, and returns what stops it.
    * With `windowed`, the children of `content` are the rows drawn, each with its place among all
    * the messages in `data-index`.
    */

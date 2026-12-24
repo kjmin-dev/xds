@@ -42,7 +42,7 @@ class Home extends StatelessWidget {
 }
 ```
 
-`XdsTheme` gives the components under it their tokens. The color mode follows the system, and the control sizes follow the platform: touch on Android and iOS, and pointer on the desktop. `package:xds_ui/xds_ui.dart` exports Flutter's widgets library except the names of its own components (`Text`, `Icon`, `Banner`, `RadioGroup`). An app that also imports Material imports the library with a prefix, since Material has components of the same names. The design preview is `DesignPreview(location: Uri.parse('/design'), onBack: …, onToggleTheme: …)`, under a `Navigator`. It shows every token and component as a scaffolded app's design screen does.
+`XdsTheme` gives the components under it their tokens. The color mode follows the system, and the control sizes follow the platform: touch on Android and iOS, and pointer on the desktop. `package:xds_ui/xds_ui.dart` exports Flutter's widgets library except the names that its own components take: `AspectRatio`, `Banner`, `FormField`, `Icon`, `RadioGroup`, `Stack`, `Table`, `TableRow` and `Text`. For Flutter's own `Stack`, import it under a prefix: `import 'package:flutter/widgets.dart' as flutter;` and `flutter.Stack(…)`. An app that also imports Material imports the library with a prefix, since Material has components of the same names. The design preview is `DesignPreview(location: Uri.parse('/design'), onBack: …, onToggleTheme: …)`, under a `Navigator`. It shows every token and component as a scaffolded app's design screen does.
 
 ## Customization
 
@@ -52,7 +52,7 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | --- | --- |
 | 0. Mode | `XdsTheme(brightness: Brightness.dark)`. Without `brightness`, it follows the `XdsTheme` around it, or the system. `input: Input.touch` picks the touch sizes instead of the platform's |
 | 1. Preset | `XdsTheme(theme: oceanTheme)`, from `package:xds_ui/themes.dart`. Presets: `forestTheme`, `indigoTheme` (the default), `oceanTheme`, `plumTheme`, `sunsetTheme` |
-| 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format flutter -o lib/brand.dart`. It checks the file like `xds check-theme` and writes `const brandTheme = ThemeTokens(…)`. Pass it as `XdsTheme(theme: brandTheme)` |
+| 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format flutter -o lib/brand.dart`. It checks the file like `xds check-theme` and writes `const brandTheme = ThemeTokens(…)`. Pass it as `XdsTheme(theme: brandTheme)`. Export it again when you upgrade the library: a release that adds tokens adds required fields |
 | 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format flutter -o lib/variants.dart`, and pass `const CustomButtonVariant` values (implementing `ButtonVariantStyle`) to `Button`, `IconButton`, or `Defaults` |
 | 6. Component defaults | `Defaults(value: ComponentDefaults(button: ButtonDefaults(variant: ButtonVariant.primary)), child: …)` gives the components inside it a variant (built-in `ButtonVariant` or `CustomButtonVariant`), size, tone, shape, ratio or layout when the app passes none |
 | 7. Instance | Flutter has no styling hook that a widget takes from outside: the app places a component with the widgets around it (`Padding`, `SizedBox`, `Expanded`), and fills the slots where the contract has them (`leading`, `trailing`, `action`) |

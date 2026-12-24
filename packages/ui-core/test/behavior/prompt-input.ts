@@ -94,9 +94,32 @@ export function describePromptInput(mount: Mount) {
       await expect.element(field()).toHaveValue("");
     });
 
+    test("the focus stays on its button as Send becomes Stop, and Send with nothing to send", async () => {
+      await mount("prompt-input");
+      const button = (name: string) => page.getByRole("button", { name, exact: true });
+      (button("Ask").element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(button("Stop")).toHaveFocus();
+      await expect.element(button("Stop")).not.toHaveAttribute("aria-disabled");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(button("Ask")).toHaveFocus();
+      await expect.element(button("Ask")).toHaveAttribute("aria-disabled", "true");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(button("Ask")).toBeVisible();
+      await expect.element(output("Submitted")).toHaveTextContent("Hello");
+    });
+
+    test("goes on showing the model of an owner that takes no other", async () => {
+      await mount("prompt-input");
+      const model = page.getByRole("combobox", { name: "Model" }).last();
+      await expect.element(model).toHaveValue("large");
+      await model.selectOptions("small");
+      await expect.element(model).toHaveValue("large");
+    });
+
     test("names its model choice and the attachment a button removes", async () => {
       await mount("prompt-input");
-      const model = page.getByRole("combobox", { name: "Model" });
+      const model = page.getByRole("combobox", { name: "Model" }).first();
       await model.selectOptions("deep");
       await expect.element(model).toHaveValue("deep");
       await page.getByRole("button", { name: "Remove notes.md" }).click();

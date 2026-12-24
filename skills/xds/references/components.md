@@ -10,7 +10,7 @@ xds components Badge --json                         # one component's contract a
 xds components Badge --client web-react --code --json  # source for one client only
 ```
 
-Prefer `--client <target>` with `--code` so you load only the stack you are editing instead of reading all eight clients or the full `design/components.json` into context. These commands read the component contract in `design/components.json`.
+Prefer `--client <target>` with `--code` so you load only the stack you are editing instead of reading every client or the full `design/components.json` into context. These commands read the component contract in `design/components.json`.
 
 ## Where the code is
 
@@ -43,7 +43,7 @@ Prefer `--client <target>` with `--code` so you load only the stack you are edit
 
 ## Multi-client agent workflow
 
-Implementing a component across all eight clients in one sequential agent session grows context past compaction thresholds, wiping the prompt cache and re-reading unrelated clients on every turn. Split cross-client changes into two phases:
+Implementing a component across every client in one sequential agent session grows context past compaction thresholds, wiping the prompt cache and re-reading unrelated clients on every turn. Split cross-client changes into two phases:
 
 1. **Shared contract phase (one small session)** — finalize tokens in `design/tokens`, contrast pairings in `tools/design-build/src/contrast.ts`, and the component entry in `design/components.json`, then run `mise run tokens`.
 2. **Per-stack implementation phase** — handle each stack in a focused worker or subagent (web core + the four web libraries together, React Native, GPUI, Compose, Flutter) using the same model and tool set so the static prompt prefix stays cached. Each worker reads only its own reference component (`xds components <Similar> --client <target> --code --json`) and runs only its stack's verification before returning a concise summary.

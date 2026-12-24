@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   type HostInstance,
+  I18nManager,
   Modal,
   Pressable,
   type StyleProp,
@@ -227,7 +228,8 @@ export function AppShell({
               {
                 paddingTop: insets.top + space[4],
                 paddingBottom: insets.bottom + space[4],
-                paddingStart: insets.left + space[4],
+                // The drawer is at the start edge, and an inset is of the left or the right.
+                paddingStart: (I18nManager.isRTL ? insets.right : insets.left) + space[4],
                 backgroundColor: colors.backgroundRaised,
                 borderEndColor: colors.borderDefault,
               },

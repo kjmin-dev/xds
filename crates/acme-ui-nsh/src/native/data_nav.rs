@@ -315,13 +315,13 @@ pub struct TableProps {
     pub expand_row_label: Prop<Option<SharedString>>,
     /// What a screen reader calls the button that collapses an expanded row.
     pub collapse_row_label: Prop<Option<SharedString>>,
-    /// Shows per-column filter inputs under the header row.
+    /// Puts a filter over every column that does not say otherwise itself.
     pub filterable: Prop<Option<bool>>,
     /// The active per-column filter queries.
     pub filters: Prop<Option<Vec<TableFilter>>>,
     /// What a screen reader calls a column's filter input.
     pub filter_column_label: Prop<Option<SharedString>>,
-    /// Shows a toolbar to toggle hideable columns on and off.
+    /// Shows a toolbar to toggle columns on and off, but for those with `hideable: false`.
     pub column_toggle: Prop<Option<bool>>,
     /// Keys of columns currently hidden from view.
     pub hidden_columns: Prop<Option<Vec<SharedString>>>,
@@ -329,7 +329,7 @@ pub struct TableProps {
     pub columns_label: Prop<Option<SharedString>>,
     /// Column key used to group rows under shared group headers.
     pub group_by: Prop<Option<SharedString>>,
-    /// Allows inline editing of cells in editable columns.
+    /// Lets a person edit the cells of every column that does not say otherwise itself.
     pub editable: Prop<Option<bool>>,
     /// What a screen reader calls an inline cell editor.
     pub edit_cell_label: Prop<Option<SharedString>>,
@@ -362,8 +362,11 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
     let held_expanded_rows = controlled(props.expanded_rows);
     let held_filters = controlled(props.filters);
     let held_hidden_columns = controlled(props.hidden_columns);
+    // An edit the app takes changes the rows, while the next cell is open already.
+    let editing = c::CellEditing::new();
     dynamic(move || {
         let mut it = c::Table::new(props.columns.get(), props.rows.get());
+        it.editing = Some(editing);
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }

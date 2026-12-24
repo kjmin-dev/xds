@@ -127,7 +127,10 @@ export type TableProps = {
   expandRowLabel?: string;
   /** Accessible name for collapsing a row: `collapseRow` of `Labels` unless set. */
   collapseRowLabel?: string;
-  /** Enables per-column filter inputs below the header row. */
+  /**
+   * Puts a filter input under the header of each column. A column's own `filterable` wins: `false`
+   * leaves it out, and `true` gives it one without this.
+   */
   filterable?: boolean;
   /** Controlled list of active per-column filters. */
   filters?: readonly TableFilter[];
@@ -135,7 +138,7 @@ export type TableProps = {
   onFiltersChange?: (filters: TableFilter[]) => void;
   /** Accessible name prefix for column filter inputs: `filterColumn` of `Labels` unless set. */
   filterColumnLabel?: string;
-  /** Enables a toolbar control to show or hide hideable columns. */
+  /** Enables a toolbar control to show or hide the columns that do not say `hideable: false`. */
   columnToggle?: boolean;
   /** Controlled list of hidden column keys. */
   hiddenColumns?: readonly string[];
@@ -145,9 +148,15 @@ export type TableProps = {
   columnsLabel?: string;
   /** Column key used to group visible rows under labeled group headers. */
   groupBy?: string;
-  /** Enables inline cell editing on editable columns. */
+  /**
+   * Lets a person edit the cells of each column. A column's own `editable` wins: `false` leaves it
+   * out, and `true` lets its cells be edited without this.
+   */
   editable?: boolean;
-  /** Called when an inline cell edit is committed. */
+  /**
+   * Called with the text of an edited cell, once: on Return, as the field is left, or as another
+   * cell is opened.
+   */
   onCellEdit?: (edit: TableCellEdit) => void;
   /** Accessible name prefix for editable cells: `editCell` of `Labels` unless set. */
   editCellLabel?: string;
@@ -207,7 +216,6 @@ export function columnWeights(
 type EditingCell = {
   rowId: string;
   column: string;
-  original: string;
   draft: string;
 };
 
@@ -322,7 +330,10 @@ export function Table({
     activeExpandedRows,
     onExpandedRowsChange,
   });
-  const editRef = useLatest({ editingCell, onCellEdit });
+  const onCellEditRef = useLatest(onCellEdit);
+  // The open edit as the last event left it. Return is followed by the blur of the field, and the
+  // blur of one cell can come after the next is open, before the table has drawn either.
+  const openEditRef = useRef<EditingCell | null>(null);
 
   const toggleAll = () => {
     onSelectedRowsChange?.(toggleAllRows(visibleRows, selectedRows));
@@ -357,21 +368,37 @@ export function Table({
     onHiddenColumnsChange?.(next);
   };
 
+  const changeEdit = (next: EditingCell | null) => {
+    openEditRef.current = next;
+    setEditingCell(next);
+  };
+
+  const finishEdit = () => {
+    const open = openEditRef.current;
+    if (!open) return;
+    changeEdit(null);
+    onCellEditRef.current?.({ rowId: open.rowId, column: open.column, value: open.draft });
+  };
+
+  /** Whether the edit that is open is of this cell, and not of one opened since. */
+  const isOpen = (rowId: string, column: string) =>
+    openEditRef.current?.rowId === rowId && openEditRef.current.column === column;
+
   const handleStartEdit = (rowId: string, column: string, value: string) => {
-    setEditingCell({ rowId, column, original: value, draft: value });
+    finishEdit();
+    changeEdit({ rowId, column, draft: value });
   };
 
-  const handleDraftChange = (draft: string) => {
-    setEditingCell((prev) => (prev ? { ...prev, draft } : null));
+  const handleDraftChange = (rowId: string, column: string, draft: string) => {
+    if (isOpen(rowId, column)) changeEdit({ rowId, column, draft });
   };
 
-  const handleCommitEdit = () => {
-    const { editingCell: current, onCellEdit: emit } = editRef.current;
-    if (!current) return;
-    setEditingCell(null);
-    if (current.draft !== current.original) {
-      emit?.({ rowId: current.rowId, column: current.column, value: current.draft });
-    }
+  const handleCommitEdit = (rowId: string, column: string) => {
+    if (isOpen(rowId, column)) finishEdit();
+  };
+
+  const handleCancelEdit = (rowId: string, column: string) => {
+    if (isOpen(rowId, column)) changeEdit(null);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -448,6 +475,7 @@ export function Table({
         onStartEdit={handleStartEdit}
         onDraftChange={handleDraftChange}
         onCommitEdit={handleCommitEdit}
+        onCancelEdit={handleCancelEdit}
       />
     );
   };
@@ -505,9 +533,10 @@ export function Table({
     );
   });
 
+  const hasFilters = visibleColumns.some(({ column }) => column.filterable ?? filterable);
   const filterCells = visibleColumns.map(({ column }, visibleIndex) => (
     <View key={column.key} style={[styles.filterCell, layout.cells[visibleIndex]]}>
-      {column.filterable !== false ? (
+      {(column.filterable ?? filterable) ? (
         <TextInput
           aria-label={`${resolvedFilterColumn} ${column.label}`}
           value={filterByColumn.get(column.key) ?? ""}
@@ -551,7 +580,7 @@ export function Table({
         {headerCells.slice(1)}
       </View>
 
-      {filterable ? (
+      {hasFilters ? (
         <View
           role="row"
           style={[
@@ -919,8 +948,9 @@ type RowProps = {
   editingColumn: string | undefined;
   editingDraft: string;
   onStartEdit: (rowId: string, column: string, value: string) => void;
-  onDraftChange: (draft: string) => void;
-  onCommitEdit: () => void;
+  onDraftChange: (rowId: string, column: string, draft: string) => void;
+  onCommitEdit: (rowId: string, column: string) => void;
+  onCancelEdit: (rowId: string, column: string) => void;
 };
 
 /** A row: drawn again only when its own cells, state, or the columns change. */
@@ -946,6 +976,7 @@ const Row = memo(
     onStartEdit,
     onDraftChange,
     onCommitEdit,
+    onCancelEdit,
   }: RowProps) => {
     const styles = useStyles();
     const colors = useColors();
@@ -954,18 +985,25 @@ const Row = memo(
 
     const rowCells = columns.map(({ column, index }, visibleIndex) => {
       const cellValue = row.cells[index] ?? "";
-      const isEditable = editable && column.editable !== false;
+      const isEditable = column.editable ?? editable;
       const isEditing = isEditable && editingColumn === column.key;
       const end = column.align === "end";
+      const cancelOnEscape = ({ nativeEvent }: { nativeEvent: { key: string } }) => {
+        if (nativeEvent.key === "Escape") onCancelEdit(row.id, column.key);
+      };
       return (
         <View key={column.key} role="cell" style={[styles.cell, cells[visibleIndex]]}>
           {isEditing ? (
             <TextInput
               aria-label={`${editCellLabel} ${column.label}`}
               value={editingDraft}
-              onChangeText={onDraftChange}
-              onSubmitEditing={onCommitEdit}
-              onBlur={onCommitEdit}
+              onChangeText={(text) => onDraftChange(row.id, column.key, text)}
+              onSubmitEditing={() => onCommitEdit(row.id, column.key)}
+              onBlur={() => onCommitEdit(row.id, column.key)}
+              // On iOS React Native names Escape among the keys typed, where UIKit passes it on. On
+              // Android it is a key of the view, told of only with React Native's key events on.
+              onKeyPress={cancelOnEscape}
+              onKeyDown={cancelOnEscape}
               returnKeyType="done"
               autoFocus
               style={[

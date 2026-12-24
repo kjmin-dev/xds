@@ -1,9 +1,9 @@
 import { Tabs } from "@acme/ui";
-import { glyph, type View } from "./helpers.tsx";
+import { glyph, items, type View } from "./helpers.tsx";
 
 export const view: View<"Tabs"> = ({ props }) => (
   <Tabs
-    items={(props.items ?? []).map((item) => ({
+    items={items(props.items).map((item) => ({
       value: item.value ?? "",
       label: item.label ?? "",
       icon: glyph(item.icon),

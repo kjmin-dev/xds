@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 
 export function describeMessage(mount: Mount) {
@@ -10,10 +10,25 @@ export function describeMessage(mount: Mount) {
       await page.getByRole("button", { name: "Next branch" }).click();
       await expect.element(page.getByText("2 / 2")).toBeVisible();
       await expect.element(page.getByText("Step 2 of 2")).toBeInTheDocument();
-      await expect.element(page.getByRole("button", { name: "Next branch" })).toBeDisabled();
+      const next = page.getByRole("button", { name: "Next branch" });
+      await expect.element(next).toHaveAttribute("aria-disabled", "true");
       const helpful = page.getByRole("button", { name: "Helpful", exact: true });
       await helpful.click();
       await expect.element(helpful).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("the button of a branch at an end keeps the focus, and does nothing", async () => {
+      await mount("message");
+      const button = (name: string) => page.getByRole("button", { name });
+      await expect.element(button("Previous branch")).toHaveAttribute("aria-disabled", "true");
+      (button("Next branch").element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("2 / 2")).toBeVisible();
+      await expect.element(button("Next branch")).toHaveAttribute("aria-disabled", "true");
+      await expect.element(button("Next branch")).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("2 / 2")).toBeVisible();
+      await expect.element(button("Previous branch")).not.toHaveAttribute("aria-disabled");
     });
 
     test("without an author, is from what the labels call its role", async () => {

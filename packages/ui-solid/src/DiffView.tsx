@@ -3,6 +3,7 @@ import {
   type DiffViewBaseProps,
   classes,
   diffLinePrefix,
+  diffLineType,
   diffStats,
   rootPart,
   splitDiffRows,
@@ -78,7 +79,7 @@ export function DiffView(props: DiffViewProps) {
         >
           <For each={props.lines}>
             {(line) => (
-              <div class={DIFF_VIEW_PARTS.line} data-type={line.type}>
+              <div class={DIFF_VIEW_PARTS.line} data-type={diffLineType(line.type)}>
                 <Show when={showLineNumbers()}>
                   <span class={DIFF_VIEW_PARTS.gutter} aria-hidden="true">
                     {line.oldLine ?? ""}

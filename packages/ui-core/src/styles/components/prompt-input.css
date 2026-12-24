@@ -181,7 +181,7 @@
     color: var(--acme-color-text-on-accent);
   }
 
-  .acme-prompt-input__submit:disabled {
+  .acme-prompt-input__submit:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.45;
     cursor: not-allowed;
   }

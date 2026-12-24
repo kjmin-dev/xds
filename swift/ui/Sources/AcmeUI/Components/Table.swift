@@ -47,9 +47,12 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
     public let sortable: Bool
     public let numeric: Bool
     public let minWidth: CGFloat
-    public let filterable: Bool
-    public let editable: Bool
-    public let hideable: Bool
+    /// Whether the column has a filter. Nil takes the table's `filterable`.
+    public let filterable: Bool?
+    /// Whether its cells can be edited. Nil takes the table's `editable`.
+    public let editable: Bool?
+    /// False for a column that cannot be hidden through the table's `columnToggle`.
+    public let hideable: Bool?
 
     public var id: String { key }
 
@@ -59,9 +62,9 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
         sortable: Bool = false,
         numeric: Bool = false,
         minWidth: CGFloat = 110,
-        filterable: Bool = false,
-        editable: Bool = false,
-        hideable: Bool = false
+        filterable: Bool? = nil,
+        editable: Bool? = nil,
+        hideable: Bool? = nil
     ) {
         self.key = key
         self.title = title
@@ -90,9 +93,37 @@ public struct TableRow: Sendable, Equatable, Hashable, Identifiable {
 
 public typealias AcmeTableRow = TableRow
 
-private struct EditingCell: Equatable {
-    let rowId: String
-    let column: String
+/// The cell of a table that is open for editing, one at a time, and the text typed in it. Its
+/// text is handed over once, however many ways the field is left by.
+struct TableCellEditor: Equatable {
+    struct Cell: Hashable {
+        let rowId: String
+        let column: String
+    }
+
+    private(set) var cell: Cell?
+    var draft = ""
+
+    /// Opens a cell, and gives the edit of the one that was open.
+    mutating func open(_ next: Cell, text: String) -> AcmeTableCellEdit? {
+        let edit = cell.flatMap { commit($0) }
+        cell = next
+        draft = text
+        return edit
+    }
+
+    /// Closes a cell and gives its edit, or nil where it is not open anymore: Return is followed
+    /// by the loss of the focus, and the next cell can be open before this one's field has lost it.
+    mutating func commit(_ left: Cell) -> AcmeTableCellEdit? {
+        guard cell == left else { return nil }
+        cell = nil
+        return AcmeTableCellEdit(rowId: left.rowId, column: left.column, value: draft)
+    }
+
+    /// Closes the open cell and leaves it as it was.
+    mutating func cancel() {
+        cell = nil
+    }
 }
 
 /// What the body of a table lists: its rows, each group's under a header.
@@ -167,8 +198,8 @@ public struct AcmeTable: View {
     @State private var internalHiddenColumns: [String] = []
     @State private var ownPage = 1
     @State private var showColumnPicker = false
-    @State private var editingCell: EditingCell?
-    @State private var draftValue = ""
+    @State private var editor = TableCellEditor()
+    @FocusState private var focusedCell: TableCellEditor.Cell?
     /// The width the table fills when it scrolls its rows itself, and nil when a page scrolls it.
     @State private var ownScrollWidth: CGFloat?
 
@@ -318,9 +349,21 @@ public struct AcmeTable: View {
         onHiddenColumnsChange?(next)
     }
 
-    private func commitEdit(rowId: String, columnKey: String) {
-        onCellEdit?(AcmeTableCellEdit(rowId: rowId, column: columnKey, value: draftValue))
-        editingCell = nil
+    static func hasFilter(_ column: TableColumn, filterable: Bool) -> Bool {
+        column.filterable ?? filterable
+    }
+
+    static func canEdit(_ column: TableColumn, editable: Bool) -> Bool {
+        column.editable ?? editable
+    }
+
+    /// The columns that `columnToggle` lists.
+    static func hideable(_ columns: [TableColumn]) -> [TableColumn] {
+        columns.filter { $0.hideable != false }
+    }
+
+    private func handOver(_ edit: AcmeTableCellEdit?) {
+        if let edit { onCellEdit?(edit) }
     }
 
     public var body: some View {
@@ -332,9 +375,8 @@ public struct AcmeTable: View {
         let activeHidden = hiddenColumns ?? internalHiddenColumns
         let hiddenSet = Set(activeHidden)
         let visibleColumns = columns.filter { !hiddenSet.contains($0.key) }
-        let hideableColumns = columns.filter(\.hideable)
-        let toggleableColumns = hideableColumns.isEmpty ? columns : hideableColumns
-        let hasFilterRow = visibleColumns.contains { filterable || $0.filterable }
+        let hideableColumns = Self.hideable(columns)
+        let hasFilterRow = visibleColumns.contains { Self.hasFilter($0, filterable: filterable) }
 
         let filteredRows: [TableRow] = {
             guard hasFilterRow, !activeFilters.isEmpty else { return rows }
@@ -382,7 +424,7 @@ public struct AcmeTable: View {
         let chunkSize = windowed ? Self.rowsPerChunk : max(1, items.count)
 
         VStack(alignment: .trailing, spacing: theme.space.s3) {
-            if columnToggle && !toggleableColumns.isEmpty {
+            if columnToggle && !hideableColumns.isEmpty {
                 HStack {
                     Spacer(minLength: 0)
                     SwiftUI.Button {
@@ -412,7 +454,7 @@ public struct AcmeTable: View {
                     .accessibilityLabel(columnsLabel ?? labels.columns)
                     .popover(isPresented: $showColumnPicker) {
                         VStack(alignment: .leading, spacing: theme.space.s2) {
-                            ForEach(toggleableColumns) { column in
+                            ForEach(hideableColumns) { column in
                                 AcmeCheckbox(
                                     column.title,
                                     checked: Binding(
@@ -507,7 +549,7 @@ public struct AcmeTable: View {
                                     windowed: windowed,
                                     startsNear: start == 0,
                                     // The field being edited would lose its focus with its row.
-                                    pinned: editingCell.map { cell in
+                                    pinned: editor.cell.map { cell in
                                         chunk.contains { $0.id == .row(cell.rowId) }
                                     } ?? false
                                 ) {
@@ -553,6 +595,10 @@ public struct AcmeTable: View {
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             // Every cell has another width in another size of text.
             .onChange(of: dynamicTypeSize) { cellWidths = [:] }
+            // Of the table and not of the field, which is gone by then where another cell opened.
+            .onChange(of: focusedCell) { left, _ in
+                if let left { handOver(editor.commit(left)) }
+            }
             .fittedHeight()
             .onGeometryChange(for: CGFloat?.self) { proxy in
                 proxy.bounds(of: .scrollView(axis: .vertical)) == nil ? proxy.size.width : nil
@@ -603,7 +649,7 @@ public struct AcmeTable: View {
             }
         } cell: { column in
             Group {
-                if filterable || column.filterable {
+                if Self.hasFilter(column, filterable: filterable) {
                     let currentQuery = activeFilters.first(where: { $0.column == column.key })?.value ?? ""
                     let filterLabel = "\(placeholder): \(column.title)"
                     // The words in it do not make the column wider as they are typed.
@@ -806,8 +852,9 @@ public struct AcmeTable: View {
         colors c: ColorTokens
     ) -> some View {
         let text = row.cells[column.key] ?? ""
-        let canEdit = editable || column.editable
-        let isEditing = canEdit && editingCell == EditingCell(rowId: row.id, column: column.key)
+        let canEdit = Self.canEdit(column, editable: editable)
+        let cell = TableCellEditor.Cell(rowId: row.id, column: column.key)
+        let isEditing = canEdit && editor.cell == cell
         let bodyFont = Font.system(
             size: theme.typography.body.fontSize,
             weight: theme.typography.body.weight
@@ -816,7 +863,7 @@ public struct AcmeTable: View {
         if isEditing {
             SwiftUI.TextField(
                 editCellLabel ?? labels.editCell,
-                text: $draftValue
+                text: $editor.draft
             )
             .textFieldStyle(.plain)
             .font(bodyFont)
@@ -832,8 +879,12 @@ public struct AcmeTable: View {
                 RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
                     .strokeBorder(c.accentDefault, lineWidth: theme.border.widthThin)
             )
-            .onSubmit {
-                commitEdit(rowId: row.id, columnKey: column.key)
+            .focused($focusedCell, equals: cell)
+            .onAppear { focusedCell = cell }
+            .onSubmit { handOver(editor.commit(cell)) }
+            .onKeyPress(.escape) {
+                editor.cancel()
+                return .handled
             }
             .accessibilityLabel("\(editCellLabel ?? labels.editCell): \(column.title)")
             .padding(.horizontal, theme.space.s2)
@@ -841,8 +892,7 @@ public struct AcmeTable: View {
             .frame(width: width(of: column))
         } else if canEdit {
             SwiftUI.Button {
-                draftValue = text
-                editingCell = EditingCell(rowId: row.id, column: column.key)
+                handOver(editor.open(cell, text: text))
             } label: {
                 inColumn(column, cellText(text, column: column, colors: c))
                     .contentShape(Rectangle())

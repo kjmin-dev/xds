@@ -23,6 +23,19 @@ export function tab(options?: { shift?: boolean }): Promise<void> {
   );
 }
 
+/**
+ * Presses a key that an input method takes, as Chrome and as Safari send it: the first says that a
+ * composition is open, and the second marks the key alone. Returns whether the field left both to
+ * the input method.
+ */
+export function pressInComposition(element: Element, key: string): boolean {
+  return [{ isComposing: true }, { keyCode: 229 }].every((mark) =>
+    element.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mark }),
+    ),
+  );
+}
+
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);
 

@@ -25,11 +25,12 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AccessibleAction, Animation, AnimationExt as _, AnyElement, App, AppContext as _, Axis,
-    BoxShadow, ClickEvent, Div, ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource,
-    InteractiveElement as _, IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit,
-    Orientation, ParentElement, Radians, Refineable as _, RenderOnce, Rgba, Role, SharedString,
-    Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
-    Subscription, Toggled, Window, accesskit, div, img, percentage, point, px, relative,
+    BoxShadow, ClickEvent, Div, ElementId, Entity, EntityInputHandler, FocusHandle, FontFeatures,
+    Hsla, ImageSource, InteractiveElement as _, IntoElement, KeyDownEvent, Length, MouseButton,
+    ObjectFit, Orientation, ParentElement, Radians, Refineable as _, RenderOnce, Rgba, Role,
+    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    StyledImage as _, Subscription, Toggled, Window, accesskit, div, img, percentage, point, px,
+    relative,
 };
 
 use crate::ChipVariant;
@@ -56,6 +57,18 @@ pub fn checkbox(id: impl Into<ElementId>, checked: bool) -> Checkbox {
 }
 
 // ---------------------------------------------------------------- keyboard
+
+/// Whether an input method is composing in `field`. The keys are its own until it has done:
+/// Enter then takes the word it offers, and does not send or add the text of the field.
+pub(crate) fn composes<F: EntityInputHandler>(
+    field: &Entity<F>,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    field.update(cx, |field, cx| {
+        field.marked_text_range(window, cx).is_some()
+    })
+}
 
 /// Where an arrow key, Home or End moves in a set of options.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

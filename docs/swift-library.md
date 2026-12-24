@@ -4,7 +4,7 @@ The xds components for native iOS apps are a Swift package distributed for Swift
 
 | Product | Contents |
 | --- | --- |
-| `XdsUI` | The 55 touch components (`XdsButton`, `XdsText`, `XdsBottomSheet`, `XdsNavigationRail`, …), the generated sRGB token types and `defaultTheme`, `XdsTheme`, `XdsDefaults`, `XdsLabels`, adaptive glass surfaces, and the UIKit hosting bridge (`XdsHostingController`) |
+| `XdsUI` | The touch components (`XdsButton`, `XdsText`, `XdsBottomSheet`, `XdsNavigationRail`, …), the generated sRGB token types and `defaultTheme`, `XdsTheme`, `XdsDefaults`, `XdsLabels`, adaptive glass surfaces, and the UIKit hosting bridge (`XdsHostingController`) |
 | `XdsThemes` | The preset themes (`.indigo`, `.ocean`, `.forest`, `.plum`, `.sunset`), written as `xds export-theme --format swift` writes a theme file |
 | `XdsUIPreview` | The design preview (`DesignPreview` and `GlassPreviewScene`), showing every token, component, overlay, and glass tier |
 

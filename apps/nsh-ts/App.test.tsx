@@ -205,3 +205,40 @@ test("a tour opens over the app and goes as the app says", async () => {
     expect(app.texts()).not.toContain("Welcome");
   }
 });
+
+test("a cell's edit reaches the app while the next cell is open already", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await open("./test/Parts.tsx", device);
+    const cells = "label:Edit cell: Name";
+    // What a column says itself wins, and one that says nothing takes what the table says.
+    expect(app.count(cells)).toBe(2);
+    expect(app.count("label:Edit cell: Id")).toBe(0);
+    expect(app.count("label:Filter column: Name")).toBe(1);
+    expect(app.count("label:Filter column: Id")).toBe(0);
+
+    await app.press(`${cells} >> nth=0`);
+    await app.type("text:Ada", "!");
+    // The app gives the table new rows for the first edit, and the second goes on.
+    await app.press(`${cells} >> nth=1`);
+    expect(app.shows("Ada!")).toBe(true);
+    await app.type("text:Grace", "?");
+    await app.press("label:Cancel");
+    expect(app.texts()).toContain("Grace");
+    expect(app.texts()).not.toContain("Grace?");
+  }
+
+  const app = await open("./test/Parts.tsx", DESKTOP);
+  await app.press("label:Edit cell: Name >> nth=0");
+  await app.keyboard.press("x");
+  await app.keyboard.press("Enter");
+  expect(app.shows("Adax")).toBe(true);
+  // The cell has the focus back, although the table was made again.
+  await app.keyboard.press("Enter");
+  expect(app.value("text:Adax")).toBe("Adax");
+});
+
+test("a message offers no action while the app listens to none", async () => {
+  const app = await open("./test/Parts.tsx", DESKTOP);
+  expect(app.shows("Nobody listens")).toBe(true);
+  expect(app.count("label:Copy") + app.count("text:Copy")).toBe(1);
+});

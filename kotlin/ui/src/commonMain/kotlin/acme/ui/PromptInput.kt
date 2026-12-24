@@ -20,14 +20,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -88,7 +84,7 @@ fun PromptInput(
     val labels = LocalLabels.current
     val shape = RoundedCornerShape(Radius.md)
     val canSubmit = enabled && !streaming && onSubmit != null && value.isNotBlank()
-    var composing by remember { mutableStateOf(false) }
+    val edit = remember { FieldEdit(value) }
 
     Column(
         modifier = modifier
@@ -158,8 +154,8 @@ fun PromptInput(
             maxLength = null,
             inputModifier = if (LocalInput.current == Input.Pointer) {
                 Modifier.onPreviewKeyEvent { event ->
-                    // Enter that ends an input method's composition is the input method's.
-                    val submits = event.key in EnterKeys && !composing && !event.isShiftPressed &&
+                    if (edit.composes(event)) return@onPreviewKeyEvent true
+                    val submits = event.key in EnterKeys && !event.isShiftPressed &&
                         !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
                     if (submits && event.type == KeyEventType.KeyDown && canSubmit) onSubmit(value)
                     submits
@@ -167,11 +163,11 @@ fun PromptInput(
             } else {
                 Modifier
             },
-            onEdited = { edit ->
-                composing = edit.composition != null
-                val word = Trigger.find(edit.text.take(edit.selection.end))
+            onEdited = { typed ->
+                val word = Trigger.find(typed.text.take(typed.selection.end))
                 if (word != null) onTrigger?.invoke(word.groupValues[1], word.groupValues[2])
             },
+            edit = edit,
         )
 
         Row(
@@ -244,5 +240,3 @@ fun PromptInput(
         }
     }
 }
-
-private val EnterKeys = setOf(Key.Enter, Key.NumPadEnter)

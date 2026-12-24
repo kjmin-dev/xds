@@ -1,5 +1,6 @@
 import { blackHex, normalizeHex } from "@acme/tokens";
 import * as picker from "@zag-js/color-picker";
+import { isCompositionKey } from "./composition.ts";
 import { isControlled } from "./root.ts";
 
 export type ColorPickerBaseProps = {
@@ -131,7 +132,7 @@ export function colorPickerEdits() {
         typing = true;
       };
       const key = (event: KeyboardEvent) => {
-        if (event.key !== "Enter" || event.isComposing) return;
+        if (event.key !== "Enter" || isCompositionKey(event)) return;
         event.preventDefault();
         finish();
       };

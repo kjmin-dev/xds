@@ -45,6 +45,28 @@ export function conversation(): Screen {
   ]);
 }
 
+/** A feed whose list of messages is empty at first: two that are not there, and white space. */
+export function conversationEmpty(): Screen {
+  const { ui, show, screen } = builder<{ asked: boolean }>();
+  const message = (content: string) =>
+    show(({ asked }) => asked, ui.Message({ role: "user", author: "You", content }));
+  return screen({ asked: false }, [
+    ui.Conversation(
+      { label: "Empty list", empty: "Nothing here yet." },
+      message("First"),
+      " ",
+      message("Second"),
+    ),
+    ui.Conversation({
+      label: "Empty long feed",
+      empty: "Nothing here yet.",
+      count: ({ asked }) => (asked ? 1 : 0),
+      renderItem: () => ui.Message({ role: "user", author: "You", content: "Only" }),
+    }),
+    ui.Button({ onPress: ({ asked }) => ({ asked: !asked }) }, "Ask or clear"),
+  ]);
+}
+
 /** A long feed: a thousand messages of one sentence to five, and more before and after them. */
 export function conversationLong(): Screen {
   const { ui, el, screen } = builder<{ earlier: number; later: number; lines: number }>();

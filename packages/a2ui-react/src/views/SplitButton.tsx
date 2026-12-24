@@ -1,10 +1,10 @@
 import { SplitButton } from "@acme/ui";
-import { report, send, type View } from "./helpers.tsx";
+import { items, report, send, type View } from "./helpers.tsx";
 
 export const view: View<"SplitButton"> = ({ props }) => (
   <SplitButton
     label={props.label ?? ""}
-    items={(props.items ?? []).map((item, index) => ({
+    items={items(props.items).map((item, index) => ({
       id: item.id ?? String(index),
       label: item.label ?? "",
       disabled: item.disabled,

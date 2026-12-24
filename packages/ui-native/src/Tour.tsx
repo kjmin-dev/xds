@@ -4,7 +4,6 @@ import {
   type HostInstance,
   I18nManager,
   Modal,
-  Pressable,
   type StyleProp,
   StyleSheet,
   View,
@@ -96,7 +95,8 @@ function reveal(target: HostInstance, animated: boolean) {
 /**
  * Walks a person through the parts of a screen. The part a step points at, named by a
  * `TourTarget`, is scrolled into sight and stays lit while the rest is dimmed, with a card beside
- * it. A press beside the card and the back button skip the tour.
+ * it. The back button skips the tour. A press beside the card does nothing, so that a stray one does
+ * not end it.
  */
 export function Tour(props: TourProps) {
   const { open, steps, currentStep } = props;
@@ -208,12 +208,7 @@ function OpenTour({
         }
         style={styles.screen}
       >
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={skip}
-          style={StyleSheet.absoluteFill}
-        >
+        <View accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill}>
           {screen && (
             <Svg width={screen.width} height={screen.height}>
               <Path d={scrimPath(screen, lit, radius.md)} fill={colors.scrim} fillRule="evenodd" />
@@ -228,7 +223,7 @@ function OpenTour({
               )}
             </Svg>
           )}
-        </Pressable>
+        </View>
         <View
           role="dialog"
           aria-modal

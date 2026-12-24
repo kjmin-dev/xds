@@ -1,11 +1,11 @@
 import { sanitizeMediaUrl } from "@a2ui/web_core";
 import { AvatarStack } from "@acme/ui";
-import { type View } from "./helpers.tsx";
+import { items, type View } from "./helpers.tsx";
 
 export const view: View<"AvatarStack"> = ({ props }) => (
   <AvatarStack
-    people={(props.people ?? []).map((person) => ({
-      name: person.name ?? "",
+    people={items(props.people).map((person) => ({
+      name: String(person.name ?? ""),
       src: sanitizeMediaUrl(person.src),
     }))}
     max={props.max}

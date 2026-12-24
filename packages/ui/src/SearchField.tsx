@@ -1,6 +1,7 @@
 import { circleX, search } from "@acme/tokens/icons";
 import {
   classes,
+  isCompositionKey,
   isControlled,
   rootAttributes,
   rootPart,
@@ -89,7 +90,7 @@ export function SearchField(props: SearchFieldProps) {
           onBlur={onBlur}
           onKeyDown={(event) => {
             // While a composition is open, Enter and Escape belong to the input method.
-            if (event.nativeEvent.isComposing) return;
+            if (isCompositionKey(event.nativeEvent)) return;
             if (event.key === "Enter" && onSubmit) {
               event.preventDefault();
               onSubmit(value);

@@ -11,6 +11,7 @@ One TSX app for the desktop (macOS, Windows, Linux), iOS and Android, drawn with
 | `src/theme.ts` | The theme of the app's own views: the design tokens (`packages/tokens`) in the mode, the contrast and the input the components are drawn with |
 | `src/design/` | The design preview: `DesignPreview.tsx` keeps the order of the sections, and each section has a file in `sections/` |
 | `App.test.tsx` | The app's tests, which `nsh test` runs headless as a desktop and as a phone |
+| `test/Parts.tsx` | A screen only the tests open, for what the design preview does not show |
 | `nsh.json` | What `nsh` reads: the app's name and id, and the UI crate as a dependency (`"dependencies"`) |
 | `nsh.lock` | The release of each dependency `nsh` resolved, which is committed |
 | `mise.toml` | The tasks below |

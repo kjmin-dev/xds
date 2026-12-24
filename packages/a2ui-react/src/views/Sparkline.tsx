@@ -1,9 +1,9 @@
 import { Sparkline } from "@acme/ui";
-import type { View } from "./helpers.tsx";
+import { numbers, type View } from "./helpers.tsx";
 
 export const view: View<"Sparkline"> = ({ props }) => (
   <Sparkline
-    data={props.data ?? []}
+    data={numbers(props.data)}
     label={props.label ?? ""}
     variant={props.variant}
     tone={props.tone}

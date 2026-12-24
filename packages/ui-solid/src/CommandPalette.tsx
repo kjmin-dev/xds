@@ -7,19 +7,12 @@ import {
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
+  isCompositionKey,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
   rootPart,
 } from "@acme/ui-core";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -81,7 +74,7 @@ export function CommandPalette(props: CommandPaletteProps) {
         }
       };
       window.addEventListener("keydown", onGlobalKey);
-      onCleanup(() => window.removeEventListener("keydown", onGlobalKey));
+      return () => window.removeEventListener("keydown", onGlobalKey);
     },
   );
 
@@ -101,6 +94,7 @@ export function CommandPalette(props: CommandPaletteProps) {
   };
 
   const onInputKeyDown = (event: KeyboardEvent) => {
+    if (isCompositionKey(event)) return;
     const items = filtered();
     const current = clampedActive();
     if (event.key === "Escape") {

@@ -3,6 +3,7 @@ import {
   DIFF_VIEW_PARTS,
   type DiffViewBaseProps,
   diffLinePrefix,
+  diffLineType,
   diffStats,
   rootPart,
   splitDiffRows,
@@ -48,7 +49,7 @@ const splitRows = computed(() =>
           v-for="(line, index) in lines"
           :key="index"
           :class="DIFF_VIEW_PARTS.line"
-          :data-type="line.type"
+          :data-type="diffLineType(line.type)"
         >
           <template v-if="showLineNumbers">
             <span :class="DIFF_VIEW_PARTS.gutter" aria-hidden="true">

@@ -21,8 +21,7 @@ const middle = (element: Element) => {
 };
 
 /** Presses a handle and moves it by `by` pixels, as a pointer the browser does not know of. */
-function grab(label: string, by: number) {
-  const target = handle(label);
+function grab(label: string, by: number, target = handle(label)) {
   const { x, y } = middle(target);
   const at = (type: string, clientY: number) =>
     target.dispatchEvent(
@@ -87,6 +86,27 @@ export function describeSortableList(mount: Mount) {
       await expect.element(status("Reports")).toHaveTextContent("0");
       expect(rows().map((each) => each.style.translate)).toEqual(["", "", "", "", ""]);
       expect(list().element().hasAttribute("data-sorting")).toBe(false);
+    });
+
+    test("a drag ends when its row leaves the page, and Escape is the page's again", async () => {
+      await mount("sortable-list");
+      const leaving = page.getByRole("list", { name: "Leaving" });
+      const target = leaving.element().querySelector<HTMLElement>(".acme-sortable-list__handle");
+      if (!target) throw new Error("no handle");
+      grab("", 200, target);
+      (page.getByRole("button", { name: "Take away" }).element() as HTMLElement).click();
+      await expect.element(leaving).not.toBeInTheDocument();
+      await wait(100);
+      const frames = vi.spyOn(window, "requestAnimationFrame");
+      await wait(100);
+      expect(frames).not.toHaveBeenCalled();
+      frames.mockRestore();
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      expect(document.body.dispatchEvent(escape)).toBe(true);
     });
 
     test("a disabled row is not dragged, nor any row of a disabled list", async () => {

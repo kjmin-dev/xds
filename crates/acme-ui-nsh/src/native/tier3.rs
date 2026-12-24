@@ -266,9 +266,12 @@ pub fn Message(props: MessageProps, cx: Scope<MessageEvent>) -> impl IntoElement
             it = it.child(value.element());
         }
         it = it.on_branch_change(move |index| cx.emit(MessageEvent::BranchChange(index)));
-        it = it.on_copy(move || cx.emit(MessageEvent::Copy));
-        it = it.on_regenerate(move || cx.emit(MessageEvent::Regenerate));
-        it = it.on_feedback(move |feedback| cx.emit(MessageEvent::Feedback(feedback)));
+        // NSH tells whether the app listens to any of the events, and not to which.
+        if cx.has_listeners() {
+            it = it.on_copy(move || cx.emit(MessageEvent::Copy));
+            it = it.on_regenerate(move || cx.emit(MessageEvent::Regenerate));
+            it = it.on_feedback(move |feedback| cx.emit(MessageEvent::Feedback(feedback)));
+        }
         it.into_element()
     })
 }

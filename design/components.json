@@ -8590,7 +8590,17 @@
         "animatesStreaming": {
           "note": "The cursor pulses while `streaming`, and stays still under reduced motion."
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "onCopy",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "NSH tells a component whether the app listens to any of its events, and not to which. In TSX the buttons that copy, regenerate and rate a message show together, once the app listens to any event of it, and not at all where it listens to none."
+        }
+      ]
     },
     {
       "name": "Meter",
@@ -10271,7 +10281,17 @@
           ],
           "note": "Enter submits, Shift+Enter starts a line, and Enter during composition does neither."
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "onAttach",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "NSH tells a component whether the app listens to any of its events, and not to which. In TSX the attach button always shows, also where the app does not take `onAttach`."
+        }
+      ]
     },
     {
       "name": "PullToRefresh",
@@ -14432,13 +14452,16 @@
                 "description": "Its header is a button that asks for the rows sorted by this column. Give the table `onSortChange`."
               },
               "filterable": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Puts a filter over this column, or with `false` leaves it out of a `filterable` table."
               },
               "editable": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Lets a person edit the cells of this column, or with `false` leaves it out of an `editable` table."
               },
               "hideable": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "With `false` the column cannot be hidden through `columnToggle`."
               }
             },
             "required": true
@@ -14638,6 +14661,12 @@
         ]
       },
       "behaviors": {
+        "columnsDecide": {
+          "note": "`editable` and `filterable` of the table hold for each of its columns, and what a column says itself wins: `false` leaves it out, and `true` turns it on where the table does not. Every column can be hidden through `columnToggle` unless it says `false`."
+        },
+        "editsCells": {
+          "note": "Enter, or leaving the field, hands the text of an edited cell to `onCellEdit` once, and Escape leaves the cell as it was. Opening another cell first hands over the text of the one that is open. Enter that ends an input method's composition does neither."
+        },
         "firstColumnStays": {
           "note": "Where the columns do not fit beside each other the table scrolls sideways, and with `stickyFirstColumn` the first column stays at the leading edge, with the controls before it that expand and select a row."
         },
@@ -17642,7 +17671,8 @@
     "cancel": {
       "default": "Cancel",
       "components": [
-        "AlertDialog"
+        "AlertDialog",
+        "Table"
       ]
     },
     "choose": {

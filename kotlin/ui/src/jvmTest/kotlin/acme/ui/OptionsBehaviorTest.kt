@@ -204,6 +204,22 @@ class OptionsBehaviorTest {
         assertEquals(listOf("Rust"), tags)
     }
 
+    @Test
+    fun theEnterThatEndsACompositionAddsNoTag() = runComposeUiTest {
+        val keyboard = InputMethod()
+        var tags by mutableStateOf(emptyList<String>())
+        show { keyboard.Host { TagInput("Skills", tags, onValuesChange = { tags = it }) } }
+        field().performClick()
+        runOnIdle { keyboard.compose("한글") }
+        field().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(emptyList(), tags)
+        runOnIdle { keyboard.finish() }
+        field().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("한글"), tags)
+    }
+
     // behavior: TagInput.suggests
     @Test
     fun suggestionsFollowWhatIsTypedAndAreAdded() {
@@ -273,7 +289,7 @@ class OptionsBehaviorTest {
         }
     }
 
-    private val columns = listOf(TableColumn("name", "Name", filterable = true))
+    private val columns = listOf(TableColumn("name", "Name"))
     private val people = List(5) { TableRow("$it", listOf("Person $it")) }
 
     // behavior: Table.selectsRows

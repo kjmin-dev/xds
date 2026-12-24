@@ -54,6 +54,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -96,7 +98,10 @@ fun WheelPicker(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(Radius.md)
-    val extent = LocalSizes.current.listRowCompact
+    // A row of the list, and what a larger text adds to its line.
+    val line = Typography.body.lineHeight
+    val grown = with(LocalDensity.current) { line.toDp() } - line.value.dp
+    val extent = LocalSizes.current.listRowCompact + grown.coerceAtLeast(0.dp)
     val extentPx = with(LocalDensity.current) { extent.roundToPx() }
     val chosen = options.indexOfFirst { it.value == value }
     val state = rememberLazyListState(chosen.coerceAtLeast(0))

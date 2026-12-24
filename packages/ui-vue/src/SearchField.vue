@@ -5,7 +5,7 @@ import { circleX, search } from "@acme/tokens/icons";
 //
 // Use it to filter or search what is on the screen. For a value that is saved with a form,
 // use a TextField, which has a visible label.
-import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
+import { classes, isCompositionKey, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
 import { computed, getCurrentInstance, useTemplateRef } from "vue";
 import { focusable, formDefault, keepValue, useControllable, useFormReset } from "./controlled.ts";
 import Icon from "./Icon.vue";
@@ -55,7 +55,7 @@ function settle(event: CompositionEvent) {
 }
 function key(event: KeyboardEvent) {
   // While a composition is open, Enter and Escape belong to the input method.
-  if (event.isComposing) return;
+  if (isCompositionKey(event)) return;
   if (event.key === "Enter") {
     if (instance?.vnode.props?.onSubmit) event.preventDefault();
     emit("submit", value.value);

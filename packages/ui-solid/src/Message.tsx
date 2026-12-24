@@ -40,6 +40,8 @@ export function Message(props: MessageProps) {
   const hasBranches = () => props.branchCount !== undefined && props.branchCount > 1;
   const clampedBranch = () =>
     hasBranches() ? clampBranchIndex(props.branchIndex ?? 0, props.branchCount ?? 0) : 0;
+  const firstBranch = () => clampedBranch() <= 0;
+  const lastBranch = () => clampedBranch() >= (props.branchCount ?? 1) - 1;
   const hasActions = () => Boolean(props.onCopy || props.onRegenerate || props.onFeedback);
 
   return (
@@ -74,12 +76,16 @@ export function Message(props: MessageProps) {
         <div class={MESSAGE_PARTS.footer}>
           <Show when={hasBranches()}>
             <div class={MESSAGE_PARTS.branches}>
+              {/* At an end it only says that it is disabled: the native attribute would drop the
+                focus of the person who has just pressed it. */}
               <button
                 type="button"
                 class={MESSAGE_PARTS.action}
                 aria-label={labels().previousBranch}
-                disabled={clampedBranch() <= 0}
-                onClick={() => props.onBranchChange?.(clampedBranch() - 1)}
+                aria-disabled={firstBranch() ? "true" : undefined}
+                onClick={() => {
+                  if (!firstBranch()) props.onBranchChange?.(clampedBranch() - 1);
+                }}
               >
                 <Icon icon={chevronLeft} size="sm" />
               </button>
@@ -99,8 +105,10 @@ export function Message(props: MessageProps) {
                 type="button"
                 class={MESSAGE_PARTS.action}
                 aria-label={labels().nextBranch}
-                disabled={clampedBranch() >= (props.branchCount ?? 1) - 1}
-                onClick={() => props.onBranchChange?.(clampedBranch() + 1)}
+                aria-disabled={lastBranch() ? "true" : undefined}
+                onClick={() => {
+                  if (!lastBranch()) props.onBranchChange?.(clampedBranch() + 1);
+                }}
               >
                 <Icon icon={chevronRight} size="sm" />
               </button>

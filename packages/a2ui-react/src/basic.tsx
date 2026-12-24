@@ -63,6 +63,7 @@ import {
   useId,
   useState,
 } from "react";
+import { texts } from "./views/helpers.tsx";
 
 /**
  * The basic catalog's icons as xds draws them. Every name of the basic catalog has one, so an
@@ -263,7 +264,7 @@ const choicePicker = createComponentImplementation(ChoicePickerApi, ({ props }) 
   const labelId = useId();
   const label = props.label ?? named(props) ?? "";
   const multiple = props.variant === "multipleSelection";
-  const selected: readonly string[] = props.value ?? [];
+  const selected: readonly string[] = texts(props.value);
   const error = firstError(props);
   const query = filter.trim().toLowerCase();
   const options: Option[] = (props.options ?? []).filter(

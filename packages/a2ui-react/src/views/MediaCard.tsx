@@ -1,6 +1,6 @@
 import { sanitizeMediaUrl } from "@a2ui/web_core";
 import { MediaCard } from "@acme/ui";
-import { child, send, type View } from "./helpers.tsx";
+import { child, givenTexts, send, type View } from "./helpers.tsx";
 
 export const view: View<"MediaCard"> = ({ props, buildChild }) => (
   <MediaCard
@@ -11,7 +11,7 @@ export const view: View<"MediaCard"> = ({ props, buildChild }) => (
     badge={props.badge}
     progress={props.progress}
     title={props.title ?? ""}
-    meta={props.meta}
+    meta={givenTexts(props.meta)}
     leading={child(buildChild, props.leading)}
     action={child(buildChild, props.action)}
     onPress={send(props.onPress)}

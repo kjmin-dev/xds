@@ -88,13 +88,27 @@ jobs:
 
   # @if js-workspace
   js:
-    name: TypeScript
+    name: TypeScript (${{ matrix.part }})
     # @if template
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'js')
     # @endif
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # check:js on several machines: what it does besides the tests, and the tests.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [static, test]
+        # @if template
+        # The tests of four web libraries keep more than four cores busy, so two of them, and what
+        # is tested in the browser with them, have a machine of their own.
+        include:
+          - part: test
+            packages: --filter !@acme/ui --filter !@acme/ui-solid --filter !@acme/docs --filter !@acme/a2ui-react
+          - part: test-react
+            packages: --filter @acme/ui --filter @acme/ui-solid --filter @acme/docs --filter @acme/a2ui-react
+        # @endif
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -109,19 +123,46 @@ jobs:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run check:js
+      # @if mobile-react-native
+      # What Metro made of each file it bundled, nearly all of it from node_modules: an entry is
+      # named by the file's contents and by the versions of what transforms it, so an old one is
+      # never read for a new file.
+      - id: metro
+        if: matrix.part == 'static'
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/metro-cache
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: metro-${{ runner.os }}-
+      # @endif
+      - run: mise run check:js:${{ matrix.part == 'static' && 'static' || 'test' }}
+        # @if template
+        env:
+          XDS_TEST_PACKAGES: ${{ matrix.packages }}
+        # @endif
       # @if template
       # Verify web and React Native package builds (placeholder renaming, React Compiler, and eject
       # plans) inside the TypeScript job whenever the standalone build job is not scheduled.
       - name: Build npm library packages
-        if: "!contains(fromJSON(needs.plan.outputs.jobs), 'build')"
+        if: matrix.part == 'static' && !contains(fromJSON(needs.plan.outputs.jobs), 'build')
         run: mise run build:packages
       # @endif
-      - if: github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.cache-hit != 'true'
+      - if: >-
+          github.ref == 'refs/heads/main' && matrix.part == 'static'
+          && steps.pnpm-store.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.local/share/pnpm/store
           key: ${{ steps.pnpm-store.outputs.cache-primary-key }}
+      # @if mobile-react-native
+      - if: >-
+          github.ref == 'refs/heads/main' && matrix.part == 'static'
+          && steps.metro.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: /tmp/metro-cache
+          key: ${{ steps.metro.outputs.cache-primary-key }}
+      # @endif
 
   # @endif
   # @if template
@@ -428,37 +469,56 @@ jobs:
   # @endif
   # @if desktop-tauri
   desktop-tauri:
-    name: Tauri
+    name: Tauri (${{ matrix.check }})
     # @if template
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-tauri')
     # @endif
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The shell, and the web libraries' behavior tests in WebKit, which Tauri draws with on macOS
+    # and Linux. The two share nothing but the JavaScript packages.
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [shell, webkit]
     env:
       # Match the other Rust jobs so clippy builds stay fast and compact under the cache cap.
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - if: matrix.check == 'shell'
+        uses: jdx/mise-action@v5
         with:
           install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - if: matrix.check == 'webkit'
+        uses: jdx/mise-action@v5
+        with:
+          install_args: node pnpm
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/cache/restore@v6
         with:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - uses: Swatinem/rust-cache@v2
+      - if: matrix.check == 'shell'
+        uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
-      - run: mise run //desktop-tauri:check
+      - if: matrix.check == 'shell'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      - if: matrix.check == 'shell'
+        run: mise run //desktop-tauri:check
+      - if: matrix.check == 'webkit'
+        run: mise run install
       # Key the WebKit browser cache on Playwright's resolved version rather than pnpm-lock.yaml so
       # unrelated JS dependency updates never churn ~300 MB cache uploads under GitHub's 10 GB cap.
       - id: playwright-version
+        if: matrix.check == 'webkit'
         run: node -p "'version=' + require('./packages/ui-core/node_modules/playwright/package.json').version" >> "$GITHUB_OUTPUT"
       - id: playwright-webkit
+        if: matrix.check == 'webkit'
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/ms-playwright
@@ -466,9 +526,13 @@ jobs:
           restore-keys: playwright-webkit-${{ runner.os }}-
       # Exercises the shared web behavior tests in Playwright WebKit (matching Tauri's WebKit
       # focus and ARIA engine on macOS WKWebView and Linux WebKitGTK).
-      - run: pnpm --filter @acme/ui-core exec playwright install --with-deps webkit
-      - run: mise run check:webkit
-      - if: github.ref == 'refs/heads/main' && steps.playwright-webkit.outputs.cache-hit != 'true'
+      - if: matrix.check == 'webkit'
+        run: pnpm --filter @acme/ui-core exec playwright install --with-deps webkit
+      - if: matrix.check == 'webkit'
+        run: mise run check:webkit
+      - if: >-
+          github.ref == 'refs/heads/main' && matrix.check == 'webkit'
+          && steps.playwright-webkit.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/ms-playwright
@@ -552,20 +616,17 @@ jobs:
           key: pub-${{ runner.os }}-${{ hashFiles('flutter/pubspec.lock') }}
           restore-keys: pub-${{ runner.os }}-
       # Avoid cold Maven Central downloads (which can hit HTTP 429 on shared runners) by reusing
-      # the Gradle cache. Falls back to the Kotlin job's cache when no Flutter entry exists yet.
-      # The key follows the Android build alone: an entry is over 2 GB, and one more for each
-      # change elsewhere would push the other caches out.
+      # the Gradle cache. The key follows the Android build alone: an entry is over 1 GB, and one
+      # more for each change elsewhere would push the other caches out. It never starts from the
+      # Kotlin job's: that is another Gradle's, and what an entry starts from stays in it.
       - id: gradle-cache
         uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
-          restore-keys: |
-            gradle-flutter-${{ runner.os }}-
-            gradle-deps-${{ runner.os }}-
-            gradle-${{ runner.os }}-
+          key: gradle-flutter-${{ runner.os }}-arm64-${{ hashFiles('flutter/app/android/**') }}
+          restore-keys: gradle-flutter-${{ runner.os }}-arm64-
       # @if template
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       # @endif
@@ -771,11 +832,17 @@ jobs:
       - run: mise run check:a2ui-react -- --skip-build
 
   library-react-native:
-    name: React Native library
+    name: React Native library (${{ matrix.app }})
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-react-native')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Most of the check is Metro bundling each app for iOS and for Android, which takes every core a
+    # machine has, so the Expo apps and the ones without Expo have a machine each.
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [expo, bare]
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -791,14 +858,22 @@ jobs:
         with:
           name: ci-build
       - run: tar -xzf ci-build.tar.gz
-      - run: mise run check:library-react-native -- --skip-android --skip-build --xds target/debug/xds
+      - run: >-
+          mise run check:library-react-native -- --app ${{ matrix.app }}
+          --skip-android --skip-build --xds target/debug/xds
 
   library-compose:
-    name: Compose library
+    name: Compose library (${{ matrix.part }})
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-compose')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The artifacts and the ejected copies compiled against them, and the pictures of the desktop
+    # apps. Kotlin and Gradle fill a machine with either.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [library, pictures]
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -826,7 +901,7 @@ jobs:
           name: ci-build
       - run: tar -xzf ci-build.tar.gz
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
-      - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
+      - run: mise run check:library-compose -- --platforms desktop --part ${{ matrix.part }} --xds target/debug/xds
 
   # The design preview drawn off screen by flutter test, and the app built for Android; the
   # release builds it for the iOS simulator as well.
@@ -857,11 +932,8 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
-          restore-keys: |
-            gradle-flutter-${{ runner.os }}-
-            gradle-deps-${{ runner.os }}-
-            gradle-${{ runner.os }}-
+          key: gradle-flutter-${{ runner.os }}-arm64-${{ hashFiles('flutter/app/android/**') }}
+          restore-keys: gradle-flutter-${{ runner.os }}-arm64-
       - uses: actions/download-artifact@v8
         with:
           name: ci-build

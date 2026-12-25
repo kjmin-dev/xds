@@ -216,13 +216,17 @@ test("ci.yml does not repeat in one job what another does in the same run", () =
 });
 
 test("Cargo.toml optimizes the crates the CLI's combination tests spend their time in", () => {
-  // Without it one test takes five minutes, in the rust, cli and desktop jobs alike. Level 1 does
-  // not do: up to there a crate reuses generic code that another compiled without optimizations.
+  // Without it they take minutes, in the rust and cli jobs alike. Level 1 does not do: up to there
+  // a crate reuses generic code that another compiled without optimizations.
   const cargo = readFileSync(join(root, "Cargo.toml"), "utf8");
-  for (const crate of ["xds", "serde_json", "toml", "toml_parser", "winnow"]) {
+  for (const crate of ["memchr", "miniz_oxide", "serde_json", "toml", "toml_parser", "winnow"]) {
     assert.ok(
       cargo.includes(`[profile.dev.package.${crate}]\nopt-level = 2\n`),
       `Cargo.toml must build ${crate} with opt-level = 2 in the dev profile`,
     );
   }
+  assert.ok(
+    !cargo.includes("[profile.dev.package.xds]"),
+    "every job compiles xds itself, several times over: optimizing it costs more than its tests win",
+  );
 });

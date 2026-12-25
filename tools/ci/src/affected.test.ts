@@ -126,6 +126,7 @@ test("what cannot change what a macOS job compares asks for no macOS runner", ()
     assert.ok(jobsFor(file).includes("library-gpui"), file);
   }
   assert.deepEqual(jobsFor("install.sh"), ["rust", "cli-macos"]);
+  assert.deepEqual(jobsFor("cli/src/self_update.rs"), ["rust", "cli", "cli-macos"]);
 });
 
 test("noLibraries strips external consumer checks for main branch cache-warming runs", () => {

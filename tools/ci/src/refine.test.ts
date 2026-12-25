@@ -101,13 +101,14 @@ test("a release's version alone asks for no macOS runner, and still runs the che
   assert.deepEqual(macos(jobsOf("cli/Cargo.toml", cargo, more)), ["library-gpui", "library-swift"]);
 });
 
-test("Cargo.lock asks for the GPUI library when a crate the desktop app is built from changes", () => {
+test("Cargo.lock asks for macOS when a crate that the desktop app or the CLI is built from changes", () => {
   const lock = read("Cargo.lock");
   const bump = (name: string) =>
     replaced(lock, new RegExp(`(name = "${name}"\\nversion = ")[^"]+`), "$1999.0.0");
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("gpui-kit"))), ["library-gpui"]);
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("xds"))), []);
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("nsh-base"))), []);
+  assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("crossterm"))), ["cli-macos"]);
   assert.ok(lockedFor("acme-desktop", lock).includes('name = "gpui-kit"'));
 });
 

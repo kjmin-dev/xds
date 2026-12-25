@@ -122,8 +122,15 @@ const CLI_ONLY = [
   "cli/overlay",
   "cli/src/mcp.rs",
   "cli/src/tests.rs",
-  "cli/src/upgrade.rs",
   "cli/tests",
+];
+
+/** What installs or replaces the binary, which each system does in its own way. */
+const CLI_INSTALL = [
+  "cli/check-install.sh",
+  "cli/src/self_update.rs",
+  "cli/src/upgrade.rs",
+  "cli/tests/cli/self_update.rs",
 ];
 
 /** What the exports import, for a name or a preview: the checks on Linux run the same exports. */
@@ -152,10 +159,13 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   cli: ["cli", ...LIBRARIES],
   ...Object.fromEntries(CLI_ONLY.map((path): [string, Need[]] => [path, ["cli"]])),
   ...Object.fromEntries(
+    CLI_INSTALL.map((path): [string, Need[]] => [path, ["cli", "cli-macos"]]),
+  ),
+  ...Object.fromEntries(
     CLI_SHARED.map((path): [string, Need[]] => [path, withoutMacos(["cli", ...LIBRARIES])]),
   ),
-  // With the GPUI library when the crates the desktop app is built from change (`refined`).
-  "Cargo.lock": ["cli", "desktop", "nsh", "nsh-ts", "desktop-tauri", "library-gpui"],
+  // On macOS when the crates that the CLI, or the desktop app, is built from change (`refined`).
+  "Cargo.lock": ["cli", "desktop", "nsh", "nsh-ts", "desktop-tauri", "cli-macos", "library-gpui"],
   // The CLI job installs the binary it built with each installer.
   "install.sh": ["cli-macos"],
   "install.ps1": ["cli"],
@@ -390,8 +400,12 @@ function refined(
     return same ? needs.filter((need) => need !== "swift") : needs;
   }
   if (file === "Cargo.lock") {
-    const same = lockedFor("acme-desktop", before) === lockedFor("acme-desktop", after);
-    return same ? needs.filter((need) => need !== "library-gpui") : needs;
+    const same = (name: string) => lockedFor(name, before) === lockedFor(name, after);
+    return needs.filter(
+      (need) =>
+        !(need === "library-gpui" && same("acme-desktop")) &&
+        !(need === "cli-macos" && same("xds")),
+    );
   }
   // The release checks every library whole, on macOS too, before it publishes.
   if (VERSIONED.has(file) && onlyReleaseVersion(before, after)) return withoutMacos(needs);

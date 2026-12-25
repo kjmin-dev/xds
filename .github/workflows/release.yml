@@ -961,10 +961,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
+          key: gradle-flutter-${{ runner.os }}-arm64-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
-            gradle-flutter-${{ runner.os }}-
-            gradle-deps-${{ runner.os }}-
+            gradle-flutter-${{ runner.os }}-arm64-
             gradle-${{ runner.os }}-
 
       - name: Use the Google Maven Central mirror

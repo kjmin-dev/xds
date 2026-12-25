@@ -174,6 +174,7 @@ test("standalone icons and colored icons mount cleanly in the foundations previe
 test("a prompt is sent with Return and answered at the end of the feed", async () => {
   const app = await preview(DESKTOP);
   const placeholder = "text:Ask a follow-up or type @ to mention a file...";
+  expect(app.shows("Attach")).toBe(false);
   await app.type(placeholder, "Ship it");
   // The composer keeps its text and its focus while the app hands each key back.
   expect(app.value("text:Ship it")).toBe("Ship it");
@@ -237,8 +238,19 @@ test("a cell's edit reaches the app while the next cell is open already", async 
   expect(app.value("text:Adax")).toBe("Adax");
 });
 
-test("a message offers no action while the app listens to none", async () => {
+test("a message and a prompt show only the actions asked for", async () => {
   const app = await open("./test/Parts.tsx", DESKTOP);
   expect(app.shows("Nobody listens")).toBe(true);
+  expect(app.shows("Branched only")).toBe(true);
+  // Only "Heard" asked for "copy"; neither it nor "Branched only" asked for regenerate or feedback.
   expect(app.count("label:Copy") + app.count("text:Copy")).toBe(1);
+  expect(app.count("label:Regenerate") + app.count("text:Regenerate")).toBe(0);
+  expect(app.count("label:Helpful") + app.count("text:Helpful")).toBe(0);
+  expect(app.count("label:Not helpful") + app.count("text:Not helpful")).toBe(0);
+
+  // "Plain prompt" did not set `attachable`, so its attach button does not show even with `attachLabel`.
+  expect(app.count("text:Attach") + app.count("text:Attach file")).toBe(0);
+  expect(app.count("text:Add context")).toBe(1);
+  await app.press("text:Add context");
+  expect(app.shows("Attached 1")).toBe(true);
 });

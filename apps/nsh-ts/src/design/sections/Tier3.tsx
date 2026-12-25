@@ -36,6 +36,7 @@ export function Tier3() {
           branchIndex={0}
           branchCount={2}
           feedback="up"
+          actions={["copy", "regenerate", "feedback"]}
         >
           <Reasoning
             summary="Evaluated contract definitions and token pairings."

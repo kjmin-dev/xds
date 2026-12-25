@@ -1,12 +1,13 @@
-// What the design preview has no place for: a table whose cells are edited, and messages with
-// and without handlers. `App.test.tsx` opens it.
+// What the design preview has no place for: a table whose cells are edited, and messages and
+// prompts with and without action buttons. `App.test.tsx` opens it.
 
-import { Message, Table } from "@acme/ui-nsh";
-import { mount, signal, View } from "nsh";
+import { Message, PromptInput, Table } from "@acme/ui-nsh";
+import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
 function Parts() {
   const names = signal(["Ada", "Grace"]);
+  const attached = signal(0);
   return (
     <View style={{ flex: 1, width: "100%" }}>
       <Table
@@ -26,7 +27,30 @@ function Parts() {
         }
       />
       <Message role="assistant" content="Nobody listens" />
-      <Message role="assistant" author="Heard" content="Copied" onCopy={() => names.set([])} />
+      <Message
+        role="assistant"
+        content="Branched only"
+        branchIndex={0}
+        branchCount={2}
+        onBranchChange={() => {}}
+      />
+      <Message
+        role="assistant"
+        author="Heard"
+        content="Copied"
+        actions={["copy"]}
+        onCopy={() => names.set([])}
+      />
+      <PromptInput label="Plain prompt" value="" attachLabel="Attach file" onChange={() => {}} />
+      <PromptInput
+        label="Attachable prompt"
+        value=""
+        attachable
+        attachLabel="Add context"
+        onAttach={() => attached.set(attached() + 1)}
+        onChange={() => {}}
+      />
+      <Text>{() => `Attached ${attached()}`}</Text>
     </View>
   );
 }

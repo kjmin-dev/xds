@@ -159,15 +159,25 @@ opt-level = 3
 [profile.dev.package.gpui-pre-macos]
 opt-level = 3
 
+# What GPUI shapes text with on Linux: a quarter of the time its tests take there otherwise.
+[profile.dev.package.harfrust]
+opt-level = 3
+
+[profile.dev.package.read-fonts]
+opt-level = 3
+
+[profile.dev.package.skrifa]
+opt-level = 3
+
 # @endif
 
 # @if template
-# The CLI's tests render and parse the files of every combination of targets, some two thousand
-# projects, which took five minutes of every CI job that runs them without optimizations. Debug
-# assertions and overflow checks stay on. Only the crates that work goes through are named, so
-# that a build without a cache grows by little. Not at level 1: up to there a crate borrows the
-# generic code that another has compiled, and that one is not optimized.
-[profile.dev.package.xds]
+# The CLI's tests unpack, search and parse the template over and over, which takes minutes of
+# every CI job that runs them without optimizations. Only the crates that do that work are named,
+# which a job restores from its cache. The CLI itself is not: every job compiles it, twice for its
+# tests, and optimizing it costs far more time than its tests win back. So its slow loops belong in
+# one of these. Debug assertions and overflow checks stay on.
+[profile.dev.package.memchr]
 opt-level = 2
 
 [profile.dev.package.miniz_oxide]

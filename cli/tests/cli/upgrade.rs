@@ -1,7 +1,5 @@
 //! The upgrade and diff commands, including projects with changes of their own.
 
-#![cfg(unix)]
-
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -9,8 +7,7 @@ use std::process::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod common;
-use common::{run, xds};
+use crate::common::{run, xds};
 
 /// An "older xds": the binary under test, whose projects differ from its own the way an older
 /// template would, and which says it is 0.9.0.

@@ -7,6 +7,7 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 import org.gradle.plugins.signing.Sign
 import org.gradle.plugins.signing.SigningExtension
 
@@ -58,6 +59,22 @@ configure<PublishingExtension> {
             }
         }
     }
+}
+
+// The library in two parts, which the consumer check publishes one after the other: what a desktop
+// app takes, so that such an app is built while the rest compiles, and the rest.
+val desktopPublications = setOf("kotlinMultiplatform", "jvm")
+val publishDesktop = tasks.register("publishDesktopToReleaseRepository")
+val publishRest = tasks.register("publishRestToReleaseRepository")
+publishDesktop.configure {
+    dependsOn(
+        tasks.withType<PublishToMavenRepository>().matching { it.publication.name in desktopPublications },
+    )
+}
+publishRest.configure {
+    dependsOn(
+        tasks.withType<PublishToMavenRepository>().matching { it.publication.name !in desktopPublications },
+    )
 }
 
 // GitHub Actions gives a secret that is not set as an empty variable. That is no key: the files

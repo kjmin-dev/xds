@@ -20,9 +20,16 @@ depends = ["install"]
 run = [
   "dart format --output=none --set-exit-if-changed ui/lib ui/test ui/test_render app/lib app/test",
   "flutter analyze --no-pub",
-  { task = "//flutter:test" },
+  # Of two packages, so neither writes where the other does.
+  { tasks = ["//flutter:test", "//flutter:check:app"] },
+]
+
+[tasks."check:app"]
+description = "Test the sample app and build it for Android"
+run = [
   { task = "//flutter:test:app" },
-  { task = "//flutter:build:android" },
+  # For one kind of processor: neither the app nor the library has machine code of its own.
+  { task = "//flutter:build:android", args = ["--target-platform", "android-arm64"] },
 ]
 
 [tasks.test]

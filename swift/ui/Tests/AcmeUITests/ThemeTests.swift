@@ -75,13 +75,11 @@ final class ThemeTests: XCTestCase {
         let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
         let font = try XCTUnwrap(CGFont(provider))
         XCTAssertTrue(CTFontManagerRegisterGraphicsFont(font, nil))
-        // Core Text tells of the change on the next turn of the run loop.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        XCTAssertEqual(theme.resolvedUIFont(role).familyName, "Late Probe")
+        // Core Text tells of the change in its own time, on some later turn of the run loop.
+        XCTAssertTrue(waits { theme.resolvedUIFont(role).familyName == "Late Probe" })
 
         XCTAssertTrue(CTFontManagerUnregisterGraphicsFont(font, nil))
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        XCTAssertNotEqual(theme.resolvedUIFont(role).familyName, "Late Probe")
+        XCTAssertTrue(waits { theme.resolvedUIFont(role).familyName != "Late Probe" })
     }
 
     /// A font of one triangle, of a family no system has.
@@ -153,7 +151,7 @@ final class ThemeTests: XCTestCase {
         )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.show()
         host.view.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
 
@@ -212,7 +210,7 @@ final class ThemeTests: XCTestCase {
         )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.show()
         host.view.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
 

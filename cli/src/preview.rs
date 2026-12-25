@@ -422,10 +422,9 @@ fn capitalize(word: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::template::template;
 
     fn previews() -> Vec<Preview> {
-        let source = Source::Embedded(template());
+        let source = Source::Embedded;
         let themes = source.themes().expect("the embedded themes parse");
         themes
             .iter()
@@ -491,7 +490,7 @@ mod tests {
 
     #[test]
     fn draws_with_the_resolved_colors_of_each_mode() {
-        let source = Source::Embedded(template());
+        let source = Source::Embedded;
         let themes = source.themes().expect("the embedded themes parse");
         let ocean = themes
             .iter()

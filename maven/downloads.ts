@@ -48,6 +48,30 @@ function wait(seconds: number) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 }
 
+export type DownloadOptions = {
+  env?: NodeJS.ProcessEnv | undefined;
+  retryArgs?: string[];
+  waits?: number[] | undefined;
+};
+
+/** The arguments of an attempt, from 0: `retryArgs` are added to every one after the first. */
+export function retryArguments(args: string[], attempt: number, options: DownloadOptions) {
+  return attempt === 0 ? args : [...args, ...(options.retryArgs ?? [])];
+}
+
+/**
+ * How many seconds to wait after a failed attempt for the next one. Throws `failure` when the
+ * attempt did not fail on a download, or was the last.
+ */
+export function retryDelay(failure: string, errors: string, attempt: number, waits = WAITS) {
+  const delay = waits[attempt];
+  if (delay === undefined || !failedDownload(errors)) throw new Error(failure);
+  console.error(
+    `${failure} on a failed download; trying again in ${delay} s (attempt ${attempt + 2} of ${waits.length + 1})`,
+  );
+  return delay;
+}
+
 /**
  * Runs `command` as `execFileSync` would, with its output on this process's, and again after a
  * wait when it failed on a download. Its error output is held until it ends, to be read.
@@ -58,31 +82,21 @@ export function runDownloading(
   command: string,
   args: string[],
   cwd: string,
-  options: { env?: NodeJS.ProcessEnv; retryArgs?: string[]; waits?: number[] } = {},
+  options: DownloadOptions = {},
 ) {
-  const waits = options.waits ?? WAITS;
   for (let attempt = 0; ; attempt++) {
-    const result = spawnSync(
-      command,
-      attempt === 0 ? args : [...args, ...(options.retryArgs ?? [])],
-      {
-        cwd,
-        env: { ...process.env, ...options.env },
-        stdio: ["ignore", "inherit", "pipe"],
-        maxBuffer: 1024 * 1024 * 1024,
-      },
-    );
+    const result = spawnSync(command, retryArguments(args, attempt, options), {
+      cwd,
+      env: { ...process.env, ...options.env },
+      stdio: ["ignore", "inherit", "pipe"],
+      maxBuffer: 1024 * 1024 * 1024,
+    });
     const errors = result.stderr?.toString() ?? "";
     process.stderr.write(errors);
     if (result.error) throw result.error;
     if (result.status === 0) return;
     const failure = `${command} ${args.join(" ")} exited with ${result.status ?? result.signal}`;
-    const delay = waits[attempt];
-    if (delay === undefined || !failedDownload(errors)) throw new Error(failure);
-    console.error(
-      `${failure} on a failed download; trying again in ${delay} s (attempt ${attempt + 2} of ${waits.length + 1})`,
-    );
-    wait(delay);
+    wait(retryDelay(failure, errors, attempt, options.waits));
   }
 }
 

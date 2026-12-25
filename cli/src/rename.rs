@@ -1,5 +1,7 @@
 //! Replaces the template's placeholder name with the project's, in file contents and in paths.
 
+use memchr::memmem;
+
 use crate::error::{Error, Result};
 use crate::manifest::Placeholder;
 
@@ -120,39 +122,44 @@ impl Names {
     pub fn apply(&self, text: &str, placeholder: &Placeholder) -> String {
         let upper_from = placeholder.name.to_uppercase();
         let upper_to = self.name.to_uppercase();
-        // Where a spelling may start. The text between is copied whole: most of the template has
-        // no placeholder in it, and every command and test that renders a project reads it all.
-        let starts = [&placeholder.name, &upper_from, &placeholder.title]
-            .map(|spelling| spelling.chars().next().unwrap_or_default());
+        // Every command that renders a project reads the whole template here, and most of it has
+        // no placeholder in it. memchr searches faster than `str::find`, and is optimized in a
+        // development build too, where this crate is not.
+        let spellings = [
+            (placeholder.name.as_str(), Some(self.name.as_str())),
+            (upper_from.as_str(), Some(upper_to.as_str())),
+            // The title, or the identifier it makes: that depends on what is around it.
+            (placeholder.title.as_str(), None),
+        ];
+        let mut found: Vec<(usize, &str, Option<&str>)> = spellings
+            .into_iter()
+            .flat_map(|(from, to)| {
+                memmem::find_iter(text.as_bytes(), from).map(move |at| (at, from, to))
+            })
+            .collect();
+        found.sort_unstable_by_key(|&(at, ..)| at);
+
         let mut output = String::with_capacity(text.len());
-        let mut rest = text;
+        let mut done = 0;
         // One pass, so a replacement is never itself rewritten.
-        while let Some(index) = rest.find(starts) {
-            output.push_str(&rest[..index]);
-            rest = &rest[index..];
-            if let Some(after) = rest.strip_prefix(&placeholder.name) {
-                output.push_str(&self.name);
-                rest = after;
-            } else if let Some(after) = rest.strip_prefix(&upper_from) {
-                output.push_str(&upper_to);
-                rest = after;
-            } else if let Some(after) = rest.strip_prefix(&placeholder.title) {
+        for (at, from, to) in found {
+            if at < done {
+                continue;
+            }
+            output.push_str(&text[done..at]);
+            done = at + from.len();
+            output.push_str(to.unwrap_or_else(|| {
                 // `AcmeTheme` has to stay one identifier, whatever the title looks like.
-                let in_identifier =
-                    output.ends_with(is_identifier_part) || after.starts_with(is_identifier_part);
-                output.push_str(if in_identifier {
+                let in_identifier = output.ends_with(is_identifier_part)
+                    || text[done..].starts_with(is_identifier_part);
+                if in_identifier {
                     &self.identifier
                 } else {
                     &self.title
-                });
-                rest = after;
-            } else {
-                let mut characters = rest.chars();
-                output.extend(characters.next());
-                rest = characters.as_str();
-            }
+                }
+            }));
         }
-        output.push_str(rest);
+        output.push_str(&text[done..]);
         output
     }
 }

@@ -12410,6 +12410,7 @@ dependencies = [
  "flate2",
  "ignore",
  "jsonschema",
+ "memchr",
  "rmcp",
  "serde",
  "serde_json",

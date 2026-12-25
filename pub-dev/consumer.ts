@@ -23,13 +23,13 @@
 // and a JDK; iOS needs Xcode. `--xds <binary>` names the CLI to scaffold and export with; by
 // default it is built from this repository.
 
-import { execFileSync } from "node:child_process";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { execFile, execFileSync } from "node:child_process";
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
+import { lanes, runBeside, runDownloadingBeside } from "../maven/beside.ts";
 import { run, xdsBinary } from "../maven/build.ts";
-import { runDownloading } from "../maven/downloads.ts";
 import { decodePng, differingPixels } from "../maven/png.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitDart } from "../tools/design-build/src/emit.ts";
@@ -75,6 +75,7 @@ const themeFile = join(root, "npm/web/consumer/brand.json");
 const variantsFile = join(root, "npm/web/consumer/variants.json");
 const RENDERER = "test_render/render_preview.dart";
 const HARNESS = "test/preview_harness.dart";
+const flutterTool = flutter();
 
 // ----------------------------------------------------------------------------- the consumer
 
@@ -95,7 +96,7 @@ async function consumerApp(xds: string, reference: string, library: string, vers
   const dir = join(work, "consumer");
   await rm(dir, { recursive: true, force: true });
   run(
-    flutter(),
+    flutterTool,
     [
       "create",
       "--no-pub",
@@ -320,7 +321,7 @@ void main() {
 }
 `,
   );
-  run(flutter(), ["pub", "get"], dir);
+  run(flutterTool, ["pub", "get"], dir);
   return dir;
 }
 
@@ -386,10 +387,20 @@ function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
   }
 }
 
+// The checks of the package need nothing of each other. A `flutter test` and an Android build each
+// keep a core or two busy.
+const beside = lanes(3);
+
 /** Draws the design preview with the program at `RENDERER` in `dir`, into a clean directory. */
 async function render(dir: string, output: string, defines: string[] = []) {
   await rm(output, { recursive: true, force: true });
-  run(flutter(), ["test", "--no-pub", ...defines.map((d) => `--dart-define=${d}`), RENDERER], dir);
+  await beside(() =>
+    runBeside(
+      flutterTool,
+      ["test", "--no-pub", ...defines.map((d) => `--dart-define=${d}`), RENDERER],
+      dir,
+    ),
+  );
   return pictures(output);
 }
 
@@ -420,19 +431,29 @@ async function checkEjected(xds: string, library: string) {
   const sets = [...listed.components.map(({ name }) => name), "--all"];
   await mkdir(join(app, "lib"), { recursive: true });
   await writeFile(join(app, "pubspec.yaml"), pubspec);
-  for (const set of sets) {
-    // `xds eject` keeps a record of what an app has ejected, so each set is an app of its own.
-    const one = join(work, "ejected-from", set.replace("--", ""));
-    await mkdir(one, { recursive: true });
-    await writeFile(join(one, "pubspec.yaml"), pubspec);
-    execFileSync(xds, ["eject", set, "--library", "flutter", "--json"], { cwd: one });
-    await rename(
-      join(one, "lib/components/xds"),
-      join(app, "lib", set.replace("--", "").toLowerCase()),
-    );
-  }
-  run(flutter(), ["pub", "get"], app);
-  run(flutter(), ["analyze", "--no-pub", "--no-fatal-infos"], app);
+  // Each run of the CLI unpacks the whole template it carries, on one core.
+  const ejecting = lanes(availableParallelism());
+  await Promise.all(
+    sets.map((set) =>
+      ejecting(async () => {
+        // `xds eject` keeps a record of what an app has ejected, so each set is an app of its own.
+        const one = join(work, "ejected-from", set.replace("--", ""));
+        await mkdir(one, { recursive: true });
+        await writeFile(join(one, "pubspec.yaml"), pubspec);
+        await promisify(execFile)(xds, ["eject", set, "--library", "flutter", "--json"], {
+          cwd: one,
+        });
+        await rename(
+          join(one, "lib/components/xds"),
+          join(app, "lib", set.replace("--", "").toLowerCase()),
+        );
+      }),
+    ),
+  );
+  await beside(async () => {
+    await runBeside(flutterTool, ["pub", "get"], app);
+    await runBeside(flutterTool, ["analyze", "--no-pub", "--no-fatal-infos"], app);
+  });
   console.log(`The copies of ${sets.length - 1} components compile, alone and together.`);
 }
 
@@ -448,11 +469,11 @@ await mkdir(work, { recursive: true });
 // The scaffolded project, named as the library is.
 const reference = join(work, "scaffold");
 await scaffold(xds, reference);
-run(flutter(), ["pub", "get", "--enforce-lockfile"], join(reference, "flutter"));
+run(flutterTool, ["pub", "get", "--enforce-lockfile"], join(reference, "flutter"));
 const consumer = await consumerApp(xds, reference, library, version);
-await checkEjected(xds, library);
 
-if (platforms.has("render")) {
+/** Draws the preview with the package and with the scaffold, and compares each theme's pictures. */
+async function checkPictures() {
   // The custom theme as the scaffold's token build writes it.
   const tokensFile = join(reference, "flutter/ui/lib/src/tokens/tokens.g.dart");
   const defaultTokens = await readFile(tokensFile, "utf8");
@@ -465,36 +486,74 @@ if (platforms.has("render")) {
   brandModel.locales = await loadLocales(reference);
   const brandTokens = emitDart(brandModel);
 
-  const drawn = new Map<Theme, Map<string, Buffer>>();
-  for (const theme of THEMES) {
-    await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
-    const scaffolded = await render(
-      join(reference, "flutter/ui"),
-      join(reference, "flutter/build/preview"),
-      smokeDefines,
+  // Each app draws one theme after the other, into one directory, beside the other app.
+  const drawScaffold = async () => {
+    const drawn = new Map<Theme, Map<string, Buffer>>();
+    for (const theme of THEMES) {
+      await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
+      drawn.set(
+        theme,
+        await render(
+          join(reference, "flutter/ui"),
+          join(reference, "flutter/build/preview"),
+          smokeDefines,
+        ),
+      );
+    }
+    await writeFile(tokensFile, defaultTokens);
+    return drawn;
+  };
+  const drawLibrary = async () => {
+    const drawn = new Map<Theme, Map<string, Buffer>>();
+    for (const theme of THEMES) {
+      drawn.set(
+        theme,
+        await render(consumer, join(consumer, "build/preview"), [
+          ...smokeDefines,
+          ...(theme === "brand" ? ["XDS_CONSUMER_BRAND=true"] : []),
+        ]),
+      );
+    }
+    await beside(() =>
+      runBeside(flutterTool, ["test", "--no-pub", "test/variants_consumer_test.dart"], consumer),
     );
-    const drawnByLibrary = await render(consumer, join(consumer, "build/preview"), [
-      ...smokeDefines,
-      ...(theme === "brand" ? ["XDS_CONSUMER_BRAND=true"] : []),
-    ]);
-    drawn.set(theme, drawnByLibrary);
-    await compare(`${theme} theme`, scaffolded, drawnByLibrary);
+    return drawn;
+  };
+  const [scaffolded, drawn] = await Promise.all([drawScaffold(), drawLibrary()]);
+  for (const theme of THEMES) {
+    await compare(
+      `${theme} theme`,
+      scaffolded.get(theme) ?? new Map(),
+      drawn.get(theme) ?? new Map(),
+    );
   }
-  await writeFile(tokensFile, defaultTokens);
   checkThemed(drawn);
-  run(flutter(), ["test", "--no-pub", "test/variants_consumer_test.dart"], consumer);
 }
 
-// The app shows the design preview in the custom theme: building it compiles the package's Dart
-// with the app's, and its Android and iOS parts as an app consumes them.
-if (platforms.has("android")) {
-  runDownloading(flutter(), ["build", "apk", "--debug", "--no-pub"], consumer);
-  console.log("The app builds for Android with the package.");
+/**
+ * Builds the app, which shows the design preview in the custom theme: this compiles the package's
+ * Dart with the app's, and its Android or iOS part as an app consumes it. In a copy of the app,
+ * since `flutter test` writes to the same build directory beside it.
+ */
+async function buildApp(platform: "android" | "ios", args: string[]) {
+  const app = join(work, `consumer-${platform}`);
+  await cp(consumer, app, { recursive: true });
+  await beside(() =>
+    runDownloadingBeside(flutterTool, ["build", ...args, "--debug", "--no-pub"], app),
+  );
+  console.log(
+    `The app builds for ${platform === "ios" ? "the iOS simulator" : "Android"} with the package.`,
+  );
 }
-if (platforms.has("ios")) {
-  run(flutter(), ["build", "ios", "--simulator", "--debug", "--no-pub"], consumer);
-  console.log("The app builds for the iOS simulator with the package.");
-}
+
+await Promise.all([
+  // The longest first. The package has no machine code of its own, so an app for one kind of
+  // processor shows as much as one for all of them.
+  platforms.has("android") && buildApp("android", ["apk", "--target-platform", "android-arm64"]),
+  platforms.has("ios") && buildApp("ios", ["ios", "--simulator"]),
+  platforms.has("render") && checkPictures(),
+  checkEjected(xds, library),
+]);
 
 if (differences > 0) {
   console.error(`The library differs from the scaffold; both sides are in ${out}`);

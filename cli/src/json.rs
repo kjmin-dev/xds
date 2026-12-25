@@ -7,6 +7,17 @@ use serde::Serialize as _;
 use serde_json::Value;
 use serde_json::ser::{Formatter, PrettyFormatter, Serializer};
 
+/// Reads a document. A `str` is parsed by the code that `serde_json` itself was compiled with,
+/// which a development build optimizes; `from_slice` would be compiled with this crate, which it
+/// does not.
+pub fn parse(contents: &[u8]) -> serde_json::Result<Value> {
+    match std::str::from_utf8(contents) {
+        Ok(text) => text.parse(),
+        // Says where the text is not UTF-8.
+        Err(_) => serde_json::from_slice(contents),
+    }
+}
+
 /// The layout of `JSON.stringify(value, null, 2)` plus a final newline, which is what
 /// `tools/design-build` writes: every array and object spread over lines, and whole numbers
 /// without a fraction (`1`, where `serde_json` alone would keep `1.0`).

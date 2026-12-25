@@ -17,6 +17,8 @@
 //! nothing but a comment, so the file stays valid in the template repository, where every block
 //! is simply present.
 
+use memchr::memmem;
+
 use crate::error::{Error, Result};
 
 /// Comment syntaxes a marker may be written in: what opens the comment and what closes it.
@@ -46,6 +48,13 @@ pub fn parse(line: &str) -> Option<Marker<'_>> {
     Some(Marker::If(names.split_whitespace().collect()))
 }
 
+/// Whether `text` may hold a marker, without reading its lines.
+pub fn has_marker(text: &str) -> bool {
+    ["@if", "@endif"]
+        .iter()
+        .any(|marker| memmem::find(text.as_bytes(), marker.as_bytes()).is_some())
+}
+
 /// Keeps or drops each block of `text`. `is_selected` answers for one name in a marker, and
 /// `is_known` says whether the name exists at all, so that a typo in a marker is an error
 /// instead of a block that silently never appears.
@@ -54,7 +63,7 @@ pub fn apply(
     is_selected: impl Fn(&str) -> bool,
     is_known: impl Fn(&str) -> bool,
 ) -> Result<String> {
-    if !text.contains("@if") && !text.contains("@endif") {
+    if !has_marker(text) {
         return Ok(text.to_owned());
     }
 

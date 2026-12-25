@@ -70,6 +70,9 @@ export function localTasks(
     // check:rust already lints and tests xds, so check:cli is only needed when rust is absent.
     tasks.push({ task: "check:cli", label: "check:cli" });
   }
+  if (jobs.has("cli-macos") && platform === "darwin") {
+    tasks.push({ task: "check:cli-macos", label: "check:cli-macos" });
+  }
   if (jobs.has("desktop") && platform === "darwin") {
     tasks.push({ task: "check:desktop", label: "check:desktop" });
   }

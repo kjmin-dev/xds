@@ -356,6 +356,13 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
     follow();
   };
 
+  /** The index of the row under the pointer, if it is on one. */
+  const pointedRow = (): number | undefined => {
+    const rows = [...(element?.querySelectorAll(rowSelector) ?? [])];
+    const drawnAt = rows.findIndex((row) => row.matches(":hover"));
+    return drawnAt < 0 ? undefined : shown.start + drawnAt;
+  };
+
   // A row with a description points at it, which is how the two kinds are told apart.
   const isDescribed = (row: Element) => row.hasAttribute("aria-describedby");
 
@@ -529,6 +536,10 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
       measure();
     },
     reveal({ index, immediate }) {
+      // Zag centers the highlighted row up to ten frames after a list opens. The person may be on a
+      // row by then, which is the highlighted one: it stays under the pointer, or a press that has
+      // begun on it would end on another.
+      if (immediate && pointedRow() === index) return;
       wanted = { index, center: immediate === true };
       scrollToWanted();
     },

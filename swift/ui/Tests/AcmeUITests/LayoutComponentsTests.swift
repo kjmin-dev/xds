@@ -196,16 +196,25 @@ final class LayoutComponentsTests: XCTestCase {
         XCTAssertLessThan(second.maxY, target.minY, "above it, where there is room")
         XCTAssertTrue(screen.contains(second))
 
-        // It goes along when the page scrolls.
-        let page = try XCTUnwrap(hosted.scrollViews.first)
-        page.contentOffset.y -= 100
-        hosted.settle()
-        XCTAssertNotEqual(try card(hosted, title: "Second").minY, second.minY)
-
         try hosted.press("Next")
         let third = try card(hosted, title: "Third")
         XCTAssertEqual(third.midY, screen.midY, accuracy: 60, "no target: in the middle")
         XCTAssertNotNil(hosted.element("Step 3 of 3"))
+    }
+
+    /// On the beat of the device's screen: `NEEDS_DEVICE` of `swift/scripts/run.ts` names this.
+    func testCardFollowsItsTargetAsThePageScrolls() throws {
+        let guide = Guide()
+        let hosted = HostedView(
+            AcmeTheme(motion: .reduced) { TourHost(guide: guide) }
+                .environment(\.acmeInlineOverlays, true))
+        try hosted.press("Next")
+        hosted.settle(0.5)
+        let before = try card(hosted, title: "Second").minY
+        let page = try XCTUnwrap(hosted.scrollViews.first)
+        page.contentOffset.y -= 100
+        _ = waits { (try? card(hosted, title: "Second").minY) != before }
+        XCTAssertNotEqual(try card(hosted, title: "Second").minY, before)
     }
 
     func testCardIsKeptOnTheScreen() {

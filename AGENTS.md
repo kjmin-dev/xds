@@ -18,7 +18,7 @@ This repository is the xds template: one design system across different framewor
 | `cli`, `template.json` | The `xds` CLI and the manifest mapping repository paths to client targets |
 | `npm` | The npm packages of a release, all under the `@xds` scope: the build and consumer check of the CLI (`npm/cli`, `@xds/cli` and its five platform packages), of the web library (`npm/web`) and of the React Native library (`npm/react-native`), and their publication (`npm/publish.ts`) |
 | `maven` | The Compose library of a release: its build into a Maven repository, its consumer check on the desktop and Android, and its upload to Maven Central (`maven/upload.ts`) |
-| `crates-io` | The GPUI library's crates: their packaging for crates.io, their consumer check on macOS, and their publication (`crates-io/publish.ts`) |
+| `crates-io` | The GPUI library's crates: their packaging for crates.io, their consumer check on macOS and Linux, and their publication (`crates-io/publish.ts`) |
 | `pub-dev` | The Flutter library's package: its build for pub.dev, its consumer check, and its publication (`pub-dev/publish.ts`) |
 | `swift-pm` | The SwiftUI/UIKit library's Swift package: its build for Swift Package Manager, its consumer check on macOS, and its publication (`swift-pm/publish.ts`) |
 | `changes` | The changelog's entries that no release has yet, a file each (`changes/README.md`) |
@@ -87,7 +87,7 @@ Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inne
 | Pixel-compare web apps' design previews in headless Chrome | `mise run compare:previews` |
 | Build or check published libraries | `mise run build:packages`, `mise run check:library-web`, `mise run check:a2ui-react`, `mise run check:library-react-native` (`-- --skip-android`), `mise run check:library-compose` (`-- --platforms desktop`), `mise run check:library-gpui`, `mise run check:library-flutter` (`-- --platforms render`), `mise run check:library-swift` (macOS) |
 | Test A2UI catalogs & recorded cases, or score them as a model's answers (no model is called) | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test`, `mise run a2ui:eval` |
-| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` and `mise run //nsh-ts:test` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
+| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS or Linux), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` and `mise run //nsh-ts:test` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
 | Flutter checks and Linux reference goldens | `mise run //flutter:check`, `mise run //flutter:goldens` |
 | Kotlin tests and builds | `mise run //kotlin:check` |
 | SwiftUI tests, sample app build, and Simulator preview render (macOS) | `mise run check:swift` |

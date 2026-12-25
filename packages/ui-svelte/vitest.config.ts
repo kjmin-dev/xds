@@ -1,3 +1,4 @@
+import { BEHAVIOR_PARTS, behaviorBrowsers } from "@acme/ui-core/test/parts";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
@@ -13,6 +14,7 @@ export default defineConfig({
   test: {
     name: "browser",
     include: ["test/**/*.test.ts"],
+    maxWorkers: BEHAVIOR_PARTS,
     browser: {
       enabled: true,
       headless: true,
@@ -24,7 +26,8 @@ export default defineConfig({
         launchOptions: webkit ? undefined : { channel: "chrome" },
         contextOptions: { locale: "en-US" },
       }),
-      instances: [{ browser: webkit ? "webkit" : "chromium" }],
+      // The behavior tests run in parts, side by side.
+      instances: behaviorBrowsers(webkit, "test/behavior.test.ts"),
       screenshotFailures: false,
     },
   },

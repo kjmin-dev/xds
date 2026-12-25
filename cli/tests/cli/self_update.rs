@@ -11,8 +11,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use tempfile::TempDir;
 
-mod common;
-use common::{run, xds};
+use crate::common::{run, xds};
 
 fn current_target() -> &'static str {
     match (std::env::consts::OS, std::env::consts::ARCH) {

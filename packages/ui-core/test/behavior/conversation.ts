@@ -77,7 +77,10 @@ export function describeConversation(mount: Mount) {
       await mount("conversation");
       await painted();
       const feed = log("Chat log").element();
+      const end = feed.scrollTop;
       await userEvent.wheel(feed, { delta: { y: -12 } });
+      // The feed lets go at the first pixels, and WebKit may take the wheel's twelve over two frames.
+      await expect.poll(() => Math.round(end - feed.scrollTop)).toBe(12);
       await expect.element(jump()).toBeVisible();
       await expect.element(page.getByRole("status", { name: "Told" })).toHaveTextContent("false");
       const read = page.getByText(/^Question 8/).element();

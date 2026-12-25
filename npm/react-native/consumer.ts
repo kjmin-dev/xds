@@ -43,6 +43,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { lanes, runBeside } from "../../maven/beside.ts";
 import { runGradle } from "../../maven/downloads.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
@@ -379,10 +380,14 @@ export function CustomVariantsSmoke() {
     dependencies: { ...pinned(source.dependencies), [NAME]: `file:${tarball}` },
     devDependencies: pinned(source.devDependencies),
   });
-  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  await runBeside(
+    "npm",
+    ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"],
+    dir,
+  );
 
   if (ejected) {
-    run(xds, ["eject", "--all", "--project", dir], dir);
+    await runBeside(xds, ["eject", "--all", "--project", dir], dir);
     const listed = JSON.parse(
       execFileSync(xds, ["eject", "--list", "--json", "--project", dir], {
         cwd: dir,
@@ -472,6 +477,9 @@ export function CustomVariantsSmoke() {
   };
 }
 
+/** One at a time: npx installs the command line tool into one directory for every run of it. */
+const initializing = lanes(1);
+
 /**
  * A React Native app without Expo, from the template of a React Native version, with the
  * library and its required peers only. It shows the scaffolded project's design screen.
@@ -485,23 +493,25 @@ async function bareConsumer(
 ): Promise<App> {
   const dir = join(work, name.toLowerCase());
   await rm(dir, { recursive: true, force: true });
-  run(
-    "npx",
-    [
-      "--yes",
-      `@react-native-community/cli@${CLI}`,
-      "init",
-      name,
-      "--version",
-      version,
-      "--directory",
-      dir,
-      "--skip-install",
-      "--skip-git-init",
-      "--pm",
-      "npm",
-    ],
-    work,
+  await initializing(() =>
+    runBeside(
+      "npx",
+      [
+        "--yes",
+        `@react-native-community/cli@${CLI}`,
+        "init",
+        name,
+        "--version",
+        version,
+        "--directory",
+        dir,
+        "--skip-install",
+        "--skip-git-init",
+        "--pm",
+        "npm",
+      ],
+      work,
+    ),
   );
   const manifest = await readJson<{ dependencies: Record<string, string> }>(
     join(dir, "package.json"),
@@ -618,7 +628,11 @@ export default function App() {
 }
 `,
   );
-  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  await runBeside(
+    "npm",
+    ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"],
+    dir,
+  );
   const id = `com.${name.toLowerCase()}`;
   return {
     dir,
@@ -756,41 +770,33 @@ brandModel.icons = await loadIcons(join(project, "design/icons"));
 brandModel.locales = await loadLocales(project);
 const brandTokens = emitTypeScript(brandModel);
 
-const expoApps: {
-  label: string;
-  app: App;
-  id: ConsumerRole;
-}[] = [];
-if (kinds.includes("expo")) {
-  for (const mode of expoModes) {
-    expoApps.push({
-      label: mode === "ejected" ? "expo ejected" : "expo",
-      app: await expoConsumer(xds, project, tarball, mode === "ejected"),
-      id: mode === "ejected" ? "expo-ejected" : "expo",
-    });
-  }
-}
-const bare: {
-  version: string;
-  app: App;
-  id: ConsumerRole;
-}[] = [];
-if (kinds.some((kind) => kind !== "expo")) {
-  const source = join(work, "source-ui");
-  await sourceLibrary(project, source);
-  for (const [kind, name, version] of [
+type ExpoApp = { label: string; app: App; id: ConsumerRole };
+type BareApp = { version: string; app: App; id: ConsumerRole };
+
+// The apps are made side by side: most of that is npm installing them.
+const expoApps: ExpoApp[] = await Promise.all(
+  (kinds.includes("expo") ? expoModes : []).map(async (mode) => ({
+    label: mode === "ejected" ? "expo ejected" : "expo",
+    app: await expoConsumer(xds, project, tarball, mode === "ejected"),
+    id: mode === "ejected" ? "expo-ejected" : "expo",
+  })),
+);
+const bareKinds = (
+  [
     ["oldest", "XdsOldest", OLDEST],
     ["newest", "XdsNewest", NEWEST],
-  ] as const) {
-    if (!kinds.includes(kind)) continue;
-    const app = await bareConsumer(name, version, project, tarball, source);
-    bare.push({
-      version,
-      app,
-      id: kind,
-    });
-  }
-}
+  ] as const
+).filter(([kind]) => kinds.includes(kind));
+const source = join(work, "source-ui");
+if (bareKinds.length > 0) await sourceLibrary(project, source);
+const bare: BareApp[] = await Promise.all(
+  bareKinds.map(async ([kind, name, version]) => ({
+    version,
+    app: await bareConsumer(name, version, project, tarball, source),
+    id: kind,
+  })),
+);
+// One after the other: Metro takes every core for itself.
 for (const { app } of expoApps) checkJavaScript(app, true);
 for (const { app } of bare) checkJavaScript(app, false);
 if (expoApps.length + bare.length > 0) {

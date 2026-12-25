@@ -24,17 +24,18 @@ use gpui_kit::Result;
 use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    A11yCallbacks, Action, ActivityGuard, AnyWindowHandle, App, AppContext as _,
-    BackgroundExecutor, Bounds, Capslock, ClipboardItem, Context, CursorStyle, DispatchEventResult,
-    Entity, ForegroundExecutor, GpuSpecs, IntoElement, KeyDownEvent, KeyUpEvent, Keymap, Keystroke,
-    Menu as PlatformMenu, MenuItem as PlatformMenuItem, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement as _, PathPromptOptions, Pixels, Platform,
-    PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformKeyboardLayout,
-    PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, Point, PromptButton, PromptLevel,
-    Render, RequestFrameOptions, Scene, SharedString, Size, Styled as _, Task, ThermalState,
-    VisualTestAppContext, Window, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
-    WindowControlArea, WindowOptions, WindowParams, WindowVisibility, accesskit, div, point, px,
-    size,
+    A11yCallbacks, Action, ActivityGuard, AnyView, AnyWindowHandle, App, AppContext as _,
+    Application, ApplicationHandle, BackgroundExecutor, Bounds, Capslock, ClipboardItem, Context,
+    CursorStyle, DispatchEventResult, Entity, ForegroundExecutor, GpuSpecs, IntoElement,
+    KeyDownEvent, KeyUpEvent, Keymap, Keystroke, Menu as PlatformMenu,
+    MenuItem as PlatformMenuItem, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ParentElement as _, PathPromptOptions, Pixels, Platform, PlatformAtlas,
+    PlatformDisplay, PlatformHeadlessRenderer, PlatformInput, PlatformInputHandler,
+    PlatformKeyboardLayout, PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, Point,
+    PromptButton, PromptLevel, QuitMode, Render, RequestFrameOptions, Scene, SharedString, Size,
+    Styled as _, Task, TestDispatcher, ThermalState, Window, WindowAppearance,
+    WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowOptions, WindowParams,
+    WindowVisibility, accesskit, div, point, px, size,
 };
 use gpui_kit::{InteractiveElement as _, StatefulInteractiveElement as _};
 use raw_window_handle::{
@@ -61,20 +62,51 @@ type CapturedUpdates = Arc<Mutex<HashMap<AnyWindowHandle, Vec<accesskit::TreeUpd
 type CapturedCallbacks = Arc<Mutex<HashMap<AnyWindowHandle, A11yCallbacks>>>;
 /// What the platform types into: the focused field of each window, as an input method has it.
 type CapturedInputs = Rc<RefCell<HashMap<AnyWindowHandle, PlatformInputHandler>>>;
+/// What draws the pictures of windows that draw nothing themselves.
+type Renderer = Rc<RefCell<Box<dyn PlatformHeadlessRenderer>>>;
+
+/// The platform to wrap. On Linux it is GPUI's headless one, so that the check needs no display
+/// server: its windows lay out and take input as any other, and draw nothing, so GPUI's headless
+/// renderer draws their pictures. Any Vulkan driver will do for it, Mesa's software one too.
+fn host() -> (Rc<dyn Platform>, Option<Renderer>) {
+    let headless = cfg!(target_os = "linux");
+    let renderer = headless.then(|| {
+        let renderer = gpui_kit::platform::current_headless_renderer()
+            .expect("a Vulkan driver draws the pictures: install mesa-vulkan-drivers")
+            .expect("GPUI has a headless renderer on Linux");
+        Rc::new(RefCell::new(renderer))
+    });
+    (gpui_kit::platform::current_platform(headless), renderer)
+}
+
+/// What a file dialog answers when it is closed without a choice: none opens in a test.
+fn canceled<T>() -> oneshot::Receiver<Result<Option<T>>> {
+    let (answer, answered) = oneshot::channel();
+    let _ = answer.send(Ok(None));
+    answered
+}
 
 /// Wraps the host platform so every opened window activates AccessKit immediately and records
-/// each `TreeUpdate` emitted by GPUI's draw pass.
+/// each `TreeUpdate` emitted by GPUI's draw pass. What GPUI runs, it runs on the test's clock, and
+/// what would reach out of the test (the clipboard, a file dialog, the keychain, the menu bar)
+/// stays here.
 struct A11yCapturePlatform {
     inner: Rc<dyn Platform>,
+    dispatcher: TestDispatcher,
+    clipboard: RefCell<Option<ClipboardItem>>,
+    renderer: Option<Renderer>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
     inputs: CapturedInputs,
 }
 
 impl A11yCapturePlatform {
-    fn new(inner: Rc<dyn Platform>) -> Self {
+    fn new((inner, renderer): (Rc<dyn Platform>, Option<Renderer>)) -> Self {
         Self {
             inner,
+            dispatcher: TestDispatcher::new(0),
+            clipboard: RefCell::default(),
+            renderer,
             updates: CapturedUpdates::default(),
             callbacks: CapturedCallbacks::default(),
             inputs: CapturedInputs::default(),
@@ -85,6 +117,7 @@ impl A11yCapturePlatform {
 struct A11yCaptureWindow {
     handle: AnyWindowHandle,
     inner: Box<dyn PlatformWindow>,
+    renderer: Option<Renderer>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
     inputs: CapturedInputs,
@@ -265,11 +298,18 @@ impl PlatformWindow for A11yCaptureWindow {
     }
 
     fn render_to_image(&self, scene: &Scene) -> Result<image::RgbaImage> {
-        self.inner.render_to_image(scene)
+        let Some(renderer) = &self.renderer else {
+            return self.inner.render_to_image(scene);
+        };
+        let size = self.content_size().to_device_pixels(self.scale_factor());
+        renderer.borrow_mut().render_scene_to_image(scene, size)
     }
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
-        self.inner.sprite_atlas()
+        self.renderer.as_ref().map_or_else(
+            || self.inner.sprite_atlas(),
+            |renderer| renderer.borrow().sprite_atlas(),
+        )
     }
 
     fn is_subpixel_rendering_supported(&self) -> bool {
@@ -320,11 +360,11 @@ impl Platform for A11yCapturePlatform {
     }
 
     fn background_executor(&self) -> BackgroundExecutor {
-        self.inner.background_executor()
+        BackgroundExecutor::new(Arc::new(self.dispatcher.clone()))
     }
 
     fn foreground_executor(&self) -> ForegroundExecutor {
-        self.inner.foreground_executor()
+        ForegroundExecutor::new(Arc::new(self.dispatcher.clone()))
     }
 
     fn text_system(&self) -> Arc<dyn PlatformTextSystem> {
@@ -332,32 +372,20 @@ impl Platform for A11yCapturePlatform {
     }
 
     fn run(&self, on_finish_launching: Box<dyn 'static + FnOnce()>) {
-        self.inner.run(on_finish_launching);
+        on_finish_launching();
     }
 
-    fn quit(&self) {
-        self.inner.quit();
-    }
+    fn quit(&self) {}
 
-    fn restart(&self, binary_path: Option<PathBuf>, arguments: Vec<OsString>) {
-        self.inner.restart(binary_path, arguments);
-    }
+    fn restart(&self, _binary_path: Option<PathBuf>, _arguments: Vec<OsString>) {}
 
-    fn activate(&self, ignoring_other_apps: bool) {
-        self.inner.activate(ignoring_other_apps);
-    }
+    fn activate(&self, _ignoring_other_apps: bool) {}
 
-    fn hide(&self) {
-        self.inner.hide();
-    }
+    fn hide(&self) {}
 
-    fn hide_other_apps(&self) {
-        self.inner.hide_other_apps();
-    }
+    fn hide_other_apps(&self) {}
 
-    fn unhide_other_apps(&self) {
-        self.inner.unhide_other_apps();
-    }
+    fn unhide_other_apps(&self) {}
 
     fn displays(&self) -> Vec<Rc<dyn PlatformDisplay>> {
         self.inner.displays()
@@ -384,6 +412,7 @@ impl Platform for A11yCapturePlatform {
         Ok(Box::new(A11yCaptureWindow {
             handle,
             inner,
+            renderer: self.renderer.clone(),
             updates: Arc::clone(&self.updates),
             callbacks: Arc::clone(&self.callbacks),
             inputs: Rc::clone(&self.inputs),
@@ -394,80 +423,54 @@ impl Platform for A11yCapturePlatform {
         self.inner.window_appearance()
     }
 
-    fn open_url(&self, url: &str) {
-        self.inner.open_url(url);
-    }
+    fn open_url(&self, _url: &str) {}
 
-    fn on_open_urls(&self, callback: Box<dyn FnMut(Vec<String>)>) {
-        self.inner.on_open_urls(callback);
-    }
+    fn on_open_urls(&self, _callback: Box<dyn FnMut(Vec<String>)>) {}
 
-    fn register_url_scheme(&self, url: &str) -> Task<Result<()>> {
-        self.inner.register_url_scheme(url)
+    fn register_url_scheme(&self, _url: &str) -> Task<Result<()>> {
+        Task::ready(Ok(()))
     }
 
     fn prompt_for_paths(
         &self,
-        options: PathPromptOptions,
+        _options: PathPromptOptions,
     ) -> oneshot::Receiver<Result<Option<Vec<PathBuf>>>> {
-        self.inner.prompt_for_paths(options)
+        canceled()
     }
 
     fn prompt_for_new_path(
         &self,
-        directory: &Path,
-        suggested_name: Option<&str>,
+        _directory: &Path,
+        _suggested_name: Option<&str>,
     ) -> oneshot::Receiver<Result<Option<PathBuf>>> {
-        self.inner.prompt_for_new_path(directory, suggested_name)
+        canceled()
     }
 
     fn can_select_mixed_files_and_dirs(&self) -> bool {
         self.inner.can_select_mixed_files_and_dirs()
     }
 
-    fn reveal_path(&self, path: &Path) {
-        self.inner.reveal_path(path);
-    }
+    fn reveal_path(&self, _path: &Path) {}
 
-    fn open_with_system(&self, path: &Path) {
-        self.inner.open_with_system(path);
-    }
+    fn open_with_system(&self, _path: &Path) {}
 
-    fn on_quit(&self, callback: Box<dyn FnMut() -> bool>) {
-        self.inner.on_quit(callback);
-    }
+    fn on_quit(&self, _callback: Box<dyn FnMut() -> bool>) {}
 
-    fn on_reopen(&self, callback: Box<dyn FnMut()>) {
-        self.inner.on_reopen(callback);
-    }
+    fn on_reopen(&self, _callback: Box<dyn FnMut()>) {}
 
-    fn on_system_sleep(&self, callback: Box<dyn FnMut()>) {
-        self.inner.on_system_sleep(callback);
-    }
+    fn on_system_sleep(&self, _callback: Box<dyn FnMut()>) {}
 
-    fn on_system_wake(&self, callback: Box<dyn FnMut()>) {
-        self.inner.on_system_wake(callback);
-    }
+    fn on_system_wake(&self, _callback: Box<dyn FnMut()>) {}
 
-    fn set_menus(&self, menus: Vec<PlatformMenu>, keymap: &Keymap) {
-        self.inner.set_menus(menus, keymap);
-    }
+    fn set_menus(&self, _menus: Vec<PlatformMenu>, _keymap: &Keymap) {}
 
-    fn set_dock_menu(&self, menu: Vec<PlatformMenuItem>, keymap: &Keymap) {
-        self.inner.set_dock_menu(menu, keymap);
-    }
+    fn set_dock_menu(&self, _menu: Vec<PlatformMenuItem>, _keymap: &Keymap) {}
 
-    fn on_app_menu_action(&self, callback: Box<dyn FnMut(&dyn Action)>) {
-        self.inner.on_app_menu_action(callback);
-    }
+    fn on_app_menu_action(&self, _callback: Box<dyn FnMut(&dyn Action)>) {}
 
-    fn on_will_open_app_menu(&self, callback: Box<dyn FnMut()>) {
-        self.inner.on_will_open_app_menu(callback);
-    }
+    fn on_will_open_app_menu(&self, _callback: Box<dyn FnMut()>) {}
 
-    fn on_validate_app_menu_command(&self, callback: Box<dyn FnMut(&dyn Action) -> bool>) {
-        self.inner.on_validate_app_menu_command(callback);
-    }
+    fn on_validate_app_menu_command(&self, _callback: Box<dyn FnMut(&dyn Action) -> bool>) {}
 
     fn thermal_state(&self) -> ThermalState {
         self.inner.thermal_state()
@@ -506,31 +509,39 @@ impl Platform for A11yCapturePlatform {
     }
 
     fn read_from_clipboard(&self) -> Option<ClipboardItem> {
-        self.inner.read_from_clipboard()
+        self.clipboard.borrow().clone()
     }
 
     fn write_to_clipboard(&self, item: ClipboardItem) {
-        self.inner.write_to_clipboard(item);
+        *self.clipboard.borrow_mut() = Some(item);
     }
 
+    #[cfg(target_os = "macos")]
     fn read_from_find_pasteboard(&self) -> Option<ClipboardItem> {
-        self.inner.read_from_find_pasteboard()
+        None
     }
 
-    fn write_to_find_pasteboard(&self, item: ClipboardItem) {
-        self.inner.write_to_find_pasteboard(item);
+    #[cfg(target_os = "macos")]
+    fn write_to_find_pasteboard(&self, _item: ClipboardItem) {}
+
+    #[cfg(target_os = "linux")]
+    fn read_from_primary(&self) -> Option<ClipboardItem> {
+        None
     }
 
-    fn write_credentials(&self, url: &str, username: &str, password: &[u8]) -> Task<Result<()>> {
-        self.inner.write_credentials(url, username, password)
+    #[cfg(target_os = "linux")]
+    fn write_to_primary(&self, _item: ClipboardItem) {}
+
+    fn write_credentials(&self, _url: &str, _username: &str, _password: &[u8]) -> Task<Result<()>> {
+        Task::ready(Ok(()))
     }
 
-    fn read_credentials(&self, url: &str) -> Task<Result<Option<(String, Vec<u8>)>>> {
-        self.inner.read_credentials(url)
+    fn read_credentials(&self, _url: &str) -> Task<Result<Option<(String, Vec<u8>)>>> {
+        Task::ready(Ok(None))
     }
 
-    fn delete_credentials(&self, url: &str) -> Task<Result<()>> {
-        self.inner.delete_credentials(url)
+    fn delete_credentials(&self, _url: &str) -> Task<Result<()>> {
+        Task::ready(Ok(()))
     }
 
     fn keyboard_layout(&self) -> Box<dyn PlatformKeyboardLayout> {
@@ -555,8 +566,72 @@ impl TreeChangeHandler for NoopChanges {
     fn node_removed(&mut self, _node: &Node<'_>) {}
 }
 
+/// The app under test, on a clock that only the test moves. GPUI's own context for a wrapped
+/// platform, `VisualTestAppContext`, is there on macOS alone.
+struct TestApp {
+    app: ApplicationHandle,
+    dispatcher: TestDispatcher,
+}
+
+impl TestApp {
+    fn new(platform: A11yCapturePlatform) -> Self {
+        let dispatcher = platform.dispatcher.clone();
+        let app = Application::with_platform(Rc::new(platform))
+            .with_assets(layout::Pictures)
+            // The checks close one window before they open the next.
+            .with_quit_mode(QuitMode::Explicit)
+            .run_embedded(|_| {});
+        Self { app, dispatcher }
+    }
+
+    fn update<R>(&mut self, change: impl FnOnce(&mut App) -> R) -> R {
+        self.app.update(change)
+    }
+
+    fn read<R>(&self, read: impl FnOnce(&App) -> R) -> R {
+        self.app.update(|cx| read(cx))
+    }
+
+    fn update_window<R>(
+        &mut self,
+        window: AnyWindowHandle,
+        change: impl FnOnce(AnyView, &mut Window, &mut App) -> R,
+    ) -> Result<R> {
+        self.app.update(|cx| cx.update_window(window, change))
+    }
+
+    fn capture_screenshot(&mut self, window: AnyWindowHandle) -> Result<image::RgbaImage> {
+        self.update_window(window, |_, window, _| window.render_to_image())?
+    }
+
+    /// Types a text a key at a time.
+    fn simulate_input(&mut self, window: AnyWindowHandle, text: &str) {
+        for character in text.chars() {
+            let key = character.to_string();
+            let keystroke = Keystroke {
+                modifiers: Modifiers::default(),
+                key: key.clone(),
+                key_char: Some(key),
+            };
+            self.update_window(window, |_, window, cx| {
+                window.dispatch_keystroke(keystroke, cx);
+            })
+            .expect("window is open");
+        }
+        self.run_until_parked();
+    }
+
+    fn run_until_parked(&self) {
+        self.dispatcher.run_until_parked();
+    }
+
+    fn advance_clock(&self, duration: Duration) {
+        self.dispatcher.advance_clock(duration);
+    }
+}
+
 struct Harness {
-    cx: VisualTestAppContext,
+    cx: TestApp,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
     inputs: CapturedInputs,
@@ -564,14 +639,13 @@ struct Harness {
 
 impl Harness {
     fn new() -> Self {
-        let platform = A11yCapturePlatform::new(gpui_kit::platform::current_platform(false));
+        let platform = A11yCapturePlatform::new(host());
         let (updates, callbacks, inputs) = (
             Arc::clone(&platform.updates),
             Arc::clone(&platform.callbacks),
             Rc::clone(&platform.inputs),
         );
-        let mut cx =
-            VisualTestAppContext::with_asset_source(Rc::new(platform), Arc::new(layout::Pictures));
+        let mut cx = TestApp::new(platform);
         cx.update(|cx| {
             acme_ui::init(cx);
             acme_ui::set_direction(Direction::Ltr, cx);

@@ -87,7 +87,9 @@ pnpm = "12.19.0"
 rust = { version = "1.100.0", components = "rustfmt,clippy" }
 # @endif
 # @if dart-flutter
-flutter = "3.50.0"
+# Flutter's first command compiles its own tool. Done while it installs, CI's cache of the tools has
+# it, where every job that restores them would compile it again.
+flutter = { version = "3.50.0", postinstall = "flutter --version" }
 # @endif
 # @if kotlin-compose dart-flutter
 java = "temurin-17"
@@ -157,7 +159,20 @@ run = [
 # @endif
 # @if js-workspace
 [tasks."check:js"]
-description = "Lint, type-check, and test the TypeScript workspace"
+description = "Lint, type-check, build and test the TypeScript workspace"
+# CI runs the two on machines of their own.
+run = [{ task = "check:js:static" }, { task = "check:js:test" }]
+
+[tasks."check:js:test"]
+description = "Test the TypeScript workspace"
+depends = ["install"]
+# Not in the order the packages depend on each other: no package's tests need another's to pass
+# first, and those of the last packages would start only once every library's had ended. CI gives
+# pnpm's filters in XDS_TEST_PACKAGES, to share the packages out among its machines.
+run = "pnpm --recursive --no-sort --if-present {{ get_env(name='XDS_TEST_PACKAGES', default='') }} run test"
+
+[tasks."check:js:static"]
+description = "Lint, type-check and build the TypeScript workspace: what check:js does besides the tests"
 depends = ["install"]
 run = [
   "pnpm exec oxfmt --check",
@@ -179,7 +194,6 @@ run = [
   # @if mobile-react-native
   "node tools/react-compiler/src/check.ts packages/ui-native/src",
   # @endif
-  "pnpm --recursive --if-present run test",
   # @if ui-core
   # A production build of a web app catches what the type checker cannot: unresolved imports,
   # and CSS that Tailwind rejects. The build scripts leave type-checking to the step above.
@@ -204,7 +218,7 @@ run = [
   # @endif
 ]
 
-[tasks."check:js".env]
+[tasks."check:js:static".env]
 # The type-aware rules run on tsrs-lint, so that they and the type check run on one engine, tsrs.
 # Without this, oxlint takes the first backend it finds in node_modules/.bin or on PATH. pnpm
 # writes a .CMD shim beside the shell script on Windows, and only that one can be started there.
@@ -247,7 +261,10 @@ run = [
 # @endif
 # @if desktop-gpui
 [tasks."check:desktop"]
-description = "Lint and test the desktop app and its UI crate (macOS)"
+# On Linux it needs no display, but the headers GPUI is built with (fontconfig, libxkbcommon-x11)
+# and a Vulkan driver, with which GPUI draws the pictures the tests look at: Mesa's software one
+# will do. The `desktop` job of .github/workflows/ci.yml installs them.
+description = "Lint and test the desktop app and its UI crate (macOS or Linux)"
 run = [
   "cargo clippy --package acme-desktop --package acme-ui --all-targets -- --deny warnings",
   # The test builds link the app and the crate as the app's build does, and Clippy has checked
@@ -297,10 +314,24 @@ description = "Audit local Claude Code, Antigravity, and Codex logs for prompt-c
 run = "node tools/repo/src/cache-audit.ts"
 
 [tasks."check:cli"]
-description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on macOS and Windows)"
+description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on Windows)"
 run = [
   "cargo clippy --package xds --all-targets -- --deny warnings",
   "cargo test --package xds",
+]
+
+[tasks."check:cli-macos"]
+description = "Check what only a Mac shows of the xds CLI: it replaces its own signed binary, and both installers install it (check:rust and check:cli test the rest on Linux and Windows)"
+run = [
+  "cargo test --package xds --test cli self_update::",
+  { task = "check:cli-install" },
+]
+
+[tasks."check:cli-install"]
+description = "Install the xds in target/debug with install.sh and as @xds/cli, and run what each installed (macOS and Linux)"
+run = [
+  "sh cli/check-install.sh",
+  "node npm/cli/consumer.ts --binary target/debug/xds",
 ]
 
 [tasks."check:cli-npm"]
@@ -325,7 +356,7 @@ run = ["node npm/web/build.ts", "node npm/react-native/build.ts"]
 # pixel by pixel, with the default theme and with a custom one. The release workflow runs them
 # whole before it publishes; CI runs each for every change that can reach its library
 # (tools/ci/src/affected.ts): on Linux without what needs an emulator or macOS
-# (check:libraries), and the GPUI check on macOS, on a pull request with `--quick`, which leaves
+# (check:libraries), and the Swift check on macOS, on a pull request with `--quick`, which leaves
 # out pictures of the custom theme that the default theme's already cover. They need the network.
 #
 # The web packages, in Google Chrome. docs/web-library.md says what it compares.
@@ -372,10 +403,10 @@ description = "Consume the Compose library from new desktop and Android apps and
 run = "node maven/consumer.ts"
 
 # The GPUI crates, packaged and consumed from a crate outside the repository, which draws the
-# design preview off screen. GPUI draws with Metal, so it runs on macOS only.
+# design preview off screen. GPUI draws with Metal on macOS, and on Linux with Vulkan.
 # docs/gpui-library.md says what it compares.
 [tasks."check:library-gpui"]
-description = "Package the GPUI crates, consume them from a new crate and compare its design preview with a scaffolded project (macOS)"
+description = "Package the GPUI crates, consume them from a new crate and compare its design preview with a scaffolded project (macOS or Linux)"
 run = "node crates-io/consumer.ts"
 
 # The Flutter package, built for pub.dev and consumed from a new Flutter app, which draws the
@@ -395,8 +426,8 @@ description = "Build the Swift package, consume it from a new iOS app and compar
 run = "node swift-pm/consumer.ts"
 
 # What CI runs of them on Linux: everything but the Android emulator and iOS. CI runs them in
-# jobs of their own, the web check in one for each framework, and check:library-gpui in one on
-# macOS.
+# jobs of their own, the web check in one for each framework, and check:library-gpui in the job of
+# check:desktop.
 [tasks."check:libraries"]
 description = "Run the libraries' consumer checks as CI does, without an emulator or iOS"
 depends = ["install"]

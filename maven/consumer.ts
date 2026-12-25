@@ -2,7 +2,7 @@
 // release (docs/library.md, L2).
 //
 //   node maven/consumer.ts [--platforms desktop,android,ios] [--theme default|brand]
-//                          [--skip-build] [--xds <binary>] [--full]
+//                          [--part library|pictures] [--skip-build] [--xds <binary>] [--full]
 //
 // It builds the library into a Maven repository directory with build.ts, then consumes it from
 // new Gradle projects outside this repository, which have nothing of xds's but the dependency on
@@ -31,27 +31,42 @@
 // each theme there in a job of its own, at the same time. A run that checks the custom theme
 // without the default one draws the library's app with the default theme as well, until a
 // picture differs, so it still fails when the theme changes nothing.
+//
+// `--part` narrows a run on the desktop to half of it: `library` builds every artifact and compiles
+// the ejected copies against them, and `pictures` builds what a desktop app takes and draws and
+// compares the pictures. CI runs the two on machines of their own, as Gradle and Kotlin fill one.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitKotlin } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { loadLocales } from "../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
-import { ARTIFACT, buildLibrary, GROUP, gradlew, root, run, scaffold, xdsBinary } from "./build.ts";
-import { runGradle } from "./downloads.ts";
+import { lanes, runGradleBeside } from "./beside.ts";
+import {
+  ARTIFACT,
+  GROUP,
+  gradlew,
+  prepareLibrary,
+  root,
+  run,
+  scaffold,
+  xdsBinary,
+} from "./build.ts";
 import { type Emulator, startEmulator, type Takes, takeSame } from "./emulator.ts";
 import { decodePng, describeDifference, difference, isBlank } from "./png.ts";
 
 type Platform = "desktop" | "android" | "ios";
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
+type Part = "library" | "pictures";
+const PARTS: Part[] = ["library", "pictures"];
 
 const { values: options } = parseArgs({
   options: {
@@ -62,6 +77,7 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     xds: { type: "string" },
     theme: { type: "string", multiple: true },
+    part: { type: "string" },
     quick: { type: "boolean", default: false },
     full: { type: "boolean", default: false },
   },
@@ -76,6 +92,12 @@ if (unknownThemes.length > 0) {
   throw new Error(`--theme takes ${THEMES.join(" or ")}, not ${unknownThemes.join(", ")}`);
 }
 const themes = THEMES.filter((theme) => !options.theme || options.theme.includes(theme));
+if (options.part && !(PARTS as string[]).includes(options.part)) {
+  throw new Error(`--part takes ${PARTS.join(" or ")}, not ${options.part}`);
+}
+const checks = (part: Part) => !options.part || options.part === part;
+const desktop = platforms.includes("desktop");
+const drawsDesktop = desktop && checks("pictures");
 const work = join(tmpdir(), "xds-maven-consumer");
 const out = join(tmpdir(), "xds-maven-consumer-compare");
 const dist = join(root, "maven/dist");
@@ -713,7 +735,8 @@ async function checkThemedOnAndroid(
 
 const version = await releaseVersion(root);
 const xds = xdsBinary(options.xds);
-const repository = options["skip-build"] ? join(dist, "repository") : await buildLibrary(dist, xds);
+const library = options["skip-build"] ? undefined : await prepareLibrary(dist, xds);
+const repository = library?.repository ?? join(dist, "repository");
 await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });
@@ -741,24 +764,39 @@ const brandTokens = emitKotlin(brandModel, "xds.tokens");
 // and 16 to 18.5 without (#91).
 const daemon = platforms.includes("android") ? ["--no-daemon"] : [];
 
+// Kotlin's compiler and Gradle's daemon take several gigabytes and every core for each project, so
+// two builds on one of CI's runners take longer than one after the other. The pictures alone are the
+// exception: much of their builds is one thread drawing.
+const beside = lanes(options.part === "pictures" ? 2 : 1);
+const gradle = (dir: string, args: string[]) =>
+  beside(() =>
+    runGradleBeside(gradlew(dir), [...args, ...daemon, "--console=plain", "--quiet"], dir),
+  );
+
+// What a desktop app takes of the library comes first, for the checks that wait for it.
+const forDesktop = library ? beside(() => library.publish("desktop")) : Promise.resolve();
+const needsAll = checks("library") || platforms.some((platform) => platform !== "desktop");
+const published = forDesktop.then(async () => {
+  if (library && needsAll) await beside(() => library.publish("rest"));
+});
+
 // What the scaffolded project draws, with each theme this run checks.
 const scaffolded = {
   desktop: new Map<Theme, Map<string, Buffer>>(),
   android: new Map<Theme, string>(),
 };
-for (const theme of themes) {
+async function drawScaffold(theme: Theme) {
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
   const scaffoldPreviewDir = join(work, `scaffold-desktop-${theme}`);
   const tasks = [];
-  if (platforms.includes("desktop")) {
+  if (drawsDesktop) {
     await rm(scaffoldPreviewDir, { recursive: true, force: true });
     await mkdir(scaffoldPreviewDir, { recursive: true });
     tasks.push(":ui:renderPreview", ...(smoke ? [`-Pcaptures=${scaffoldPreviewDir}`] : []));
   }
   if (platforms.includes("android")) tasks.push(":androidApp:assembleDebug");
-  if (tasks.length > 0)
-    runGradle(gradlew(reference), [...tasks, ...daemon, "--console=plain", "--quiet"], reference);
-  if (platforms.includes("desktop")) {
+  if (tasks.length > 0) await gradle(reference, tasks);
+  if (drawsDesktop) {
     scaffolded.desktop.set(
       theme,
       await pictures(smoke ? scaffoldPreviewDir : join(reference, "build/preview")),
@@ -770,20 +808,18 @@ for (const theme of themes) {
     scaffolded.android.set(theme, apk);
   }
 }
-await writeFile(tokensFile, defaultTokens);
+/** One theme after the other: both are builds of the one scaffolded project. */
+async function drawScaffolds() {
+  for (const theme of themes) await drawScaffold(theme);
+  await writeFile(tokensFile, defaultTokens);
+}
 
 /**
  * Compiles what `xds eject` copies into an app: each component alone, as an app takes one, and
  * all of them together, in a standalone Compose project depending only on `xds-ui` (no coil or
  * haze).
  */
-async function checkEjected(
-  xds: string,
-  reference: string,
-  repository: string,
-  version: string,
-  gradleDaemon: string[],
-) {
+async function checkEjected(xds: string, reference: string, repository: string, version: string) {
   const dir = join(work, "ejected");
   await gradleProject(dir, reference, "xds-ejected-compose", repository);
   await writeFile(
@@ -807,31 +843,38 @@ dependencies {
     }),
   ) as { components: { name: string }[] };
   const sets = [...listed.components.map(({ name }) => name), "--all"];
+  // Each run of the CLI unpacks the whole template it carries, on one core.
+  const ejecting = lanes(availableParallelism());
+  const copies = await Promise.all(
+    sets.map((set) =>
+      ejecting(async () => {
+        const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
+        const pkg = `xds.consumer.ejected.${slug}`;
+        const one = join(work, "ejected-from", slug);
+        await rm(one, { recursive: true, force: true });
+        await mkdir(one, { recursive: true });
+        await promisify(execFile)(
+          xds,
+          ["eject", set, "--library", "compose", "--package", pkg, "--dir", "out", "--json"],
+          { cwd: one },
+        );
+        const ejectedDir = join(one, "out");
+        const files = (await readdir(ejectedDir)).sort();
+        const digest = createHash("sha256");
+        for (const file of files) {
+          digest.update(file);
+          digest.update("\0");
+          // Hash without the first `package ...` line so shared-file components deduplicate cleanly.
+          const text = await readFile(join(ejectedDir, file), "utf8");
+          digest.update(text.slice(text.indexOf("\n") + 1));
+          digest.update("\0");
+        }
+        return { slug, ejectedDir, files, key: digest.digest("hex") };
+      }),
+    ),
+  );
   const seen = new Set<string>();
-
-  for (const set of sets) {
-    const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
-    const pkg = `xds.consumer.ejected.${slug}`;
-    const one = join(work, "ejected-from", slug);
-    await rm(one, { recursive: true, force: true });
-    await mkdir(one, { recursive: true });
-    execFileSync(
-      xds,
-      ["eject", set, "--library", "compose", "--package", pkg, "--dir", "out", "--json"],
-      { cwd: one },
-    );
-    const ejectedDir = join(one, "out");
-    const files = (await readdir(ejectedDir)).sort();
-    const digest = createHash("sha256");
-    for (const file of files) {
-      digest.update(file);
-      digest.update("\0");
-      // Hash without the first `package ...` line so shared-file components deduplicate cleanly.
-      const text = await readFile(join(ejectedDir, file), "utf8");
-      digest.update(text.slice(text.indexOf("\n") + 1));
-      digest.update("\0");
-    }
-    const key = digest.digest("hex");
+  for (const { slug, ejectedDir, files, key } of copies) {
     if (seen.has(key)) continue;
     seen.add(key);
     const targetDir = join(dir, "src/main/kotlin/xds/consumer/ejected", slug);
@@ -840,49 +883,56 @@ dependencies {
       await copyFile(join(ejectedDir, file), join(targetDir, file));
     }
   }
-  runGradle(gradlew(dir), ["compileKotlin", ...gradleDaemon, "--console=plain", "--quiet"], dir);
+  await forDesktop;
+  await gradle(dir, ["compileKotlin"]);
   console.log(`The copies of ${sets.length - 1} components compile, alone and together.`);
 }
 
-if (platforms.includes("desktop")) {
-  await checkEjected(xds, reference, repository, version, daemon);
+/** Draws the design preview with the library in a desktop app, with each theme it is asked for. */
+async function drawLibrary() {
   const dir = await desktopConsumer(xds, reference, repository, version);
-  const render = async (theme: Theme) => {
+  await forDesktop;
+  const drawn = new Map<Theme, Map<string, Buffer>>();
+  // A run with the custom theme alone draws the library's default theme too, to be told from it:
+  // on the desktop that is one more render of every page.
+  for (const theme of THEMES) {
     const pictureDir = join(work, "desktop-pictures", theme);
     await mkdir(pictureDir, { recursive: true });
-    runGradle(
-      gradlew(dir),
-      [
-        "renderPreview",
-        `-Pout=${pictureDir}`,
-        `-Ptheme=${theme}`,
-        ...(smoke ? ["-Pcaptures=true"] : []),
-        ...daemon,
-        "--console=plain",
-        "--quiet",
-      ],
-      dir,
-    );
-    return pictures(pictureDir);
-  };
-  const drawn = new Map<Theme, Map<string, Buffer>>();
+    await gradle(dir, [
+      "renderPreview",
+      `-Pout=${pictureDir}`,
+      `-Ptheme=${theme}`,
+      ...(smoke ? ["-Pcaptures=true"] : []),
+    ]);
+    drawn.set(theme, await pictures(pictureDir));
+    if (!themes.includes("brand")) break;
+  }
+  return drawn;
+}
+
+/** Draws the pictures of the library and of the scaffold, and compares them. */
+async function checkPictures() {
+  const [drawn] = await Promise.all([drawLibrary(), drawScaffolds()]);
   for (const theme of themes) {
-    drawn.set(theme, await render(theme));
     await compare(
       `desktop, ${theme} theme`,
       scaffolded.desktop.get(theme) ?? new Map(),
       drawn.get(theme) ?? new Map(),
     );
   }
-  // A run with the custom theme alone draws the library's default theme too: on the desktop that
-  // is one more render of every page.
   const branded = drawn.get("brand");
-  if (branded) checkThemed("desktop", branded, drawn.get("default") ?? (await render("default")));
+  if (branded) checkThemed("desktop", branded, drawn.get("default") ?? new Map());
 }
+
+await Promise.all([
+  published,
+  drawsDesktop ? checkPictures() : drawScaffolds(),
+  desktop && checks("library") && checkEjected(xds, reference, repository, version),
+]);
 
 if (platforms.includes("android")) {
   const dir = await androidConsumer(xds, reference, repository, version);
-  runGradle(gradlew(dir), [":app:assembleDebug", ...daemon, "--console=plain", "--quiet"], dir);
+  await gradle(dir, [":app:assembleDebug"]);
   const apk = join(dir, "app/build/outputs/apk/debug/app-debug.apk");
   const screens = await androidScreens(reference);
   const log = join(work, "emulator.log");
@@ -909,16 +959,7 @@ if (platforms.includes("android")) {
 
 if (platforms.includes("ios")) {
   const dir = await iosConsumer(xds, reference, repository, version);
-  runGradle(
-    gradlew(dir),
-    [
-      "linkDebugFrameworkIosSimulatorArm64",
-      "linkDebugFrameworkIosArm64",
-      "--console=plain",
-      "--quiet",
-    ],
-    dir,
-  );
+  await gradle(dir, ["linkDebugFrameworkIosSimulatorArm64", "linkDebugFrameworkIosArm64"]);
   console.log("ios: the frameworks for the simulator and for devices link against the library");
 }
 

@@ -1,0 +1,1 @@
+- **Select** — A list of very many options no longer jumps from under the pointer just after it opens, which could lose the click: the row the pointer is on stays where it is. Combobox and TimePicker, which share the list, do the same, on all four web libraries.

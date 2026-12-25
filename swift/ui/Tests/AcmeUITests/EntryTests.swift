@@ -22,12 +22,12 @@ final class EntryTests: XCTestCase {
         try hosted.press("Copy")
         XCTAssertNil(hosted.element("Copy"))
         XCTAssertNotEqual(hosted.image(of: face), before, "the icon and the label")
-        hosted.settle(0.6)
+        hosted.settle()
+        let pressedAgain = Date()
         try hosted.press("Done")
-        hosted.settle(0.6)
-        XCTAssertNotNil(hosted.element("Done"), "the second press starts the time over")
-        hosted.settle(1.0)
-        XCTAssertNotNil(hosted.element("Copy"))
+        XCTAssertTrue(waits { hosted.element("Copy") != nil })
+        XCTAssertGreaterThanOrEqual(
+            Date().timeIntervalSince(pressedAgain), 1.2, "the second press starts the time over")
         XCTAssertEqual(copied, ["abc", "abc"])
     }
 

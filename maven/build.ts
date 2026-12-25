@@ -21,7 +21,7 @@ import { releaseVersion } from "../npm/release-version.ts";
 import { emitKotlinTheme } from "../tools/design-build/src/emit.ts";
 import { loadModel } from "../tools/design-build/src/model.ts";
 import { listThemes } from "../tools/design-build/src/themes.ts";
-import { runGradle } from "./downloads.ts";
+import { runGradleBeside } from "./beside.ts";
 
 export const root = resolve(import.meta.dirname, "..");
 const here = import.meta.dirname;
@@ -105,8 +105,19 @@ async function checkRenamed(repository: string, scratch: string) {
   }
 }
 
-/** Builds the library into `<out>/repository` and returns that directory. */
-export async function buildLibrary(out: string, xds: string): Promise<string> {
+/** The library, ready to be published into `repository`. */
+export type Library = {
+  repository: string;
+  /**
+   * Publishes what a desktop app takes, or the rest: the Android and iOS artifacts. One after the
+   * other, as Gradle builds a project once at a time, and `rest` ends with the check that no
+   * artifact of either names the placeholder.
+   */
+  publish: (part: "desktop" | "rest") => Promise<void>;
+};
+
+/** Prepares the library's sources, to be built into `<out>/repository`. */
+export async function prepareLibrary(out: string, xds: string): Promise<Library> {
   const version = await releaseVersion(root);
   const work = join(out, ".work");
   const project = join(work, "project");
@@ -154,18 +165,30 @@ export async function buildLibrary(out: string, xds: string): Promise<string> {
     await writeFile(join(themes, file), source);
   }
 
-  runGradle(
-    gradlew(kotlin),
-    [
-      `:${ARTIFACT}:publishAllPublicationsToReleaseRepository`,
-      `-Pxds.version=${version}`,
-      `-Pxds.repository=${repository}`,
-      "--console=plain",
-    ],
-    kotlin,
-  );
-  await checkRenamed(repository, join(work, "unpacked"));
-  return repository;
+  return {
+    repository,
+    publish: async (part) => {
+      await runGradleBeside(
+        gradlew(kotlin),
+        [
+          `:${ARTIFACT}:publish${part === "desktop" ? "Desktop" : "Rest"}ToReleaseRepository`,
+          `-Pxds.version=${version}`,
+          `-Pxds.repository=${repository}`,
+          "--console=plain",
+        ],
+        kotlin,
+      );
+      if (part === "rest") await checkRenamed(repository, join(work, "unpacked"));
+    },
+  };
+}
+
+/** Builds the library into `<out>/repository` and returns that directory. */
+export async function buildLibrary(out: string, xds: string): Promise<string> {
+  const library = await prepareLibrary(out, xds);
+  await library.publish("desktop");
+  await library.publish("rest");
+  return library.repository;
 }
 
 if (import.meta.main) {

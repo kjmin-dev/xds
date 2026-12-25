@@ -7,35 +7,38 @@
 // this repository whose `XdsConsumer` library target depends only on `XdsUI`, `XdsThemes`, and
 // `XdsUIPreview` via local package path (compiled with `ENABLE_TESTABILITY=NO`). Both the consumer
 // and a freshly scaffolded `xds create --name ref --targets ios-swiftui` project render the design
-// preview, overlays, contrasts, and glass tiers inside a single pre-booted iOS Simulator XCTest
-// session—once with the default theme and once with `npm/web/consumer/brand.json` (exported via
-// `xds export-theme --format swift` for the consumer and compiled via `emitSwiftTheme` for the
-// scaffold)—and every picture is compared pixel by pixel.
+// preview, overlays, contrasts, and glass tiers with the iOS Simulator's runtime, on a device that
+// is not booted (swift/scripts/run.ts)—once with the default theme and once with
+// `npm/web/consumer/brand.json` (exported via `xds export-theme --format swift` for the consumer
+// and compiled via `emitSwiftTheme` for the scaffold)—and every picture is compared pixel by pixel.
 //
-// When `swift/build/DerivedData` already holds compiled `AcmeUI.o` and `AcmeUIPreview.o` for the
-// host simulator (from `check:swift` or CI's `swift-derived` cache), smoke mode verifies in Node
-// that the scaffolded Swift sources match `swift/ui/Sources` after placeholder renaming and links
-// the scaffold renderer directly against those prebuilt modules instead of recompiling 65 Swift
-// files a second time.
+// Smoke mode verifies in Node that the scaffolded Swift sources match `swift/ui/Sources` after
+// placeholder renaming, and links the scaffold's renderer against the `AcmeUI.o` and
+// `AcmeUIPreview.o` that `check:swift` left in `swift/build/DerivedData` when it built them from
+// the same sources, or against ones it builds there.
 
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { execFile, execFileSync } from "node:child_process";
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
 import { basename, join, relative, sep } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { run, xdsBinary } from "../maven/build.ts";
 import { decodePng, differingPixels } from "../maven/png.ts";
 import {
-  FAST_SWIFTC_BUILD_SETTINGS,
+  all,
+  buildForSimulator,
+  hostSimulatorArch,
+  libraryProducts,
   pickSimulator,
-  simulatorDestination,
+  runTests,
+  simulatorProducts,
 } from "../swift/scripts/run.ts";
 import { emitSwiftTheme } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import { PACKAGE_DIR, buildPackage } from "./build.ts";
+
+const execFileAsync = promisify(execFile);
 
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
@@ -155,78 +158,96 @@ async function verifyScaffoldMatchesTemplate(templateRoot: string, scaffoldRoot:
   }
 }
 
-/**
- * Returns `productsDir` when it holds prebuilt `AcmeUI` and `AcmeUIPreview` modules/objects that
- * are at least as fresh as every file in `swift/ui/Sources` (or when CI explicitly signals an
- * exact `swift-derived` cache hit via `XDS_SWIFT_TRUST_PREBUILT=1`).
- */
-async function resolvePrebuiltAcmeProducts(
-  templateRoot: string,
-  productsDir: string,
-): Promise<string | null> {
-  const required = [
-    "AcmeUI.o",
-    "AcmeUI.swiftmodule",
-    "AcmeUIPreview.o",
-    "AcmeUIPreview.swiftmodule",
-  ].map((name) => join(productsDir, name));
-  if (!required.every((path) => existsSync(path))) return null;
-  if (process.env.XDS_SWIFT_TRUST_PREBUILT === "1") return productsDir;
-
-  const objectMtimes = await Promise.all(
-    [join(productsDir, "AcmeUI.o"), join(productsDir, "AcmeUIPreview.o")].map(
-      async (file) => (await stat(file)).mtimeMs,
-    ),
+/** Does `work` for every item, with as many of them at once as there are cores. */
+async function forEach<Item>(items: Item[], work: (item: Item) => Promise<void>) {
+  const left = items.values();
+  await Promise.all(
+    Array.from({ length: availableParallelism() }, async () => {
+      for (const item of left) await work(item);
+    }),
   );
-  const oldestObject = Math.min(...objectMtimes);
-  const sources = await listFiles(join(templateRoot, "swift/ui/Sources"));
-  const sourceMtimes = await Promise.all(sources.map(async (file) => (await stat(file)).mtimeMs));
-  const newestSource = Math.max(0, ...sourceMtimes);
-  return newestSource <= oldestObject ? productsDir : null;
 }
 
+/** The target of the copies of all components, which the consumer compiles and links whole. */
+const EJECTED_ALL = "XdsEjected_all";
+
+/** Where `xds eject` puts the copies it makes in a directory. */
+const COPIES = "Sources/Components/Xds";
+
 /**
- * Ejects every SwiftUI component individually and `--all` via `xds eject`, deduplicates
- * identical emitted file sets, and places each unique set as an `XdsEjected_<Slug>` target
- * source directory inside `consumerDir` depending strictly on `XdsUI`.
+ * Ejects every SwiftUI component on its own, each into a directory of the returned ones, and all of
+ * them together into the source directory of the target `EJECTED_ALL` inside `consumerDir`.
  */
-async function prepareEjectedTargets(
-  xds: string,
-  consumerDir: string,
-): Promise<{ targets: string[]; componentCount: number }> {
+async function ejectComponents(xds: string, consumerDir: string): Promise<string[]> {
   const listed = JSON.parse(
     execFileSync(xds, ["components", "--client", "ios-swiftui", "--json"], {
       cwd: root,
       encoding: "utf8",
     }),
   ) as { components: { name: string }[] };
-  const sets = [...listed.components.map(({ name }) => name), "--all"];
-  const seen = new Set<string>();
-  const targets: string[] = [];
+  const names = listed.components.map(({ name }) => name);
+  const eject = async (what: string, directory: string) => {
+    await rm(directory, { recursive: true, force: true });
+    await mkdir(directory, { recursive: true });
+    await execFileAsync(xds, ["eject", what, "--library", "swift", "--json"], { cwd: directory });
+  };
+  const all = join(work, "ejected-all");
+  const alone = (name: string) => join(work, "ejected", name);
+  await forEach(["--all", ...names], (what) => eject(what, what === "--all" ? all : alone(what)));
+  await rename(join(all, COPIES), join(consumerDir, "Sources", EJECTED_ALL));
+  return names.map(alone);
+}
 
-  for (const set of sets) {
-    const slug = set.replaceAll(/[^A-Za-z0-9]/g, "");
-    const targetName = `XdsEjected_${slug}`;
-    const one = join(work, "ejected-from", slug);
-    await rm(one, { recursive: true, force: true });
-    await mkdir(one, { recursive: true });
-    execFileSync(xds, ["eject", set, "--library", "swift", "--json"], { cwd: one });
-    const ejectedDir = join(one, "Sources/Components/Xds");
-    const files = (await readdir(ejectedDir)).sort();
-    const digest = createHash("sha256");
+/**
+ * Compiles the copies of each component as a module of its own that finds `XdsUI` and nothing else,
+ * through every diagnostic of the compiler. Machine code is made of them once, in `EJECTED_ALL`,
+ * so their files have to be the ones that are in it.
+ */
+async function checkEjectedAlone(directories: string[], consumerDir: string, derived: string) {
+  const modules = join(work, "ejected-modules");
+  await mkdir(modules, { recursive: true });
+  await cp(
+    join(simulatorProducts(derived), "XdsUI.swiftmodule"),
+    join(modules, "XdsUI.swiftmodule"),
+    { recursive: true },
+  );
+  await forEach(directories, async (directory) => {
+    const name = basename(directory);
+    const files = (await readdir(join(directory, COPIES))).sort();
     for (const file of files) {
-      digest.update(file);
-      digest.update("\0");
-      digest.update(await readFile(join(ejectedDir, file)));
-      digest.update("\0");
+      const [own, shared] = await Promise.all([
+        readFile(join(directory, COPIES, file)),
+        readFile(join(consumerDir, "Sources", EJECTED_ALL, file)),
+      ]);
+      if (!own.equals(shared)) {
+        throw new Error(`xds eject ${name} writes another ${file} than --all: update consumer.ts`);
+      }
     }
-    const key = digest.digest("hex");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    await rename(ejectedDir, join(consumerDir, "Sources", targetName));
-    targets.push(targetName);
-  }
-  return { targets, componentCount: sets.length - 1 };
+    await execFileAsync(
+      "xcrun",
+      [
+        "--sdk",
+        "iphonesimulator",
+        "swiftc",
+        "-emit-sil",
+        "-whole-module-optimization",
+        "-module-name",
+        `XdsEjected_${name}`,
+        "-swift-version",
+        "6",
+        "-target",
+        `${hostSimulatorArch()}-apple-ios17.0-simulator`,
+        "-I",
+        modules,
+        "-module-cache-path",
+        join(derived, "ModuleCache.noindex"),
+        "-o",
+        "/dev/null",
+        ...files,
+      ],
+      { cwd: join(directory, COPIES) },
+    );
+  });
 }
 
 /**
@@ -248,18 +269,7 @@ async function createConsumerPackage(
   await mkdir(join(dir, "Sources/XdsConsumer"), { recursive: true });
   await mkdir(join(dir, "Tests/XdsConsumerRenderTests"), { recursive: true });
 
-  const ejected = await prepareEjectedTargets(xds, dir);
-  const ejectedDeps = ejected.targets.map((name) => `\n                "${name}",`).join("");
-  const ejectedTargetDecls = ejected.targets
-    .map(
-      (name) => `        .target(
-            name: "${name}",
-            dependencies: [
-                .product(name: "XdsUI", package: "${PACKAGE_DIR}"),
-            ]
-        ),`,
-    )
-    .join("\n");
+  const ejected = await ejectComponents(xds, dir);
 
   const extraPackageDep = prebuiltAcmeProducts
     ? ""
@@ -301,10 +311,16 @@ let package = Package(
             dependencies: [
                 .product(name: "XdsUI", package: "${PACKAGE_DIR}"),
                 .product(name: "XdsThemes", package: "${PACKAGE_DIR}"),
-                .product(name: "XdsUIPreview", package: "${PACKAGE_DIR}"),${ejectedDeps}
+                .product(name: "XdsUIPreview", package: "${PACKAGE_DIR}"),
+                "${EJECTED_ALL}",
             ]
         ),
-${ejectedTargetDecls}
+        .target(
+            name: "${EJECTED_ALL}",
+            dependencies: [
+                .product(name: "XdsUI", package: "${PACKAGE_DIR}"),
+            ]
+        ),
         .testTarget(
             name: "XdsConsumerRenderTests",
             dependencies: [
@@ -464,7 +480,7 @@ public struct ConsumerRootView: View {
     join(dir, "Tests/XdsConsumerRenderTests/LibraryRenderPreviewTests.swift"),
     libraryRenderer,
   );
-  return { dir, ejectedComponentCount: ejected.componentCount };
+  return { dir, ejected };
 }
 
 let differences = 0;
@@ -524,13 +540,7 @@ function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
 
 // ----------------------------------------------------------------------------- the run
 
-// Pick the simulator now without booting it yet so Swift compilation runs without Simulator CPU
-// or CoreSimulatorService contention on 3-vCPU / 7 GB CI VMs.
-const udid = pickSimulator();
-const destination = simulatorDestination(udid);
-
 const xds = xdsBinary(options.xds);
-const library = options["skip-build"] ? join(dist, PACKAGE_DIR) : await buildPackage(dist, xds);
 await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });
@@ -540,11 +550,12 @@ const reference = join(work, "scaffold");
 run(xds, ["create", reference, "--name", "ref", "--targets", "ios-swiftui", "--yes"], root);
 await verifyScaffoldMatchesTemplate(root, reference);
 
-const defaultAcmeDerived =
-  process.env.XDS_SWIFT_DERIVED_DATA ?? join(root, "swift/build/DerivedData");
-const acmeProductsCandidate = join(defaultAcmeDerived, "Build/Products/Debug-iphonesimulator");
 const prebuiltAcmeProducts = smoke
-  ? await resolvePrebuiltAcmeProducts(root, acmeProductsCandidate)
+  ? await libraryProducts(
+      join(root, "swift/ui"),
+      process.env.XDS_SWIFT_DERIVED_DATA ?? join(root, "swift/build/DerivedData"),
+      "AcmeUI-Package",
+    )
   : null;
 
 if (!prebuiltAcmeProducts) {
@@ -585,13 +596,11 @@ if (!prebuiltAcmeProducts) {
   );
 }
 
-const { dir: consumer, ejectedComponentCount } = await createConsumerPackage(
-  xds,
-  reference,
-  library,
-  prebuiltAcmeProducts,
-  scaffoldBrandSource,
-);
+const library = join(dist, PACKAGE_DIR);
+const [{ dir: consumer, ejected }] = await Promise.all([
+  createConsumerPackage(xds, reference, library, prebuiltAcmeProducts, scaffoldBrandSource),
+  options["skip-build"] ? undefined : buildPackage(dist, xds),
+]);
 const derived = join(process.env.XDS_SWIFT_CONSUMER_DERIVED ?? work, "derived");
 
 const scaffoldDefaultOut = join(work, "scaffold-default");
@@ -603,37 +612,29 @@ for (const dir of [scaffoldDefaultOut, scaffoldBrandOut, libraryDefaultOut, libr
   await mkdir(dir, { recursive: true });
 }
 
-run(
-  "xcodebuild",
-  [
-    "test",
-    "-scheme",
-    "XdsConsumer",
-    "-destination",
-    destination,
-    "-derivedDataPath",
-    derived,
-    "-only-testing:XdsConsumerRenderTests",
-    "-parallel-testing-enabled",
-    "NO",
-    "-enableCodeCoverage",
-    "NO",
-    "ENABLE_TESTABILITY=NO",
-    ...FAST_SWIFTC_BUILD_SETTINGS,
-    "-quiet",
-  ],
-  consumer,
-  {
-    TEST_RUNNER_XDS_SCAFFOLD_OUT_DEFAULT: scaffoldDefaultOut,
-    TEST_RUNNER_XDS_SCAFFOLD_OUT_BRAND: scaffoldBrandOut,
-    TEST_RUNNER_XDS_LIBRARY_OUT_DEFAULT: libraryDefaultOut,
-    TEST_RUNNER_XDS_LIBRARY_OUT_BRAND: libraryBrandOut,
-    ...(smoke ? { TEST_RUNNER_XDS_PREVIEW_QUICK: "1" } : {}),
-  },
-);
-await rm(join(derived, "Logs"), { recursive: true, force: true });
+const [device] = await Promise.all([
+  pickSimulator(),
+  buildForSimulator("XdsConsumer", consumer, derived, ["ENABLE_TESTABILITY=NO"]),
+]);
 console.log("The external consumer builds for the iOS Simulator with XdsUI.");
-console.log(`The copies of ${ejectedComponentCount} components compile, alone and together.`);
+await checkEjectedAlone(ejected, consumer, derived);
+console.log(`The copies of ${ejected.length} components compile, alone and together.`);
+
+/** The pictures of one side in one theme, each in a process of its own. */
+const render = (side: string, tests: string, variable: string, directory: string) =>
+  runTests(device, {
+    name: side,
+    bundle: join(simulatorProducts(derived), "XdsConsumerRenderTests.xctest"),
+    only: [tests],
+    env: { [variable]: directory, XDS_PREVIEW_QUICK: smoke ? "1" : "" },
+  });
+const [scaffoldTests, libraryTests] = ["ScaffoldRenderPreviewTests", "LibraryRenderPreviewTests"];
+await all([
+  render("Scaffold", scaffoldTests, "XDS_SCAFFOLD_OUT_DEFAULT", scaffoldDefaultOut),
+  render("Scaffold, themed", scaffoldTests, "XDS_SCAFFOLD_OUT_BRAND", scaffoldBrandOut),
+  render("Library", libraryTests, "XDS_LIBRARY_OUT_DEFAULT", libraryDefaultOut),
+  render("Library, themed", libraryTests, "XDS_LIBRARY_OUT_BRAND", libraryBrandOut),
+]);
 
 const scaffoldPictures = new Map<Theme, Map<string, Buffer>>([
   ["default", await pictures(scaffoldDefaultOut)],

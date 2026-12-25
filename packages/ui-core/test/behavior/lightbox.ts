@@ -41,6 +41,8 @@ export function describeLightbox(mount: Mount) {
       const next = page.getByRole("button", { name: "Next slide" });
       const previous = page.getByRole("button", { name: "Previous slide" });
       await expect.element(previous).toHaveAttribute("aria-disabled", "true");
+      // The viewer takes the focus a frame after it is drawn, and the keys work from then on.
+      await expect.element(viewer("First photo")).toHaveFocus();
       await userEvent.keyboard("{ArrowLeft}");
       await expect.element(viewer("First photo")).toBeVisible();
       await userEvent.keyboard("{ArrowRight}");

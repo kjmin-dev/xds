@@ -160,7 +160,8 @@ export function describeVirtualRows(mount: Mount) {
       await expect.poll(() => inView(again)).toBe(true);
     });
 
-    test("scrolling draws the rows it comes to", async () => {
+    /** Opens the list, scrolls it to its middle and gives the first row that is all in view. */
+    const openInTheMiddle = async () => {
       const { list } = await open();
       const first = stop(0, list);
       await expect.element(first).toBeInTheDocument();
@@ -175,12 +176,27 @@ export function describeVirtualRows(mount: Mount) {
         .toBeGreaterThan(STOP_COUNT / 4);
       await expect.element(first).not.toBeInTheDocument();
       const middle = drawn().find((option) => inView(page.elementLocator(option)));
-      expect(middle).toBeDefined();
+      if (!middle) throw new Error("no row is in view");
+      return { scroller, middle };
+    };
+
+    test("scrolling draws the rows it comes to", async () => {
+      const { middle } = await openInTheMiddle();
       // A press on a row that scrolling drew chooses it.
-      const name = middle?.querySelector('[id$="label"], span span')?.textContent?.trim() ?? "";
-      await page.elementLocator(middle as Element).click();
+      const name = middle.querySelector('[id$="label"], span span')?.textContent?.trim() ?? "";
+      await page.elementLocator(middle).click();
       await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
       await expect.element(selectField("Stop")).toHaveTextContent(name);
+    });
+
+    test("a row the pointer is on stays there while the list finishes opening", async () => {
+      const { scroller, middle } = await openInTheMiddle();
+      await page.elementLocator(middle).hover();
+      await expect.element(page.elementLocator(middle)).toHaveAttribute("data-highlighted");
+      const { scrollTop } = scroller;
+      // Past the ten frames in which Zag looks for the row to open the list on.
+      for (let frame = 0; frame < 20; frame++) await new Promise(requestAnimationFrame);
+      expect(scroller.scrollTop).toBe(scrollTop);
     });
 
     test("a form is given the choice, and its reset puts the default back", async () => {

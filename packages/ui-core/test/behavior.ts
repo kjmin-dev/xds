@@ -1,3 +1,4 @@
+import { inject } from "vitest";
 import { describeAccessibility } from "./behavior/accessibility.ts";
 import { describeAccordion } from "./behavior/accordion.ts";
 import { describeAgentApproval } from "./behavior/agent-approval.ts";
@@ -84,6 +85,7 @@ import { describeTracker } from "./behavior/tracker.ts";
 import { describeTreeView } from "./behavior/tree-view.ts";
 import { describeUncontrolled } from "./behavior/uncontrolled.ts";
 import { describeVirtualRows } from "./behavior/virtual-rows.ts";
+import { BEHAVIOR_PARTS } from "./parts.ts";
 import type { Scenario } from "./scenarios.ts";
 
 /**
@@ -92,89 +94,97 @@ import type { Scenario } from "./scenarios.ts";
  */
 export type Mount = (scenario: Scenario) => void | Promise<void>;
 
-export function describeBehavior(mount: Mount) {
-  // Sorted, one to a line: each test mounts its own scenario, and the test file removes it after
-  // the test, so no check depends on the ones before it.
+// Sorted, one to a line: each test mounts its own scenario, and the test file removes it after
+// the test, so no check depends on the ones before it, or on the part it runs in.
+const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   // keep-sorted start
-  describeAccessibility(mount);
-  describeAccordion(mount);
-  describeAgentApproval(mount);
-  describeAlertDialog(mount);
-  describeAppShell(mount);
-  describeBarList(mount);
-  describeBreadcrumb(mount);
-  describeButtonGroup(mount);
-  describeCalendar(mount);
-  describeCarousel(mount);
-  describeChart(mount);
-  describeCheckboxGroup(mount);
-  describeCollapsible(mount);
-  describeColorPicker(mount);
-  describeCombobox(mount);
-  describeCommandPalette(mount);
-  describeControlledValues(mount);
-  describeConversation(mount);
-  describeCopyButton(mount);
-  describeCustomVariants(mount);
-  describeDatePicker(mount);
-  describeDateRangePicker(mount);
-  describeDateTimePicker(mount);
-  describeDefaults(mount);
-  describeDescriptionList(mount);
-  describeDialog(mount);
-  describeDiffView(mount);
-  describeDrawer(mount);
-  describeFileUpload(mount);
-  describeFocusAndReadOnly(mount);
-  describeFormWizard(mount);
-  describeHoverCard(mount);
-  describeInputGroup(mount);
-  describeLabels(mount);
-  describeLightbox(mount);
-  describeLink(mount);
-  describeMenu(mount);
-  describeMenubar(mount);
-  describeMessage(mount);
-  describeMeter(mount);
-  describeNativeSelect(mount);
-  describeNumberField(mount);
-  describePagination(mount);
-  describePinInput(mount);
-  describePopover(mount);
-  describeProgressRing(mount);
-  describePromptInput(mount);
-  describeRadioGroup(mount);
-  describeRating(mount);
-  describeReasoning(mount);
-  describeRootParts(mount);
-  describeScrollArea(mount);
-  describeSelect(mount);
-  describeSlider(mount);
-  describeSortableList(mount);
-  describeSources(mount);
-  describeSparkline(mount);
-  describeSplitButton(mount);
-  describeSplitter(mount);
-  describeSpoiler(mount);
-  describeStatCard(mount);
-  describeStatusDot(mount);
-  describeSteps(mount);
-  describeSwitchAndCheckbox(mount);
-  describeTable(mount);
-  describeTabs(mount);
-  describeTagInput(mount);
-  describeTimePicker(mount);
-  describeTimeline(mount);
-  describeToast(mount);
-  describeToastQueue(mount);
-  describeToggleGroup(mount);
-  describeToolCall(mount);
-  describeToolbar(mount);
-  describeTooltip(mount);
-  describeTour(mount);
-  describeTracker(mount);
-  describeTreeView(mount);
-  describeUncontrolled(mount);
-  describeVirtualRows(mount);
+  describeAccessibility,
+  describeAccordion,
+  describeAgentApproval,
+  describeAlertDialog,
+  describeAppShell,
+  describeBarList,
+  describeBreadcrumb,
+  describeButtonGroup,
+  describeCalendar,
+  describeCarousel,
+  describeChart,
+  describeCheckboxGroup,
+  describeCollapsible,
+  describeColorPicker,
+  describeCombobox,
+  describeCommandPalette,
+  describeControlledValues,
+  describeConversation,
+  describeCopyButton,
+  describeCustomVariants,
+  describeDatePicker,
+  describeDateRangePicker,
+  describeDateTimePicker,
+  describeDefaults,
+  describeDescriptionList,
+  describeDialog,
+  describeDiffView,
+  describeDrawer,
+  describeFileUpload,
+  describeFocusAndReadOnly,
+  describeFormWizard,
+  describeHoverCard,
+  describeInputGroup,
+  describeLabels,
+  describeLightbox,
+  describeLink,
+  describeMenu,
+  describeMenubar,
+  describeMessage,
+  describeMeter,
+  describeNativeSelect,
+  describeNumberField,
+  describePagination,
+  describePinInput,
+  describePopover,
+  describeProgressRing,
+  describePromptInput,
+  describeRadioGroup,
+  describeRating,
+  describeReasoning,
+  describeRootParts,
+  describeScrollArea,
+  describeSelect,
+  describeSlider,
+  describeSortableList,
+  describeSources,
+  describeSparkline,
+  describeSplitButton,
+  describeSplitter,
+  describeSpoiler,
+  describeStatCard,
+  describeStatusDot,
+  describeSteps,
+  describeSwitchAndCheckbox,
+  describeTable,
+  describeTabs,
+  describeTagInput,
+  describeTimePicker,
+  describeTimeline,
+  describeToast,
+  describeToastQueue,
+  describeToggleGroup,
+  describeToolCall,
+  describeToolbar,
+  describeTooltip,
+  describeTour,
+  describeTracker,
+  describeTreeView,
+  describeUncontrolled,
+  describeVirtualRows,
   // keep-sorted end
+];
+
+/** The checks of every component, or in a browser that runs a part of them (parts.ts) its share. */
+export function describeBehavior(mount: Mount) {
+  const part = inject("behaviorPart");
+  for (const [index, describeComponent] of COMPONENTS.entries()) {
+    if (part === undefined || index % BEHAVIOR_PARTS === part) describeComponent(mount);
+  }
 }

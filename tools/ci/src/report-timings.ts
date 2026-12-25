@@ -62,10 +62,11 @@ export const JOB_BUDGET_SECONDS: Record<string, number> = {
   "Flutter (Android and widget goldens)": 360,
   "CLI (windows-latest)": 360,
   "React Native library": 360,
+  "Web library": 240,
   "Compose library": 360,
-  "Desktop (macOS)": 420,
+  "Desktop (GPUI)": 420,
+  "CLI and GPUI (macOS)": 420,
   "SwiftUI (macOS)": 420,
-  "Swift library (macOS)": 480,
   "Flutter library": 480,
 };
 
@@ -73,7 +74,9 @@ const DEFAULT_JOB_BUDGET_SECONDS = 360;
 
 export function budgetForJob(name: string): number {
   if (name in JOB_BUDGET_SECONDS) return JOB_BUDGET_SECONDS[name] ?? DEFAULT_JOB_BUDGET_SECONDS;
-  if (name.startsWith("Web library (")) return 240;
+  // A job split over a matrix has its part in parentheses, and the budget of the whole.
+  const whole = name.replace(/ \([^()]+\)$/, "");
+  if (whole in JOB_BUDGET_SECONDS) return JOB_BUDGET_SECONDS[whole] ?? DEFAULT_JOB_BUDGET_SECONDS;
   return DEFAULT_JOB_BUDGET_SECONDS;
 }
 

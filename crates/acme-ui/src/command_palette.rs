@@ -666,6 +666,7 @@ impl RenderOnce for CommandPalette {
             .capture_action({
                 let on_close = on_close.clone();
                 move |_: &Escape, window, cx| {
+                    cx.stop_propagation();
                     if let Some(on_close) = &on_close {
                         on_close(&(), window, cx);
                     }

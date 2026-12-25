@@ -5,9 +5,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use acme_ui::{
-    Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DateTimePicker, Labels,
-    NativeSelect, SearchField, SelectOption, StatCard, TagInput, Tracker, TrackerSegment,
-    TrackerTone, button, set_labels, text,
+    Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DatePicker,
+    DateTimePicker, Dialog, Labels, NativeSelect, SearchField, Select, SelectOption, StatCard,
+    TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels, text,
 };
 use gpui_kit::accesskit::Role;
 use gpui_kit::component::input::InputState;
@@ -288,10 +288,11 @@ fn check_command_palette(harness: &mut Harness) {
     // behavior: CommandPalette.groupsCommands
     // behavior: CommandPalette.searchesCommands
     let (open, picked) = (Rc::new(Cell::new(false)), Log::<String>::default());
+    let close_calls = Rc::new(Cell::new(0usize));
     let window = {
-        let (open, picked) = (open.clone(), picked.clone());
+        let (open, picked, close_calls) = (open.clone(), picked.clone(), close_calls.clone());
         stage(harness, move |_, _| {
-            let (asked, picked) = (open.clone(), picked.clone());
+            let (asked, picked, close_calls) = (open.clone(), picked.clone(), close_calls.clone());
             let item = |id: &'static str, label: &'static str, group: &'static str| {
                 CommandPaletteItem::new(id, label).group(group)
             };
@@ -308,7 +309,12 @@ fn check_command_palette(harness: &mut Harness) {
                     ],
                 )
                 .empty("Nothing")
-                .on_open_change(move |ask, _, _| asked.set(ask))
+                .on_open_change(move |ask, _, _| {
+                    if !ask {
+                        close_calls.set(close_calls.get() + 1);
+                    }
+                    asked.set(ask);
+                })
                 .on_select(move |id, _, _| picked.borrow_mut().push(id.to_string())),
             )
         })
@@ -366,8 +372,14 @@ fn check_command_palette(harness: &mut Harness) {
         open.get() && picked.borrow().len() == 1,
         "Enter took a word"
     );
+    let closes_before = close_calls.get();
     walk(harness, window, &["escape"]);
     assert!(!open.get(), "Escape asks to close it");
+    assert_eq!(
+        close_calls.get() - closes_before,
+        1,
+        "Escape asks to close CommandPalette once"
+    );
     harness.settle(window, 2);
 
     // It starts anew, and the pointer chooses too.
@@ -453,12 +465,164 @@ fn check_labels(harness: &mut Harness) {
     harness.close(window);
 }
 
+/// Escape that closes a field's open list or clears a search leaves the Dialog around it open;
+/// a second Escape closes the Dialog.
+fn check_dialog_escape(harness: &mut Harness) {
+    let dialog_open = Rc::new(Cell::new(true));
+    let window = {
+        let dialog_open = dialog_open.clone();
+        stage(harness, move |window, cx| {
+            let query = window.use_keyed_state("dialog-search", cx, InputState::new);
+            let close = dialog_open.clone();
+            div().child(
+                Dialog::new("dialog-escape", "Edit item")
+                    .open(dialog_open.get())
+                    .on_close(move |(), _, _| close.set(false))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.0))
+                            .child(
+                                TagInput::new("dlg-tags", "Tags")
+                                    .suggestions(["Kotlin", "React", "Rust"]),
+                            )
+                            .child(Combobox::new(
+                                "dlg-city",
+                                "City",
+                                [
+                                    SelectOption::new("seoul", "Seoul"),
+                                    SelectOption::new("lisbon", "Lisbon"),
+                                ],
+                            ))
+                            .child(SearchField::new("dlg-search", "Search", &query))
+                            .child(Select::new(
+                                "dlg-plan",
+                                "Plan",
+                                [
+                                    SelectOption::new("free", "Free"),
+                                    SelectOption::new("pro", "Pro"),
+                                ],
+                            ))
+                            .child(DatePicker::new("dlg-date", "Due date")),
+                    ),
+            )
+        })
+    };
+    let reopen = |harness: &mut Harness| {
+        dialog_open.set(true);
+        harness.settle(window, 3);
+    };
+
+    // TagInput: first Escape closes suggestions, second closes Dialog.
+    let field = drawn(harness, window, Role::TextInput, "Tags");
+    harness.click(
+        window,
+        gpui_kit::point(px(field.left as f32 + 4.0), px(field.top as f32 + 8.0)),
+        1,
+    );
+    harness.settle(window, 3);
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        ["Kotlin", "React", "Rust"]
+    );
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "TagInput Escape keeps Dialog open");
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        Vec::<String>::new()
+    );
+    walk(harness, window, &["escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after TagInput"
+    );
+
+    // Combobox: first Escape closes list, second closes Dialog.
+    reopen(harness);
+    press(harness, window, Role::ComboBox, "City");
+    walk(harness, window, &["down"]);
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        ["Seoul", "Lisbon"]
+    );
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "Combobox Escape keeps Dialog open");
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        Vec::<String>::new()
+    );
+    walk(harness, window, &["escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after Combobox"
+    );
+
+    // SearchField: first Escape clears text, second closes Dialog.
+    reopen(harness);
+    press(harness, window, Role::SearchInput, "Search");
+    type_text(harness, window, "hello");
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "SearchField Escape keeps Dialog open");
+    walk(harness, window, &["escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after SearchField"
+    );
+
+    // Select: first Escape closes popup, second closes Dialog.
+    reopen(harness);
+    press(harness, window, Role::ComboBox, "Plan");
+    assert_eq!(named(harness, window, Role::ListBoxOption), ["Free", "Pro"]);
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "Select Escape keeps Dialog open");
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        Vec::<String>::new()
+    );
+    walk(harness, window, &["escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after Select"
+    );
+
+    // DatePicker: first Escape closes calendar, second closes Dialog.
+    reopen(harness);
+    let date_field = named(harness, window, Role::Button)
+        .into_iter()
+        .find(|name| name.ends_with("Due date"))
+        .expect("Due date button");
+    press(harness, window, Role::Button, &date_field);
+    assert!(
+        all_nodes(&harness.tree(window))
+            .iter()
+            .any(|node| node.role() == Role::Grid),
+        "DatePicker calendar opened"
+    );
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "DatePicker Escape keeps Dialog open");
+    assert!(
+        !all_nodes(&harness.tree(window))
+            .iter()
+            .any(|node| node.role() == Role::Grid),
+        "DatePicker calendar closed"
+    );
+    walk(harness, window, &["escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after DatePicker"
+    );
+
+    harness.close(window);
+}
+
 pub fn check(harness: &mut Harness) {
     check_command_palette(harness);
     check_copy_button(harness);
     check_collapsible(harness);
     check_date_time_picker(harness);
     check_tag_input(harness);
+    check_dialog_escape(harness);
     check_composition(harness);
     check_labels(harness);
 }

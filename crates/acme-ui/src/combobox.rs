@@ -13,10 +13,11 @@ use gpui_kit::component::input::{
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Bounds, Context, ElementId, Entity, Focusable as _,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point,
-    Refineable as _, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Subscription, Window, accesskit, anchored, deferred, div, px,
+    App, AppContext as _, Bounds, Context, ElementId, Entity, EntityInputHandler as _,
+    Focusable as _, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
+    Point, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Window, accesskit,
+    anchored, deferred, div, px,
 };
 
 use crate::a11y::NodeFlags;
@@ -836,11 +837,19 @@ impl RenderOnce for Combobox {
             })
             .capture_action({
                 let state = state.clone();
-                move |_: &Escape, _, cx| {
-                    if !state.read(cx).open {
+                let disabled = self.disabled;
+                move |_: &Escape, window, cx| {
+                    let input = state.read(cx).input.clone();
+                    if composes(&input, window, cx) {
+                        input.update(cx, |input, cx| input.unmark_text(window, cx));
+                        cx.stop_propagation();
+                        return;
+                    }
+                    if disabled || !state.read(cx).open {
                         cx.propagate();
                         return;
                     }
+                    cx.stop_propagation();
                     state.update(cx, |state, cx| {
                         state.open = false;
                         state.highlighted = None;

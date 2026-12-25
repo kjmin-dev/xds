@@ -1,0 +1,1 @@
+- **GPUI library** — Escape that closes the suggestions of a TagInput or a Combobox, or clears a SearchField, no longer closes a Dialog around it, and Escape in a CommandPalette asks to close it once.

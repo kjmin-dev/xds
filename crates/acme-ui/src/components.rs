@@ -1186,10 +1186,16 @@ impl SearchField {
                 }
             })
             .capture_action(move |_: &Escape, window, cx| {
+                if composes(&state, window, cx) {
+                    state.update(cx, |state, cx| state.unmark_text(window, cx));
+                    cx.stop_propagation();
+                    return;
+                }
                 if disabled || state.read(cx).value().is_empty() {
                     cx.propagate();
                     return;
                 }
+                cx.stop_propagation();
                 state.update(cx, |state, cx| {
                     state.replace_all("", window, cx);
                 });

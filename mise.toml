@@ -297,10 +297,24 @@ description = "Audit local Claude Code, Antigravity, and Codex logs for prompt-c
 run = "node tools/repo/src/cache-audit.ts"
 
 [tasks."check:cli"]
-description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on macOS and Windows)"
+description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on Windows)"
 run = [
   "cargo clippy --package xds --all-targets -- --deny warnings",
   "cargo test --package xds",
+]
+
+[tasks."check:cli-macos"]
+description = "Check what only a Mac shows of the xds CLI: it replaces its own signed binary, and both installers install it (check:rust and check:cli test the rest on Linux and Windows)"
+run = [
+  "cargo test --package xds --test cli self_update::",
+  { task = "check:cli-install" },
+]
+
+[tasks."check:cli-install"]
+description = "Install the xds in target/debug with install.sh and as @xds/cli, and run what each installed (macOS and Linux)"
+run = [
+  "sh cli/check-install.sh",
+  "node npm/cli/consumer.ts --binary target/debug/xds",
 ]
 
 [tasks."check:cli-npm"]

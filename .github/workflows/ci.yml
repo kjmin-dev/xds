@@ -216,8 +216,19 @@ jobs:
         with:
           shared-key: rust-cli
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # @if template
+      # A Mac's temporary directory is behind a symbolic link (/var), so what the CLI makes of such
+      # a path is tested here, where its whole suite runs.
+      - run: |
+          mkdir "$RUNNER_TEMP/target-of-link"
+          ln -s "$RUNNER_TEMP/target-of-link" "$RUNNER_TEMP/link"
+          echo "TMPDIR=$RUNNER_TEMP/link" >>"$GITHUB_ENV"
+      # @endif
       - run: mise run check:rust
       # @if template
+      # Both installers, with the binary the tests just built. The macOS job runs them again only
+      # for a change to them, and the Windows job has its own (install.ps1).
+      - run: mise run check:cli-install
       # acme-tokens declares rust-version = "1.85" so crates outside GPUI can consume xds-tokens
       # on any Rust 2024 toolchain; verify it still builds and tests there.
       - name: Check acme-tokens on its MSRV (1.85)
@@ -638,8 +649,8 @@ jobs:
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:docs
 
-  # The Rust job tests xds on Linux, and the desktop job tests it on macOS. This job tests the
-  # Windows binary and installers (PowerShell and @xds/cli), where paths and the terminal differ.
+  # The Rust job tests xds on Linux. This job tests the Windows binary and installers (PowerShell
+  # and @xds/cli), where paths and the terminal differ and file names ignore case.
   cli:
     name: CLI (windows-latest)
     needs: plan
@@ -658,7 +669,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The tests write dozens of whole projects, which takes over twice as long on the drive of the
+      # default temporary directory as on the one the runner works on.
       - run: mise run check:cli
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
       # Each installer, from a release directory holding the binary the tests just built, as the
       # release job packages it.
       - name: Install with install.ps1, in Windows PowerShell and in PowerShell 7

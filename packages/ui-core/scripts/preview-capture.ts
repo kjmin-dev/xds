@@ -22,6 +22,53 @@ export type CaptureFilter = {
   overlays?: readonly string[];
 };
 
+/** Opens the preview in one width and mode, with an overlay open or at rest, and lets it settle. */
+async function load(
+  page: Page,
+  url: string,
+  width: number,
+  theme: string,
+  query: string,
+  open?: string,
+) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${url}/design?theme=${theme}${open ? `&open=${open}` : ""}${query}`);
+  await page.waitForSelector("main section");
+  await settle(page);
+  // Spinners and skeletons move: every animation is shown at its first frame.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+  });
+  if (open) return;
+  // The section links stay at the top of the window and would cover the section captured.
+  await page.addStyleTag({ content: 'nav[aria-label="Sections"] { position: static !important }' });
+}
+
+/**
+ * How much of the page one picture of it shows. Chrome draws no picture beyond 16 384 pixels, and
+ * the preview is twice as long.
+ */
+const SLICE = 8000;
+
+/**
+ * The whole preview at rest, from its top to its end, in one width and mode. Two apps of which it
+ * is the same draw every section the same, and it takes a quarter of the time that a picture of
+ * each of the eighty sections does.
+ */
+export async function captureWhole(page: Page, url: string, width: number, theme: string) {
+  await load(page, url, width, theme, "");
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const slices: Buffer[] = [];
+  for (let y = 0; y < height; y += SLICE) {
+    const clip = { x: 0, y, width, height: Math.min(SLICE, height - y) };
+    slices.push(await page.screenshot({ fullPage: true, clip }));
+  }
+  return slices;
+}
+
 /** Every section of the preview at rest and every overlay open, by name, in one width and mode. */
 export async function capture(
   page: Page,
@@ -32,22 +79,7 @@ export async function capture(
   filter?: CaptureFilter,
 ) {
   const shots = new Map<string, Buffer>();
-  const load = async (open?: string) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`${url}/design?theme=${theme}${open ? `&open=${open}` : ""}${query}`);
-    await page.waitForSelector("main section");
-    await settle(page);
-    // Spinners and skeletons move: every animation is shown at its first frame.
-    await page.evaluate(() => {
-      for (const animation of document.getAnimations()) {
-        animation.pause();
-        animation.currentTime = 0;
-      }
-    });
-  };
-  await load();
-  // The section links stay at the top of the window and would cover the section captured.
-  await page.addStyleTag({ content: 'nav[aria-label="Sections"] { position: static !important }' });
+  if (filter?.sections?.length !== 0) await load(page, url, width, theme, query);
   if (filter?.sections) {
     for (const id of filter.sections) {
       const section = page.locator(`main > section#${id}`);
@@ -62,7 +94,7 @@ export async function capture(
     }
   }
   for (const open of filter?.overlays ?? Object.keys(OVERLAYS)) {
-    await load(open);
+    await load(page, url, width, theme, query, open);
     shots.set(`open=${open}`, await page.screenshot());
   }
   return shots;

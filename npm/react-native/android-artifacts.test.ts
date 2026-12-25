@@ -195,6 +195,7 @@ test("the comparison CLI validates artifacts in a checkout without JS dependenci
     "npm/web/consumer/brand.json",
     "npm/web/consumer/variants.json",
     "maven/emulator.ts",
+    "maven/beside.ts",
     "maven/downloads.ts",
     "maven/png.ts",
     "cli/Cargo.toml",

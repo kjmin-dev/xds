@@ -32,6 +32,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import type * as Vite from "vite";
 import type { InlineConfig, ViteDevServer } from "vite";
+import { lanes, runBeside } from "../../maven/beside.ts";
 import {
   CHROME,
   type Captured,
@@ -425,7 +426,7 @@ async function consumerApp(
   }
   await writeFile(join(dir, "src/brand.css"), brand);
   if (!xds) throw new Error("the xds binary is resolved before the apps are made");
-  run(
+  await runBeside(
     xds,
     [
       "export-variants",
@@ -439,7 +440,7 @@ async function consumerApp(
     ],
     work,
   );
-  run(
+  await runBeside(
     xds,
     ["export-variants", variantsFile, "--format", "css", "--out", join(dir, "src/variants.css")],
     work,
@@ -455,7 +456,11 @@ async function consumerApp(
           .replace("()] };", "(), tailwindcss()] };")
       : VITE_CONFIG[framework],
   );
-  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  await runBeside(
+    "npm",
+    ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"],
+    dir,
+  );
   if (variant === "ejected") await eject(dir, framework);
   return dir;
 }
@@ -534,7 +539,7 @@ async function eject(dir: string, framework: Framework) {
   const packages = Object.entries(result.dependencies).map(
     ([name, version]) => `${name}@${version}`,
   );
-  run(
+  await runBeside(
     "npm",
     [
       "install",
@@ -569,7 +574,7 @@ async function eject(dir: string, framework: Framework) {
     )}\n`,
   );
   const [from = "", binary = "", ...flags] = checker;
-  run(
+  await runBeside(
     join(root, from, "node_modules/.bin", binary),
     binary === "svelte-check"
       ? ["--workspace", ".", "--tsconfig", "./tsconfig.json", ...flags]
@@ -596,13 +601,6 @@ async function eject(dir: string, framework: Framework) {
       "",
     ].join("\n"),
   );
-}
-
-async function listen(server: ViteDevServer, servers: ViteDevServer[]) {
-  servers.push(await server.listen());
-  const address = server.httpServer?.address();
-  if (!address || typeof address === "string") throw new Error("a dev server has no port");
-  return `http://localhost:${address.port}`;
 }
 
 if (!options["skip-build"]) run("node", [join(here, "build.ts")], root);
@@ -650,93 +648,105 @@ const tarballs = await pack();
 const servers: ViteDevServer[] = [];
 const browser = await chromium.launch(CHROME);
 let differences = 0;
+
+/**
+ * Starts a dev server and returns its address, once it has served the preview: at first Vite finds
+ * dependencies to bundle as the page asks for them, and loads the page again when it has.
+ */
+async function open(server: ViteDevServer) {
+  servers.push(await server.listen());
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string") throw new Error("a dev server has no port");
+  const url = `http://localhost:${address.port}`;
+  const page = await browser.newPage();
+  await page.goto(`${url}/design`, { waitUntil: "networkidle" });
+  await page.waitForSelector("main section");
+  await page.close();
+  return url;
+}
+
+// Most of a capture is waiting for the page to be still, so there are more pages at once than one.
+const beside = lanes(4);
 try {
-  const page = await browser.newPage({ deviceScaleFactor: 1 });
-  const compare = await browser.newPage();
   for (const framework of frameworks) {
-    const finished = await listen(
-      await devServer(await consumerApp(framework, tarballs, brand, "finished")),
-      servers,
-    );
-    const unbuilt = await listen(
-      await devServer(await consumerApp(framework, tarballs, brand, "tailwind")),
-      servers,
-    );
-    const ejected = await listen(
-      await devServer(await consumerApp(framework, tarballs, brand, "ejected")),
-      servers,
-    );
     const app = join(scaffold, SCAFFOLDED[framework].dir);
-    const scaffolded = await listen(await devServer(app), servers);
-    const branded = await listen(
-      await devServer(app, { resolve: { alias: { "@xds/tokens/theme.css": scaffoldTheme } } }),
-      servers,
-    );
+    const library = async (variant: "finished" | "tailwind" | "ejected") =>
+      open(await devServer(await consumerApp(framework, tarballs, brand, variant)));
+    const [finished, unbuilt, ejected, scaffolded, branded] = await Promise.all([
+      library("finished"),
+      library("tailwind"),
+      library("ejected"),
+      devServer(app).then(open),
+      devServer(app, {
+        // Its own, since two servers of one app would write the same directory.
+        cacheDir: "node_modules/.vite-brand",
+        resolve: { alias: { "@xds/tokens/theme.css": scaffoldTheme } },
+      }).then(open),
+    ]);
+    const filter = smoke ? SMOKE_FILTER : undefined;
+    const take = async (url: string, width: number, theme: string, query: string) => {
+      const page = await browser.newPage({ deviceScaleFactor: 1 });
+      const shots = await capture(page, url, width, theme, query, filter);
+      await page.close();
+      return shots;
+    };
     // Both of the library's apps are compared with the same scaffolded pages, which are taken
     // once for both: each capture opens every overlay, so a quarter of the run is saved.
-    const references = new Map<string, Map<string, Buffer>>();
-    for (const [label, library, reference, query] of [
-      ["default theme", finished, scaffolded, ""],
-      ["custom theme", finished, branded, "&xds-theme=brand"],
-      ["with Tailwind", unbuilt, scaffolded, ""],
-      ["with Tailwind, custom theme", unbuilt, branded, "&xds-theme=brand"],
-      ["ejected", ejected, scaffolded, ""],
-      ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
-    ] as const) {
-      for (const width of WIDTHS) {
-        if (smoke && leftOutWhenSmoke(label, width)) continue;
-        const filter = smoke ? SMOKE_FILTER : undefined;
-        for (const theme of THEMES) {
-          const key = `${reference} ${width} ${theme}`;
-          const both = async (tab = page) =>
-            [
-              { name: "scaffold", shots: await capture(tab, reference, width, theme, "", filter) },
-              {
-                name: "library",
-                shots: await capture(tab, library, width, theme, query, filter),
-              },
-            ] as const;
-          const where = join(out, framework, label.replaceAll(/\W+/g, "-"), `${width}-${theme}`);
-          const title = `${framework}, ${label}, ${width} ${theme}:`;
-          let shots = references.get(key);
-          if (!shots) {
-            shots = await capture(page, reference, width, theme, "", filter);
-            references.set(key, shots);
-          }
-          let first: Captured = { name: "scaffold", shots };
-          let other: Captured = {
-            name: "library",
-            shots: await capture(page, library, width, theme, query, filter),
-          };
-          // A picture may decode, or a frame rasterize, a moment later in one capture than in
-          // the other, which changes a few pixels at an edge, now and then in two captures in a
-          // row. A pair that differs is taken again, twice at most: a real difference stays.
-          let found = await compareCaptures(compare, first, other, where, title, true, TOLERANCE);
-          for (let retake = 1; found > 0 && retake <= 2; retake++) {
-            const tab = await browser.newPage({ deviceScaleFactor: 1 });
-            [first, other] = await both(tab);
-            await tab.close();
-            found = await compareCaptures(
-              compare,
-              first,
-              other,
-              where,
-              title,
-              retake < 2,
-              TOLERANCE,
-            );
-          }
-          differences += found;
+    const references = new Map<string, Promise<Map<string, Buffer>>>();
+    const compareView = async (
+      label: string,
+      library: string,
+      reference: string,
+      query: string,
+      width: number,
+      theme: string,
+    ) => {
+      const key = `${reference} ${width} ${theme}`;
+      const taken = references.get(key) ?? beside(() => take(reference, width, theme, ""));
+      references.set(key, taken);
+      const [scaffoldShots, libraryShots] = await Promise.all([
+        taken,
+        beside(() => take(library, width, theme, query)),
+      ]);
+      await beside(async () => {
+        const where = join(out, framework, label.replaceAll(/\W+/g, "-"), `${width}-${theme}`);
+        const title = `${framework}, ${label}, ${width} ${theme}:`;
+        let first: Captured = { name: "scaffold", shots: scaffoldShots };
+        let other: Captured = { name: "library", shots: libraryShots };
+        const compare = await browser.newPage();
+        // A picture may decode, or a frame rasterize, a moment later in one capture than in
+        // the other, which changes a few pixels at an edge, now and then in two captures in a
+        // row. A pair that differs is taken again, twice at most: a real difference stays.
+        let found = await compareCaptures(compare, first, other, where, title, true, TOLERANCE);
+        for (let retake = 1; found > 0 && retake <= 2; retake++) {
+          first = { name: "scaffold", shots: await take(reference, width, theme, "") };
+          other = { name: "library", shots: await take(library, width, theme, query) };
+          found = await compareCaptures(compare, first, other, where, title, retake < 2, TOLERANCE);
         }
-      }
-    }
+        await compare.close();
+        differences += found;
+      });
+    };
+    await Promise.all(
+      (
+        [
+          ["default theme", finished, scaffolded, ""],
+          ["custom theme", finished, branded, "&xds-theme=brand"],
+          ["with Tailwind", unbuilt, scaffolded, ""],
+          ["with Tailwind, custom theme", unbuilt, branded, "&xds-theme=brand"],
+          ["ejected", ejected, scaffolded, ""],
+          ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
+        ] as const
+      ).flatMap(([label, library, reference, query]) =>
+        WIDTHS.filter((width) => !(smoke && leftOutWhenSmoke(label, width))).flatMap((width) =>
+          THEMES.map((theme) => compareView(label, library, reference, query, width, theme)),
+        ),
+      ),
+    );
     // Verify custom variants render with live light/dark/more-contrast tokens across finished,
     // Tailwind, and ejected consumer apps (proving zero `.xds-button` selector coupling).
-    for (const [label, url] of [
-      ["finished", finished],
-      ["tailwind", unbuilt],
-      ["ejected", ejected],
-    ] as const) {
+    const checkVariants = async (label: string, url: string) => {
+      const page = await browser.newPage({ deviceScaleFactor: 1 });
       for (const [query, expectedBg] of [
         ["?theme=light&variants=1#buttons", "rgb(180, 83, 9)"],
         ["?theme=dark&variants=1#buttons", "rgb(251, 191, 36)"],
@@ -796,7 +806,17 @@ try {
         differences++;
         console.log(`  ${framework}, ${label}, locale=ar direction: expected rtl, got ${rtlDir}`);
       }
-    }
+      await page.close();
+    };
+    await Promise.all(
+      (
+        [
+          ["finished", finished],
+          ["tailwind", unbuilt],
+          ["ejected", ejected],
+        ] as const
+      ).map(([label, url]) => beside(() => checkVariants(label, url))),
+    );
     await Promise.all(servers.splice(0).map((server) => server.close()));
     console.log(`${framework}: compared`);
   }

@@ -44,6 +44,7 @@ export async function androidRecipe(root: string): Promise<Recipe> {
     "npm/web/consumer/brand.json",
     "npm/web/consumer/variants.json",
     "maven/emulator.ts",
+    "maven/beside.ts",
     "maven/downloads.ts",
     "maven/png.ts",
   ];

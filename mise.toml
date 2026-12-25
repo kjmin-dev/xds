@@ -87,7 +87,9 @@ pnpm = "12.19.0"
 rust = { version = "1.100.0", components = "rustfmt,clippy" }
 # @endif
 # @if dart-flutter
-flutter = "3.50.0"
+# Flutter's first command compiles its own tool. Done while it installs, CI's cache of the tools has
+# it, where every job that restores them would compile it again.
+flutter = { version = "3.50.0", postinstall = "flutter --version" }
 # @endif
 # @if kotlin-compose dart-flutter
 java = "temurin-17"

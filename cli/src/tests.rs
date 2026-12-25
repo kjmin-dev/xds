@@ -774,7 +774,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
                 Some(true),
                 "{selected:?}"
             );
-            let run = check["run"].as_array().expect("the steps of check:js:static");
+            let run = check["run"]
+                .as_array()
+                .expect("the steps of check:js:static");
             let steps: Vec<&str> = run.iter().filter_map(|step| step.as_str()).collect();
             // The task steps are each app's own mise tasks (web builds, which carry source-based
             // caches, and mobile checks, which run in the mobile directory).

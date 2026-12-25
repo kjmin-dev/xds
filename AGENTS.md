@@ -87,7 +87,7 @@ Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inne
 | Pixel-compare web apps' design previews in headless Chrome | `mise run compare:previews` |
 | Build or check published libraries | `mise run build:packages`, `mise run check:library-web`, `mise run check:a2ui-react`, `mise run check:library-react-native` (`-- --skip-android`), `mise run check:library-compose` (`-- --platforms desktop`), `mise run check:library-gpui`, `mise run check:library-flutter` (`-- --platforms render`), `mise run check:library-swift` (macOS) |
 | Test A2UI catalogs & recorded cases, or score them as a model's answers (no model is called) | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test`, `mise run a2ui:eval` |
-| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` and `mise run //nsh-ts:test` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
+| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS or Linux), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` and `mise run //nsh-ts:test` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
 | Flutter checks and Linux reference goldens | `mise run //flutter:check`, `mise run //flutter:goldens` |
 | Kotlin tests and builds | `mise run //kotlin:check` |
 | SwiftUI tests, sample app build, and Simulator preview render (macOS) | `mise run check:swift` |

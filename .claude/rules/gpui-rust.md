@@ -43,7 +43,7 @@ paths:
 
 ## Changing the CLI
 
-- `cargo test --package xds` scaffolds a test project for every individual client and every combination of clients. The test suite fails if any repository file is not mapped in `template.json`, if any conditional comment marker is unbalanced, or if an unreplaced placeholder remains in a generated project. Files under `cli/overlay` are copied over the root of generated projects using the same conditional markers and placeholder renaming.
+- `cargo test --package xds` scaffolds a test project for every selection of clients that can show a mistake: each client, each pair, all but one or two, and the web apps with their shells (`selections()` in `cli/src/tests.rs`, which says why and fails when `@if` blocks nest deeper than that covers). The test suite fails if any repository file is not mapped in `template.json`, if any conditional comment marker is unbalanced, or if an unreplaced placeholder remains in a generated project. Files under `cli/overlay` are copied over the root of generated projects using the same conditional markers and placeholder renaming.
 
 ## Moving to the next Rust release
 

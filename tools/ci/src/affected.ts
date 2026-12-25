@@ -159,9 +159,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // libraries' checks compare, and it runs on macOS and Windows as well.
   cli: ["cli", ...LIBRARIES],
   ...Object.fromEntries(CLI_ONLY.map((path): [string, Need[]] => [path, ["cli"]])),
-  ...Object.fromEntries(
-    CLI_INSTALL.map((path): [string, Need[]] => [path, ["cli", "cli-macos"]]),
-  ),
+  ...Object.fromEntries(CLI_INSTALL.map((path): [string, Need[]] => [path, ["cli", "cli-macos"]])),
   ...Object.fromEntries(
     CLI_SHARED.map((path): [string, Need[]] => [path, withoutMacos(["cli", ...LIBRARIES])]),
   ),

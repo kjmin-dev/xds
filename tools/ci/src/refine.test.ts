@@ -43,11 +43,17 @@ test("a change to ci.yml outside its jobs, or to a job the planner does not know
   assert.deepEqual(jobsOf(file, "", ci), every);
 });
 
-const contract = (change: (component: Record<string, never>) => void) => {
-  const parsed = JSON.parse(read("design/components.json")) as {
-    components: Record<string, never>[];
-  };
-  const button = parsed.components.find((component) => component["name"] === "Button");
+type Component = {
+  name: string;
+  clients: Record<string, object>;
+  api: { props: object };
+  options: object;
+  differences?: object[];
+};
+
+const contract = (change: (component: Component) => void) => {
+  const parsed = JSON.parse(read("design/components.json")) as { components: Component[] };
+  const button = parsed.components.find((component) => component.name === "Button");
   assert.ok(button, "Button is in the contract");
   change(button);
   return JSON.stringify(parsed, null, 2);
@@ -57,10 +63,10 @@ test("components.json asks for the SwiftUI job only when what SwiftUI reads of i
   const file = "design/components.json";
   const before = contract(() => {});
   const other = contract((button) => {
-    Object.assign(button["clients"], { "ts-nsh": { source: "elsewhere.rs", symbol: "Other" } });
+    Object.assign(button.clients, { "ts-nsh": { source: "elsewhere.rs", symbol: "Other" } });
     Object.assign(button, {
       differences: [
-        ...((button["differences"] as object[] | undefined) ?? []),
+        ...(button.differences ?? []),
         { kind: "only", option: "href", clients: ["ts-nsh"], note: "TSX alone" },
       ],
     });
@@ -69,10 +75,10 @@ test("components.json asks for the SwiftUI job only when what SwiftUI reads of i
   assert.deepEqual(macos(jobsOf(file, before, other)), []);
   assert.ok(jobsOf(file, before, other).includes("nsh-ts"));
 
-  const changes: ((button: Record<string, never>) => void)[] = [
-    (button) => Object.assign(button["clients"]["ios-swiftui"], { symbol: "Other" }),
-    (button) => Object.assign(button["api"]["props"], { another: { type: "string" } }),
-    (button) => Object.assign(button["options"], { variant: ["one"] }),
+  const changes: ((button: Component) => void)[] = [
+    (button) => Object.assign(button.clients["ios-swiftui"] ?? {}, { symbol: "Other" }),
+    (button) => Object.assign(button.api.props, { another: { type: "string" } }),
+    (button) => Object.assign(button.options, { variant: ["one"] }),
     // By input rather than by client, so it holds for SwiftUI as well.
     (button) =>
       Object.assign(button, { differences: [{ kind: "only", option: "href", input: "touch" }] }),

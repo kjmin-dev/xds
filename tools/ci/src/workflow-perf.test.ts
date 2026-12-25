@@ -90,8 +90,8 @@ test("the CI job passes only when every job the plan chose passed, wherever it r
 
 test("the CI job waits for every other job of ci.yml", () => {
   const list = /^ {4}needs:\n((?: {6}- [a-z0-9-]+\n)+)/m.exec(ciJobs.get("ci") ?? "")?.[1] ?? "";
-  const waited = [...list.matchAll(/- ([a-z0-9-]+)/g)].map(([, id]) => id).sort();
-  assert.deepEqual(waited, [...ciJobs.keys()].filter((id) => id !== "ci").sort());
+  const waited = new Set([...list.matchAll(/- ([a-z0-9-]+)/g)].map(([, id]) => id));
+  assert.deepEqual(waited, new Set([...ciJobs.keys()].filter((id) => id !== "ci")));
 });
 
 test("every job in ci.yml and release.yml declares a bounded timeout-minutes", () => {

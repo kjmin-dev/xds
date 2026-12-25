@@ -84,9 +84,7 @@ if (import.meta.main) {
   };
 
   type ApiRun = Run & { head_branch: string; head_repository: { full_name: string } | null };
-  const run = (await (
-    await request(`${repository}/actions/runs/${values.run}`)
-  ).json()) as ApiRun;
+  const run = (await (await request(`${repository}/actions/runs/${values.run}`)).json()) as ApiRun;
   // The jobs of the last attempt; a run has fewer than a page of them.
   const { jobs } = (await (
     await request(`${repository}/actions/runs/${values.run}/jobs?per_page=100`)

@@ -64,9 +64,16 @@ test("client and token changes run only in-repo jobs on PRs, without external li
   assert.deepEqual(jobsFor("crates/acme-ui/src/button.rs"), ["rust", "desktop"]);
   assert.deepEqual(jobsFor("swift/ui/Sources/AcmeUI/Components/Button.swift"), ["rust", "swift"]);
 
-  for (const file of ["design/tokens/color.light.json", "design/components.json", "mise.toml"]) {
-    assert.deepEqual(jobsFor(file), [...CORE_JOBS], file);
+  // The installers are checked on macOS when they change, and SwiftUI reads nothing of the tokens
+  // but what the compiler writes under swift/, which a change to them changes as well.
+  const core = CORE_JOBS.filter((job) => job !== "cli-macos");
+  for (const file of ["design/components.json", "mise.toml"]) {
+    assert.deepEqual(jobsFor(file), core, file);
   }
+  assert.deepEqual(
+    jobsFor("design/tokens/color.light.json"),
+    core.filter((job) => job !== "swift"),
+  );
 });
 
 test("clientLibraries maps client changes to their scoped library consumer checks", () => {
@@ -90,6 +97,35 @@ test("packaging, CLI, and design-build changes run their library consumer checks
   assert.deepEqual(webPkg.jobs, ["js", "rust", "build", "library-web", "a2ui-react"]);
   assert.ok(jobsFor("cli/src/main.rs").includes("library-compose"));
   assert.ok(jobsFor("tools/design-build/src/emit.ts").includes("library-swift"));
+});
+
+test("what cannot change what a macOS job compares asks for no macOS runner", () => {
+  const macos = ["swift", "cli-macos", "library-gpui", "library-swift"];
+  for (const file of [
+    "tools/design-build/src/contrast.ts",
+    "tools/design-build/src/locales.test.ts",
+    "tools/ci/src/workflow-perf.test.ts",
+    "design/theme-contract.json",
+    "design/themes/ocean.json",
+    "cli/src/a2ui.rs",
+    "cli/src/mcp.rs",
+    "cli/tests/cli.rs",
+    "cli/overlay/AGENTS.md",
+    "maven/consumer.ts",
+    "npm/registry-metadata.test.ts",
+    "packages/ui/src/Button.tsx",
+    "mise.lock",
+    ".gitignore",
+  ]) {
+    const jobs = jobsFor(file).filter((job) => macos.includes(job));
+    assert.deepEqual(jobs, file === "mise.lock" ? ["swift"] : [], file);
+  }
+  // What makes, copies and exports a project's files does, and so does what compiles it.
+  for (const file of ["cli/src/eject.rs", "cli/src/render.rs", "tools/design-build/src/emit.ts"]) {
+    assert.ok(jobsFor(file).includes("library-swift"), file);
+    assert.ok(jobsFor(file).includes("library-gpui"), file);
+  }
+  assert.deepEqual(jobsFor("install.sh"), ["rust", "cli-macos"]);
 });
 
 test("noLibraries strips external consumer checks for main branch cache-warming runs", () => {
@@ -117,7 +153,7 @@ test("the longest path decides", () => {
     "library-compose",
     "library-flutter",
   ]);
-  assert.deepEqual(jobsFor("npm/cli/build.ts"), ["js", "rust", "cli"]);
+  assert.deepEqual(jobsFor("npm/cli/build.ts"), ["js", "rust", "cli", "cli-macos"]);
 });
 
 test("template.json, ci.yml, and the planner itself run every job", () => {

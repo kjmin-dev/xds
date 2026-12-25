@@ -356,7 +356,7 @@ run = ["node npm/web/build.ts", "node npm/react-native/build.ts"]
 # pixel by pixel, with the default theme and with a custom one. The release workflow runs them
 # whole before it publishes; CI runs each for every change that can reach its library
 # (tools/ci/src/affected.ts): on Linux without what needs an emulator or macOS
-# (check:libraries), and the GPUI check on macOS, on a pull request with `--quick`, which leaves
+# (check:libraries), and the Swift check on macOS, on a pull request with `--quick`, which leaves
 # out pictures of the custom theme that the default theme's already cover. They need the network.
 #
 # The web packages, in Google Chrome. docs/web-library.md says what it compares.
@@ -403,10 +403,10 @@ description = "Consume the Compose library from new desktop and Android apps and
 run = "node maven/consumer.ts"
 
 # The GPUI crates, packaged and consumed from a crate outside the repository, which draws the
-# design preview off screen. GPUI draws with Metal, so it runs on macOS only.
+# design preview off screen. GPUI draws with Metal on macOS, and on Linux with Vulkan.
 # docs/gpui-library.md says what it compares.
 [tasks."check:library-gpui"]
-description = "Package the GPUI crates, consume them from a new crate and compare its design preview with a scaffolded project (macOS)"
+description = "Package the GPUI crates, consume them from a new crate and compare its design preview with a scaffolded project (macOS or Linux)"
 run = "node crates-io/consumer.ts"
 
 # The Flutter package, built for pub.dev and consumed from a new Flutter app, which draws the
@@ -426,8 +426,8 @@ description = "Build the Swift package, consume it from a new iOS app and compar
 run = "node swift-pm/consumer.ts"
 
 # What CI runs of them on Linux: everything but the Android emulator and iOS. CI runs them in
-# jobs of their own, the web check in one for each framework, and check:library-gpui in one on
-# macOS.
+# jobs of their own, the web check in one for each framework, and check:library-gpui in the job of
+# check:desktop.
 [tasks."check:libraries"]
 description = "Run the libraries' consumer checks as CI does, without an emulator or iOS"
 depends = ["install"]

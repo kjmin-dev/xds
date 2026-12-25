@@ -75,20 +75,6 @@ final class ComponentTests: XCTestCase {
         XCTAssertFalse(AcmeFileUpload.matchesAccept(txt, accept: ".pdf, image/*"))
         XCTAssertTrue(AcmeFileUpload.matchesAccept(txt, accept: nil))
 
-        // Extension-inferred MIME fallback when `UploadFile.type` is omitted.
-        let inferredPng = UploadFile(id: "5", name: "photo.png")
-        let inferredUpperJpg = UploadFile(id: "6", name: "PHOTO.JPG")
-        let inferredPdf = UploadFile(id: "7", name: "spec.pdf")
-        let inferredTxt = UploadFile(id: "8", name: "notes.txt")
-        let noExt = UploadFile(id: "9", name: "README")
-        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPng, accept: "image/*"))
-        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredUpperJpg, accept: "image/*"))
-        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPng, accept: "image/png"))
-        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPdf, accept: "application/pdf"))
-        XCTAssertFalse(AcmeFileUpload.matchesAccept(inferredTxt, accept: "image/*"))
-        XCTAssertFalse(AcmeFileUpload.matchesAccept(noExt, accept: "image/*"))
-        XCTAssertTrue(AcmeFileUpload.matchesAccept(noExt, accept: "*/*"))
-
         let single = AcmeFileUpload.mergeFiles(
             current: [pdf],
             incoming: [png, txt],
@@ -109,10 +95,26 @@ final class ComponentTests: XCTestCase {
         )
         XCTAssertEqual(multi, [pdf, png])
 
-        let types = AcmeFileUpload.allowedContentTypes(for: ".pdf,image/*")
-        XCTAssertTrue(types.contains(.pdf))
-        XCTAssertTrue(types.contains(.image))
+        XCTAssertTrue(AcmeFileUpload.allowedContentTypes(for: ".pdf,image/*").contains(.image))
         XCTAssertEqual(AcmeFileUpload.allowedContentTypes(for: nil), [.item])
+    }
+
+    /// The device has the table of extensions: `NEEDS_DEVICE` of `swift/scripts/run.ts` names this.
+    func testFileTypesAreInferredFromExtensions() {
+        // Extension-inferred MIME fallback when `UploadFile.type` is omitted.
+        let inferredPng = UploadFile(id: "5", name: "photo.png")
+        let inferredUpperJpg = UploadFile(id: "6", name: "PHOTO.JPG")
+        let inferredPdf = UploadFile(id: "7", name: "spec.pdf")
+        let inferredTxt = UploadFile(id: "8", name: "notes.txt")
+        let noExt = UploadFile(id: "9", name: "README")
+        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPng, accept: "image/*"))
+        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredUpperJpg, accept: "image/*"))
+        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPng, accept: "image/png"))
+        XCTAssertTrue(AcmeFileUpload.matchesAccept(inferredPdf, accept: "application/pdf"))
+        XCTAssertFalse(AcmeFileUpload.matchesAccept(inferredTxt, accept: "image/*"))
+        XCTAssertFalse(AcmeFileUpload.matchesAccept(noExt, accept: "image/*"))
+        XCTAssertTrue(AcmeFileUpload.matchesAccept(noExt, accept: "*/*"))
+        XCTAssertTrue(AcmeFileUpload.allowedContentTypes(for: ".pdf,image/*").contains(.pdf))
     }
 
     func testRangeSliderClampingAndNearestThumbSelection() {

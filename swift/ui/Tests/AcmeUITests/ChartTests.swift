@@ -141,8 +141,9 @@ final class ChartTests: XCTestCase {
                     })
                 let pixels = try XCTUnwrap(hosted.image(of: hosted.window.bounds).flatMap(Pixels.init))
                 func shows(_ color: Color, _ half: Range<Int>) -> Bool {
-                    !pixels.columns(rows: 0..<pixels.height, within: half) {
-                        Pixels.near($0, UIColor(color))
+                    let wanted = UIColor(color)
+                    return !pixels.columns(rows: 0..<pixels.height, within: half) {
+                        Pixels.near($0, wanted)
                     }.isEmpty
                 }
                 XCTAssertTrue(shows(right, 200..<380), "\(variant) \(String(describing: colorIndex))")

@@ -2,6 +2,33 @@ import SwiftUI
 import UIKit
 import XCTest
 
+extension UIWindow {
+    /// The scene UIKit makes for windows that have none ends with the last of them, so one stays.
+    private static let first = UIWindow(frame: .zero)
+
+    /// Shows the window without making it the key one. A key window, like a scene that ends, turns
+    /// to the device's service for keyboard events, and the tests run on a simulator that is not
+    /// booted (`swift/scripts/run.ts`).
+    func show() {
+        // The screen of such a simulator has no scale either.
+        traitOverrides.displayScale = 3
+        Self.first.isHidden = false
+        isHidden = false
+    }
+}
+
+/// Runs the main run loop until `condition` holds, and tells whether it came to that. The limit is
+/// for a failure alone: what is waited for takes as long as the machine is busy.
+@MainActor
+func waits(upTo seconds: TimeInterval = 20, until condition: () -> Bool) -> Bool {
+    let limit = Date().addingTimeInterval(seconds)
+    while !condition() {
+        guard Date() < limit else { return false }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    return true
+}
+
 /// A view in a window the size of a phone, and what UIKit and assistive technology make of it.
 @MainActor
 final class HostedView {
@@ -21,7 +48,7 @@ final class HostedView {
         _ = Self.readsAccessibility
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
         window.rootViewController = UIHostingController(rootView: content)
-        window.makeKeyAndVisible()
+        window.show()
         settle()
     }
 
@@ -149,19 +176,21 @@ struct Pixels {
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     }
 
-    subscript(x: Int, y: Int) -> [CGFloat] {
-        (0..<3).map { CGFloat(data[4 * (y * width + x) + $0]) / 255 }
+    subscript(x: Int, y: Int) -> SIMD3<Double> {
+        let first = 4 * (y * width + x)
+        return SIMD3(Double(data[first]), Double(data[first + 1]), Double(data[first + 2])) / 255
     }
 
     func columns(
-        rows: Range<Int>, within columns: Range<Int>? = nil, where matches: ([CGFloat]) -> Bool
+        rows: Range<Int>, within columns: Range<Int>? = nil, where matches: (SIMD3<Double>) -> Bool
     ) -> [Int] {
         (columns ?? 0..<width).filter { x in rows.contains { matches(self[x, $0]) } }
     }
 
-    static func near(_ pixel: [CGFloat], _ color: UIColor) -> Bool {
+    static func near(_ pixel: SIMD3<Double>, _ color: UIColor) -> Bool {
         var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return zip(pixel, [r, g, b]).allSatisfy { abs($0 - $1) < 0.04 }
+        let apart = pixel - SIMD3(Double(r), Double(g), Double(b))
+        return abs(apart.x) < 0.04 && abs(apart.y) < 0.04 && abs(apart.z) < 0.04
     }
 }

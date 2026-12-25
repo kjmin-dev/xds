@@ -10,6 +10,14 @@ import XCTest
 final class RenderPreviewTests: XCTestCase {
     private static let width: CGFloat = 390
     private static let screenHeight: CGFloat = 844
+    /// Stays while the windows of the pictures come and go: the scene UIKit makes for windows that
+    /// have none ends with the last of them. That turns to the device's service for keyboard
+    /// events, as a key window does, and `swift/scripts/run.ts` draws on a simulator that is not
+    /// booted.
+    private static let first = UIWindow(frame: .zero)
+    /// The screen of a phone. That of a simulator that is not booted is without them.
+    private static let screenScale: CGFloat = 3
+    private static let safeArea = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
 
     private func outputDirectory(filePath: StaticString = #filePath) -> URL {
         if let configured = ProcessInfo.processInfo.environment["XDS_PREVIEW_OUT"], !configured.isEmpty {
@@ -142,9 +150,17 @@ final class RenderPreviewTests: XCTestCase {
         host.view.backgroundColor = .clear
 
         let window = UIWindow(frame: bounds)
+        // SwiftUI lays out by the trait, and draws text at the scale of the screen, which has no
+        // public setter.
+        window.traitOverrides.displayScale = Self.screenScale
+        window.screen.setValue(Self.screenScale, forKey: "scale")
         window.overrideUserInterfaceStyle = uiStyle
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        Self.first.isHidden = false
+        window.isHidden = false
+        host.additionalSafeAreaInsets = UIEdgeInsets(
+            top: Self.safeArea.top - window.safeAreaInsets.top, left: 0,
+            bottom: Self.safeArea.bottom - window.safeAreaInsets.bottom, right: 0)
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.02))

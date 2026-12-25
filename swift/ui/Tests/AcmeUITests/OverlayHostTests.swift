@@ -39,7 +39,7 @@ final class OverlayHostTests: XCTestCase {
     private func show(_ controller: UIViewController) -> UIWindow {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = controller
-        window.makeKeyAndVisible()
+        window.show()
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         return window
     }

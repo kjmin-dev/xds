@@ -28,7 +28,7 @@ public struct AcmeCountBadge<Content: View>: View {
     private var pill: some View {
         let c = theme.colors
         let side = theme.sizes.countBadge
-        return AcmeText(
+        return AcmeText.styled(
             formattedCount,
             variant: .footnote,
             tone: .inherit,

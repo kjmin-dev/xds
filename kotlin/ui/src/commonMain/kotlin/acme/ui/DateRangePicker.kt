@@ -150,7 +150,7 @@ internal fun DateRangePicker(
                     RangeCalendar(
                         value, onValueChange, min, max, minLength, maxLength, locale, labels, Modifier.width(width),
                     ) { choosing ->
-                        Calendar(
+                        CalendarMonthGrid(
                             chosen = value?.start,
                             min = min,
                             max = max,
@@ -173,7 +173,7 @@ internal fun DateRangePicker(
                 }
             }
         } else {
-            BottomSheet(open = open, onDismiss = close, title = label, tall = true) {
+            BottomSheetContainer(open = open, onDismiss = close, title = label, tall = true) {
                 RangeCalendar(value, onValueChange, min, max, minLength, maxLength, locale, labels, Modifier.weight(1f)) { choosing ->
                     MonthList(
                         modifier = Modifier.weight(1f),
@@ -374,7 +374,7 @@ private fun MonthList(
 // ---------------------------------------------------------------- what a press does
 
 /** What a press on a day does to the range being chosen. */
-internal enum class RangeChoice {
+enum class RangeChoice {
     /** The day starts a new range, and the end is chosen next. */
     Start,
 
@@ -391,7 +391,7 @@ internal enum class RangeChoice {
  * allows ends the range, and any other day does nothing. The length counts the days from the start
  * to the end, which are the nights of a stay.
  */
-internal fun rangeDayChoice(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): RangeChoice {
+fun rangeDayChoice(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): RangeChoice {
     val start = draft.singleOrNull() ?: return RangeChoice.Start
     val length = start.daysUntil(day)
     return when {
@@ -405,13 +405,13 @@ internal fun rangeDayChoice(draft: List<LocalDate>, day: LocalDate, minLength: I
  * The end the range would have if [day] were pressed now, shown while the pointer is over it or
  * the keyboard's focus is on it, or null where the press would not end a range.
  */
-internal fun previewEnd(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): LocalDate? {
+fun previewEnd(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): LocalDate? {
     val start = draft.singleOrNull() ?: return null
     return day.takeIf { it > start && rangeDayChoice(draft, it, minLength, maxLength) == RangeChoice.End }
 }
 
 /** How one side of a day's piece of the band ends. */
-internal enum class BandEdge {
+enum class BandEdge {
     /** At the middle of the cell, under an end's circle: the band starts or stops there. */
     Middle,
 
@@ -426,7 +426,7 @@ internal enum class BandEdge {
 }
 
 /** A day's piece of the band, from its leading side to its trailing side. */
-internal data class Band(val leading: BandEdge, val trailing: BandEdge)
+data class Band(val leading: BandEdge, val trailing: BandEdge)
 
 /**
  * How a day is drawn in the calendar.
@@ -437,7 +437,7 @@ internal data class Band(val leading: BandEdge, val trailing: BandEdge)
  *   edge of its row has none.
  * @property preview Part of the preview, not of a range that was chosen.
  */
-internal data class DayMarks(
+data class DayMarks(
     val start: Boolean = false,
     val end: Boolean = false,
     val band: Band? = null,
@@ -459,7 +459,7 @@ internal data class DayMarks(
  * [preview] as the end it would have). The band runs from the middle of the start to the middle of
  * the end, is rounded where a week's row ends it, and is square where it goes on.
  */
-internal fun dayMarks(day: LocalDate, draft: List<LocalDate>, preview: LocalDate?, firstDayOfWeek: DayOfWeek): DayMarks {
+fun dayMarks(day: LocalDate, draft: List<LocalDate>, preview: LocalDate?, firstDayOfWeek: DayOfWeek): DayMarks {
     val start = draft.firstOrNull() ?: return DayMarks()
     val (end, previewing) = when {
         draft.size >= 2 -> draft[1] to false
@@ -484,7 +484,7 @@ internal fun dayMarks(day: LocalDate, draft: List<LocalDate>, preview: LocalDate
 }
 
 /** A day's name for a screen reader: its name in full, after the name of the end it is. */
-internal fun rangeDayName(marks: DayMarks, name: String, startLabel: String, endLabel: String): String = buildString {
+fun rangeDayName(marks: DayMarks, name: String, startLabel: String, endLabel: String): String = buildString {
     if (marks.start) append(startLabel).append(", ")
     if (marks.end && !marks.preview) append(endLabel).append(", ")
     append(name)
@@ -494,13 +494,13 @@ internal fun rangeDayName(marks: DayMarks, name: String, startLabel: String, end
 private val TwoMonthsFrom = 640.dp
 
 /** How many months the popup shows in a window [width] wide. */
-internal fun monthsForWidth(width: Dp): Int = if (width >= TwoMonthsFrom) 2 else 1
+fun monthsForWidth(width: Dp): Int = if (width >= TwoMonthsFrom) 2 else 1
 
 /**
  * The months of the touch sheet's list: from the month of [min] to the month of [max]. Without
  * [min] it starts a year before [opening], and without [max] it ends two years after it.
  */
-internal fun monthsBetween(min: LocalDate?, max: LocalDate?, opening: YearMonth): List<YearMonth> {
+fun monthsBetween(min: LocalDate?, max: LocalDate?, opening: YearMonth): List<YearMonth> {
     val first = min?.yearMonth ?: opening.minus(12, DateTimeUnit.MONTH)
     val last = max?.yearMonth ?: opening.plus(24, DateTimeUnit.MONTH)
     // An inverted min..max range would otherwise produce an empty list.
@@ -508,14 +508,14 @@ internal fun monthsBetween(min: LocalDate?, max: LocalDate?, opening: YearMonth)
 }
 
 /** The [count] months shown side by side from [first]. */
-internal fun visibleMonths(first: YearMonth, count: Int): List<YearMonth> =
+fun visibleMonths(first: YearMonth, count: Int): List<YearMonth> =
     List(count.coerceAtLeast(1)) { first.plus(it, DateTimeUnit.MONTH) }
 
 /**
  * The first month shown: [first], unless [day] is outside the [count] months from it, when the
  * view moves as little as it takes to show [day].
  */
-internal fun keepInView(first: YearMonth, day: LocalDate, count: Int): YearMonth {
+fun keepInView(first: YearMonth, day: LocalDate, count: Int): YearMonth {
     val month = day.yearMonth
     val behind = count.coerceAtLeast(1) - 1
     return when {

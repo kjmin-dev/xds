@@ -54,7 +54,7 @@ fun Calendar(
             }
             .padding(Space.s3),
     ) {
-        Calendar(
+        CalendarMonthGrid(
             chosen = value,
             min = min,
             max = max,

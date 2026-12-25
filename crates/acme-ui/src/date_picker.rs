@@ -14,10 +14,9 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::OnceLock;
 
 use acme_tokens as tokens;
-use chrono::{Datelike as _, Local, Locale, Months, NaiveDate, Weekday};
+use chrono::{Datelike as _, Local, Months, NaiveDate, Weekday};
 use gpui_kit::base::FocusTrapElement as _;
 use gpui_kit::component::{Selectable, ThemeStyled as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -29,6 +28,7 @@ use gpui_kit::{
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::calendar_locale::CalendarLocale;
 use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 
 use crate::components::{
@@ -48,7 +48,7 @@ use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// What a key does to the focused day of the calendar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CalendarKey {
+pub enum CalendarKey {
     Left,
     Right,
     Up,
@@ -62,7 +62,7 @@ pub(crate) enum CalendarKey {
 }
 
 /// `day` held inside `min`..`max`, where they are given.
-pub(crate) fn clamp(day: NaiveDate, min: Option<NaiveDate>, max: Option<NaiveDate>) -> NaiveDate {
+pub fn clamp(day: NaiveDate, min: Option<NaiveDate>, max: Option<NaiveDate>) -> NaiveDate {
     let day = min.map_or(day, |min| day.max(min));
     max.map_or(day, |max| day.min(max))
 }
@@ -80,7 +80,7 @@ fn last_of_month(day: NaiveDate) -> NaiveDate {
 
 /// Whether the button that shows the month before (`months` -1) or after (+1) the month of
 /// `day` is enabled: it is not once that month holds `min` or `max`.
-pub(crate) fn month_button_enabled(
+pub fn month_button_enabled(
     day: NaiveDate,
     months: i32,
     min: Option<NaiveDate>,
@@ -99,7 +99,7 @@ pub(crate) fn month_button_enabled(
 /// the day moved to, and whether that day takes the focus. It does when the move disables the
 /// button, which would otherwise keep a focus no key can use, as React Aria hands it to the
 /// day; otherwise the focus stays on the button, for the next press.
-pub(crate) fn page_months(
+pub fn page_months(
     first: NaiveDate,
     day: NaiveDate,
     direction: i32,
@@ -120,7 +120,7 @@ pub(crate) fn page_months(
 
 /// The first month shown: the month of `first`, unless `day` is outside the `count` months
 /// from it, when the view moves as little as it takes to show `day`.
-pub(crate) fn keep_in_view(first: NaiveDate, day: NaiveDate, count: u32) -> NaiveDate {
+pub fn keep_in_view(first: NaiveDate, day: NaiveDate, count: u32) -> NaiveDate {
     let (first, month) = (first_of_month(first), first_of_month(day));
     let behind = count.max(1) as i32 - 1;
     if month < first {
@@ -133,7 +133,7 @@ pub(crate) fn keep_in_view(first: NaiveDate, day: NaiveDate, count: u32) -> Naiv
 }
 
 /// The first day of each of the `count` months shown from the month of `first`.
-pub(crate) fn visible_months(first: NaiveDate, count: u32) -> Vec<NaiveDate> {
+pub fn visible_months(first: NaiveDate, count: u32) -> Vec<NaiveDate> {
     (0..count.max(1) as i32)
         .map(|index| add_months(first_of_month(first), index))
         .collect()
@@ -151,7 +151,7 @@ fn add_months(day: NaiveDate, months: i32) -> NaiveDate {
 }
 
 /// Where `key` moves the focus from `day`, never past `min` or `max`.
-pub(crate) fn move_focus(
+pub fn move_focus(
     day: NaiveDate,
     key: CalendarKey,
     min: Option<NaiveDate>,
@@ -174,7 +174,7 @@ pub(crate) fn move_focus(
 
 /// The day the calendar opens on, whose month it shows: the chosen day, or today when nothing
 /// is chosen, held inside `min`..`max`.
-pub(crate) fn initial_month(
+pub fn initial_month(
     value: Option<NaiveDate>,
     today: NaiveDate,
     min: Option<NaiveDate>,
@@ -185,11 +185,7 @@ pub(crate) fn initial_month(
 
 /// The weeks of a month, each from `first_weekday` on. Days of the months around it are left
 /// out, so the first and the last week have gaps.
-pub(crate) fn month_weeks(
-    year: i32,
-    month: u32,
-    first_weekday: Weekday,
-) -> Vec<[Option<NaiveDate>; 7]> {
+pub fn month_weeks(year: i32, month: u32, first_weekday: Weekday) -> Vec<[Option<NaiveDate>; 7]> {
     let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else {
         return Vec::new();
     };
@@ -214,227 +210,9 @@ pub(crate) fn month_weeks(
     weeks
 }
 
-// ---------------------------------------------------------------- locale
-
-/// Which of the day, the month and the year a locale's dates start with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LeadingField {
-    Month,
-    Day,
-    Year,
-}
-
-/// The names, the forms of a date and the first day of the week of a locale, so the grid
-/// knows nothing of locales. They come from the glibc tables chrono formats with, which have
-/// the names and a short numeric form but no medium form: that is made from the names in the
-/// order of the short one ("Mar 10, 2026", "10 Mar 2026"), and from the short one itself where
-/// it starts with the year and spells its fields ("2026년 3월 10일").
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct CalendarLocale {
-    locale: Locale,
-    order: LeadingField,
-    first_weekday: Weekday,
-}
-
-/// The table to use for a language when the system's region has none of its own, as `en-KR`
-/// has not. Most languages have one under their own code as the region (`de_DE`); these do
-/// not.
-const LANGUAGE_DEFAULTS: [(&str, &str); 14] = [
-    ("ar", "ar_EG"),
-    ("cs", "cs_CZ"),
-    ("da", "da_DK"),
-    ("el", "el_GR"),
-    ("en", "en_US"),
-    ("he", "he_IL"),
-    ("hi", "hi_IN"),
-    ("ja", "ja_JP"),
-    ("ko", "ko_KR"),
-    ("nb", "nb_NO"),
-    ("no", "nb_NO"),
-    ("sv", "sv_SE"),
-    ("uk", "uk_UA"),
-    ("zh", "zh_CN"),
-];
-
-impl CalendarLocale {
-    /// Numeric fields use the same language-only and region fallback as calendar fields.
-    pub(crate) const fn number_separators(self) -> (&'static str, &'static str) {
-        (
-            pure_rust_locales::locale_match!(self.locale => LC_NUMERIC::DECIMAL_POINT),
-            pure_rust_locales::locale_match!(self.locale => LC_NUMERIC::THOUSANDS_SEP),
-        )
-    }
-
-    /// The locale the system runs in, read once.
-    pub(crate) fn system() -> Self {
-        static SYSTEM: OnceLock<CalendarLocale> = OnceLock::new();
-        *SYSTEM.get_or_init(|| Self::from_tag(&sys_locale::get_locale().unwrap_or_default()))
-    }
-
-    /// The locale for a BCP 47 tag (`en-US`, `zh-Hans-CN`) or a POSIX name (`ko_KR.UTF-8`).
-    /// The tag's own table first, then its language's, then the POSIX one: English names
-    /// and Sunday.
-    pub(crate) fn from_tag(tag: &str) -> Self {
-        let tag = tag.split(['.', '@']).next().unwrap_or_default();
-        let mut parts = tag.split(['-', '_']);
-        let language = parts.next().unwrap_or_default().to_ascii_lowercase();
-        let region = parts
-            .rfind(|part| {
-                (part.len() == 2 && part.chars().all(|c| c.is_ascii_alphabetic()))
-                    || (part.len() == 3 && part.chars().all(|c| c.is_ascii_digit()))
-            })
-            .map(str::to_ascii_uppercase);
-        let fallback = LANGUAGE_DEFAULTS
-            .iter()
-            .find(|(code, _)| *code == language)
-            .map_or_else(
-                || format!("{language}_{}", language.to_ascii_uppercase()),
-                |(_, name)| (*name).to_owned(),
-            );
-        let locale = region
-            .map(|region| format!("{language}_{region}"))
-            .into_iter()
-            .chain([fallback])
-            .find_map(|name| Locale::try_from(name.as_str()).ok())
-            .unwrap_or(Locale::POSIX);
-        Self::new(locale)
-    }
-
-    fn new(locale: Locale) -> Self {
-        let short = pure_rust_locales::locale_match!(locale => LC_TIME::D_FMT);
-        let at = |fields: &[&str]| {
-            fields
-                .iter()
-                .filter_map(|field| short.find(field))
-                .min()
-                .unwrap_or(usize::MAX)
-        };
-        let (day, month, year) = (at(&["%d", "%e"]), at(&["%m"]), at(&["%Y", "%y"]));
-        let order = if year < month && year < day {
-            LeadingField::Year
-        } else if day < month {
-            LeadingField::Day
-        } else {
-            LeadingField::Month
-        };
-        // glibc numbers the days of the week from its base day, which is a Sunday
-        // (1997-11-30) in every table; a table that does not say starts on that day.
-        let first = pure_rust_locales::locale_match!(locale => LC_TIME::FIRST_WEEKDAY);
-        let from_monday = (first.unwrap_or(1) - 1 + 6).rem_euclid(7);
-        let first_weekday = Weekday::try_from(from_monday as u8).unwrap_or(Weekday::Sun);
-        Self {
-            locale,
-            order,
-            first_weekday,
-        }
-    }
-
-    pub(crate) const fn first_weekday(self) -> Weekday {
-        self.first_weekday
-    }
-
-    /// The short form with its numbers unpadded and the full year: "%Y년 %-m월 %-d일".
-    fn spelled_short(self) -> String {
-        pure_rust_locales::locale_match!(self.locale => LC_TIME::D_FMT)
-            .replace("%m", "%-m")
-            .replace("%d", "%-d")
-            .replace("%e", "%-d")
-            .replace("%y", "%Y")
-    }
-
-    fn format(self, day: NaiveDate, pattern: &str) -> String {
-        day.format_localized(pattern, self.locale)
-            .to_string()
-            .trim()
-            .to_owned()
-    }
-
-    /// The form the field shows: "Mar 10, 2026".
-    pub(crate) fn medium(self, day: NaiveDate) -> String {
-        match self.order {
-            LeadingField::Month => self.format(day, "%b %-d, %Y"),
-            LeadingField::Day => self.format(day, "%-d %b %Y"),
-            LeadingField::Year => self.format(day, &self.spelled_short()),
-        }
-    }
-
-    /// A time of day, `minutes` after midnight, on the locale's own clock: "9:30 AM" where its
-    /// table writes times on a 12-hour clock, with the morning or the afternoon where that
-    /// table puts it ("오후 2:30"), and "14:30" elsewhere.
-    pub(crate) fn time(self, minutes: u32) -> String {
-        // chrono formats a time with a locale's names only as part of a moment.
-        let Some(time) = NaiveDate::from_ymd_opt(2000, 1, 1)
-            .and_then(|day| day.and_hms_opt(minutes / 60 % 24, minutes % 60, 0))
-            .map(|moment| moment.and_utc())
-        else {
-            return String::new();
-        };
-        let short = pure_rust_locales::locale_match!(self.locale => LC_TIME::T_FMT);
-        let twelve = ["%r", "%I", "%l"].iter().any(|field| short.contains(field));
-        let pattern = if !twelve {
-            "%H:%M"
-        } else if pure_rust_locales::locale_match!(self.locale => LC_TIME::T_FMT_AMPM)
-            .starts_with("%p")
-        {
-            "%p %-I:%M"
-        } else {
-            "%-I:%M %p"
-        };
-        time.format_localized(pattern, self.locale)
-            .to_string()
-            .trim()
-            .to_owned()
-    }
-
-    /// The name of a day, in full: "Tuesday, March 10, 2026".
-    pub(crate) fn long(self, day: NaiveDate) -> String {
-        match self.order {
-            LeadingField::Month => self.format(day, "%A, %B %-d, %Y"),
-            LeadingField::Day => self.format(day, "%A %-d %B %Y"),
-            LeadingField::Year => self.format(day, &format!("{} %A", self.spelled_short())),
-        }
-    }
-
-    /// The month and year the calendar shows: "March 2026", "2026년 3월".
-    pub(crate) fn month_year(self, day: NaiveDate) -> String {
-        if self.order == LeadingField::Year {
-            // The short form up to the month and the word that follows it, where it has one
-            // ("%Y년 %-m월"). A form of bare numbers ("%Y-%m-%d") has none, and takes the name.
-            let short = self.spelled_short();
-            if let Some(at) = short.find("%-m") {
-                let rest = &short[at + 3..];
-                let word = rest
-                    .char_indices()
-                    .take_while(|(_, c)| c.is_alphabetic())
-                    .last()
-                    .map(|(index, c)| index + c.len_utf8());
-                if let Some(word) = word {
-                    return self.format(day, &short[..at + 3 + word]);
-                }
-            }
-            return self.format(day, "%Y %B");
-        }
-        self.format(day, "%B %Y")
-    }
-
-    /// The days of the week from the first, each with its initial and its full name. glibc
-    /// has no narrow names, so the initial is the first letter of the short one.
-    pub(crate) fn weekdays(self) -> [(String, String); 7] {
-        let short = pure_rust_locales::locale_match!(self.locale => LC_TIME::ABDAY);
-        let long = pure_rust_locales::locale_match!(self.locale => LC_TIME::DAY);
-        let mut day = self.first_weekday;
-        std::array::from_fn(|_| {
-            let index = day.num_days_from_sunday() as usize;
-            day = day.succ();
-            let initial = short[index].trim().chars().take(1).collect::<String>();
-            (initial.to_uppercase(), long[index].to_owned())
-        })
-    }
-}
-
 // ---------------------------------------------------------------- date picker
 
-pub(crate) type DateHandler = Rc<dyn Fn(&NaiveDate, &mut Window, &mut App)>;
+pub type DateHandler = Rc<dyn Fn(&NaiveDate, &mut Window, &mut App)>;
 
 /// A field for choosing one day. Closed, it looks like a select: the same label, box,
 /// description and error, with the chosen day in the locale's medium form. Pressed, or on
@@ -557,9 +335,10 @@ impl DatePicker {
         self.default_open = open;
         self
     }
+}
 
-    /// How high the field is, where another component draws it.
-    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+impl crate::base::DatePickerBaseExt for DatePicker {
+    fn field_size(mut self, size: ControlSize) -> Self {
         self.size = size;
         self
     }
@@ -663,7 +442,7 @@ impl RenderOnce for DateField {
 /// the calendar, where the field is built, so the popover can give the focus to the day it
 /// opens on.
 #[derive(Default)]
-pub(crate) struct CalendarState {
+pub struct CalendarState {
     /// Unset until a key or a month button moves away from the day the calendar opened on.
     active: Cell<Option<NaiveDate>>,
     /// The first month shown, once the calendar has been drawn.
@@ -730,7 +509,7 @@ impl CalendarState {
 }
 
 /// What the calendar chooses, and what it calls with it.
-pub(crate) enum Choosing {
+pub enum Choosing {
     Day {
         value: Option<NaiveDate>,
         on_change: Option<DateHandler>,
@@ -1327,29 +1106,29 @@ impl Calendar {
 
 /// What `DatePicker` and `DateRangePicker` share: the label, the field, the popover with the
 /// calendar, and the description or the error.
-pub(crate) struct CalendarField {
-    pub(crate) id: ElementId,
-    pub(crate) label: SharedString,
+pub struct CalendarField {
+    pub id: ElementId,
+    pub label: SharedString,
     /// The field's text, or None for the placeholder.
-    pub(crate) shown: Option<SharedString>,
+    pub shown: Option<SharedString>,
     /// The day the calendar opens on when nothing moved it: the chosen day, or the start.
-    pub(crate) chosen: Option<NaiveDate>,
-    pub(crate) min: Option<NaiveDate>,
-    pub(crate) max: Option<NaiveDate>,
-    pub(crate) placeholder: Option<SharedString>,
-    pub(crate) description: Option<SharedString>,
-    pub(crate) error: Option<SharedString>,
-    pub(crate) disabled: bool,
+    pub chosen: Option<NaiveDate>,
+    pub min: Option<NaiveDate>,
+    pub max: Option<NaiveDate>,
+    pub placeholder: Option<SharedString>,
+    pub description: Option<SharedString>,
+    pub error: Option<SharedString>,
+    pub disabled: bool,
     /// How high the field is.
-    pub(crate) size: ControlSize,
-    pub(crate) previous_label: SharedString,
-    pub(crate) next_label: SharedString,
-    pub(crate) default_open: bool,
-    pub(crate) choosing: Choosing,
+    pub size: ControlSize,
+    pub previous_label: SharedString,
+    pub next_label: SharedString,
+    pub default_open: bool,
+    pub choosing: Choosing,
 }
 
 impl CalendarField {
-    pub(crate) fn render(self, window: &mut Window, cx: &mut App) -> Div {
+    pub fn render(self, window: &mut Window, cx: &mut App) -> Div {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);

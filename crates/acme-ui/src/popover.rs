@@ -37,7 +37,7 @@ const POPOVER_CONTENT_CONTEXT: &str = "PopoverContent";
 /// State and focus lifecycle for an anchored overlay (`Popover`, `Menu`, `Select`, `DatePicker`,
 /// `DateRangePicker`). Unlike `gpui_base::Popover`, its content container adds no unnamed
 /// `Role::Dialog` wrapper around the caller's own accessible surface.
-pub(crate) struct AnchoredPopoverState {
+pub struct AnchoredPopoverState {
     focus_handle: FocusHandle,
     tracked_focus_handle: Option<FocusHandle>,
     previous_focus_handle: Option<FocusHandle>,
@@ -60,7 +60,7 @@ impl AnchoredPopoverState {
         }
     }
 
-    pub(crate) fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open {
             self.toggle_open(window, cx);
         }
@@ -145,7 +145,7 @@ impl Render for AnchoredPopoverState {
 impl EventEmitter<DismissEvent> for AnchoredPopoverState {}
 
 #[derive(IntoElement)]
-pub(crate) struct AnchoredPopover {
+pub struct AnchoredPopover {
     id: ElementId,
     style: StyleRefinement,
     trigger_style: Option<StyleRefinement>,
@@ -162,7 +162,7 @@ pub(crate) struct AnchoredPopover {
 }
 
 impl AnchoredPopover {
-    pub(crate) fn new(id: impl Into<ElementId>) -> Self {
+    pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             style: StyleRefinement::default(),
@@ -180,42 +180,42 @@ impl AnchoredPopover {
         }
     }
 
-    pub(crate) const fn anchor(mut self, anchor: Anchor) -> Self {
+    pub const fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = anchor;
         self
     }
 
-    pub(crate) const fn offset(mut self, offset: Pixels) -> Self {
+    pub const fn offset(mut self, offset: Pixels) -> Self {
         self.offset = offset;
         self
     }
 
-    pub(crate) const fn mouse_button(mut self, button: MouseButton) -> Self {
+    pub const fn mouse_button(mut self, button: MouseButton) -> Self {
         self.mouse_button = button;
         self
     }
 
-    pub(crate) const fn default_open(mut self, open: bool) -> Self {
+    pub const fn default_open(mut self, open: bool) -> Self {
         self.default_open = open;
         self
     }
 
-    pub(crate) const fn open(mut self, open: bool) -> Self {
+    pub const fn open(mut self, open: bool) -> Self {
         self.open = Some(open);
         self
     }
 
-    pub(crate) fn trigger_style(mut self, style: StyleRefinement) -> Self {
+    pub fn trigger_style(mut self, style: StyleRefinement) -> Self {
         self.trigger_style = Some(style);
         self
     }
 
-    pub(crate) fn track_focus(mut self, handle: &FocusHandle) -> Self {
+    pub fn track_focus(mut self, handle: &FocusHandle) -> Self {
         self.tracked_focus_handle = Some(handle.clone());
         self
     }
 
-    pub(crate) fn on_open_change(
+    pub fn on_open_change(
         mut self,
         handler: impl Fn(&bool, &mut Window, &mut App) + 'static,
     ) -> Self {
@@ -223,7 +223,7 @@ impl AnchoredPopover {
         self
     }
 
-    pub(crate) fn trigger<T: Selectable + IntoElement + 'static>(mut self, trigger: T) -> Self {
+    pub fn trigger<T: Selectable + IntoElement + 'static>(mut self, trigger: T) -> Self {
         self.trigger = Some(Box::new(|is_open, _, _| {
             let selected = trigger.is_selected();
             trigger.selected(selected || is_open).into_any_element()
@@ -231,7 +231,7 @@ impl AnchoredPopover {
         self
     }
 
-    pub(crate) fn content<F, E>(mut self, content: F) -> Self
+    pub fn content<F, E>(mut self, content: F) -> Self
     where
         E: IntoElement,
         F: FnOnce(&mut AnchoredPopoverState, &mut Window, &mut Context<AnchoredPopoverState>) -> E
@@ -243,7 +243,7 @@ impl AnchoredPopover {
         self
     }
 
-    pub(crate) fn child(mut self, element: impl IntoElement) -> Self {
+    pub fn child(mut self, element: impl IntoElement) -> Self {
         self.child = Some(element.into_any_element());
         self
     }

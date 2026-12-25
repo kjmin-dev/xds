@@ -23,6 +23,8 @@ use gpui_kit::{
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::base::TableRowsKind;
+use crate::base::ext::*;
 use crate::controls::checkbox;
 use crate::controls::composes;
 use crate::controls::{IconSize, focus_handle, icon};
@@ -62,7 +64,7 @@ impl TableSort {
 
     /// The sort a press on a column's header asks for: ascending, or the other way for the
     /// column the rows are sorted by already. The same as the web libraries' `nextSort`.
-    pub(crate) fn next(current: Option<&Self>, column: &SharedString) -> Self {
+    pub fn next(current: Option<&Self>, column: &SharedString) -> Self {
         let direction = match current {
             Some(sort) if &sort.column == column && sort.direction == SortDirection::Ascending => {
                 SortDirection::Descending
@@ -206,6 +208,20 @@ impl TableRow {
     }
 }
 
+impl crate::base::TableRowBaseExt for TableRow {
+    fn row_id(&self) -> &SharedString {
+        &self.id
+    }
+
+    fn row_cells(&self) -> &[SharedString] {
+        &self.cells
+    }
+
+    fn row_details(&self) -> Option<&SharedString> {
+        self.details.as_ref()
+    }
+}
+
 type SortHandler = Rc<dyn Fn(&TableSort, &mut Window, &mut App)>;
 type SelectedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 type PageChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
@@ -237,14 +253,23 @@ impl TableRows {
     }
 }
 
+impl crate::base::TableRowsBaseExt for TableRows {
+    fn into_kind(self) -> TableRowsKind {
+        match self.0 {
+            Rows::Given(rows) => TableRowsKind::Given(rows),
+            Rows::Kept(rows) => TableRowsKind::Kept(rows),
+        }
+    }
+}
+
 impl Rows {
     /// The ids of all of them, in their order.
     fn ids(&self) -> Vec<SharedString> {
         match self {
-            Self::Given(rows) => rows.iter().map(|row| row.id.clone()).collect(),
+            Self::Given(rows) => rows.iter().map(|row| row.row_id().clone()).collect(),
             Self::Kept(rows) => (0..rows.len())
                 .filter_map(|index| rows.row(index))
-                .map(|row| row.id)
+                .map(|row| row.row_id().clone())
                 .collect(),
         }
     }
@@ -359,7 +384,10 @@ impl Table {
     /// [`TableData`](crate::TableData) the app keeps them in, which the table reads only the
     /// rows in view of.
     pub fn rows(mut self, rows: impl Into<TableRows>) -> Self {
-        self.rows = rows.into().0;
+        self.rows = match rows.into().into_kind() {
+            TableRowsKind::Given(rows) => Rows::Given(rows),
+            TableRowsKind::Kept(rows) => Rows::Kept(rows),
+        };
         self
     }
 
@@ -594,7 +622,7 @@ fn column_weights(columns: &[(usize, TableColumn)], rows: &Rows) -> Vec<f32> {
             let longest = match rows {
                 Rows::Given(rows) => rows
                     .iter()
-                    .filter_map(|row| row.cells.get(*orig_index))
+                    .filter_map(|row| row.row_cells().get(*orig_index))
                     .map(|text| longest_word(text))
                     .max()
                     .unwrap_or_default(),
@@ -613,7 +641,7 @@ fn column_weights(columns: &[(usize, TableColumn)], rows: &Rows) -> Vec<f32> {
 }
 
 /// How many characters the longest word of a cell has.
-pub(crate) fn longest_word(text: &str) -> usize {
+pub fn longest_word(text: &str) -> usize {
     text.split(' ')
         .map(|word| word.chars().count())
         .max()
@@ -622,7 +650,7 @@ pub(crate) fn longest_word(text: &str) -> usize {
 
 /// How wide the widest word of a cell is, in tenths of the size of its text, rated by the kind of
 /// its characters: no font is at hand where an app keeps its rows. [`Ruler::kept`] fits it to one.
-pub(crate) fn word_width(text: &str) -> usize {
+pub fn word_width(text: &str) -> usize {
     text.split(' ')
         .map(|word| word.chars().map(char_width).sum())
         .max()
@@ -810,7 +838,7 @@ fn column_mins(
             let widest = match rows {
                 Rows::Given(rows) => rows
                     .iter()
-                    .filter_map(|row| row.cells.get(*orig_index))
+                    .filter_map(|row| row.row_cells().get(*orig_index))
                     .map(|text| body.widest_word(text))
                     .fold(0.0, f32::max),
                 Rows::Kept(rows) => body.kept(
@@ -834,7 +862,10 @@ fn row_matches_filters(row: &TableRow, columns: &[TableColumn], filters: &[Table
         let Some(col_index) = columns.iter().position(|col| col.key == filter.column) else {
             return true;
         };
-        let cell_text = row.cells.get(col_index).map_or("", SharedString::as_str);
+        let cell_text = row
+            .row_cells()
+            .get(col_index)
+            .map_or("", SharedString::as_str);
         cell_text.to_lowercase().contains(&query.to_lowercase())
     })
 }
@@ -878,7 +909,7 @@ fn group_rows<'a>(
     let mut groups: Vec<(SharedString, Vec<(usize, &'a TableRow)>)> = Vec::new();
     for (row_index, row) in rows.iter().enumerate() {
         let key = row
-            .cells
+            .row_cells()
             .get(group_col)
             .cloned()
             .unwrap_or_else(|| SharedString::from(""));
@@ -1030,14 +1061,14 @@ struct Selection {
 impl Selection {
     /// The box of a row, named by what its first cell says.
     fn row(&self, table: &ElementId, row: &TableRow, t: &tokens::Theme) -> AnyElement {
-        let name = row.cells.first().unwrap_or(&row.id);
-        let (selected, id) = (self.selected.clone(), row.id.clone());
+        let name = row.row_cells().first().unwrap_or_else(|| row.row_id());
+        let (selected, id) = (self.selected.clone(), row.row_id().clone());
         let on_change = self.on_change.clone();
         select_cell(t)
             .child(
                 checkbox(
-                    (table.clone(), format!("select-{}", row.id)),
-                    self.chosen.contains(&row.id),
+                    (table.clone(), format!("select-{}", row.row_id())),
+                    self.chosen.contains(row.row_id()),
                 )
                 .accessibility_label(format!("{} {name}", self.row_label))
                 .on_change(move |_, window, cx| {
@@ -1120,14 +1151,14 @@ impl Body {
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
     fn row(&self, row_index: usize, row: &TableRow, at: Option<(&Window, &App)>) -> AnyElement {
-        let is_expanded = self.expandable && self.expanded_rows.iter().any(|id| id == &row.id);
+        let is_expanded = self.expandable && self.expanded_rows.iter().any(|id| id == row.row_id());
         let editing = self.editing.as_ref().zip(at);
 
         let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
 
         if self.expandable {
-            let toggle_cell = if row.details.is_some() {
-                let row_id = row.id.clone();
+            let toggle_cell = if row.row_details().is_some() {
+                let row_id = row.row_id().clone();
                 let expanded_rows = self.expanded_rows.clone();
                 let on_change = self.on_expanded_rows_change.clone();
                 let toggle_label = if is_expanded {
@@ -1148,7 +1179,7 @@ impl Body {
                     .justify_center()
                     .child(
                         div()
-                            .id((self.id.clone(), format!("expand-{}", row.id)))
+                            .id((self.id.clone(), format!("expand-{}", row.row_id())))
                             .role(Role::Button)
                             .aria_label(toggle_label)
                             .flex()
@@ -1179,12 +1210,12 @@ impl Body {
         cells.extend(self.columns.iter().zip(self.sizes.iter()).enumerate().map(
             |(column_index, ((orig_index, column), &size))| {
                 let text = row
-                    .cells
+                    .row_cells()
                     .get(*orig_index)
                     .cloned()
                     .unwrap_or_else(|| SharedString::from(""));
                 let editing = editing.filter(|_| column.edits(self.editable));
-                let key: CellKey = (row.id.clone(), column.key.clone());
+                let key: CellKey = (row.row_id().clone(), column.key.clone());
 
                 if let Some((entity, (_, cx))) = editing
                     && let Some((open, input)) = &entity.read(cx).active
@@ -1194,7 +1225,7 @@ impl Body {
                         (entity.clone(), entity.clone(), entity.clone());
                     let field = input.clone();
                     return cell(self.t, self.dir, column.end, size)
-                        .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                        .id((self.id.clone(), format!("{}-{}", row.row_id(), column.key)))
                         .role(Role::Cell)
                         .aria_row_index(row_index + 2)
                         .aria_column_index(column_index + 1)
@@ -1235,7 +1266,10 @@ impl Body {
                         )
                         .child(
                             div()
-                                .id((self.id.clone(), format!("commit-{}-{}", row.id, column.key)))
+                                .id((
+                                    self.id.clone(),
+                                    format!("commit-{}-{}", row.row_id(), column.key),
+                                ))
                                 .role(Role::Button)
                                 .aria_label(self.edit_cell_label.clone())
                                 .cursor_pointer()
@@ -1258,7 +1292,10 @@ impl Body {
                         )
                         .child(
                             div()
-                                .id((self.id.clone(), format!("cancel-{}-{}", row.id, column.key)))
+                                .id((
+                                    self.id.clone(),
+                                    format!("cancel-{}-{}", row.row_id(), column.key),
+                                ))
                                 .role(Role::Button)
                                 .aria_label(self.cancel_label.clone())
                                 .cursor_pointer()
@@ -1280,7 +1317,7 @@ impl Body {
                 }
 
                 let cell_div = cell(self.t, self.dir, column.end, size)
-                    .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                    .id((self.id.clone(), format!("{}-{}", row.row_id(), column.key)))
                     .role(Role::Cell)
                     .aria_label(text.clone())
                     .aria_value(text.clone())
@@ -1311,10 +1348,10 @@ impl Body {
         ));
         let main_row = self
             .divided()
-            .id((self.id.clone(), row.id.clone()))
+            .id((self.id.clone(), row.row_id().clone()))
             .role(Role::Row)
             .when_some(self.selection.as_ref(), |line, selection| {
-                let chosen = selection.chosen.contains(&row.id);
+                let chosen = selection.chosen.contains(row.row_id());
                 line.aria_selected(chosen).when(chosen, |line| {
                     line.bg(color(self.c.table_header_background))
                         .when(self.closing_row == Some(row_index), |line| {
@@ -1329,14 +1366,14 @@ impl Body {
                 cells,
             ));
 
-        if is_expanded && let Some(details) = &row.details {
+        if is_expanded && let Some(details) = row.row_details() {
             div()
                 .flex()
                 .flex_col()
                 .child(main_row)
                 .child(
                     div()
-                        .id((self.id.clone(), format!("details-{}", row.id)))
+                        .id((self.id.clone(), format!("details-{}", row.row_id())))
                         .w_full()
                         .ps_in(self.dir, px(EXPAND_WIDTH + self.t.space.s3))
                         .pe_in(self.dir, px(self.t.space.s3))
@@ -1518,7 +1555,10 @@ fn given_sizes_fingerprint(
     for row in rows {
         for (orig_idx, _) in columns {
             // A cell a row leaves out measures as an empty one does.
-            let text = row.cells.get(*orig_idx).map_or("", SharedString::as_str);
+            let text = row
+                .row_cells()
+                .get(*orig_idx)
+                .map_or("", SharedString::as_str);
             text.hash(&mut hasher);
         }
     }
@@ -2060,7 +2100,7 @@ impl RenderOnce for Table {
                         .into_any_element(),
                 ],
             ),
-            (Some(empty), Rows::Kept(ref kept)) if kept.len() == 0 => (
+            (Some(empty), Rows::Kept(ref kept)) if kept.is_empty() => (
                 0,
                 vec![
                     body.divided()

@@ -25,7 +25,9 @@
 // preview and every overlay rather than on every page: a theme sets colors and nothing else, and
 // the default theme has been compared on every page.
 
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -184,6 +186,78 @@ ${profiles}`,
   return dir;
 }
 
+/**
+ * Compiles what `xds eject` copies into an app: each component alone, as an app takes one, and
+ * all of them together, in a standalone crate depending only on `xds-ui` and `gpui-kit`.
+ */
+async function checkEjected(
+  xds: string,
+  reference: string,
+  crates: Record<Crate, string>,
+  version: string,
+  command: string,
+  env: NodeJS.ProcessEnv,
+) {
+  const app = join(work, "ejected");
+  await rm(app, { recursive: true, force: true });
+  await mkdir(join(app, "src"), { recursive: true });
+  await writeFile(
+    join(app, "Cargo.toml"),
+    `[package]
+name = "xds-ejected"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+xds-ui = "=${version}"
+gpui-kit = "${await gpuiKit()}"
+
+[patch.crates-io]
+${CRATES.map((name) => `${name} = { path = "${crates[name]}" }`).join("\n")}
+`,
+  );
+  await writeFile(join(app, "Cargo.lock"), await readFile(join(reference, "Cargo.lock"), "utf8"));
+
+  const listed = JSON.parse(
+    execFileSync(xds, ["components", "--client", "desktop-gpui", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  ) as { components: { name: string }[] };
+  const sets = [...listed.components.map(({ name }) => name), "--all"];
+  const seen = new Set<string>();
+  const modules: string[] = [];
+
+  for (const set of sets) {
+    const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
+    const one = join(work, "ejected-from", slug);
+    await rm(one, { recursive: true, force: true });
+    await mkdir(one, { recursive: true });
+    execFileSync(xds, ["eject", set, "--library", "gpui", "--json"], { cwd: one });
+    const ejectedDir = join(one, "src/components/xds");
+    const files = (await readdir(ejectedDir)).sort();
+    const digest = createHash("sha256");
+    for (const file of files) {
+      digest.update(file);
+      digest.update("\0");
+      digest.update(await readFile(join(ejectedDir, file)));
+      digest.update("\0");
+    }
+    const key = digest.digest("hex");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    await rename(ejectedDir, join(app, "src", slug));
+    modules.push(slug);
+  }
+  await writeFile(
+    join(app, "src/lib.rs"),
+    `${modules.map((name) => `pub mod ${name};`).join("\n")}\n`,
+  );
+  run(command, ["check"], app, env);
+  console.log(`The copies of ${sets.length - 1} components compile, alone and together.`);
+}
+
 // ----------------------------------------------------------------------------- comparing
 
 let differences = 0;
@@ -282,6 +356,7 @@ brandModel.locales = await loadLocales(reference);
 const brandTokens = emitRust(brandModel);
 
 const consumer = await consumerCrate(xds, reference, crates, version);
+await checkEjected(xds, reference, crates, version, command, env);
 const drawn = new Map<Theme, Map<string, Buffer>>();
 for (const theme of THEMES) {
   const scaffolded = join(work, `scaffold-${theme}`);

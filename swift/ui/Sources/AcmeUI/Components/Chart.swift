@@ -315,7 +315,7 @@ public struct AcmeChart: View {
                         Circle()
                             .fill(entry.color)
                             .frame(width: 10, height: 10)
-                        AcmeText(
+                        AcmeText.styled(
                             entry.label,
                             variant: .detail,
                             tone: .inherit,

@@ -529,8 +529,8 @@ Native channel examples:
 ```sh
 xds eject Badge --library swift                         # Sources/Components/Xds/Badge.swift
 xds eject Breadcrumb --library flutter                  # lib/components/xds/breadcrumb.dart + components.dart
-xds eject Card --library compose --package com.app.ui   # src/commonMain/kotlin/components/xds/Card.kt, to adapt (below)
-xds eject Breadcrumb --library gpui                     # src/components/xds/breadcrumb.rs + mod.rs, to adapt (below)
+xds eject Card --library compose --package com.app.ui   # src/commonMain/kotlin/components/xds/Card.kt
+xds eject Breadcrumb --library gpui                     # src/components/xds/breadcrumb.rs + mod.rs
 ```
 
 | Flag | Meaning |
@@ -546,15 +546,7 @@ xds eject Breadcrumb --library gpui                     # src/components/xds/bre
 
 For JS/TS libraries, the copies come from the installed package in `node_modules`, so the CLI's version does not have to match the library's. For native channels, the copies come from the CLI's embedded template at the CLI's release version with `acme` placeholders renamed to `xds` and channel-idiomatic import/package rewrites applied. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for any npm packages the copies import that the app lacks.
 
-Whether the copy of a native component compiles as it is depends on what it needs from its library:
-
-| Channel | Copies |
-| --- | --- |
-| `flutter` | Every component's copy compiles, alone and with the others, which `mise run check:library-flutter` checks. The types of the options that `Defaults` uses, such as `ButtonVariant`, stay in the package, so an app's defaults reach its copies |
-| `swift` | All but those of Card, Chip, ColorPicker, IconButton, NumberField, PinInput and SearchField, which use a type that is internal to the library |
-| `compose`, `gpui` | Most do not. They use names that are `internal` to the Compose library or private to the crate, which you replace by hand |
-
-`xds eject` says so after it writes such a copy, and `--json` has it as `caveat`.
+Every native channel (`flutter`, `swift`, `compose`, and `gpui`) writes self-contained copies that compile as they are—both individually and with `--all`—verified by each library's external consumer check (`mise run check:library-{flutter,swift,compose,gpui}`). Option enums referenced by `Defaults` (such as `ButtonVariant` and `ControlSize`) and shared cross-component value types stay in the library package so an app's theme and defaults reach its ejected copies.
 
 ### `xds eject diff` and `xds eject upgrade`
 

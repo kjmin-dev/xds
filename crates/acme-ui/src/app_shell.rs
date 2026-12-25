@@ -16,6 +16,7 @@ use crate::Drawer;
 use crate::DrawerSide;
 use crate::TextTone;
 use crate::TextVariant;
+use crate::base::ext::*;
 use crate::color;
 use crate::direction;
 use crate::labels;

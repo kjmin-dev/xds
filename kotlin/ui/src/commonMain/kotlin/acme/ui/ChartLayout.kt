@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /** A value as a chart writes it: grouped, and with at most two decimals, as the app's locale does. */
-internal fun formatChartNumber(value: Float): String =
+fun formatChartNumber(value: Float): String =
     formatShortNumber(normalizeZero(value.toDouble()), Locale.current.toLanguageTag())
 
 /**
@@ -20,7 +20,7 @@ internal fun formatChartNumber(value: Float): String =
  * from which bars and areas start. Its ends and its [ticks] are whole steps from zero, so one of
  * them is zero.
  */
-internal class ChartScale private constructor(val min: Float, val max: Float, val ticks: List<Float>) {
+class ChartScale private constructor(val min: Float, val max: Float, val ticks: List<Float>) {
     companion object {
         fun of(series: List<ChartSeries>): ChartScale {
             var low = 0.0
@@ -51,7 +51,7 @@ internal class ChartScale private constructor(val min: Float, val max: Float, va
  * Where the values of a chart with axes are: inside [plot], for [count] categories, from the side
  * reading starts.
  */
-internal class ChartPlot(
+class ChartPlot(
     val plot: Rect,
     private val scale: ChartScale,
     private val count: Int,
@@ -114,13 +114,13 @@ internal class ChartPlot(
 }
 
 /** A slice of a pie: the place of its value, and where it starts and how far it goes, in degrees. */
-internal class ChartSlice(val index: Int, val start: Float, val sweep: Float)
+class ChartSlice(val index: Int, val start: Float, val sweep: Float)
 
 /**
  * The slices of a pie of [data], clockwise from the top. A slice has a size, so zero, a negative
  * value and one that is no number have none.
  */
-internal fun chartSlices(data: List<Float>): List<ChartSlice> {
+fun chartSlices(data: List<Float>): List<ChartSlice> {
     val sized = data.withIndex().filter { it.value.isFinite() && it.value > 0f }
     val total = sized.sumOf { it.value.toDouble() }
     var start = -90f

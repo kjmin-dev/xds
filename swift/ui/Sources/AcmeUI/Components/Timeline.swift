@@ -78,7 +78,7 @@ public struct AcmeTimeline: View {
                             AcmeText(item.title, variant: .bodyStrong, tone: .primary)
                             Spacer(minLength: theme.space.s2)
                             if let timestamp = item.timestamp {
-                                AcmeText(timestamp, variant: .detail, tone: .inherit, color: c.textTertiary)
+                                AcmeText.styled(timestamp, variant: .detail, tone: .inherit, color: c.textTertiary)
                             }
                         }
 

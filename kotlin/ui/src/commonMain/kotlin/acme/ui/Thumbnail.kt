@@ -25,11 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 
 /** The shape of a [Thumbnail]: its width to its height. */
-enum class ThumbnailRatio(internal val value: Float) {
+enum class ThumbnailRatio(val value: Float) {
     /** 16:9, a video. */
     Ratio16x9(16f / 9f),
 
@@ -90,12 +88,12 @@ fun Thumbnail(
         if (!loaded) Icon(IconName.Image, Modifier.align(Alignment.Center), size = IconSize.Lg, color = colors.thumbnailIcon)
         if (src != null) {
             // Draws nothing until the picture has loaded, and nothing if it fails.
-            AsyncImage(
-                model = src,
+            RemoteImage(
+                src = src,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
-                onState = { loaded = it is AsyncImagePainter.State.Success },
+                onLoaded = { loaded = it },
             )
         }
         if (badge != null) {

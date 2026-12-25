@@ -160,7 +160,7 @@ internal fun DatePicker(
         label, value?.let(locale::mediumDate), placeholder, description, error, enabled, initiallyOpen, modifier,
     ) { open, byKeyboard, close ->
         val calendar = @Composable { calendarModifier: Modifier ->
-            Calendar(
+            CalendarMonthGrid(
                 chosen = value,
                 min = min,
                 max = max,
@@ -195,7 +195,7 @@ internal fun DatePicker(
  *   not, and calls `close` to close it. The focus goes back to the box once it is closed.
  */
 @Composable
-internal fun CalendarField(
+fun CalendarField(
     label: String,
     shown: String?,
     placeholder: String?,
@@ -303,7 +303,7 @@ internal fun CalendarField(
 
 /** The calendar on the menu's surface, under the field, lined up with its start. */
 @Composable
-internal fun CalendarPopup(label: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun CalendarPopup(label: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     val colors = LocalColors.current
     val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
     val position = remember(gap) { MenuPosition(MenuAlign.Start, gap) }
@@ -345,7 +345,7 @@ internal fun CalendarPopup(label: String, onClose: () -> Unit, content: @Composa
  *   calendar stays open, or null where it stays where it is.
  */
 @Composable
-internal fun Calendar(
+fun CalendarMonthGrid(
     chosen: LocalDate?,
     min: LocalDate?,
     max: LocalDate?,
@@ -502,7 +502,7 @@ internal fun Calendar(
 
 /** A month's name over its days, optionally announced by a screen reader when paged. */
 @Composable
-internal fun MonthHeading(title: String, modifier: Modifier = Modifier, live: Boolean = true) {
+fun MonthHeading(title: String, modifier: Modifier = Modifier, live: Boolean = true) {
     BasicText(
         title,
         modifier = modifier.semantics {
@@ -519,7 +519,7 @@ internal fun MonthHeading(title: String, modifier: Modifier = Modifier, live: Bo
 
 /** The initials of the days of the week over the columns of a month, each [cell] wide. */
 @Composable
-internal fun WeekdayInitials(locale: CalendarLocale, cell: Dp, modifier: Modifier = Modifier) {
+fun WeekdayInitials(locale: CalendarLocale, cell: Dp, modifier: Modifier = Modifier) {
     val colors = LocalColors.current
     // Every day's name says its weekday, so a screen reader skips the initials.
     Row(modifier.clearAndSetSemantics {}) {
@@ -545,7 +545,7 @@ internal fun WeekdayInitials(locale: CalendarLocale, cell: Dp, modifier: Modifie
  * @param requesters One for each day of the month, to put the focus on it.
  */
 @Composable
-internal fun MonthDays(
+fun MonthDays(
     month: YearMonth,
     cell: Dp,
     locale: CalendarLocale,
@@ -795,13 +795,13 @@ private fun calendarKey(event: KeyEvent, rtl: Boolean): CalendarKey? = when (eve
 }
 
 /** A key that moves the focused day of a calendar, as it reads in a left-to-right layout. */
-internal enum class CalendarKey { Left, Right, Up, Down, PageUp, PageDown, ShiftPageUp, ShiftPageDown, Home, End }
+enum class CalendarKey { Left, Right, Up, Down, PageUp, PageDown, ShiftPageUp, ShiftPageDown, Home, End }
 
 /**
  * The weeks of [month], each of seven days from [firstDayOfWeek]. Days of the months before and
  * after are not shown, so they are null.
  */
-internal fun monthWeeks(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<LocalDate?>> {
+fun monthWeeks(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<LocalDate?>> {
     val before = (month.firstDay.dayOfWeek.isoDayNumber - firstDayOfWeek.isoDayNumber + 7) % 7
     val days = List(before) { null } + List(month.numberOfDays) { LocalDate(month.year, month.month, it + 1) }
     return days.chunked(7) { week -> week + List(7 - week.size) { null } }
@@ -812,7 +812,7 @@ internal fun monthWeeks(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<
  * on keeps the day of the month, or the month's last day where it is shorter, so January 31 goes
  * to the last day of February.
  */
-internal fun moveFocus(day: LocalDate, key: CalendarKey, min: LocalDate?, max: LocalDate?): LocalDate {
+fun moveFocus(day: LocalDate, key: CalendarKey, min: LocalDate?, max: LocalDate?): LocalDate {
     val moved = when (key) {
         CalendarKey.Left -> day.minus(1, DateTimeUnit.DAY)
         CalendarKey.Right -> day.plus(1, DateTimeUnit.DAY)
@@ -829,10 +829,10 @@ internal fun moveFocus(day: LocalDate, key: CalendarKey, min: LocalDate?, max: L
 }
 
 /** Whether the month before [month] has a day on or after [min], so its button is enabled. */
-internal fun hasMonthBefore(month: YearMonth, min: LocalDate?): Boolean = min == null || min.yearMonth < month
+fun hasMonthBefore(month: YearMonth, min: LocalDate?): Boolean = min == null || min.yearMonth < month
 
 /** Whether the month after [month] has a day on or before [max], so its button is enabled. */
-internal fun hasMonthAfter(month: YearMonth, max: LocalDate?): Boolean = max == null || max.yearMonth > month
+fun hasMonthAfter(month: YearMonth, max: LocalDate?): Boolean = max == null || max.yearMonth > month
 
 /**
  * Whether the focus goes to the focused day once a month button has shown [shown]. The button
@@ -840,7 +840,7 @@ internal fun hasMonthAfter(month: YearMonth, max: LocalDate?): Boolean = max == 
  * cell goes away with its month; or the press disabled the button, on reaching the month of
  * [min] or [max], and a disabled button drops the focus, which would then leave the calendar.
  */
-internal fun dayTakesFocus(
+fun dayTakesFocus(
     wasOnDay: Boolean,
     key: CalendarKey,
     shown: YearMonth,
@@ -853,19 +853,19 @@ internal fun dayTakesFocus(
 }
 
 /** [day], or the nearer of [min] and [max] when it is outside them. */
-internal fun clamp(day: LocalDate, min: LocalDate?, max: LocalDate?): LocalDate = when {
+fun clamp(day: LocalDate, min: LocalDate?, max: LocalDate?): LocalDate = when {
     min != null && day < min -> min
     max != null && day > max -> max
     else -> day
 }
 
 /** Whether [day] is between [min] and [max], which may each be missing. */
-internal fun inRange(day: LocalDate, min: LocalDate?, max: LocalDate?): Boolean =
+fun inRange(day: LocalDate, min: LocalDate?, max: LocalDate?): Boolean =
     (min == null || day >= min) && (max == null || day <= max)
 
 /**
  * The day that has the focus when the calendar opens, whose month it shows: the chosen day, or
  * today while none is chosen, held between [min] and [max].
  */
-internal fun openingDay(value: LocalDate?, today: LocalDate, min: LocalDate?, max: LocalDate?): LocalDate =
+fun openingDay(value: LocalDate?, today: LocalDate, min: LocalDate?, max: LocalDate?): LocalDate =
     clamp(value ?: today, min, max)

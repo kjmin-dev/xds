@@ -15,9 +15,10 @@ use crate::ButtonVariant;
 use crate::ControlSize;
 use crate::DirectionalExt as _;
 use crate::TypographyExt as _;
+use crate::calendar_locale::CalendarLocale;
 use crate::color;
 use crate::date_picker::{
-    CalendarLocale, DateHandler, initial_month, month_button_enabled, month_weeks, page_months,
+    DateHandler, initial_month, month_button_enabled, month_weeks, page_months,
 };
 use crate::direction;
 use crate::icon_button;

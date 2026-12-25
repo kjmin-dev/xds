@@ -81,6 +81,24 @@ public struct AcmeText: View {
         self.lineLimit = lineLimit
     }
 
+    public static func styled(
+        _ text: String,
+        variant: TextVariant? = nil,
+        tone: TextTone? = nil,
+        color: Color?,
+        alignment: TextAlignment = .leading,
+        lineLimit: Int? = nil
+    ) -> AcmeText {
+        AcmeText(
+            text,
+            variant: variant,
+            tone: tone,
+            color: color,
+            alignment: alignment,
+            lineLimit: lineLimit
+        )
+    }
+
     init(
         _ text: String,
         variant: TextVariant? = nil,

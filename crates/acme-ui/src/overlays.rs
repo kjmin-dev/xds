@@ -28,14 +28,16 @@ use gpui_kit::component::{Selectable, ThemeStyled as _, scroll::ScrollableElemen
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, Animation, AnimationExt as _, AnyElement, App, AvailableSpace, Bounds, BoxShadow,
-    ClickEvent, DispatchPhase, Div, Element, ElementId, Entity, FocusHandle, Global,
-    GlobalElementId, InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
-    LayoutId, MouseButton, ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle,
-    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window,
-    accesskit, anchored, canvas, deferred, div, point, px, size,
+    ClickEvent, DispatchPhase, Div, Element, ElementId, Entity, FocusHandle, GlobalElementId,
+    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId, MouseButton,
+    ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window, accesskit, anchored,
+    canvas, deferred, div, point, px, size,
 };
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
+use crate::base::ext::*;
+use crate::base::replace_tooltip_description;
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
@@ -48,7 +50,7 @@ use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows, virtual_l
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
 /// Component, so `cx.listener` fits.
-pub(crate) type CloseHandler = Rc<dyn Fn(&(), &mut Window, &mut App)>;
+pub type CloseHandler = Rc<dyn Fn(&(), &mut Window, &mut App)>;
 
 /// Above a dialog, which GPUI Base draws from priority 10, and its popups, at 100; under a
 /// tooltip, at 200.
@@ -56,7 +58,7 @@ const TOAST_PRIORITY: usize = 150;
 const TOOLTIP_PRIORITY: usize = 200;
 
 /// How an overlay comes in: over `motion.duration.normal`, slowing into place.
-pub(crate) fn entrance(t: &tokens::Theme) -> Animation {
+pub fn entrance(t: &tokens::Theme) -> Animation {
     let [x1, y1, x2, y2] = t.motion.easing_enter;
     Animation::new(t.motion.duration_normal).with_easing(cubic_bezier(x1, y1, x2, y2))
 }
@@ -65,7 +67,7 @@ pub(crate) fn entrance(t: &tokens::Theme) -> Animation {
 /// a shadow is painted whole under its surface, so it would show through a surface that is
 /// still translucent. Its ink follows the cube of the fade: out of sight until the surface
 /// covers it.
-pub(crate) fn fading_shadow(token: tokens::Shadow, fade: f32) -> Vec<BoxShadow> {
+pub fn fading_shadow(token: tokens::Shadow, fade: f32) -> Vec<BoxShadow> {
     let mut shadows = shadow(token);
     for shadow in &mut shadows {
         shadow.color.a *= fade * fade * fade;
@@ -132,18 +134,6 @@ impl MenuItem {
         self
     }
 
-    /// A second line under the label, for an option of a select.
-    fn description(mut self, description: Option<SharedString>) -> Self {
-        self.description = description;
-        self
-    }
-
-    /// The row's place among `of` rows, counted from one.
-    const fn place(mut self, place: usize, of: usize) -> Self {
-        self.place = Some((place, of));
-        self
-    }
-
     /// An icon in front of the label.
     pub const fn icon(mut self, icon: tokens::Icon) -> Self {
         self.icon = Some(icon);
@@ -177,7 +167,55 @@ impl MenuItem {
     }
 }
 
-pub(crate) enum MenuEntry {
+impl crate::base::MenuItemBaseExt for MenuItem {
+    fn with_description(mut self, description: Option<SharedString>) -> Self {
+        self.description = description;
+        self
+    }
+
+    fn with_place(mut self, place: usize, of: usize) -> Self {
+        self.place = Some((place, of));
+        self
+    }
+
+    fn label_text(&self) -> &SharedString {
+        &self.label
+    }
+
+    fn shortcut_text(&self) -> Option<&SharedString> {
+        self.shortcut.as_ref()
+    }
+
+    fn description_text(&self) -> Option<&SharedString> {
+        self.description.as_ref()
+    }
+
+    fn icon_value(&self) -> Option<tokens::Icon> {
+        self.icon
+    }
+
+    fn on_select_handler(&self) -> Option<&ClickHandler> {
+        self.on_select.as_ref()
+    }
+
+    fn is_danger(&self) -> bool {
+        self.danger
+    }
+
+    fn is_disabled(&self) -> bool {
+        self.disabled
+    }
+
+    fn is_selected(&self) -> bool {
+        self.selected
+    }
+
+    fn place_value(&self) -> Option<(usize, usize)> {
+        self.place
+    }
+}
+
+pub enum MenuEntry {
     Item(MenuItem),
     Separator,
 }
@@ -294,14 +332,14 @@ fn menu_row(
     let t = theme(cx);
     let dir = direction(cx);
     let c = palette(cx);
-    let (text, mark, hover, pressed) = if item.disabled {
+    let (text, mark, hover, pressed) = if item.is_disabled() {
         (
             c.menu_text_disabled,
             c.menu_text_disabled,
             c.menu_background,
             c.menu_background,
         )
-    } else if item.danger {
+    } else if item.is_danger() {
         (
             c.menu_danger_text,
             c.menu_danger_text,
@@ -316,21 +354,21 @@ fn menu_row(
             c.menu_item_background_pressed,
         )
     };
-    let focused = !item.disabled && focus.is_focused(window);
-    let on_select = item.on_select.clone();
+    let focused = !item.is_disabled() && focus.is_focused(window);
+    let on_select = item.on_select_handler().cloned();
     let row_height = px(t.pointer.list_row_compact);
-    let label = div().min_w_0().truncate().child(item.label.clone());
+    let label = div().min_w_0().truncate().child(item.label_text().clone());
     let row = div()
         .id(id)
         .role(role)
-        .aria_label(item.label.clone())
-        .when_some(item.description.clone(), |row, description| {
+        .aria_label(item.label_text().clone())
+        .when_some(item.description_text().cloned(), |row, description| {
             row.aria_description(description)
         })
-        .when(role == Role::ListBoxOption || item.selected, |row| {
-            row.aria_selected(item.selected)
+        .when(role == Role::ListBoxOption || item.is_selected(), |row| {
+            row.aria_selected(item.is_selected())
         })
-        .when_some(item.place, |row, (place, of)| {
+        .when_some(item.place_value(), |row, (place, of)| {
             row.aria_position_in_set(place).aria_size_of_set(of)
         })
         .flex()
@@ -345,10 +383,10 @@ fn menu_row(
         .whitespace_nowrap()
         .text_color(color(text))
         .children(
-            item.icon
+            item.icon_value()
                 .map(|name| icon(name).icon_size(IconSize::Sm).text_color(color(mark))),
         )
-        .map(|row| match &item.description {
+        .map(|row| match item.description_text() {
             None => row.h(row_height).child(label.flex_1()),
             // Two lines: the row grows past the compact height to hold them.
             Some(description) => row.min_h(row_height).py(px(t.space.s1)).child(
@@ -363,7 +401,7 @@ fn menu_row(
                             .min_w_0()
                             .truncate()
                             .typography(t.typography.footnote)
-                            .text_color(color(if item.disabled {
+                            .text_color(color(if item.is_disabled() {
                                 c.menu_text_disabled
                             } else {
                                 c.text_secondary
@@ -372,7 +410,7 @@ fn menu_row(
                     ),
             ),
         })
-        .when_some(item.shortcut.clone(), |row, shortcut| {
+        .when_some(item.shortcut_text().cloned(), |row, shortcut| {
             row.aria_keyshortcuts(shortcut.clone()).child(
                 div()
                     .typography(t.typography.footnote)
@@ -381,10 +419,10 @@ fn menu_row(
             )
         })
         // A mark as well as a state for assistive technology, so the choice can be seen.
-        .when(item.selected, |row| {
+        .when(item.is_selected(), |row| {
             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
         })
-        .when(!item.disabled, |row| {
+        .when(!item.is_disabled(), |row| {
             row.track_focus(&focus.tab_index(0).tab_stop(true))
                 // The keyboard's place in the menu looks like the pointer's.
                 .when(focused, |row| row.bg(color(hover)))
@@ -401,7 +439,7 @@ fn menu_row(
                 })
         });
     // GPUI has no setter for it, so a disabled row would be reported as one that can be chosen.
-    a11y_disabled(row, item.disabled).into_any_element()
+    a11y_disabled(row, item.is_disabled()).into_any_element()
 }
 
 /// The line between two groups of a menu's items. The room around it is its own padding, so it
@@ -449,11 +487,11 @@ fn widest_item(
         .map(|item| {
             // A shortcut, an icon and a check mark take a few letters' room each.
             let shortcut = item
-                .shortcut
-                .as_deref()
+                .shortcut_text()
+                .map(SharedString::as_ref)
                 .map_or(0, |keys| text_columns(keys) + 2);
-            let marks = usize::from(item.icon.is_some()) + usize::from(item.selected);
-            (text_columns(&item.label) + shortcut + marks * 4, item)
+            let marks = usize::from(item.icon_value().is_some()) + usize::from(item.is_selected());
+            (text_columns(item.label_text()) + shortcut + marks * 4, item)
         })
         .collect();
     if items.len() > MEASURED_ROWS {
@@ -498,7 +536,7 @@ fn long_menu(
     for (index, entry) in entries.iter().enumerate() {
         if let MenuEntry::Item(item) = entry {
             items.push(index);
-            if !item.disabled {
+            if !item.is_disabled() {
                 stops.push(index);
             }
         }
@@ -536,7 +574,7 @@ fn long_menu(
                 };
                 menu_row(
                     row_id,
-                    &item.clone().place(place, items.len()),
+                    &item.clone().with_place(place, items.len()),
                     Role::MenuItem,
                     focus,
                     Some(popover.clone()),
@@ -558,7 +596,7 @@ fn long_menu(
     let labels = {
         let (entries, stops) = (entries.clone(), stops.clone());
         move |stop: usize| match &entries[stops[stop]] {
-            MenuEntry::Item(item) => item.label.clone(),
+            MenuEntry::Item(item) => item.label_text().clone(),
             MenuEntry::Separator => SharedString::default(),
         }
     };
@@ -596,18 +634,18 @@ fn menu_row_id(id: &ElementId, index: usize) -> ElementId {
 }
 
 /// An open menu whose rows are all drawn, before it is placed.
-pub(crate) struct ShortMenu {
+pub struct ShortMenu {
     /// It scrolls, so its scrollbar is drawn by a frame around it that does not.
-    pub(crate) surface: Stateful<Div>,
-    pub(crate) scroll: ScrollHandle,
+    pub surface: Stateful<Div>,
+    pub scroll: ScrollHandle,
     /// The focus of the first item that can be chosen.
-    pub(crate) first: Option<FocusHandle>,
+    pub first: Option<FocusHandle>,
 }
 
 /// The surface of an open menu of `entries`, all of them drawn, which scrolls where it would be
 /// higher than `room`. Choosing an item closes the popover in `held`, if one holds the menu; with
 /// it is the focus the popover gives to the first item that can be chosen.
-pub(crate) fn short_menu(
+pub fn short_menu(
     id: &ElementId,
     label: SharedString,
     entries: &[MenuEntry],
@@ -627,10 +665,10 @@ pub(crate) fn short_menu(
                 let row_id = menu_row_id(id, index);
                 let focus = opening
                     .clone()
-                    .filter(|_| !item.disabled && stops.is_empty())
+                    .filter(|_| !item.is_disabled() && stops.is_empty())
                     .unwrap_or_else(|| focus_handle(&row_id, window, cx));
-                if !item.disabled {
-                    stops.push((index, focus.clone(), item.label.clone()));
+                if !item.is_disabled() {
+                    stops.push((index, focus.clone(), item.label_text().clone()));
                 }
                 menu_row(
                     row_id,
@@ -677,7 +715,7 @@ impl Menu {
         // Only allocate the single opening FocusHandle while closed so large menus don't create
         // N focus handles on every closed frame.
         let first_enabled = self.entries.iter().enumerate().find_map(|(index, entry)| {
-            matches!(entry, MenuEntry::Item(item) if !item.disabled).then_some(index)
+            matches!(entry, MenuEntry::Item(item) if !item.is_disabled()).then_some(index)
         });
         let opening = first_enabled.map(|index| focus_handle(&menu_row_id(&id, index), window, cx));
         let opening_row = opening.clone();
@@ -982,6 +1020,20 @@ impl SelectOption {
     }
 }
 
+impl crate::base::SelectOptionBaseExt for SelectOption {
+    fn option_value(&self) -> &SharedString {
+        &self.value
+    }
+
+    fn option_label(&self) -> &SharedString {
+        &self.label
+    }
+
+    fn option_description(&self) -> Option<&SharedString> {
+        self.description.as_ref()
+    }
+}
+
 /// How many rows a select's list, or a long menu, shows before it scrolls.
 const LIST_ROWS: f32 = 8.0;
 
@@ -1036,7 +1088,7 @@ fn toggled_values(
     let had = values.contains(value);
     options
         .iter()
-        .map(|option| &option.value)
+        .map(|option| option.option_value())
         .filter(|option| {
             if *option == value {
                 !had
@@ -1143,15 +1195,15 @@ impl Select {
         self.default_open = open;
         self
     }
+}
 
-    /// The icon at the end of the field, for a field built on this one.
-    pub(crate) const fn field_icon(mut self, icon: tokens::Icon) -> Self {
+impl crate::base::SelectBaseExt for Select {
+    fn field_icon(mut self, icon: tokens::Icon) -> Self {
         self.field_icon = icon;
         self
     }
 
-    /// How high the field is, where another component draws it.
-    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+    fn field_size(mut self, size: ControlSize) -> Self {
         self.field_size = size;
         self
     }
@@ -1313,9 +1365,9 @@ impl Select {
             .enumerate()
             .filter(|(_, option)| {
                 if multiple {
-                    self.values.contains(&option.value)
+                    self.values.contains(option.option_value())
                 } else {
-                    self.value.as_ref() == Some(&option.value)
+                    self.value.as_ref() == Some(option.option_value())
                 }
             })
             .map(|(index, _)| index)
@@ -1326,7 +1378,7 @@ impl Select {
             SharedString::from(
                 picked
                     .iter()
-                    .map(|&index| self.options[index].label.as_ref())
+                    .map(|&index| self.options[index].option_label().as_ref())
                     .collect::<Vec<_>>()
                     .join(", "),
             )
@@ -1401,9 +1453,9 @@ impl Select {
                             let on_change = on_change.clone();
                             let on_values_change = on_values_change.clone();
                             let (options, values) = (options.clone(), values.clone());
-                            let value = option.value.clone();
-                            let item = MenuItem::new(option.label.clone())
-                                .description(option.description.clone())
+                            let value = option.option_value().clone();
+                            let item = MenuItem::new(option.option_label().clone())
+                                .with_description(option.option_description().cloned())
                                 .selected(picked.contains(&index))
                                 .on_select(move |_, window, cx| {
                                     if multiple {
@@ -1417,7 +1469,7 @@ impl Select {
                                 });
                             // A row that is not drawn cannot be counted: each says its place.
                             let item = if long {
-                                item.place(index + 1, count)
+                                item.with_place(index + 1, count)
                             } else {
                                 item
                             };
@@ -1446,7 +1498,7 @@ impl Select {
                         let list =
                             VirtualRows::new(&rows, count, px(t.pointer.list_row_compact), row)
                                 // A row is one line or, with a description, two.
-                                .kinds(move |index| match kinds[index].description {
+                                .kinds(move |index| match kinds[index].option_description() {
                                     None => (0, t.pointer.list_row_compact),
                                     Some(_) => (1, described),
                                 })
@@ -1455,7 +1507,7 @@ impl Select {
                             // Every option can be chosen.
                             row: Rc::new(|stop| stop),
                             focus: handles.clone(),
-                            labels: Rc::new(move |index| labels[index].label.clone()),
+                            labels: Rc::new(move |index| labels[index].option_label().clone()),
                             list: rows,
                             inset: px(inset),
                         };
@@ -1467,7 +1519,7 @@ impl Select {
                             .zip(handles.iter())
                             .enumerate()
                             .map(|(index, (option, focus))| {
-                                (index, focus.clone(), option.label.clone())
+                                (index, focus.clone(), option.option_label().clone())
                             })
                             .collect();
                         (list, Stops::Drawn(stops))
@@ -1567,16 +1619,6 @@ impl Dialog {
             body: Vec::new(),
             actions: Vec::new(),
         }
-    }
-
-    pub(crate) fn with_drawer_layout(
-        mut self,
-        side: crate::drawer::DrawerSide,
-        close_label: Option<SharedString>,
-    ) -> Self {
-        self.drawer_side = Some(side);
-        self.close_label = close_label;
-        self
     }
 
     pub const fn open(mut self, open: bool) -> Self {
@@ -1784,6 +1826,18 @@ impl Dialog {
                 })
                 .child(popup)
         })
+    }
+}
+
+impl crate::base::DialogBaseExt for Dialog {
+    fn with_drawer_layout(
+        mut self,
+        side: crate::drawer::DrawerSide,
+        close_label: Option<SharedString>,
+    ) -> Self {
+        self.drawer_side = Some(side);
+        self.close_label = close_label;
+        self
     }
 }
 
@@ -2042,122 +2096,6 @@ struct TooltipState {
 // its tooltip's; on the web it is there while the tooltip shows, which it does at once for the
 // keyboard.
 
-/// The text of the tooltip whose control is being built, until a control takes it.
-#[derive(Default)]
-struct TooltipDescription(Option<SharedString>);
-
-impl Global for TooltipDescription {}
-
-/// Takes the text of the tooltip around the control being built, for its accessibility node,
-/// where assistive technology reads it after the control's name. An app's own control inside a
-/// [`tooltip`] takes it with `.when_some(take_tooltip_description(cx), |el, text| el.aria_description(text))`.
-/// It is given once: the controls inside the first one do not get it.
-pub fn take_tooltip_description(cx: &mut App) -> Option<SharedString> {
-    cx.try_global::<TooltipDescription>()?;
-    cx.global_mut::<TooltipDescription>().0.take()
-}
-
-/// A control's element, with a tooltip's text added to the description of its node. It adds no
-/// layout node, focus stop or node of its own.
-pub(crate) struct Described<E> {
-    inner: E,
-    description: SharedString,
-}
-
-/// `inner` with the text of the tooltip around it, if there is one, on its node.
-pub(crate) fn described<E: Element>(inner: E, cx: &mut App) -> AnyElement {
-    match take_tooltip_description(cx) {
-        Some(description) => Described { inner, description }.into_any_element(),
-        None => inner.into_any_element(),
-    }
-}
-
-impl<E: Element> IntoElement for Described<E> {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
-impl<E: Element> Element for Described<E> {
-    type RequestLayoutState = E::RequestLayoutState;
-    type PrepaintState = E::PrepaintState;
-
-    fn id(&self) -> Option<ElementId> {
-        self.inner.id()
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        self.inner.source_location()
-    }
-
-    fn request_layout(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Self::RequestLayoutState) {
-        self.inner.request_layout(id, inspector, window, cx)
-    }
-
-    fn prepaint(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self::PrepaintState {
-        self.inner
-            .prepaint(id, inspector, bounds, layout, window, cx)
-    }
-
-    fn paint(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
-        prepaint: &mut Self::PrepaintState,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.inner
-            .paint(id, inspector, bounds, layout, prepaint, window, cx);
-    }
-
-    fn a11y_role(&self) -> Option<Role> {
-        self.inner.a11y_role()
-    }
-
-    fn write_a11y_info(&self, node: &mut accesskit::Node) {
-        self.inner.write_a11y_info(node);
-        // Skip duplicating a tooltip that merely repeats the control's own label (as in a
-        // collapsed sidebar rail).
-        if node.label() == Some(self.description.as_ref()) {
-            return;
-        }
-        // After a description of the control's own, as the web joins the elements
-        // `aria-describedby` names.
-        let description = match node.description() {
-            Some(own) if !own.is_empty() => format!("{own} {}", self.description),
-            _ => self.description.to_string(),
-        };
-        node.set_description(description);
-    }
-
-    fn a11y_synthetic_children(
-        &mut self,
-        prepaint: &mut Self::PrepaintState,
-        builder: &mut gpui_kit::A11ySubtreeBuilder,
-    ) {
-        self.inner.a11y_synthetic_children(prepaint, builder);
-    }
-}
-
 /// The control a tooltip holds, laid out with the tooltip's text left for it to take.
 struct Describing {
     description: SharedString,
@@ -2193,12 +2131,9 @@ impl Element for Describing {
     ) -> (LayoutId, ()) {
         // A tooltip inside another's control gets its text back to the outer one's when it is
         // done, though a control has taken it by then.
-        let outer = cx
-            .default_global::<TooltipDescription>()
-            .0
-            .replace(self.description.clone());
+        let outer = replace_tooltip_description(Some(self.description.clone()), cx);
         let layout = self.child.request_layout(window, cx);
-        cx.global_mut::<TooltipDescription>().0 = outer;
+        replace_tooltip_description(outer, cx);
         (layout, ())
     }
 
@@ -2482,7 +2417,8 @@ mod tests {
         accesskit, div,
     };
 
-    use super::{Described, SelectOption, take_tooltip_description, toggled_values, tooltip};
+    use super::{SelectOption, toggled_values, tooltip};
+    use crate::base::{Described, take_tooltip_description};
 
     type Taken = Rc<RefCell<Vec<(&'static str, Option<SharedString>)>>>;
 

@@ -59,7 +59,7 @@ public struct AcmeTabBar<Value: Hashable & Sendable>: View {
                                 AcmeIcon(item.icon, size: .md, color: foreground, filled: isSelected)
                             }
                         }
-                        AcmeText(
+                        AcmeText.styled(
                             item.label,
                             variant: .footnote,
                             tone: .inherit,

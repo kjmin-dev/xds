@@ -11,7 +11,7 @@ const val TIME_PICKER_DEFAULT_STEP: Int = 30
 private const val MINUTES_IN_DAY = 24 * 60
 
 /** Minutes after midnight of a strict `HH:MM` time on a 24-hour clock, or null for anything else. */
-internal fun parseTime(value: String?): Int? {
+fun parseTime(value: String?): Int? {
     val match = value?.let { Regex("""^(\d{2}):(\d{2})$""").matchEntire(it) } ?: return null
     val hours = match.groupValues[1].toInt()
     val minutes = match.groupValues[2].toInt()
@@ -19,7 +19,7 @@ internal fun parseTime(value: String?): Int? {
 }
 
 /** Minutes after midnight written as `HH:MM`. */
-internal fun isoTime(minutes: Int): String =
+fun isoTime(minutes: Int): String =
     "${(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}"
 
 /**
@@ -28,7 +28,7 @@ internal fun isoTime(minutes: Int): String =
  * outside them, is offered too, in its place, so the field and the list both show it. The same as
  * the web libraries' `timeOptions`.
  */
-internal fun timeMinutes(min: String?, max: String?, step: Int, value: String?): List<Int> {
+fun timeMinutes(min: String?, max: String?, step: Int, value: String?): List<Int> {
     val first = parseTime(min) ?: 0
     val last = parseTime(max) ?: (MINUTES_IN_DAY - 1)
     val every = if (step in 1..MINUTES_IN_DAY) step else TIME_PICKER_DEFAULT_STEP
@@ -79,6 +79,38 @@ fun TimePicker(
  * @param use24Hour Writes the times on a 24-hour clock, for a [DateTimePicker] that asks for it.
  */
 @Composable
+fun TimePickerField(
+    label: String,
+    value: String?,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier,
+    min: String?,
+    max: String?,
+    step: Int,
+    placeholder: String?,
+    description: String?,
+    error: String?,
+    enabled: Boolean,
+    initiallyOpen: Boolean = false,
+    use24Hour: Boolean = false,
+) {
+    val locale = remember { calendarLocale() }
+    val options = remember(min, max, step, value, locale, use24Hour) {
+        timeMinutes(min, max, step, value).map { minutes ->
+            SelectOption(isoTime(minutes), if (use24Hour) isoTime(minutes) else locale.shortTime(minutes / 60, minutes % 60))
+        }
+    }
+    SelectPickerField(
+        label, options, parseTime(value)?.let(::isoTime), onValueChange, modifier, placeholder, description, error,
+        enabled, initiallyOpen, fieldIcon = IconName.Clock,
+    )
+}
+
+/**
+ * @param initiallyOpen Starts with the list open, for drawing it into an image.
+ * @param use24Hour Writes the times on a 24-hour clock, for a [DateTimePicker] that asks for it.
+ */
+@Composable
 internal fun TimePicker(
     label: String,
     value: String?,
@@ -94,14 +126,8 @@ internal fun TimePicker(
     initiallyOpen: Boolean,
     use24Hour: Boolean = false,
 ) {
-    val locale = remember { calendarLocale() }
-    val options = remember(min, max, step, value, locale, use24Hour) {
-        timeMinutes(min, max, step, value).map { minutes ->
-            SelectOption(isoTime(minutes), if (use24Hour) isoTime(minutes) else locale.shortTime(minutes / 60, minutes % 60))
-        }
-    }
-    Select(
-        label, options, parseTime(value)?.let(::isoTime), onValueChange, modifier, placeholder, description, error,
-        enabled, initiallyOpen, fieldIcon = IconName.Clock,
+    TimePickerField(
+        label, value, onValueChange, modifier, min, max, step, placeholder, description, error,
+        enabled, initiallyOpen, use24Hour,
     )
 }

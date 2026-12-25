@@ -27,6 +27,7 @@ use crate::Direction;
 use crate::DirectionalExt as _;
 use crate::TextVariant;
 use crate::TypographyExt as _;
+use crate::base::ext::*;
 use crate::button;
 use crate::color;
 use crate::direction;

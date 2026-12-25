@@ -36,12 +36,12 @@ use gpui_kit::{
 use crate::ChipVariant;
 use crate::ChipVariantStyle;
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, caller_id};
+use crate::base::described;
 use crate::button_variants::resolve_chip_appearance;
 use crate::components::{ControlSize, field_label, shadow};
 use crate::defaults::defaults;
 use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
 use crate::labels::labels;
-use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, contrast, mode, palette, theme};
 
 /// Turns a setting on or off, and takes effect at once. The result is a GPUI Component switch:
@@ -60,7 +60,7 @@ pub fn checkbox(id: impl Into<ElementId>, checked: bool) -> Checkbox {
 
 /// Whether an input method is composing in `field`. The keys are its own until it has done:
 /// Enter then takes the word it offers, and does not send or add the text of the field.
-pub(crate) fn composes<F: EntityInputHandler>(
+pub fn composes<F: EntityInputHandler>(
     field: &Entity<F>,
     window: &mut Window,
     cx: &mut App,
@@ -72,7 +72,7 @@ pub(crate) fn composes<F: EntityInputHandler>(
 
 /// Where an arrow key, Home or End moves in a set of options.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Step {
+pub enum Step {
     Next,
     Previous,
     First,
@@ -81,7 +81,7 @@ pub(crate) enum Step {
 
 /// The place `step` leads to from `current` among `len` places, going round at the ends. With
 /// nothing current, `Next` starts at the first place and `Previous` at the last.
-pub(crate) const fn move_index(current: Option<usize>, len: usize, step: Step) -> Option<usize> {
+pub const fn move_index(current: Option<usize>, len: usize, step: Step) -> Option<usize> {
     if len == 0 {
         return None;
     }
@@ -587,7 +587,7 @@ impl RenderOnce for SegmentedControl {
 
 /// The focus handle of a control that is drawn here rather than by GPUI Component, kept from
 /// frame to frame under the control's id.
-pub(crate) fn focus_handle(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
+pub fn focus_handle(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
     window
         .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
         .read(cx)
@@ -598,7 +598,7 @@ pub(crate) fn focus_handle(id: &ElementId, window: &mut Window, cx: &mut App) ->
 /// frame under `id`. A list that draws only the rows in view cannot keep a handle under each
 /// row's id, as [`focus_handle`] does: GPUI drops what an id kept once a frame passes without
 /// it, and with it the focus of a row that scrolled out of view.
-pub(crate) fn focus_handles(
+pub fn focus_handles(
     id: impl Into<ElementId>,
     count: usize,
     window: &mut Window,
@@ -645,11 +645,6 @@ impl Chip {
             disabled: false,
             on_click: None,
         }
-    }
-
-    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
-        self.name = Some(name.into());
-        self
     }
 
     /// Sets the chip's visual variant (built-in [`ChipVariant`] or a
@@ -780,6 +775,13 @@ impl Chip {
     }
 }
 
+impl crate::base::ChipBaseExt for Chip {
+    fn named(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+}
+
 impl Styled for Chip {
     fn style(&mut self) -> &mut StyleRefinement {
         &mut self.style
@@ -800,7 +802,7 @@ impl RenderOnce for Chip {
 
 /// A chosen thing with a button that takes it away, which `name` names for assistive technology:
 /// a value of a combobox, a file attached to a prompt.
-pub(crate) fn removable_tag(
+pub fn removable_tag(
     remove_id: ElementId,
     label: SharedString,
     name: SharedString,
@@ -934,7 +936,7 @@ impl RenderOnce for ChipBar {
 
 // ---------------------------------------------------------------- tabs
 
-pub(crate) type ValueHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
+pub type ValueHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
 /// One tab of [`Tabs`]: the value it stands for, and what it shows.
 pub struct TabItem {
@@ -1327,7 +1329,7 @@ pub enum AvatarSize {
 }
 
 impl AvatarSize {
-    const fn diameter(self, t: &tokens::Theme) -> f32 {
+    pub const fn diameter(self, t: &tokens::Theme) -> f32 {
         match self {
             Self::Sm => t.pointer.avatar_sm,
             Self::Md => t.pointer.avatar_md,
@@ -1337,7 +1339,7 @@ impl AvatarSize {
     }
 
     /// The type role of the initials.
-    const fn typography(self, t: &tokens::Theme) -> tokens::Typography {
+    pub const fn typography(self, t: &tokens::Theme) -> tokens::Typography {
         match self {
             Self::Sm => t.typography.footnote,
             Self::Md => t.typography.label,
@@ -1347,7 +1349,7 @@ impl AvatarSize {
     }
 
     /// The small size has room for one letter.
-    const fn letters(self) -> usize {
+    pub const fn letters(self) -> usize {
         match self {
             Self::Sm => 1,
             _ => 2,
@@ -2511,7 +2513,7 @@ impl RenderOnce for Slider {
 
 // ---------------------------------------------------------------- list row
 
-pub(crate) type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+pub type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 /// One line of a list or a settings view. Separate rows with a divider. A row that can be
 /// clicked can also be reached and pressed with the keyboard. Style it like any element, as a
@@ -2550,19 +2552,6 @@ impl ListRow {
             current_page: false,
             on_click: None,
         }
-    }
-
-    /// Draws the leading element alone, centered, and leaves the title to assistive
-    /// technology: a row of a collapsed sidebar.
-    pub(crate) const fn title_hidden(mut self) -> Self {
-        self.title_hidden = true;
-        self
-    }
-
-    /// Marks the row as the current page in a navigation landmark (for [`Sidebar`](crate::Sidebar)).
-    pub(crate) const fn current_page(mut self, current: bool) -> Self {
-        self.current_page = current;
-        self
     }
 
     /// Marks the row as the current choice: the open page of a sidebar, the picked item of a
@@ -2614,6 +2603,18 @@ impl ListRow {
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_click = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl crate::base::ListRowBaseExt for ListRow {
+    fn title_hidden(mut self) -> Self {
+        self.title_hidden = true;
+        self
+    }
+
+    fn current_page(mut self, current: bool) -> Self {
+        self.current_page = current;
         self
     }
 }
@@ -3019,7 +3020,7 @@ pub enum IconSize {
 }
 
 impl IconSize {
-    pub(crate) const fn side(self, t: &tokens::Theme) -> f32 {
+    pub const fn side(self, t: &tokens::Theme) -> f32 {
         match self {
             Self::Xs => t.pointer.icon_xs,
             Self::Sm => t.pointer.icon_sm,

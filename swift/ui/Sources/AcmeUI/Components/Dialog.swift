@@ -115,7 +115,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
 
             VStack(alignment: .leading, spacing: theme.space.s3) {
                 HStack(alignment: .top, spacing: theme.space.s2) {
-                    AcmeText(title, variant: .title, tone: .inherit, color: c.dialogTitle)
+                    AcmeText.styled(title, variant: .title, tone: .inherit, color: c.dialogTitle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
                     if dismissible {
@@ -130,7 +130,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
                 }
 
                 if let description {
-                    AcmeText(description, variant: .body, tone: .inherit, color: c.dialogText)
+                    AcmeText.styled(description, variant: .body, tone: .inherit, color: c.dialogText)
                 }
 
                 if !(Content.self == EmptyView.self) {

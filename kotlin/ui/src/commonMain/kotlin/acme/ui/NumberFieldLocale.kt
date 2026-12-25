@@ -2,14 +2,14 @@ package acme.ui
 
 import kotlin.math.pow
 
-internal expect fun formatFieldNumber(value: Double, locale: String): String
+expect fun formatFieldNumber(value: Double, locale: String): String
 
 /** A number to be read and not edited: its digits grouped, and at most two decimals. */
-internal expect fun formatShortNumber(value: Double, locale: String): String
+expect fun formatShortNumber(value: Double, locale: String): String
 
-internal expect fun fieldNumberSeparators(locale: String): Pair<String, String>
+expect fun fieldNumberSeparators(locale: String): Pair<String, String>
 
-internal fun normalizeZero(value: Double): Double = if (value == 0.0) 0.0 else value
+fun normalizeZero(value: Double): Double = if (value == 0.0) 0.0 else value
 
 private fun isSpaceSeparator(ch: Char): Boolean =
     ch.isWhitespace() || ch.category == CharCategory.SPACE_SEPARATOR
@@ -65,7 +65,7 @@ private fun String.split(predicate: (Char) -> Boolean): List<String> {
     return parts
 }
 
-internal fun parseFieldNumber(text: String, locale: String): Double? {
+fun parseFieldNumber(text: String, locale: String): Double? {
     val (decimal, group) = fieldNumberSeparators(locale)
     val cleaned =
         text
@@ -92,7 +92,7 @@ internal fun parseFieldNumber(text: String, locale: String): Double? {
     return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::normalizeZero)
 }
 
-internal fun stepFieldNumber(
+fun stepFieldNumber(
     value: Double?,
     direction: Int,
     step: Double,

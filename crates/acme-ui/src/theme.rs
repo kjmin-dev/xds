@@ -89,7 +89,7 @@ fn font_family_name(cx: &App) -> SharedString {
 /// Medium at 530 rather than 500. For 500 it tries lighter faces first, as CSS matching does, so
 /// Medium would draw as Regular. A request just above 500 draws Medium, which is what a browser
 /// draws for 500. Regular, Semibold and Bold convert exactly.
-pub(crate) fn gpui_weight(weight: f32) -> FontWeight {
+pub fn gpui_weight(weight: f32) -> FontWeight {
     if cfg!(target_vendor = "apple") && weight == FontWeight::MEDIUM.0 {
         FontWeight(FontWeight::MEDIUM.0 + 1.0)
     } else {
@@ -249,7 +249,7 @@ fn first_drawn(families: &[&'static str], draws: impl Fn(&str) -> bool) -> &'sta
         .unwrap_or(SYSTEM_UI_FONT)
 }
 
-pub(crate) fn mono_family(cx: &App) -> &'static str {
+pub fn mono_family(cx: &App) -> &'static str {
     cx.try_global::<Registered>().map_or_else(
         || first_drawn(theme(cx).font.family_mono, |family| draws(cx, family)),
         |registered| registered.mono_family,

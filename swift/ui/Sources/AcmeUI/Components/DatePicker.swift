@@ -69,7 +69,7 @@ public struct AcmeCalendarMonthGrid: View {
 
         VStack(alignment: .leading, spacing: theme.space.s2) {
             if showMonthTitle {
-                AcmeText(
+                AcmeText.styled(
                     CalendarDate.monthTitle(year: year, month: month, locale: locale),
                     variant: .bodyStrong,
                     tone: .inherit,
@@ -111,7 +111,7 @@ public struct AcmeCalendarMonthGrid: View {
                                         .padding(theme.space.s0_5)
                                 }
 
-                                AcmeText(
+                                AcmeText.styled(
                                     "\(dayNumber)",
                                     variant: .label,
                                     tone: .inherit,
@@ -278,7 +278,7 @@ public struct AcmeDatePickerCalendarContent: View {
 
                 Spacer()
 
-                AcmeText(
+                AcmeText.styled(
                     CalendarDate.monthTitle(
                         year: displayedMonth.year,
                         month: displayedMonth.month,
@@ -306,7 +306,7 @@ public struct AcmeDatePickerCalendarContent: View {
             }
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(weekdayColumns, id: \.id) { column in
-                    AcmeText(
+                    AcmeText.styled(
                         column.symbol,
                         variant: .footnote,
                         tone: .inherit,

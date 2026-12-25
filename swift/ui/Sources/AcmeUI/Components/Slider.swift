@@ -194,7 +194,7 @@ public struct AcmeSlider: View {
             if label != nil || showValue {
                 HStack {
                     if let label {
-                        AcmeText(
+                        AcmeText.styled(
                             label,
                             variant: .label,
                             tone: .inherit,
@@ -203,7 +203,7 @@ public struct AcmeSlider: View {
                     }
                     Spacer(minLength: 0)
                     if showValue {
-                        AcmeText(
+                        AcmeText.styled(
                             valueText,
                             variant: .label,
                             tone: .inherit,

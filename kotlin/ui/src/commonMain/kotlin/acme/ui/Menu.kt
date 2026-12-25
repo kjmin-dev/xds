@@ -290,7 +290,7 @@ private fun Modifier.contextRequests(label: String, request: () -> Unit): Modifi
  * takes. Watched after everything else has seen each event, and consuming nothing, so a shorter
  * press is still the press of what is under it and a drag is still a scroll.
  */
-internal suspend fun AwaitPointerEventScope.heldInPlace(): Boolean {
+suspend fun AwaitPointerEventScope.heldInPlace(): Boolean {
     val slop = viewConfiguration.touchSlop
     var moved = Offset.Zero
     return withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -331,7 +331,7 @@ private const val RowsAbove = 2
  *   one of the popup's compact rows or of the sheet's full ones.
  */
 @Composable
-internal fun MenuList(
+fun MenuList(
     label: String,
     open: Boolean,
     onClose: () -> Unit,
@@ -594,7 +594,7 @@ private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, mo
  * @param checkbox With `option`, for a choice of a select of several: a check box, checked or not.
  */
 @Composable
-internal fun MenuRow(
+fun MenuRow(
     label: String,
     onClick: () -> Unit,
     compact: Boolean,
@@ -709,7 +709,7 @@ internal fun MenuRow(
  * trigger when there is no room below it but there is above, and kept inside the window when
  * there is room on neither side. Never past the window's sides.
  */
-internal class MenuPosition(private val align: MenuAlign, private val gap: Int) : PopupPositionProvider {
+class MenuPosition(private val align: MenuAlign, private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -741,7 +741,7 @@ private fun Modifier.reach(by: Dp): Modifier = layout { measurable, constraints 
  * @param contextLabel Set by a menu that opens on a context request rather than a press: the name
  *   of the long press the button offers a screen reader, which has no secondary button.
  */
-internal class MenuTrigger(
+class MenuTrigger(
     val open: Boolean,
     val setOpen: (Boolean) -> Unit,
     val focusRequester: FocusRequester = FocusRequester(),
@@ -749,4 +749,4 @@ internal class MenuTrigger(
 )
 
 /** Set around a menu's trigger only, so the buttons inside the menu do not take it up. */
-internal val LocalMenuTrigger = compositionLocalOf<MenuTrigger?> { null }
+val LocalMenuTrigger = compositionLocalOf<MenuTrigger?> { null }

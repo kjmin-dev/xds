@@ -83,12 +83,12 @@ public struct AcmeToastBanner: View {
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 
         HStack(spacing: theme.space.s3) {
-            AcmeText(message, variant: .detail, tone: .inherit, color: c.toastText)
+            AcmeText.styled(message, variant: .detail, tone: .inherit, color: c.toastText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let actionLabel, let onAction {
                 SwiftUI.Button(action: onAction) {
-                    AcmeText(
+                    AcmeText.styled(
                         actionLabel,
                         variant: .label,
                         tone: .inherit,

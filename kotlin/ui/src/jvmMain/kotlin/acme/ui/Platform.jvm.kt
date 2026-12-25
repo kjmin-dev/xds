@@ -30,20 +30,20 @@ import kotlinx.datetime.toJavaLocalDate
 actual val platformInput: Input = Input.Pointer
 
 // AWT's code for the key: Compose's `Key.Menu` stands for no key of a desktop keyboard.
-internal actual val contextMenuKey: Key = Key(java.awt.event.KeyEvent.VK_CONTEXT_MENU)
+actual val contextMenuKey: Key = Key(java.awt.event.KeyEvent.VK_CONTEXT_MENU)
 
 // The JVM has no API for the desktop's reduce-motion setting.
 @Composable
-internal actual fun systemReducedMotion(): Boolean = false
+actual fun systemReducedMotion(): Boolean = false
 
 // The JVM reads no accessibility setting of the desktop: an app that does passes its contrast to
 // AcmeTheme.
 @Composable
-internal actual fun systemContrast(): Contrast = Contrast.Standard
+actual fun systemContrast(): Contrast = Contrast.Standard
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -60,7 +60,7 @@ internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -
     )
 }
 
-internal actual fun calendarLocale(): CalendarLocale = JavaCalendarLocale(Locale.getDefault(Locale.Category.FORMAT))
+actual fun calendarLocale(): CalendarLocale = JavaCalendarLocale(Locale.getDefault(Locale.Category.FORMAT))
 
 private class JavaCalendarLocale(private val locale: Locale) : CalendarLocale {
     override val firstDayOfWeek: DayOfWeek = DayOfWeek(WeekFields.of(locale).firstDayOfWeek.value)
@@ -98,7 +98,7 @@ private class JavaCalendarLocale(private val locale: Locale) : CalendarLocale {
  * month and a year ("yMMMM") only from Java 19, and the desktop app runs on 17. The month's name
  * becomes its standalone form, which some languages decline differently from the one in a date.
  */
-internal fun monthPattern(longDate: String): String {
+fun monthPattern(longDate: String): String {
     // The pattern in pieces: a field ("MMMM", "d"), a quoted literal, or one other character.
     val pieces = Regex("""([A-Za-z])\1*|'(?:[^']|'')*'|.""").findAll(longDate).map { it.value }.toList()
     val day = pieces.indexOfFirst { it.first() == 'd' }
@@ -112,10 +112,10 @@ internal fun monthPattern(longDate: String): String {
 
 private fun Char.isAsciiLetter(): Boolean = this in 'A'..'Z' || this in 'a'..'z'
 
-internal actual fun decomposeText(text: String): String =
+actual fun decomposeText(text: String): String =
     java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
 
-internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     label: String,
     state: String?,
     error: String?,
@@ -127,7 +127,7 @@ internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     }
 }
 
-internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
     paneTitle = title
     contentDescription = title
 }

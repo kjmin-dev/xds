@@ -18,18 +18,18 @@ expect val platformInput: Input
  * The key that asks for a context menu, beside the right Ctrl of a Windows keyboard. Compose has
  * no one name for it: each platform knows it by a key code of its own.
  */
-internal expect val contextMenuKey: Key
+expect val contextMenuKey: Key
 
 /** Whether the system is set to reduce motion. False where the platform has no such setting to read. */
 @Composable
-internal expect fun systemReducedMotion(): Boolean
+expect fun systemReducedMotion(): Boolean
 
 /**
  * Whether the system is set to more contrast: the contrast level on Android 14 and later, and
  * Increase Contrast on iOS. Standard where the platform has no such setting to read.
  */
 @Composable
-internal expect fun systemContrast(): Contrast
+expect fun systemContrast(): Contrast
 
 /**
  * A layer over the whole window, above everything else in it, for what interrupts the screen: a
@@ -37,14 +37,14 @@ internal expect fun systemContrast(): Contrast
  * and Escape call [onDismiss]. The layer draws nothing itself: the content fills it.
  */
 @Composable
-internal expect fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit)
+expect fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit)
 
 /**
  * The names and the week of the locale the app runs in, for a [DatePicker] and a
  * [DateRangePicker]. Each platform has
  * them from its own locale data, so they read as the platform's own calendars do.
  */
-internal interface CalendarLocale {
+interface CalendarLocale {
     /** The day each week of the calendar starts on: Sunday in the United States, Monday in most of Europe. */
     val firstDayOfWeek: DayOfWeek
 
@@ -76,17 +76,17 @@ internal interface CalendarLocale {
     fun shortTime(hour: Int, minute: Int): String
 }
 
-internal expect fun calendarLocale(): CalendarLocale
+expect fun calendarLocale(): CalendarLocale
 
 /** `text` in Unicode's canonical decomposition (NFD), each accent apart from its letter. */
-internal expect fun decomposeText(text: String): String
+expect fun decomposeText(text: String): String
 
 /**
  * Sets the accessible name of a control, folding [state] and [error] into `ContentDescription`
  * on JVM desktop where Compose's AWT accessibility bridge ignores `StateDescription` and `Error`.
  * Android and iOS keep only [label] so TalkBack and iOS VoiceOver do not announce them twice.
  */
-internal expect fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+expect fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     label: String,
     state: String? = null,
     error: String? = null,
@@ -96,4 +96,4 @@ internal expect fun SemanticsPropertyReceiver.desktopAccessibleDescription(
  * Sets `paneTitle` on an overlay container and mirrors it to `ContentDescription` on JVM desktop,
  * where Compose's AWT bridge ignores `PaneTitle` and would otherwise expose an unnamed panel.
  */
-internal expect fun SemanticsPropertyReceiver.desktopPaneTitle(title: String)
+expect fun SemanticsPropertyReceiver.desktopPaneTitle(title: String)

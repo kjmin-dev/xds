@@ -2,7 +2,7 @@ package acme.ui
 
 import kotlin.math.roundToInt
 
-internal fun normalizedHex(input: String?): String? {
+fun normalizedHex(input: String?): String? {
     val digits = input?.trim()?.removePrefix("#") ?: return null
     if (digits.length !in listOf(3, 6) || !digits.all { it in "0123456789abcdefABCDEF" })
         return null
@@ -10,7 +10,7 @@ internal fun normalizedHex(input: String?): String? {
         (if (digits.length == 3) digits.map { "$it$it" }.joinToString("") else digits).uppercase()
 }
 
-internal data class PickerHsv(val h: Double, val s: Double, val v: Double) {
+data class PickerHsv(val h: Double, val s: Double, val v: Double) {
     fun hex(): String {
         val hue = if (h.isFinite()) ((h % 360) + 360) % 360 else 0.0
         val sat = if (s.isFinite()) s.coerceIn(0.0, 1.0) else 0.0

@@ -14,8 +14,8 @@ use gpui_kit::{
 };
 
 use crate::a11y::caller_id;
+use crate::calendar_locale::CalendarLocale;
 use crate::color;
-use crate::date_picker::CalendarLocale;
 use crate::defaults;
 use crate::direction::{DirectionalExt as _, direction};
 use crate::palette;
@@ -755,7 +755,7 @@ mod tests {
     use super::{
         ChartSeries, Scale, bars, color_of, describe, label_every, place_x, runs, write_number,
     };
-    use crate::date_picker::CalendarLocale;
+    use crate::calendar_locale::CalendarLocale;
 
     fn plot() -> Bounds<Pixels> {
         Bounds::new(point(px(40.0), px(10.0)), size(px(300.0), px(200.0)))

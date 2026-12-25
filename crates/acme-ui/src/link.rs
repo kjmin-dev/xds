@@ -12,9 +12,9 @@ use gpui_kit::{
 };
 
 use crate::a11y::a11y_disabled;
+use crate::base::described;
 use crate::controls::{ClickHandler, IconSize, focus_handle, icon};
 use crate::direction::{DirectionalExt as _, direction};
-use crate::overlays::described;
 use crate::theme::{color, palette, theme};
 
 /// Text that takes the person somewhere: another view of the app, a page or a site. It is

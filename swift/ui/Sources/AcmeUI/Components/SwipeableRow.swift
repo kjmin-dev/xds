@@ -173,7 +173,7 @@ public struct AcmeSwipeableRow<Content: View>: View {
                 if let icon = action.icon {
                     AcmeIcon(icon, size: .sm, color: foreground)
                 }
-                AcmeText(
+                AcmeText.styled(
                     action.label, variant: .label, tone: .inherit, color: foreground,
                     alignment: .center, lineLimit: 1
                 )

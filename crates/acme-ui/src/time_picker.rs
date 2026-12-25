@@ -8,8 +8,9 @@ use gpui_kit::{
     Styled, Window,
 };
 
+use crate::base::ext::*;
+use crate::calendar_locale::CalendarLocale;
 use crate::components::ControlSize;
-use crate::date_picker::CalendarLocale;
 use crate::overlays::{Select, SelectOption};
 
 /// Minutes from one time a picker offers to the next, unless it is given a step.
@@ -18,7 +19,7 @@ pub const DEFAULT_STEP: u32 = 30;
 const MINUTES_IN_DAY: u32 = 24 * 60;
 
 /// Minutes after midnight of a strict `HH:MM` time on a 24-hour clock, or `None`.
-pub(crate) fn parse_time(value: &str) -> Option<u32> {
+pub fn parse_time(value: &str) -> Option<u32> {
     let (hours, minutes) = value.split_once(':')?;
     if hours.len() != 2 || minutes.len() != 2 {
         return None;
@@ -28,7 +29,7 @@ pub(crate) fn parse_time(value: &str) -> Option<u32> {
 }
 
 /// Minutes after midnight written as `HH:MM`.
-pub(crate) fn iso_time(minutes: u32) -> String {
+pub fn iso_time(minutes: u32) -> String {
     format!("{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
@@ -36,7 +37,7 @@ pub(crate) fn iso_time(minutes: u32) -> String {
 /// step of none, or of more than a day, is taken as 30. A chosen time between two steps, or
 /// outside them, is offered too, in its place, so the field and the list both show it. The
 /// same as the web libraries' `timeOptions`.
-pub(crate) fn time_minutes(
+pub fn time_minutes(
     min: Option<&str>,
     max: Option<&str>,
     step: u32,
@@ -167,9 +168,10 @@ impl TimePicker {
         self.locale = Some(CalendarLocale::from_tag(tag));
         self
     }
+}
 
-    /// How high the field is, where another component draws it.
-    pub(crate) const fn field_size(mut self, size: ControlSize) -> Self {
+impl crate::base::TimePickerBaseExt for TimePicker {
+    fn field_size(mut self, size: ControlSize) -> Self {
         self.size = size;
         self
     }

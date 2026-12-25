@@ -63,7 +63,7 @@ public struct AcmeStatCard: View {
                     AcmeText(value, variant: .title, tone: .primary)
                         .monospacedDigit()
                     if let delta {
-                        AcmeText(delta, variant: .detail, tone: .inherit, color: deltaColor)
+                        AcmeText.styled(delta, variant: .detail, tone: .inherit, color: deltaColor)
                             .monospacedDigit()
                     }
                 }

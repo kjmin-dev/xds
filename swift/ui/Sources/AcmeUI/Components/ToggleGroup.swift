@@ -117,7 +117,7 @@ public struct AcmeToggleGroup<Value: Hashable & Sendable>: View {
                             )
                         }
                         if !showIconOnly {
-                            AcmeText(
+                            AcmeText.styled(
                                 option.label,
                                 variant: textVariant,
                                 tone: .inherit,

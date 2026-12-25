@@ -118,7 +118,7 @@ impl BadgeDefaults {
         }
     }
 
-    pub(crate) const fn resolved_tone(self) -> Option<BadgeToneStyle> {
+    pub const fn resolved_tone(self) -> Option<BadgeToneStyle> {
         if let Some(custom) = self.custom_tone {
             Some(BadgeToneStyle::Custom(custom))
         } else if let Some(built_in) = self.tone {
@@ -145,7 +145,7 @@ impl BannerDefaults {
         }
     }
 
-    pub(crate) const fn resolved_tone(self) -> Option<BannerToneStyle> {
+    pub const fn resolved_tone(self) -> Option<BannerToneStyle> {
         if let Some(custom) = self.custom_tone {
             Some(BannerToneStyle::Custom(custom))
         } else if let Some(built_in) = self.tone {
@@ -174,7 +174,7 @@ impl ButtonDefaults {
         }
     }
 
-    pub(crate) const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
+    pub const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(ButtonVariantStyle::Custom(custom))
         } else if let Some(built_in) = self.variant {
@@ -209,7 +209,7 @@ impl IconButtonDefaults {
         }
     }
 
-    pub(crate) const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
+    pub const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(ButtonVariantStyle::Custom(custom))
         } else if let Some(built_in) = self.variant {
@@ -283,7 +283,7 @@ impl TextDefaults {
         }
     }
 
-    pub(crate) const fn resolved_variant(self) -> Option<crate::TextVariantStyle> {
+    pub const fn resolved_variant(self) -> Option<crate::TextVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(crate::TextVariantStyle::Custom(custom))
         } else if let Some(built_in) = self.variant {
@@ -319,7 +319,7 @@ impl CardDefaults {
         }
     }
 
-    pub(crate) fn resolved_variant(self) -> Option<CardVariantStyle> {
+    pub fn resolved_variant(self) -> Option<CardVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(CardVariantStyle::Custom(custom))
         } else {
@@ -353,7 +353,7 @@ impl ChipDefaults {
         }
     }
 
-    pub(crate) fn resolved_variant(self) -> Option<ChipVariantStyle> {
+    pub fn resolved_variant(self) -> Option<ChipVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(ChipVariantStyle::Custom(custom))
         } else {
@@ -387,7 +387,7 @@ impl TooltipDefaults {
         }
     }
 
-    pub(crate) fn resolved_variant(self) -> Option<TooltipVariantStyle> {
+    pub fn resolved_variant(self) -> Option<TooltipVariantStyle> {
         if let Some(custom) = self.custom_variant {
             Some(TooltipVariantStyle::Custom(custom))
         } else {

@@ -1,4 +1,5 @@
 use crate::Dialog;
+use crate::base::ext::*;
 use gpui_kit::AnyElement;
 use gpui_kit::App;
 use gpui_kit::ElementId;

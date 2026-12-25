@@ -63,7 +63,7 @@ private struct LinkStyle: ButtonStyle {
             ? c.linkDisabledText
             : (configuration.isPressed ? c.linkTextPressed : c.linkText)
         HStack(spacing: theme.space.s1) {
-            AcmeText(label, variant: .body, tone: .inherit, color: color)
+            AcmeText.styled(label, variant: .body, tone: .inherit, color: color)
                 .underline(!inactive)
             if external {
                 AcmeIcon(.externalLink, size: .xs, color: color)

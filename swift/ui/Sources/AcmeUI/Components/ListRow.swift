@@ -47,14 +47,14 @@ public struct AcmeListRow<Leading: View, Trailing: View>: View {
                 leading
             }
             VStack(alignment: .leading, spacing: theme.space.s0_5) {
-                AcmeText(
+                AcmeText.styled(
                     title,
                     variant: .body,
                     tone: .inherit,
                     color: inactive ? c.textDisabled : c.textPrimary
                 )
                 if let description {
-                    AcmeText(
+                    AcmeText.styled(
                         description,
                         variant: .footnote,
                         tone: .inherit,

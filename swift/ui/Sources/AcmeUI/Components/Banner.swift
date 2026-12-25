@@ -101,9 +101,9 @@ public struct AcmeBanner: View {
 
             VStack(alignment: .leading, spacing: theme.space.s1) {
                 if let title {
-                    AcmeText(title, variant: .bodyStrong, tone: .inherit, color: look.foreground)
+                    AcmeText.styled(title, variant: .bodyStrong, tone: .inherit, color: look.foreground)
                 }
-                AcmeText(message, variant: .detail, tone: .inherit, color: look.foreground)
+                AcmeText.styled(message, variant: .detail, tone: .inherit, color: look.foreground)
                 if let action {
                     AcmeButton(action.label, variant: .secondary, size: .sm, action: action.onPress)
                         .padding(.top, theme.space.s1)

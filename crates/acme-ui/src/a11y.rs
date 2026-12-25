@@ -14,38 +14,38 @@ use gpui_kit::{
 /// AccessKit properties written onto an element's accessibility node when GPUI's own element
 /// methods have no setter for them.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct NodeFlags {
-    pub(crate) disabled: bool,
-    pub(crate) multiselectable: bool,
-    pub(crate) live: Option<accesskit::Live>,
-    pub(crate) current: Option<accesskit::AriaCurrent>,
+pub struct NodeFlags {
+    pub disabled: bool,
+    pub multiselectable: bool,
+    pub live: Option<accesskit::Live>,
+    pub current: Option<accesskit::AriaCurrent>,
     /// The order of the rows, on the header of the column a table is sorted by.
-    pub(crate) sort: Option<accesskit::SortDirection>,
-    pub(crate) invalid: bool,
-    pub(crate) has_popup: Option<accesskit::HasPopup>,
-    pub(crate) expanded: Option<bool>,
-    pub(crate) modal: bool,
-    pub(crate) busy: bool,
-    pub(crate) column_span: Option<usize>,
+    pub sort: Option<accesskit::SortDirection>,
+    pub invalid: bool,
+    pub has_popup: Option<accesskit::HasPopup>,
+    pub expanded: Option<bool>,
+    pub modal: bool,
+    pub busy: bool,
+    pub column_span: Option<usize>,
     /// Label override for elements (such as `TooltipPopup`) that do not expose `.aria_label()`.
-    pub(crate) label: Option<SharedString>,
+    pub label: Option<SharedString>,
     /// Value override for elements whose AccessKit node needs an explicit value (for example,
     /// macOS live-region announcements read `node.value()`).
-    pub(crate) value: Option<SharedString>,
+    pub value: Option<SharedString>,
 }
 
 /// An element with [`NodeFlags`] written onto its node. It adds no layout node, focus stop or
 /// node of its own.
-pub(crate) struct Flagged<E> {
+pub struct Flagged<E> {
     inner: E,
     flags: NodeFlags,
 }
 
-pub(crate) const fn a11y_flags<E: Element>(inner: E, flags: NodeFlags) -> Flagged<E> {
+pub const fn a11y_flags<E: Element>(inner: E, flags: NodeFlags) -> Flagged<E> {
     Flagged { inner, flags }
 }
 
-pub(crate) fn a11y_disabled<E: Element>(inner: E, disabled: bool) -> Flagged<E> {
+pub fn a11y_disabled<E: Element>(inner: E, disabled: bool) -> Flagged<E> {
     a11y_flags(
         inner,
         NodeFlags {
@@ -55,7 +55,7 @@ pub(crate) fn a11y_disabled<E: Element>(inner: E, disabled: bool) -> Flagged<E> 
     )
 }
 
-pub(crate) fn a11y_live<E: Element>(inner: E, live: accesskit::Live) -> Flagged<E> {
+pub fn a11y_live<E: Element>(inner: E, live: accesskit::Live) -> Flagged<E> {
     a11y_flags(
         inner,
         NodeFlags {
@@ -186,7 +186,7 @@ impl<E: Element> Element for Flagged<E> {
 
 /// `line` holding `text`, which assistive technology reads: GPUI keeps the text of a plain `div`
 /// to itself. The text is the node's value too, which is what macOS says of a live region.
-pub(crate) fn readable(
+pub fn readable(
     id: impl Into<ElementId>,
     text: impl Into<SharedString>,
     line: Div,
@@ -214,11 +214,7 @@ impl Global for FrameCallerIds {}
 /// Using `cx.defer` resets the per-window counters at the end of the current draw pass without
 /// scheduling another animation frame, so stable call sites keep index `0` and loop iterations keep
 /// `0, 1, 2, …` across frames without colliding on AccessKit `NodeId`.
-pub(crate) fn caller_id(
-    caller: &'static Location<'static>,
-    window: &Window,
-    cx: &mut App,
-) -> ElementId {
+pub fn caller_id(caller: &'static Location<'static>, window: &Window, cx: &mut App) -> ElementId {
     let handle = window.window_handle();
     let (index, schedule) = {
         let state = cx.default_global::<FrameCallerIds>();
@@ -251,7 +247,7 @@ impl Global for LabelCollector {}
 
 /// Records `text` for the enclosing pressable card if one is currently laying out its children,
 /// returning `true` when the text was absorbed into the card's button label.
-pub(crate) fn collect_card_text(text: &SharedString, cx: &mut App) -> bool {
+pub fn collect_card_text(text: &SharedString, cx: &mut App) -> bool {
     if !cx.has_global::<LabelCollector>() {
         return false;
     }
@@ -266,12 +262,12 @@ pub(crate) fn collect_card_text(text: &SharedString, cx: &mut App) -> bool {
 
 /// Wraps a pressable element so that any [`crate::Text`] children rendered during its layout
 /// contribute their text to its AccessKit label when the element has no label of its own.
-pub(crate) struct LabelledFromText<E> {
+pub struct LabelledFromText<E> {
     inner: E,
     label: Option<SharedString>,
 }
 
-pub(crate) const fn labelled_from_text<E: Element>(inner: E) -> LabelledFromText<E> {
+pub const fn labelled_from_text<E: Element>(inner: E) -> LabelledFromText<E> {
     LabelledFromText { inner, label: None }
 }
 
@@ -376,9 +372,9 @@ impl<E: Element> Element for LabelledFromText<E> {
 /// the focusable trigger control (`Button`, `IconButton`) inside it so screen readers announce
 /// `expanded`/`has_popup` on the focused button itself rather than an outer group.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct TriggerA11y {
-    pub(crate) expanded: bool,
-    pub(crate) has_popup: accesskit::HasPopup,
+pub struct TriggerA11y {
+    pub expanded: bool,
+    pub has_popup: accesskit::HasPopup,
 }
 
 #[derive(Default)]
@@ -388,7 +384,7 @@ impl Global for PendingTriggerA11y {}
 
 /// Takes the enclosing overlay trigger's accessibility metadata once, for the trigger control
 /// currently being rendered.
-pub(crate) fn take_trigger_a11y(cx: &mut App) -> Option<TriggerA11y> {
+pub fn take_trigger_a11y(cx: &mut App) -> Option<TriggerA11y> {
     cx.try_global::<PendingTriggerA11y>()?;
     cx.global_mut::<PendingTriggerA11y>().0.take()
 }
@@ -396,14 +392,14 @@ pub(crate) fn take_trigger_a11y(cx: &mut App) -> Option<TriggerA11y> {
 /// Provides [`TriggerA11y`] while laying out `child`. If `child` does not consume it (e.g. a
 /// caller-supplied custom trigger instead of `Button`/`IconButton`), this element falls back to
 /// exposing `Role::Group` with the label, `expanded`, and `has_popup` itself.
-pub(crate) struct TriggerA11yScope {
+pub struct TriggerA11yScope {
     info: TriggerA11y,
     label: SharedString,
     child: AnyElement,
     consumed: bool,
 }
 
-pub(crate) const fn trigger_a11y(
+pub const fn trigger_a11y(
     label: SharedString,
     expanded: bool,
     has_popup: accesskit::HasPopup,

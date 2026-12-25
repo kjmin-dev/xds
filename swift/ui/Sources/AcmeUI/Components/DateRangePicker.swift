@@ -203,7 +203,7 @@ public struct AcmeDateRangeCalendarContent: View {
 
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(Array(CalendarDate.weekdaySymbols(locale: locale).enumerated()), id: \.offset) { _, symbol in
-                    AcmeText(
+                    AcmeText.styled(
                         symbol,
                         variant: .footnote,
                         tone: .inherit,

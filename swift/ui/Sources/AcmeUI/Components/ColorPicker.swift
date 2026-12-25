@@ -135,14 +135,14 @@ public struct AcmeColorPicker: View {
       } label: {
         HStack(spacing: theme.space.s2) {
           sample(model)
-          AcmeText(model.hex, variant: .body, tone: .inherit, color: theme.colors.colorPickerText)
+          AcmeText.styled(model.hex, variant: .body, tone: .inherit, color: theme.colors.colorPickerText)
         }
         .frame(minHeight: theme.sizes.targetMin)
         .contentShape(Rectangle())
       }.buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(model.hex).disabled(
         disabled)
       if let note = error ?? description {
-        AcmeText(
+        AcmeText.styled(
           note, variant: .detail,
           color: error == nil ? theme.colors.colorPickerText : theme.colors.colorPickerError)
       }

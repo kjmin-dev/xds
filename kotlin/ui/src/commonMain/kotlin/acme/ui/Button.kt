@@ -132,7 +132,7 @@ fun Button(
  * @param content Given the color of the label, and whether the selected look is drawn.
  */
 @Composable
-internal fun ButtonFrame(
+fun ButtonFrame(
     onClick: () -> Unit,
     modifier: Modifier,
     variant: ButtonVariantStyle,

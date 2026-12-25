@@ -263,23 +263,23 @@ public enum BannerToneStyle: Sendable, Hashable {
     }
 }
 
-struct ResolvedBadgeAppearance {
-    let background: Color
-    let foreground: Color
-    let borderColor: Color?
-    let borderWidth: CGFloat
+public struct ResolvedBadgeAppearance: Sendable {
+    public let background: Color
+    public let foreground: Color
+    public let borderColor: Color?
+    public let borderWidth: CGFloat
 }
 
-struct ResolvedBannerAppearance {
-    let base: BannerTone
-    let background: Color
-    let foreground: Color
-    let accent: Color
-    let borderColor: Color?
-    let borderWidth: CGFloat
+public struct ResolvedBannerAppearance: Sendable {
+    public let base: BannerTone
+    public let background: Color
+    public let foreground: Color
+    public let accent: Color
+    public let borderColor: Color?
+    public let borderWidth: CGFloat
 }
 
-func resolveBadgeAppearance(_ tone: BadgeToneStyle, theme: AcmeThemeData) -> ResolvedBadgeAppearance {
+public func resolveBadgeAppearance(_ tone: BadgeToneStyle, theme: AcmeThemeData) -> ResolvedBadgeAppearance {
     let c = theme.colors
     switch tone {
     case .custom(let custom):
@@ -305,7 +305,7 @@ func resolveBadgeAppearance(_ tone: BadgeToneStyle, theme: AcmeThemeData) -> Res
     }
 }
 
-func resolveBannerAppearance(_ tone: BannerToneStyle, theme: AcmeThemeData) -> ResolvedBannerAppearance {
+public func resolveBannerAppearance(_ tone: BannerToneStyle, theme: AcmeThemeData) -> ResolvedBannerAppearance {
     let c = theme.colors
     switch tone {
     case .custom(let custom):
@@ -351,30 +351,30 @@ public enum ButtonVariantStyle: Sendable, Hashable {
     }
 }
 
-struct ResolvedButtonSelected {
-    let background: Color
-    let pressed: Color
-    let foreground: Color
-    let borderColor: Color?
-    let shadow: ShadowToken?
-    let fillIcon: Bool
+public struct ResolvedButtonSelected: Sendable {
+    public let background: Color
+    public let pressed: Color
+    public let foreground: Color
+    public let borderColor: Color?
+    public let shadow: ShadowToken?
+    public let fillIcon: Bool
 }
 
-struct ResolvedButtonAppearance {
-    let background: Color
-    let pressedBackground: Color
-    let foreground: Color
-    let pressedForeground: Color
-    let borderColor: Color?
-    let pressedBorderColor: Color?
-    let borderWidth: CGFloat
-    let shadow: ShadowToken?
-    let pressedShadow: ShadowToken?
-    let radius: CGFloat
-    let selected: ResolvedButtonSelected?
-    let disabledBackground: Color
-    let disabledForeground: Color
-    let disabledBorderColor: Color?
+public struct ResolvedButtonAppearance: Sendable {
+    public let background: Color
+    public let pressedBackground: Color
+    public let foreground: Color
+    public let pressedForeground: Color
+    public let borderColor: Color?
+    public let pressedBorderColor: Color?
+    public let borderWidth: CGFloat
+    public let shadow: ShadowToken?
+    public let pressedShadow: ShadowToken?
+    public let radius: CGFloat
+    public let selected: ResolvedButtonSelected?
+    public let disabledBackground: Color
+    public let disabledForeground: Color
+    public let disabledBorderColor: Color?
 }
 
 private func resolveColor(_ ref: ButtonColorRef, theme: AcmeThemeData) -> Color? {
@@ -425,7 +425,7 @@ private func resolveRadius(_ ref: ButtonRadiusRef, theme: AcmeThemeData) -> CGFl
     }
 }
 
-func resolveButtonAppearance(_ variant: ButtonVariantStyle, theme: AcmeThemeData) -> ResolvedButtonAppearance {
+public func resolveButtonAppearance(_ variant: ButtonVariantStyle, theme: AcmeThemeData) -> ResolvedButtonAppearance {
     let c = theme.colors
     switch variant {
     case .custom(let custom):
@@ -623,13 +623,13 @@ public enum TextVariantStyle: Sendable, Equatable {
     case custom(CustomTextVariant)
 }
 
-struct ResolvedTextAppearance {
-    let token: TypographyToken
-    let mono: Bool
-    let color: Color?
+public struct ResolvedTextAppearance: Sendable {
+    public let token: TypographyToken
+    public let mono: Bool
+    public let color: Color?
 }
 
-func resolveTextAppearance(_ variant: TextVariantStyle, theme: AcmeThemeData) -> ResolvedTextAppearance {
+public func resolveTextAppearance(_ variant: TextVariantStyle, theme: AcmeThemeData) -> ResolvedTextAppearance {
     switch variant {
     case .builtIn(let builtIn):
         let token: TypographyToken = switch builtIn {
@@ -767,18 +767,18 @@ public struct CustomCardVariant: Sendable, Equatable {
     }
 }
 
-struct ResolvedCardAppearance {
-    let background: Color
-    let pressedBackground: Color
-    let selectedBackground: Color
-    let borderColor: Color?
-    let pressedBorderColor: Color?
-    let selectedBorderColor: Color
-    let borderWidth: CGFloat
-    let shadow: ShadowToken?
-    let pressedShadow: ShadowToken?
-    let selectedShadow: ShadowToken?
-    let radius: CGFloat
+public struct ResolvedCardAppearance: Sendable {
+    public let background: Color
+    public let pressedBackground: Color
+    public let selectedBackground: Color
+    public let borderColor: Color?
+    public let pressedBorderColor: Color?
+    public let selectedBorderColor: Color
+    public let borderWidth: CGFloat
+    public let shadow: ShadowToken?
+    public let pressedShadow: ShadowToken?
+    public let selectedShadow: ShadowToken?
+    public let radius: CGFloat
 }
 
 private func resolveSurfaceRadius(_ ref: ButtonRadiusRef, theme: AcmeThemeData, fallback: CGFloat) -> CGFloat {
@@ -792,7 +792,7 @@ private func resolveSurfaceRadius(_ ref: ButtonRadiusRef, theme: AcmeThemeData, 
     }
 }
 
-func resolveCardAppearance(_ variant: CardVariantStyle, theme: AcmeThemeData) -> ResolvedCardAppearance {
+public func resolveCardAppearance(_ variant: CardVariantStyle, theme: AcmeThemeData) -> ResolvedCardAppearance {
     let c = theme.colors
     switch variant {
     case .custom(let custom):
@@ -949,25 +949,25 @@ public struct CustomChipVariant: Sendable, Equatable {
     }
 }
 
-struct ResolvedChipAppearance {
-    let background: Color
-    let pressedBackground: Color
-    let foreground: Color
-    let borderColor: Color?
-    let pressedBorderColor: Color?
-    let borderWidth: CGFloat
-    let radius: CGFloat
-    let isCapsule: Bool
-    let selectedBackground: Color
-    let selectedPressedBackground: Color
-    let selectedForeground: Color
-    let selectedBorderColor: Color
-    let disabledBackground: Color
-    let disabledForeground: Color
-    let disabledBorderColor: Color?
+public struct ResolvedChipAppearance: Sendable {
+    public let background: Color
+    public let pressedBackground: Color
+    public let foreground: Color
+    public let borderColor: Color?
+    public let pressedBorderColor: Color?
+    public let borderWidth: CGFloat
+    public let radius: CGFloat
+    public let isCapsule: Bool
+    public let selectedBackground: Color
+    public let selectedPressedBackground: Color
+    public let selectedForeground: Color
+    public let selectedBorderColor: Color
+    public let disabledBackground: Color
+    public let disabledForeground: Color
+    public let disabledBorderColor: Color?
 }
 
-func resolveChipAppearance(_ variant: ChipVariantStyle, theme: AcmeThemeData) -> ResolvedChipAppearance {
+public func resolveChipAppearance(_ variant: ChipVariantStyle, theme: AcmeThemeData) -> ResolvedChipAppearance {
     let c = theme.colors
     switch variant {
     case .custom(let custom):

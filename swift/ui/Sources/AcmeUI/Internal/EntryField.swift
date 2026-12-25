@@ -23,7 +23,7 @@ struct EntryField<Leading: View, Trailing: View>: View {
         let c = theme.colors
         let shape = RoundedRectangle(cornerRadius: theme.radius.md)
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
-            AcmeText(
+            AcmeText.styled(
                 label, variant: .label, tone: .inherit,
                 color: inactive ? c.textDisabled : c.textPrimary)
             HStack(spacing: theme.space.s2) {

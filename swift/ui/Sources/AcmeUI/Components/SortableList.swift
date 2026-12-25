@@ -218,12 +218,12 @@ public struct AcmeSortableList: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: theme.space.s0_5) {
-                AcmeText(
+                AcmeText.styled(
                     item.label, variant: .bodyStrong, tone: .inherit,
                     color: inactive ? c.textDisabled : c.textPrimary
                 )
                 if let description = item.description, !description.isEmpty {
-                    AcmeText(
+                    AcmeText.styled(
                         description, variant: .detail, tone: .inherit,
                         color: inactive ? c.textDisabled : c.textSecondary
                     )

@@ -53,7 +53,7 @@ public struct AcmeRadioGroup<Value: Hashable & Sendable>: View {
 
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
             if let label {
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .label,
                     tone: .inherit,
@@ -90,14 +90,14 @@ public struct AcmeRadioGroup<Value: Hashable & Sendable>: View {
                             }
 
                             VStack(alignment: .leading, spacing: theme.space.s0_5) {
-                                AcmeText(
+                                AcmeText.styled(
                                     option.label,
                                     variant: .body,
                                     tone: .inherit,
                                     color: rowDisabled ? c.textDisabled : c.textPrimary
                                 )
                                 if let desc = option.description {
-                                    AcmeText(
+                                    AcmeText.styled(
                                         desc,
                                         variant: .footnote,
                                         tone: .inherit,

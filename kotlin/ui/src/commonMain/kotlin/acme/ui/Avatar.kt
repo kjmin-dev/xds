@@ -23,8 +23,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 
 /** `Xl` is for a profile header. */
 enum class AvatarSize { Sm, Md, Lg, Xl }
@@ -56,7 +54,7 @@ fun Avatar(
 
 /** The drawing itself, without a name for the screen reader: a stack names its avatars as one. */
 @Composable
-internal fun AvatarCircle(name: String, src: String?, size: AvatarSize, modifier: Modifier = Modifier) {
+fun AvatarCircle(name: String, src: String?, size: AvatarSize, modifier: Modifier = Modifier) {
     val colors = LocalColors.current
     // Remembered per picture, so a new `src` starts from the initials again.
     var loaded by remember(src) { mutableStateOf(false) }
@@ -74,18 +72,18 @@ internal fun AvatarCircle(name: String, src: String?, size: AvatarSize, modifier
         }
         if (src != null) {
             // Draws nothing until the picture has loaded, and nothing if it fails.
-            AsyncImage(
-                model = src,
+            RemoteImage(
+                src = src,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().clip(CircleShape),
                 contentScale = ContentScale.Crop,
-                onState = { loaded = it is AsyncImagePainter.State.Success },
+                onLoaded = { loaded = it },
             )
         }
     }
 }
 
-internal fun avatarDiameter(sizes: Sizes, size: AvatarSize): Dp = when (size) {
+fun avatarDiameter(sizes: Sizes, size: AvatarSize): Dp = when (size) {
     AvatarSize.Sm -> sizes.avatarSm
     AvatarSize.Md -> sizes.avatarMd
     AvatarSize.Lg -> sizes.avatarLg
@@ -95,7 +93,7 @@ internal fun avatarDiameter(sizes: Sizes, size: AvatarSize): Dp = when (size) {
 /** The type role of the initials, and of anything else written in a circle of that size. */
 @Composable
 @ReadOnlyComposable
-internal fun avatarTextStyle(size: AvatarSize): TextStyle = when (size) {
+fun avatarTextStyle(size: AvatarSize): TextStyle = when (size) {
     AvatarSize.Sm -> Typography.footnote
     AvatarSize.Md -> Typography.label
     AvatarSize.Lg -> Typography.bodyStrong

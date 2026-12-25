@@ -55,7 +55,7 @@ public struct AcmeSearchField: View {
 
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
             if let label {
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .label,
                     tone: .inherit,

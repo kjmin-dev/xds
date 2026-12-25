@@ -100,40 +100,6 @@ impl NativeChannel {
         }
     }
 
-    /// What an app has to know before it takes copies of `components`: those that do not compile
-    /// as they are, since they use names that the library does not export.
-    pub fn caveat(self, components: &BTreeSet<String>) -> Option<String> {
-        match self {
-            Self::Flutter => None,
-            Self::Compose => Some(
-                "Most copies do not compile as they are: they use names that are `internal` to \
-                 the library, such as `LocalLabels`. Replace those by hand, or keep the \
-                 library's component."
-                    .to_owned(),
-            ),
-            Self::Gpui => Some(
-                "Most copies do not compile as they are: they use modules and functions that are \
-                 private to the crate. Replace those by hand, or keep the library's component."
-                    .to_owned(),
-            ),
-            Self::Swift => {
-                let gaps: Vec<String> = SWIFT_GAPS
-                    .iter()
-                    .filter(|(component, _)| components.contains(*component))
-                    .map(|(component, name)| format!("{component} (`{name}`)"))
-                    .collect();
-                (!gaps.is_empty()).then(|| {
-                    format!(
-                        "These copies do not compile as they are, since they use a type that is \
-                         internal to the library: {}. Replace it by hand, or keep the library's \
-                         component.",
-                        gaps.join(", ")
-                    )
-                })
-            }
-        }
-    }
-
     /// Human-readable next-step guidance shown after ejecting.
     pub fn next_step(self, dir: &str, package: &str) -> String {
         match self {
@@ -380,7 +346,8 @@ impl NativeCatalog {
             }
             NativeChannel::Gpui if !component_files.is_empty() => {
                 let mut text = String::from(
-                    "//! Written by `xds eject`, which updates it when components are ejected.\n\n",
+                    "//! Written by `xds eject`, which updates it when components are ejected.\n\n\
+                     #![allow(dead_code, unused_imports)]\n\n",
                 );
                 for file in support_files.keys() {
                     if let Some(stem) = file.strip_suffix(".rs") {
@@ -457,7 +424,31 @@ fn extract_template_source(channel: NativeChannel, template_path: &str) -> Resul
 
 // ---------------------------------------------------------------- SwiftUI
 
+/// Internal `SwiftUI` support files copied alongside ejected components that reference them.
+/// Files holding `@Entry` `EnvironmentValues` (`OverlayHost.swift`, `FeedArrival.swift`,
+/// `Glass.swift`) are never copied because duplicating `@Entry` creates a distinct key from the
+/// library's; their APIs are public in `XdsUI`.
 const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
+    (
+        "XdsActionButtonStyle",
+        "swift/ui/Sources/AcmeUI/Internal/ActionButtonStyle.swift",
+        "ActionButtonStyle.swift",
+    ),
+    (
+        "EntryField",
+        "swift/ui/Sources/AcmeUI/Internal/EntryField.swift",
+        "EntryField.swift",
+    ),
+    (
+        "NativeSingleLineField",
+        "swift/ui/Sources/AcmeUI/Internal/NativeTextFields.swift",
+        "NativeTextFields.swift",
+    ),
+    (
+        "NativeMultilineField",
+        "swift/ui/Sources/AcmeUI/Internal/NativeTextFields.swift",
+        "NativeTextFields.swift",
+    ),
     (
         "normalizedHex",
         "swift/ui/Sources/AcmeUI/Internal/Srgb.swift",
@@ -494,11 +485,6 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "Durations.swift",
     ),
     (
-        "FeedArrival",
-        "swift/ui/Sources/AcmeUI/Internal/FeedArrival.swift",
-        "FeedArrival.swift",
-    ),
-    (
         "longPressOpens",
         "swift/ui/Sources/AcmeUI/Internal/LongPressOpens.swift",
         "LongPressOpens.swift",
@@ -513,28 +499,59 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "swift/ui/Sources/AcmeUI/Internal/PanRegion.swift",
         "PanRegion.swift",
     ),
-    (
-        "ModalOverlayPresenter",
-        "swift/ui/Sources/AcmeUI/Internal/OverlayHost.swift",
-        "OverlayHost.swift",
-    ),
-    (
-        "SystemBlurView",
-        "swift/ui/Sources/AcmeUI/Theme/Glass.swift",
-        "Glass.swift",
-    ),
 ];
 
-/// Components of `SwiftUI` whose copy does not compile yet: the type they need stands in the file of
-/// another component, and has to move to one of its own first, as `PickerParts.swift` did.
-const SWIFT_GAPS: &[(&str, &str)] = &[
-    ("Card", "ResolvedCardAppearance"),
-    ("Chip", "ResolvedChipAppearance"),
-    ("ColorPicker", "NativeSingleLineField"),
-    ("IconButton", "XdsActionButtonStyle"),
-    ("NumberField", "EntryField"),
-    ("PinInput", "EntryField"),
-    ("SearchField", "NativeSingleLineField"),
+/// Swift types that stay in `XdsUI`: option enums referenced by `XdsComponentDefaults` and shared
+/// cross-component value/registry types so defaults and sibling components resolve unambiguously.
+const SWIFT_STRIP_TYPES: &[&str] = &[
+    "AlertDialogTone",
+    "AvatarPerson",
+    "AvatarSize",
+    "BadgeTone",
+    "BannerTone",
+    "ButtonVariant",
+    "ControlSize",
+    "CopyButtonSize",
+    "CopyButtonVariant",
+    "DateTimePickerSize",
+    "DescriptionListLayout",
+    "IconSize",
+    "MediaLayout",
+    "MenuAlign",
+    "MenuItem",
+    "MenuItemRole",
+    "MenuTriggerMode",
+    "MeterTone",
+    "PopoverPlacement",
+    "ProgressRingSize",
+    "SelectOption",
+    "SkeletonShape",
+    "SparklineTone",
+    "SparklineVariant",
+    "SplitButtonVariant",
+    "StatusDotSize",
+    "StatusDotTone",
+    "StepsLayout",
+    "TagInputSize",
+    "TextInputTraits",
+    "TextTone",
+    "TextVariant",
+    "ThumbnailRatio",
+    "TourTargetAnchor",
+    "TourTargets",
+    "XdsAgentApprovalTone",
+    "XdsAspectRatioValue",
+    "XdsBarListSize",
+    "XdsBarListTone",
+    "XdsChartVariant",
+    "XdsDiffViewLayout",
+    "XdsFabSize",
+    "XdsFabTone",
+    "XdsNativeSelectSize",
+    "XdsSourcesVariant",
+    "XdsStackLayout",
+    "XdsTourStep",
+    "XdsTrackerSize",
 ];
 
 fn render_swift(
@@ -546,7 +563,8 @@ fn render_swift(
     let mut to_search = Vec::new();
     for group in groups {
         let renamed = extract_template_source(NativeChannel::Swift, &group.template_path)?;
-        let rewritten = ensure_swift_import(&renamed);
+        let stripped = strip_swift_declarations(&renamed);
+        let rewritten = qualify_swift_control_size(&ensure_swift_import(&stripped));
         to_search.push(rewritten.clone());
         component_files.insert(group.file_name.clone(), rewritten);
     }
@@ -554,13 +572,230 @@ fn render_swift(
         for &(symbol, tpl_path, out_name) in SWIFT_SUPPORT_SYMBOLS {
             if text.contains(symbol) && !support_files.contains_key(out_name) {
                 let renamed = extract_template_source(NativeChannel::Swift, tpl_path)?;
-                let support = ensure_swift_import(&renamed);
+                let support = qualify_swift_control_size(&ensure_swift_import(&renamed));
                 to_search.push(support.clone());
                 support_files.insert(out_name.to_owned(), support);
             }
         }
     }
     Ok(())
+}
+
+/// Qualifies bare `ControlSize` references as `XdsUI.ControlSize` so they do not collide with
+/// `SwiftUI.ControlSize` once `ControlSize` is imported from `XdsUI` instead of declared locally.
+fn qualify_swift_control_size(text: &str) -> String {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("//") || !line.contains("ControlSize") {
+            out.push(line.to_owned());
+            continue;
+        }
+        let mut rebuilt = String::with_capacity(line.len() + 12);
+        let bytes = line.as_bytes();
+        let needle = b"ControlSize";
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i..].starts_with(needle) {
+                let prev_ok = i == 0
+                    || !(bytes[i - 1].is_ascii_alphanumeric()
+                        || bytes[i - 1] == b'_'
+                        || bytes[i - 1] == b'.');
+                let after = i + needle.len();
+                let next_ok = after == bytes.len()
+                    || !(bytes[after].is_ascii_alphanumeric() || bytes[after] == b'_');
+                if prev_ok && next_ok {
+                    rebuilt.push_str("XdsUI.ControlSize");
+                    i = after;
+                    continue;
+                }
+            }
+            let ch = line[i..].chars().next().unwrap_or_default();
+            rebuilt.push(ch);
+            i += ch.len_utf8();
+        }
+        out.push(rebuilt);
+    }
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    result
+}
+
+/// Scans code characters on a single line (skipping line comments and simple string literals)
+/// and updates `brace_depth`, `paren_depth`, and whether any `{` or `)` was observed.
+fn scan_delimiters(line: &str, brace_depth: &mut i32, paren_depth: &mut i32) -> (bool, bool) {
+    let mut saw_brace = false;
+    let mut saw_paren = false;
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    let mut in_string = false;
+    let mut in_char = false;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if in_string {
+            if b == b'\\' {
+                i += 2;
+                continue;
+            }
+            if b == b'"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_char {
+            if b == b'\\' {
+                i += 2;
+                continue;
+            }
+            if b == b'\'' {
+                in_char = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            break;
+        }
+        if b == b'"' {
+            in_string = true;
+            i += 1;
+            continue;
+        }
+        if b == b'\'' && bytes.get(i + 1).is_some_and(|&next| next != b'\'') {
+            // Skip char literals like `'{'`, without misreading Rust lifetimes like `'static`.
+            if bytes.get(i + 2) == Some(&b'\'')
+                || (bytes.get(i + 1) == Some(&b'\\') && bytes.get(i + 3) == Some(&b'\''))
+            {
+                in_char = true;
+                i += 1;
+                continue;
+            }
+        }
+        match b {
+            b'{' => {
+                *brace_depth += 1;
+                saw_brace = true;
+            }
+            b'}' => {
+                *brace_depth -= 1;
+                saw_brace = true;
+            }
+            b'(' => {
+                *paren_depth += 1;
+                saw_paren = true;
+            }
+            b')' => {
+                *paren_depth -= 1;
+                saw_paren = true;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    (saw_brace, saw_paren)
+}
+
+/// Finds how many lines a brace-delimited block starting at `lines[0]` spans.
+fn brace_block_len(lines: &[&str]) -> usize {
+    let mut brace_depth = 0_i32;
+    let mut paren_depth = 0_i32;
+    let mut opened = false;
+    for (idx, line) in lines.iter().enumerate() {
+        let (saw_brace, _) = scan_delimiters(line, &mut brace_depth, &mut paren_depth);
+        if saw_brace {
+            opened = true;
+        }
+        if opened && brace_depth <= 0 {
+            return idx + 1;
+        }
+    }
+    lines.len()
+}
+
+/// Pops preceding doc comments, attributes, and at most one blank line from `out`.
+fn pop_leading_trivia(out: &mut Vec<&str>, is_attr: impl Fn(&str) -> bool) {
+    while let Some(&last) = out.last() {
+        let trimmed = last.trim();
+        if trimmed.starts_with("///") || is_attr(trimmed) {
+            out.pop();
+        } else if trimmed.ends_with("*/") {
+            while let Some(prev) = out.pop() {
+                if prev.trim_start().starts_with("/*") {
+                    break;
+                }
+            }
+        } else {
+            break;
+        }
+    }
+    if out.last().is_some_and(|line| line.is_empty()) {
+        out.pop();
+    }
+}
+
+fn swift_decl_target(line: &str) -> Option<(&str, String)> {
+    const MODIFIERS: &[&str] = &[
+        "@MainActor ",
+        "public ",
+        "internal ",
+        "private ",
+        "fileprivate ",
+        "final ",
+        "indirect ",
+    ];
+    if line.is_empty() || line.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let mut rest = line;
+    while let Some(after) = MODIFIERS.iter().find_map(|m| rest.strip_prefix(m)) {
+        rest = after;
+    }
+    for kind in ["struct ", "enum ", "class ", "protocol ", "extension "] {
+        if let Some(after) = rest.strip_prefix(kind) {
+            let name: String = after
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !name.is_empty() {
+                return Some((kind.trim(), name));
+            }
+        }
+    }
+    None
+}
+
+fn strip_swift_declarations(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<&str> = Vec::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let rest = &lines[at..];
+        let strip = match swift_decl_target(lines[at]) {
+            Some((_, name)) if SWIFT_STRIP_TYPES.contains(&name.as_str()) => true,
+            Some(("extension", name)) if name == "View" => {
+                let len = brace_block_len(rest);
+                rest[..len]
+                    .iter()
+                    .any(|line| line.contains("func xdsTourTarget("))
+            }
+            _ => false,
+        };
+        if !strip {
+            out.push(lines[at]);
+            at += 1;
+            continue;
+        }
+        pop_leading_trivia(&mut out, |trimmed| trimmed.starts_with('@'));
+        at += brace_block_len(rest);
+    }
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    result
 }
 
 fn ensure_swift_import(text: &str) -> String {
@@ -1109,6 +1344,62 @@ fn rewrite_dart_imports(
 
 // ---------------------------------------------------------------- Compose
 
+/// Kotlin types that stay in `xds.ui`: option enums referenced by `ComponentDefaults` and shared
+/// cross-component data/option types so defaults and sibling composables share one type identity.
+const COMPOSE_STRIP_TYPES: &[&str] = &[
+    "AgentApprovalTone",
+    "AlertDialogTone",
+    "AspectRatioValue",
+    "AvatarPerson",
+    "AvatarSize",
+    "BadgeTone",
+    "Band",
+    "BandEdge",
+    "BannerTone",
+    "BarListSize",
+    "BarListTone",
+    "ButtonVariant",
+    "ChartSeries",
+    "ChartVariant",
+    "ControlSize",
+    "CopyButtonSize",
+    "CopyButtonVariant",
+    "DateTimePickerSize",
+    "DayMarks",
+    "DescriptionListLayout",
+    "DiffViewLayout",
+    "FabSize",
+    "FabTone",
+    "IconSize",
+    "MediaCardLayout",
+    "MenuAlign",
+    "MenuItem",
+    "MenuTriggerMode",
+    "MeterTone",
+    "NativeSelectSize",
+    "PopoverPlacement",
+    "ProgressRingSize",
+    "SelectOption",
+    "SkeletonShape",
+    "SourcesVariant",
+    "SparklineTone",
+    "SparklineVariant",
+    "SpinnerSize",
+    "SplitButtonVariant",
+    "StackLayout",
+    "StatusDotSize",
+    "StatusDotTone",
+    "StepItem",
+    "StepsLayout",
+    "TagInputSize",
+    "TextTone",
+    "TextVariant",
+    "ThumbnailRatio",
+    "ToastAction",
+    "TrackerSize",
+    "UploadFile",
+];
+
 fn render_compose(
     groups: &[&NativeGroup],
     compose_package: &str,
@@ -1116,10 +1407,92 @@ fn render_compose(
 ) -> Result<()> {
     for group in groups {
         let renamed = extract_template_source(NativeChannel::Compose, &group.template_path)?;
-        let rewritten = rewrite_kotlin_package(&renamed, compose_package);
+        let stripped = strip_kotlin_declarations(&renamed);
+        let rewritten = rewrite_kotlin_package(&stripped, compose_package);
         component_files.insert(group.file_name.clone(), rewritten);
     }
     Ok(())
+}
+
+fn kotlin_decl_name(line: &str) -> Option<String> {
+    const MODIFIERS: &[&str] = &[
+        "public ",
+        "internal ",
+        "sealed ",
+        "data ",
+        "enum ",
+        "value ",
+        "open ",
+        "abstract ",
+    ];
+    if line.is_empty() || line.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let mut rest = line;
+    while let Some(after) = MODIFIERS.iter().find_map(|m| rest.strip_prefix(m)) {
+        rest = after;
+    }
+    for kind in ["class ", "interface ", "object "] {
+        if let Some(after) = rest.strip_prefix(kind) {
+            let name: String = after
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !name.is_empty() {
+                return Some(name);
+            }
+        }
+    }
+    None
+}
+
+fn kotlin_decl_len(lines: &[&str]) -> usize {
+    let mut brace_depth = 0_i32;
+    let mut paren_depth = 0_i32;
+    let mut saw_brace = false;
+    for (idx, line) in lines.iter().enumerate() {
+        let (has_brace, _) = scan_delimiters(line, &mut brace_depth, &mut paren_depth);
+        if has_brace {
+            saw_brace = true;
+        }
+        if brace_depth <= 0 && paren_depth <= 0 {
+            if saw_brace {
+                return idx + 1;
+            }
+            // Bodyless class/data class (e.g. `data class AvatarPerson(...)`) ends once the
+            // parameter list closes, unless the next line opens a class body `{`.
+            let next_opens = lines
+                .get(idx + 1)
+                .is_some_and(|next| next.trim_start().starts_with('{'));
+            if !next_opens {
+                return idx + 1;
+            }
+        }
+    }
+    lines.len()
+}
+
+fn strip_kotlin_declarations(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<&str> = Vec::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let rest = &lines[at..];
+        let strip = kotlin_decl_name(lines[at])
+            .is_some_and(|name| COMPOSE_STRIP_TYPES.contains(&name.as_str()));
+        if !strip {
+            out.push(lines[at]);
+            at += 1;
+            continue;
+        }
+        pop_leading_trivia(&mut out, |trimmed| trimmed.starts_with('@'));
+        at += kotlin_decl_len(rest);
+    }
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    result
 }
 
 fn rewrite_kotlin_package(text: &str, target_package: &str) -> String {
@@ -1147,94 +1520,574 @@ fn rewrite_kotlin_package(text: &str, target_package: &str) -> String {
 
 // ---------------------------------------------------------------- GPUI
 
-const GPUI_PUBLIC_MODULES: &[&str] = &["theme", "labels", "defaults", "preview"];
+/// GPUI types that stay in `xds_ui`: option enums referenced by `Defaults` and shared
+/// cross-component types so defaults and sibling components share one type identity.
+const GPUI_STRIP_TYPES: &[&str] = &[
+    "AgentApprovalTone",
+    "AlertDialogTone",
+    "AspectRatioValue",
+    "AvatarSize",
+    "BadgeTone",
+    "BannerTone",
+    "BarListSize",
+    "BarListTone",
+    "ButtonVariant",
+    "ChartVariant",
+    "ControlSize",
+    "CopyButtonSize",
+    "CopyButtonVariant",
+    "DateRange",
+    "DateTimePickerSize",
+    "DescriptionListLayout",
+    "DiffViewLayout",
+    "DrawerSide",
+    "IconSize",
+    "MediaCardLayout",
+    "MenuAlign",
+    "MenuItem",
+    "MenuTriggerMode",
+    "MeterTone",
+    "NativeSelectSize",
+    "PopoverPlacement",
+    "ProgressRingSize",
+    "SelectOption",
+    "SkeletonShape",
+    "SortDirection",
+    "SourcesVariant",
+    "SparklineTone",
+    "SparklineVariant",
+    "SpinnerSize",
+    "SplitButtonVariant",
+    "StackLayout",
+    "StatusDotSize",
+    "StatusDotTone",
+    "StepsLayout",
+    "TableRow",
+    "TableRows",
+    "TagInputSize",
+    "TextTone",
+    "TextVariant",
+    "ThumbnailRatio",
+    "TrackerSize",
+];
+
+/// GPUI base-module types declared in a component file that must stay in `xds_ui::base` so
+/// ejected callers pass the same type identity to `xds_ui::base` APIs (e.g. `Choosing::Range`).
+const GPUI_STRIP_BASE_TYPES: &[&str] = &["RangeChoosing"];
+
+struct GpuiIndex {
+    /// Map from root-exported symbol name in `lib.rs` to the module stem that defines it.
+    root_owner: BTreeMap<String, String>,
+    /// Symbols exported by `xds_ui::base` (directly or re-exported).
+    base_exports: BTreeSet<String>,
+}
+
+impl GpuiIndex {
+    fn load() -> Result<Self> {
+        let lib_src = extract_template_source(NativeChannel::Gpui, "crates/acme-ui/src/lib.rs")?;
+        let base_src = extract_template_source(NativeChannel::Gpui, "crates/acme-ui/src/base.rs")?;
+        let mut root_owner = BTreeMap::new();
+        for stmt in joined_rust_uses(&lib_src) {
+            let Some(rest) = stmt.trim().strip_prefix("pub use ") else {
+                continue;
+            };
+            let rest = rest.trim_end_matches(';').trim();
+            if let Some((module, items)) = parse_rust_use_group(rest) {
+                if module == "xds_tokens" || module == "chrono" {
+                    continue;
+                }
+                for (name, alias) in items {
+                    let exported = alias.unwrap_or(name);
+                    if exported != "_" {
+                        root_owner.insert(exported, module.clone());
+                    }
+                }
+            }
+        }
+        let mut base_exports = BTreeSet::new();
+        for stmt in joined_rust_uses(&base_src) {
+            let Some(rest) = stmt.trim().strip_prefix("pub use ") else {
+                continue;
+            };
+            let rest = rest.trim_end_matches(';').trim();
+            if let Some(after_crate) = rest.strip_prefix("crate::")
+                && let Some((_, items)) = parse_rust_use_group(after_crate)
+            {
+                for (name, alias) in items {
+                    let exported = alias.unwrap_or(name);
+                    if exported != "_" {
+                        base_exports.insert(exported);
+                    }
+                }
+            }
+        }
+        // Also collect items defined directly in `base.rs` (`pub fn`, `pub struct`, etc.).
+        for line in base_src.lines() {
+            if line.starts_with(char::is_whitespace) {
+                continue;
+            }
+            for prefix in [
+                "pub fn ",
+                "pub const fn ",
+                "pub struct ",
+                "pub enum ",
+                "pub trait ",
+                "pub type ",
+                "pub const ",
+            ] {
+                if let Some(rest) = line.strip_prefix(prefix) {
+                    let ident: String = rest
+                        .chars()
+                        .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                        .collect();
+                    if !ident.is_empty() {
+                        base_exports.insert(ident);
+                    }
+                }
+            }
+        }
+        Ok(Self {
+            root_owner,
+            base_exports,
+        })
+    }
+}
+
+/// Joins multi-line top-level `use` / `pub use` statements into single strings.
+fn joined_rust_uses(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        if let Some(buf) = &mut current {
+            buf.push(' ');
+            buf.push_str(line.trim());
+            if line.trim_end().ends_with(';') {
+                out.push(current.take().unwrap_or_default());
+            }
+            continue;
+        }
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
+            if line.trim_end().ends_with(';') {
+                out.push(line.to_owned());
+            } else {
+                current = Some(line.to_owned());
+            }
+        }
+    }
+    if let Some(buf) = current {
+        out.push(buf);
+    }
+    out
+}
+
+type RustUseItem = (String, Option<String>);
+type RustUseGroup = (String, Vec<RustUseItem>);
+
+/// Parses `<module>::<item>` or `<module>::{a, b as c}` into `(module, Vec<(name, Option<alias>)>)`.
+fn parse_rust_use_group(path: &str) -> Option<RustUseGroup> {
+    let (module, tail) = path.split_once("::")?;
+    let module = module.trim().to_owned();
+    let tail = tail.trim();
+    let parse_leaf = |entry: &str| -> Option<(String, Option<String>)> {
+        let entry = entry.trim();
+        if entry.is_empty() {
+            return None;
+        }
+        if let Some((name, alias)) = entry.split_once(" as ") {
+            Some((name.trim().to_owned(), Some(alias.trim().to_owned())))
+        } else {
+            Some((entry.to_owned(), None))
+        }
+    };
+    if let Some(inner) = tail.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+        let items = inner.split(',').filter_map(parse_leaf).collect();
+        Some((module, items))
+    } else {
+        Some((module, parse_leaf(tail).into_iter().collect()))
+    }
+}
+
+fn rust_item_len(lines: &[&str]) -> usize {
+    let mut brace_depth = 0_i32;
+    let mut paren_depth = 0_i32;
+    let mut opened_brace = false;
+    for (idx, line) in lines.iter().enumerate() {
+        let (saw_brace, _) = scan_delimiters(line, &mut brace_depth, &mut paren_depth);
+        if saw_brace {
+            opened_brace = true;
+        }
+        let code = line.split("//").next().unwrap_or_default().trim_end();
+        if brace_depth <= 0 && paren_depth <= 0 && (opened_brace || code.ends_with(';')) {
+            return idx + 1;
+        }
+    }
+    lines.len()
+}
+
+/// Returns `(kind, type_name)` when `line` begins a top-level `pub struct`, `pub enum`, or `impl`.
+fn rust_decl_target(lines: &[&str]) -> Option<(&'static str, String)> {
+    let line = *lines.first()?;
+    if line.is_empty() || line.starts_with(char::is_whitespace) {
+        return None;
+    }
+    for (prefix, kind) in [("pub enum ", "type"), ("pub struct ", "type")] {
+        if let Some(after) = line.strip_prefix(prefix) {
+            let name: String = after
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !name.is_empty() {
+                return Some((kind, name));
+            }
+        }
+    }
+    if line.starts_with("impl ") || line.starts_with("impl<") {
+        let mut header = String::new();
+        for l in lines {
+            header.push_str(l);
+            header.push(' ');
+            if l.contains('{') {
+                break;
+            }
+        }
+        let before_brace = header.split('{').next().unwrap_or_default();
+        let before_where = before_brace.split(" where ").next().unwrap_or(before_brace);
+        let target_segment = if let Some((_, after_for)) = before_where.rsplit_once(" for ") {
+            after_for.trim()
+        } else {
+            let after_impl = before_where.strip_prefix("impl").unwrap_or(before_where);
+            // Skip optional generic `<...>` right after `impl`.
+            let mut rest = after_impl.trim_start();
+            if rest.starts_with('<') {
+                let mut depth = 0_i32;
+                let mut end = 0;
+                for (i, ch) in rest.char_indices() {
+                    match ch {
+                        '<' => depth += 1,
+                        '>' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                end = i + 1;
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                rest = rest[end..].trim_start();
+            }
+            rest
+        };
+        let name: String = target_segment
+            .chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+            .collect();
+        if !name.is_empty() {
+            return Some(("impl", name));
+        }
+    }
+    None
+}
+
+/// Removes `#[cfg(test)]` items and declarations/impls of `GPUI_STRIP_TYPES` /
+/// `GPUI_STRIP_BASE_TYPES`, returning the cleaned source and the stripped root/base type names.
+fn strip_rust_items(text: &str) -> (String, BTreeSet<String>, BTreeSet<String>) {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<&str> = Vec::new();
+    let mut stripped_types = BTreeSet::new();
+    let mut stripped_base_types = BTreeSet::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let rest = &lines[at..];
+        if lines[at].trim() == "#[cfg(test)]" {
+            pop_leading_trivia(&mut out, |trimmed| trimmed.starts_with("#["));
+            // Skip `#[cfg(test)]` plus any stacked attributes and the item it annotates.
+            at += 1;
+            while at < lines.len()
+                && (lines[at].trim().is_empty()
+                    || lines[at].trim_start().starts_with('#')
+                    || lines[at].trim_start().starts_with("///"))
+            {
+                at += 1;
+            }
+            if at < lines.len() {
+                at += rust_item_len(&lines[at..]);
+            }
+            continue;
+        }
+        if let Some((kind, name)) = rust_decl_target(rest)
+            && (GPUI_STRIP_TYPES.contains(&name.as_str())
+                || GPUI_STRIP_BASE_TYPES.contains(&name.as_str()))
+        {
+            if kind == "type" {
+                if GPUI_STRIP_BASE_TYPES.contains(&name.as_str()) {
+                    stripped_base_types.insert(name);
+                } else {
+                    stripped_types.insert(name);
+                }
+            }
+            // Pop stacked attributes (including multi-line `#[derive(...)]`) and doc comments.
+            while let Some(&last) = out.last() {
+                let trimmed = last.trim();
+                if trimmed.starts_with("///") || trimmed.starts_with("#[") {
+                    out.pop();
+                } else if trimmed.ends_with(")]") {
+                    while let Some(prev) = out.pop() {
+                        if prev.trim_start().starts_with("#[") {
+                            break;
+                        }
+                    }
+                } else {
+                    break;
+                }
+            }
+            if out.last().is_some_and(|line| line.is_empty()) {
+                out.pop();
+            }
+            at += rust_item_len(rest);
+            continue;
+        }
+        out.push(lines[at]);
+        at += 1;
+    }
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    (result, stripped_types, stripped_base_types)
+}
+
+fn route_gpui_item(
+    module: Option<&str>,
+    name: &str,
+    ejected_stems: &BTreeSet<&str>,
+    index: &GpuiIndex,
+) -> String {
+    if module == Some("base") {
+        return format!("xds_ui::base::{name}");
+    }
+    if GPUI_STRIP_TYPES.contains(&name) {
+        return format!("xds_ui::{name}");
+    }
+    if index.base_exports.contains(name) {
+        return format!("xds_ui::base::{name}");
+    }
+    if let Some(mod_name) = module {
+        if ejected_stems.contains(mod_name) {
+            return format!("super::{mod_name}::{name}");
+        }
+        return format!("xds_ui::{name}");
+    }
+    if let Some(owner) = index.root_owner.get(name)
+        && ejected_stems.contains(owner.as_str())
+    {
+        return format!("super::{owner}::{name}");
+    }
+    format!("xds_ui::{name}")
+}
+
+fn rewrite_inline_crate_paths(
+    line: &str,
+    ejected_stems: &BTreeSet<&str>,
+    index: &GpuiIndex,
+) -> String {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with("///") || trimmed.starts_with("//!") {
+        return line.to_owned();
+    }
+    let mut line = line
+        .replace("xds_tokens::", "xds_ui::tokens::")
+        .replace("crate::base::", "xds_ui::base::");
+    // Rewrite standalone `chrono::` references that are not already under `base::chrono::`.
+    if line.contains("chrono::") && !line.contains("base::chrono::") {
+        line = line.replace("chrono::", "xds_ui::base::chrono::");
+    }
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line.as_str();
+    while let Some(pos) = rest.find("crate::") {
+        out.push_str(&rest[..pos]);
+        let after = &rest[pos + "crate::".len()..];
+        let first: String = after
+            .chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+            .collect();
+        let after_first = &after[first.len()..];
+        if let Some(after_colons) = after_first.strip_prefix("::") {
+            let second: String = after_colons
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !second.is_empty()
+                && first
+                    .chars()
+                    .next()
+                    .is_some_and(|ch| ch.is_ascii_lowercase())
+            {
+                let routed = route_gpui_item(Some(&first), &second, ejected_stems, index);
+                out.push_str(&routed);
+                rest = &after_colons[second.len()..];
+                continue;
+            }
+        }
+        if first.is_empty() {
+            out.push_str("crate::");
+            rest = after;
+        } else {
+            let routed = route_gpui_item(None, &first, ejected_stems, index);
+            out.push_str(&routed);
+            rest = after_first;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn rewrite_rust_use_stmt(
+    stmt: &str,
+    ejected_stems: &BTreeSet<&str>,
+    index: &GpuiIndex,
+) -> Vec<String> {
+    let trimmed = stmt.trim();
+    if trimmed == "use xds_tokens as tokens;" {
+        return vec!["use xds_ui::tokens as tokens;".to_owned()];
+    }
+    if let Some(after) = trimmed.strip_prefix("use xds_tokens::") {
+        return vec![format!("use xds_ui::tokens::{after}")];
+    }
+    if let Some(after) = trimmed.strip_prefix("use chrono::") {
+        return vec![format!("use xds_ui::base::chrono::{after}")];
+    }
+    if let Some(after) = trimmed.strip_prefix("use unicode_normalization::") {
+        return vec![format!("use xds_ui::base::unicode_normalization::{after}")];
+    }
+    let Some(after) = trimmed.strip_prefix("use crate::") else {
+        return vec![stmt.to_owned()];
+    };
+    let path = after.trim_end_matches(';').trim();
+    if path == "base::ext::*" {
+        return vec!["use xds_ui::base::ext::*;".to_owned()];
+    }
+    if let Some(rest) = path.strip_prefix("base::") {
+        return vec![format!("use xds_ui::base::{rest};")];
+    }
+    if let Some((module, items)) = parse_rust_use_group(path) {
+        return items
+            .into_iter()
+            .map(|(name, alias)| {
+                let target = route_gpui_item(Some(&module), &name, ejected_stems, index);
+                match alias {
+                    Some(alias) => format!("use {target} as {alias};"),
+                    None => format!("use {target};"),
+                }
+            })
+            .collect();
+    }
+    // Single root import `use crate::Foo;` or `use crate::Foo as _;`.
+    let (name, alias) = match path.split_once(" as ") {
+        Some((n, a)) => (n.trim(), Some(a.trim())),
+        None => (path, None),
+    };
+    let target = route_gpui_item(None, name, ejected_stems, index);
+    vec![match alias {
+        Some(alias) => format!("use {target} as {alias};"),
+        None => format!("use {target};"),
+    }]
+}
 
 fn render_gpui(
-    catalog: &NativeCatalog,
+    _catalog: &NativeCatalog,
     groups: &[&NativeGroup],
     ejected_files: &BTreeSet<String>,
     component_files: &mut BTreeMap<String, String>,
-    support_files: &mut BTreeMap<String, String>,
+    _support_files: &mut BTreeMap<String, String>,
 ) -> Result<()> {
-    let all_component_stems: BTreeSet<&str> = catalog
-        .groups
-        .iter()
-        .filter_map(|group| group.file_name.strip_suffix(".rs"))
-        .collect();
     let ejected_stems: BTreeSet<&str> = ejected_files
         .iter()
         .filter_map(|file| file.strip_suffix(".rs"))
         .collect();
-    let tpl = template::template();
+    let index = GpuiIndex::load()?;
 
-    let mut queue: Vec<(String, String, bool)> = groups
-        .iter()
-        .map(|group| (group.file_name.clone(), group.template_path.clone(), true))
-        .collect();
-    let mut visited: BTreeSet<String> = BTreeSet::new();
-
-    while let Some((file_name, tpl_path, is_component)) = queue.pop() {
-        if !visited.insert(file_name.clone()) {
-            continue;
-        }
-        let renamed = extract_template_source(NativeChannel::Gpui, &tpl_path)?;
-        let (rewritten, helpers) =
-            rewrite_rust_imports(&renamed, &ejected_stems, &all_component_stems, &tpl.files);
-        for helper in helpers {
-            let helper_file = format!("{helper}.rs");
-            if !visited.contains(&helper_file) {
-                let helper_tpl = format!("crates/acme-ui/src/{helper_file}");
-                queue.push((helper_file, helper_tpl, false));
-            }
-        }
-        if is_component {
-            component_files.insert(file_name, rewritten);
-        } else {
-            support_files.insert(file_name, rewritten);
-        }
+    for group in groups {
+        let renamed = extract_template_source(NativeChannel::Gpui, &group.template_path)?;
+        let (stripped, stripped_types, stripped_base_types) = strip_rust_items(&renamed);
+        let rewritten = rewrite_rust_source(
+            &stripped,
+            &stripped_types,
+            &stripped_base_types,
+            &ejected_stems,
+            &index,
+        );
+        component_files.insert(group.file_name.clone(), rewritten);
     }
     Ok(())
 }
 
-fn rewrite_rust_imports(
+fn rewrite_rust_source(
     text: &str,
+    stripped_types: &BTreeSet<String>,
+    stripped_base_types: &BTreeSet<String>,
     ejected_stems: &BTreeSet<&str>,
-    all_component_stems: &BTreeSet<&str>,
-    template_files: &template::Files,
-) -> (String, Vec<String>) {
-    let mut out = Vec::new();
-    let mut helpers = Vec::new();
+    index: &GpuiIndex,
+) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut at = 0;
+    let mut has_base_ext = false;
 
-    for line in text.lines() {
+    while at < lines.len() {
+        let line = lines[at];
         let trimmed = line.trim_start();
-        let Some(after) = trimmed.strip_prefix("use crate::") else {
-            out.push(line.to_owned());
+        if !line.starts_with(char::is_whitespace) && trimmed.starts_with("use ") {
+            let mut stmt = line.to_owned();
+            while !stmt.trim_end().ends_with(';') && at + 1 < lines.len() {
+                at += 1;
+                stmt.push(' ');
+                stmt.push_str(lines[at].trim());
+            }
+            for rewritten in rewrite_rust_use_stmt(&stmt, ejected_stems, index) {
+                if rewritten == "use xds_ui::base::ext::*;" {
+                    has_base_ext = true;
+                }
+                out.push(rewritten);
+            }
+            at += 1;
             continue;
-        };
-        let indent = &line[..line.len() - trimmed.len()];
-        let module: String = after
-            .chars()
-            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
-            .collect();
-        if ejected_stems.contains(module.as_str()) {
-            out.push(format!("{indent}use super::{after}"));
-        } else if GPUI_PUBLIC_MODULES.contains(&module.as_str())
-            || all_component_stems.contains(module.as_str())
-        {
-            out.push(format!("{indent}use xds_ui::{after}"));
-        } else if template_files.contains_key(&format!("crates/acme-ui/src/{module}.rs")) {
-            helpers.push(module);
-            out.push(format!("{indent}use super::{after}"));
-        } else {
-            out.push(format!("{indent}use xds_ui::{after}"));
         }
+        out.push(rewrite_inline_crate_paths(line, ejected_stems, index));
+        at += 1;
+    }
+
+    // Insert the base extension traits prelude and any types stripped from this file right after
+    // leading module doc comments (`//!`).
+    let mut preamble = Vec::new();
+    if !has_base_ext {
+        preamble.push("#[allow(unused_imports)]".to_owned());
+        preamble.push("use xds_ui::base::ext::*;".to_owned());
+    }
+    if !stripped_types.is_empty() {
+        let list: Vec<&str> = stripped_types.iter().map(String::as_str).collect();
+        preamble.push("#[allow(unused_imports)]".to_owned());
+        preamble.push(format!("use xds_ui::{{{}}};", list.join(", ")));
+    }
+    if !stripped_base_types.is_empty() {
+        let list: Vec<&str> = stripped_base_types.iter().map(String::as_str).collect();
+        preamble.push("#[allow(unused_imports)]".to_owned());
+        preamble.push(format!("use xds_ui::base::{{{}}};", list.join(", ")));
+    }
+    if !preamble.is_empty() {
+        let insert_at = out
+            .iter()
+            .position(|line| !line.starts_with("//!") && !line.is_empty())
+            .unwrap_or(0);
+        out.splice(insert_at..insert_at, preamble);
     }
 
     let mut result = out.join("\n");
     if text.ends_with('\n') {
         result.push('\n');
     }
-    (result, helpers)
+    result
 }
 
 #[cfg(test)]
@@ -1326,10 +2179,61 @@ mod tests {
     }
 
     #[test]
-    fn a_swift_component_whose_copy_does_not_compile_says_so() {
-        let of = |name: &str| NativeChannel::Swift.caveat(&BTreeSet::from([name.to_owned()]));
-        assert_eq!(of("Badge"), None);
-        assert!(of("Card").is_some_and(|text| text.contains("Card (`ResolvedCardAppearance`)")));
+    fn gpui_copies_leave_no_crate_or_tokens_imports_and_strip_defaults_types() {
+        let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");
+        let all: BTreeSet<String> = catalog
+            .groups
+            .iter()
+            .flat_map(|group| group.components.iter().cloned())
+            .collect();
+        let rendered = catalog.render_ejected(&all, "").expect("gpui --all");
+        assert!(rendered.support_files.is_empty());
+        for (file, text) in &rendered.component_files {
+            assert!(
+                !text.contains("#[cfg(test)]"),
+                "{file} still contains #[cfg(test)]"
+            );
+            assert!(
+                !text.contains("xds_tokens"),
+                "{file} still references xds_tokens"
+            );
+            for line in text.lines() {
+                let trimmed = line.trim_start();
+                if trimmed.starts_with("///") || trimmed.starts_with("//!") {
+                    continue;
+                }
+                assert!(
+                    !line.contains("crate::"),
+                    "{file} still contains crate:: in: {line}"
+                );
+            }
+        }
+        let components_rs = &rendered.component_files["components.rs"];
+        assert!(!components_rs.contains("pub enum ButtonVariant"));
+        assert!(!components_rs.contains("pub enum ControlSize"));
+        assert!(components_rs.contains("use xds_ui::{"));
+    }
+
+    #[test]
+    fn compose_copies_strip_defaults_types_and_never_import_coil() {
+        let catalog = NativeCatalog::load(NativeChannel::Compose).expect("the catalog");
+        let all: BTreeSet<String> = catalog
+            .groups
+            .iter()
+            .flat_map(|group| group.components.iter().cloned())
+            .collect();
+        let rendered = catalog
+            .render_ejected(&all, "com.example.ui")
+            .expect("compose --all");
+        for (file, text) in &rendered.component_files {
+            assert!(
+                text.starts_with("package com.example.ui\n\nimport xds.ui.*\n"),
+                "{file} missing rewritten package/import"
+            );
+            assert!(!text.contains("coil3."), "{file} still imports coil3");
+        }
+        assert!(!rendered.component_files["Button.kt"].contains("enum class ButtonVariant"));
+        assert!(!rendered.component_files["Button.kt"].contains("enum class ControlSize"));
     }
 
     #[test]
@@ -1431,10 +2335,6 @@ class Tag extends StatelessWidget {
                 }
             }
         }
-        let known: Vec<(String, String)> = SWIFT_GAPS
-            .iter()
-            .map(|&(component, name)| (component.to_owned(), name.to_owned()))
-            .collect();
-        assert_eq!(missing, known);
+        assert_eq!(missing, Vec::<(String, String)>::new());
     }
 }

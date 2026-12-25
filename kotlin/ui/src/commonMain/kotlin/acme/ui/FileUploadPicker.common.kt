@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
  * return a safe no-op; apps can always supply [FileUpload]'s `onPick`.
  */
 @Composable
-internal expect fun rememberPlatformFilePicker(
+expect fun rememberPlatformFilePicker(
     accept: String?,
     multiple: Boolean,
     onResult: (List<UploadFile>) -> Unit,

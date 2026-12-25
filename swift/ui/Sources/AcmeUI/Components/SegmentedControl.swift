@@ -48,7 +48,7 @@ public struct AcmeSegmentedControl<Value: Hashable & Sendable>: View {
                         value = option.value
                     }
                 } label: {
-                    AcmeText(
+                    AcmeText.styled(
                         option.label,
                         variant: .label,
                         tone: .inherit,

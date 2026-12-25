@@ -72,7 +72,7 @@ public struct AcmeSteps: View {
                     )
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: theme.space.s1) {
-                    AcmeText(
+                    AcmeText.styled(
                         item.label, variant: .label, tone: .inherit,
                         color: item.disabled ? theme.colors.textDisabled : theme.colors.textPrimary
                     )

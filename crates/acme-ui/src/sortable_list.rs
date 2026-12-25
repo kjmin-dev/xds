@@ -20,6 +20,7 @@ use crate::DirectionalExt as _;
 use crate::IconSize;
 use crate::TextTone;
 use crate::TextVariant;
+use crate::base::scrollers_around;
 use crate::color;
 use crate::components::shadow;
 use crate::controls::focus_handle;
@@ -29,7 +30,6 @@ use crate::icon;
 use crate::icon_button;
 use crate::labels;
 use crate::palette;
-use crate::scroll_area::scrollers_around;
 use crate::text;
 use crate::theme;
 

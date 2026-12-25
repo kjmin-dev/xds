@@ -28,7 +28,7 @@ use std::rc::Rc;
 type NumberHandler = Rc<dyn Fn(&Option<f64>, &mut Window, &mut App)>;
 
 fn separators(tag: &str) -> (&'static str, &'static str) {
-    crate::date_picker::CalendarLocale::from_tag(tag).number_separators()
+    crate::calendar_locale::CalendarLocale::from_tag(tag).number_separators()
 }
 
 fn normalize_zero(value: f64) -> f64 {

@@ -86,7 +86,7 @@ fun <T> Accordion(
 }
 
 /** The values that are open after [value]'s title is pressed. */
-internal fun <T> toggled(expanded: Set<T>, value: T, multiple: Boolean): Set<T> = when {
+fun <T> toggled(expanded: Set<T>, value: T, multiple: Boolean): Set<T> = when {
     value in expanded -> expanded - value
     multiple -> expanded + value
     else -> setOf(value)

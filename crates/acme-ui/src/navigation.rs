@@ -17,6 +17,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
 };
 
+use crate::base::ext::*;
 use crate::components::count_text;
 use crate::controls::{IconSize, ListRow, ValueHandler, icon, icon_filled};
 use crate::direction::{DirectionalExt as _, direction};

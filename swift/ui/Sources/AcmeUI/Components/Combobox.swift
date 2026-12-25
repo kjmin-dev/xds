@@ -172,7 +172,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         let removeHitSize = theme.sizes.badge + theme.space.s1
 
         return HStack(spacing: 0) {
-            AcmeText(
+            AcmeText.styled(
                 option.label,
                 variant: .footnote,
                 tone: .inherit,
@@ -215,7 +215,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
 
         return VStack(alignment: .leading, spacing: theme.space.s1_5) {
             if let label {
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .label,
                     tone: .inherit,
@@ -225,7 +225,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
 
             HStack(alignment: .center, spacing: theme.space.s2) {
                 if chosen.isEmpty {
-                    AcmeText(
+                    AcmeText.styled(
                         placeholder,
                         variant: .body,
                         tone: .inherit,

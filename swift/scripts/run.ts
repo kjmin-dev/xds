@@ -406,11 +406,10 @@ if (import.meta.main) {
   } else if (mode === "check") {
     const udid = await build();
     await all([runUnitTests(udid), render(udid)]);
-    // Some unit tests measure time, so what takes all the cores there are comes after them.
-    await all([
-      runDeviceTestsOnceForEachChange(udid),
-      checkSampleApp(appDir, appProject, products),
-    ]);
+    // Some unit tests measure time, so what takes all the cores there are comes after them, and one
+    // after the other: beside a device's first boot, this compilation took two minutes in CI.
+    await all([checkSampleApp(appDir, appProject, products)]);
+    await all([runDeviceTestsOnceForEachChange(udid)]);
   } else if (mode === "build") {
     await runXcodebuild(
       [

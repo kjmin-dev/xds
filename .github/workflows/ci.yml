@@ -641,7 +641,13 @@ jobs:
     name: SwiftUI (macOS)
     # @if template
     needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'swift')
+    # Both checks in one job: a macOS runner is what a pull request waits for longest, and the
+    # second one uses the library that the first has built.
+    if: >-
+      contains(fromJSON(needs.plan.outputs.jobs), 'swift') ||
+      contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     # @endif
     runs-on: macos-latest
     timeout-minutes: 15
@@ -659,12 +665,45 @@ jobs:
           restore-keys: swift-derived-${{ runner.os }}-
       - env:
           XDS_PREVIEW_QUICK: "1"
+        # @if template
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'swift')
+        # @endif
         run: mise run check:swift
       - if: github.ref == 'refs/heads/main' && steps.swift-derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: swift/build/DerivedData
           key: ${{ steps.swift-derived.outputs.cache-primary-key }}
+      # @if template
+      # The library's check needs the xds binary. A push to main does not run the check, but builds
+      # the binary when no cache has its dependencies, because only main saves one.
+      - if: github.ref == 'refs/heads/main' || contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+        uses: jdx/mise-action@v5
+        with:
+          install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - id: rust-swift-xds
+        if: github.ref == 'refs/heads/main' || contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: rust-swift-xds
+          lookup-only: ${{ !contains(fromJSON(needs.plan.outputs.jobs), 'library-swift') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: github.ref == 'refs/heads/main' && steps.rust-swift-xds.outputs.cache-hit != 'true'
+        run: cargo build --package xds
+      - if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+        env:
+          # Where the step below finds the pictures that differ.
+          TMPDIR: ${{ runner.temp }}
+        run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: swift-library-differences
+          path: ${{ runner.temp }}/xds-swift-pm-consumer-compare
+          if-no-files-found: ignore
+          retention-days: 7
+      # @endif
 
   # @endif
   # @if template
@@ -917,45 +956,6 @@ jobs:
       - run: tar -xzf ci-build.tar.gz
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
-
-  # Runs in parallel with swift on packaging/CLI PRs (skipped on routine PRs and main) so two
-  # iOS Simulator cold boots never stack serially on one VM.
-  library-swift:
-    name: Swift library (macOS)
-    needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
-    runs-on: macos-latest
-    timeout-minutes: 15
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-        with:
-          install_args: rust node
-          cache_save: ${{ github.ref == 'refs/heads/main' }}
-      # Exact-hit restore of main's swift-derived cache lets consumer.ts link prebuilt AcmeUI.o
-      # when swift/ui/** is unchanged instead of recompiling the scaffold package from scratch.
-      - id: swift-derived
-        uses: actions/cache/restore@v6
-        with:
-          path: swift/build/DerivedData
-          key: swift-derived-${{ runner.os }}-${{ hashFiles('swift/ui/**') }}
-      # Cache only the macOS xds binary built here so this job never downloads GPUI's larger cache.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: rust-swift-xds
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - env:
-          XDS_SWIFT_TRUST_PREBUILT: ${{ steps.swift-derived.outputs.cache-hit == 'true' && '1' || '0' }}
-        run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: swift-library-differences
-          path: /tmp/xds-swift-pm-consumer-compare
-          if-no-files-found: ignore
-          retention-days: 7
 
   # The one check the main branch requires. It passes when every job the plan chose passed, and
   # fails otherwise. It asks each of them for success, rather than looking for a failure: a job

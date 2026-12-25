@@ -30,10 +30,11 @@ use acme_ui::{
     TableData, TableRow, TableRows, TableSort, TreeNode, TreeView, UploadFile,
 };
 use gpui_kit::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, InteractiveElement as _,
-    IntoElement, KeyDownEvent, Keystroke, Modifiers, ParentElement as _, PlatformInput, Render,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, VisualTestAppContext,
-    Window, WindowBounds, WindowOptions, div, point, px, size,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, HeadlessAppContext,
+    InteractiveElement as _, IntoElement, KeyDownEvent, Keystroke, Modifiers, MouseButton,
+    MouseDownEvent, MouseUpEvent, ParentElement as _, Pixels, PlatformInput, Point, Render,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, WindowBounds,
+    WindowOptions, div, point, px, size,
 };
 
 const WIDTH: f32 = 960.0;
@@ -60,7 +61,7 @@ impl Render for BenchView {
 }
 
 struct Bench {
-    cx: VisualTestAppContext,
+    cx: HeadlessAppContext,
     shots: Option<PathBuf>,
 }
 
@@ -79,9 +80,10 @@ fn median(times: &mut [f64]) -> f64 {
 
 impl Bench {
     fn new(shots: Option<PathBuf>) -> Self {
-        let mut cx = VisualTestAppContext::with_asset_source(
-            gpui_kit::platform::current_platform(false),
+        let mut cx = HeadlessAppContext::with_platform(
+            gpui_kit::platform::current_platform(true).text_system(),
             Arc::new(gpui_kit::assets::Assets),
+            gpui_kit::platform::current_headless_renderer,
         );
         cx.update(|cx| {
             acme_ui::init(cx);
@@ -101,11 +103,11 @@ impl Bench {
         let page = scroll.clone();
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds {
-                origin: point(px(-10_000.0), px(-10_000.0)),
+                origin: point(px(0.0), px(0.0)),
                 size: size(px(WIDTH), px(HEIGHT)),
             })),
             focus: false,
-            show: true,
+            show: false,
             ..Default::default()
         };
         let window = self
@@ -180,6 +182,45 @@ impl Bench {
             })
             .expect("the window is open");
         self.cx.run_until_parked();
+    }
+
+    /// Types into the focused field.
+    fn enter(&mut self, window: AnyWindowHandle, keys: [&'static str; 2]) {
+        for key in keys {
+            let keystroke = Keystroke::parse(key).expect("a keystroke");
+            self.cx
+                .update_window(window, |_, window, cx| {
+                    window.dispatch_keystroke(keystroke, cx);
+                })
+                .expect("the window is open");
+        }
+        self.cx.run_until_parked();
+    }
+
+    fn click(&mut self, window: AnyWindowHandle, position: Point<Pixels>) {
+        let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+        for input in [
+            PlatformInput::MouseDown(MouseDownEvent {
+                button,
+                position,
+                modifiers,
+                click_count: 1,
+                first_mouse: false,
+            }),
+            PlatformInput::MouseUp(MouseUpEvent {
+                button,
+                position,
+                modifiers,
+                click_count: 1,
+            }),
+        ] {
+            self.cx
+                .update_window(window, |_, window, cx| {
+                    let _ = window.dispatch_event(input, cx);
+                })
+                .expect("the window is open");
+            self.cx.run_until_parked();
+        }
     }
 
     fn focus_next(&mut self, window: AnyWindowHandle) {
@@ -718,9 +759,7 @@ fn bench_select(bench: &mut Bench, n: usize) {
     });
     let shut = bench.frames(window, || {});
     // The field is the first thing on the page, under its label.
-    bench
-        .cx
-        .simulate_click(window, point(px(120.0), px(58.0)), Modifiers::default());
+    bench.click(window, point(px(120.0), px(58.0)));
     for _ in 0..4 {
         bench.frame(window);
     }
@@ -792,7 +831,7 @@ fn bench_combobox(bench: &mut Bench, n: usize) {
         ms(median(&mut drawn))
     );
 
-    bench.cx.simulate_input(window, "sa");
+    bench.enter(window, ["s", "a"]);
     for _ in 0..3 {
         bench.frame(window);
     }

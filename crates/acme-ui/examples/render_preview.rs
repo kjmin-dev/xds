@@ -7,12 +7,13 @@
 //!
 //! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. `--pages <n>` draws the
 //! first `n` pages of each mode, and every overlay. They are at the standard contrast, whatever
-//! the Mac is set to, or at more contrast with `--more-contrast`, and left to right whatever its
-//! language, or right to left with `--rtl`. GPUI draws them with the
-//! Metal renderer a window uses, at the main display's scale, on a clock that only moves when
-//! this program moves it. So two builds of the components that draw the same pixels give the
-//! same files on the same Mac, which is what the library's consumer check compares
-//! (`crates-io/consumer.ts` in the xds repository).
+//! the machine is set to, or at more contrast with `--more-contrast`, and left to right whatever
+//! its language, or right to left with `--rtl`. GPUI lays them out with the system's fonts and
+//! draws them with the renderer its windows use, Metal on macOS and Vulkan on Linux, but into no
+//! window: so it needs no display, and draws two pixels to a point whatever the display has. The
+//! clock only moves when this program moves it. So two builds of the components that draw the
+//! same pixels give the same files on the same machine, which is what the library's consumer
+//! check compares (`crates-io/consumer.ts` in the xds repository).
 //!
 //! The scrollbars are the exception: GPUI Component shows and hides them on the real clock. The
 //! pictures keep them in view, so that a scrollbar is in a picture or not by what the components
@@ -27,7 +28,7 @@ use acme_ui::{DesignPreview, Direction, PreviewOverlay};
 use gpui_kit::component::Theme;
 use gpui_kit::component::scroll::ScrollbarMode;
 use gpui_kit::{
-    AnyWindowHandle, AppContext as _, Bounds, Entity, VisualTestAppContext, WindowBounds,
+    AnyWindowHandle, AppContext as _, Bounds, Entity, HeadlessAppContext, WindowBounds,
     WindowOptions, point, px, size,
 };
 
@@ -89,9 +90,10 @@ fn main() {
     }
     std::fs::create_dir_all(&out).expect("the output directory could not be made");
 
-    let mut cx = VisualTestAppContext::with_asset_source(
-        gpui_kit::platform::current_platform(false),
+    let mut cx = HeadlessAppContext::with_platform(
+        gpui_kit::platform::current_platform(true).text_system(),
         Arc::new(gpui_kit::assets::Assets),
+        gpui_kit::platform::current_headless_renderer,
     );
     cx.update(|cx| {
         acme_ui::init(cx);
@@ -114,7 +116,7 @@ fn main() {
 
         let (window, preview) = open(&mut cx, 0.0, None);
         settle(&mut cx, window);
-        let height = cx.read(|cx| f32::from(preview.read(cx).scroll_height()));
+        let height = cx.update(|cx| f32::from(preview.read(cx).scroll_height()));
         let pages = ((height / HEIGHT).ceil() as usize + 1).min(most_pages);
         for page in 0..pages {
             // The last page stops where the page does.
@@ -150,17 +152,17 @@ fn main() {
 /// A window off screen, at the size the app opens the preview at, with the preview as a script
 /// asks for it.
 fn open(
-    cx: &mut VisualTestAppContext,
+    cx: &mut HeadlessAppContext,
     offset: f32,
     overlay: Option<PreviewOverlay>,
 ) -> (AnyWindowHandle, Entity<DesignPreview>) {
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds {
-            origin: point(px(-10_000.0), px(-10_000.0)),
+            origin: point(px(0.0), px(0.0)),
             size: size(px(WIDTH), px(HEIGHT)),
         })),
         focus: false,
-        show: true,
+        show: false,
         ..Default::default()
     };
     cx.update(|cx| {
@@ -172,7 +174,7 @@ fn open(
 }
 
 /// Draws frame after frame on the program's clock.
-fn settle(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
+fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) {
     for _ in 0..FRAMES {
         cx.update_window(window, |_, window, cx| {
             window.refresh();
@@ -184,7 +186,7 @@ fn settle(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
     }
 }
 
-fn save(cx: &mut VisualTestAppContext, window: AnyWindowHandle, out: &Path, name: &str) {
+fn save(cx: &mut HeadlessAppContext, window: AnyWindowHandle, out: &Path, name: &str) {
     let picture = cx
         .capture_screenshot(window)
         .expect("the window could not be drawn into a picture");
@@ -193,7 +195,7 @@ fn save(cx: &mut VisualTestAppContext, window: AnyWindowHandle, out: &Path, name
         .expect("the picture could not be written");
 }
 
-fn close(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
+fn close(cx: &mut HeadlessAppContext, window: AnyWindowHandle) {
     cx.update_window(window, |_, window, _| window.remove_window())
         .expect("the preview window is open");
     cx.run_until_parked();

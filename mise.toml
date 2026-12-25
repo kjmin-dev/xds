@@ -261,7 +261,10 @@ run = [
 # @endif
 # @if desktop-gpui
 [tasks."check:desktop"]
-description = "Lint and test the desktop app and its UI crate (macOS)"
+# On Linux it needs no display, but the headers GPUI is built with (fontconfig, libxkbcommon-x11)
+# and a Vulkan driver, with which GPUI draws the pictures the tests look at: Mesa's software one
+# will do. The `desktop` job of .github/workflows/ci.yml installs them.
+description = "Lint and test the desktop app and its UI crate (macOS or Linux)"
 run = [
   "cargo clippy --package acme-desktop --package acme-ui --all-targets -- --deny warnings",
   # The test builds link the app and the crate as the app's build does, and Clippy has checked

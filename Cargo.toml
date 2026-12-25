@@ -159,6 +159,16 @@ opt-level = 3
 [profile.dev.package.gpui-pre-macos]
 opt-level = 3
 
+# What GPUI shapes text with on Linux: a quarter of the time its tests take there otherwise.
+[profile.dev.package.harfrust]
+opt-level = 3
+
+[profile.dev.package.read-fonts]
+opt-level = 3
+
+[profile.dev.package.skrifa]
+opt-level = 3
+
 # @endif
 
 # @if template

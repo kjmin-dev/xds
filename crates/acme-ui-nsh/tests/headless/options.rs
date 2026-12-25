@@ -982,3 +982,122 @@ fn the_keys_edit_a_cell_and_give_it_the_focus_back() {
     assert!(!open(&app));
     assert_eq!(said(), ["Ada Adaz"], "leaving the field hands it over");
 }
+
+#[test]
+fn a_rebuilt_table_keeps_the_next_open_cell_and_focus() {
+    const CELL: &str = "label:Edit cell: Name >> nth=0";
+    const NEXT: &str = "label:Edit cell: Name >> nth=1";
+    let _guard = serial();
+
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let mut app = mount_on(device, || {
+            let names = signal(vec![SharedString::from("Ada"), SharedString::from("Grace")]);
+            dynamic(move || {
+                let rows = names
+                    .get()
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, name)| {
+                        let id = SharedString::from(index.to_string());
+                        TableRow::new(id, [name])
+                    })
+                    .collect::<Vec<_>>();
+                Table::new([TableColumn::new("name", "Name")], rows)
+                    .label("People")
+                    .editable(true)
+                    .on_cell_edit(move |edit| {
+                        let Ok(index) = edit.row_id.parse::<usize>() else {
+                            return;
+                        };
+                        names.update(|rows| {
+                            if let Some(cell) = rows.get_mut(index) {
+                                *cell = edit.value;
+                            }
+                        });
+                    })
+                    .into_element()
+            })
+        });
+
+        app.press(CELL).expect("open first cell");
+        app.type_text("text:Ada", "!").expect("edit first cell");
+        app.press(NEXT)
+            .expect("commit first cell and open second cell");
+        assert!(app.screen().shows("Ada!"), "{device:?}");
+        assert_eq!(
+            app.screen().input_text("text:Grace"),
+            Ok(Some("Grace")),
+            "second cell stays open across rebuild on {device:?}"
+        );
+        app.type_text("text:Grace", "?").expect("edit second cell");
+        app.press("label:Cancel").expect("cancel second cell");
+        assert!(app.screen().shows("Grace"), "{device:?}");
+        assert!(!app.screen().shows("Grace?"), "{device:?}");
+    }
+
+    // Focus returns to the edited cell after Enter even when on_cell_edit rebuilds the table.
+    let mut app = mount_on(Device::Desktop, || {
+        let names = signal(vec![SharedString::from("Ada")]);
+        dynamic(move || {
+            let rows = names
+                .get()
+                .into_iter()
+                .enumerate()
+                .map(|(index, name)| TableRow::new(index.to_string(), [name]))
+                .collect::<Vec<_>>();
+            Table::new([TableColumn::new("name", "Name")], rows)
+                .editable(true)
+                .on_cell_edit(move |edit| {
+                    let Ok(index) = edit.row_id.parse::<usize>() else {
+                        return;
+                    };
+                    names.update(|rows| {
+                        if let Some(cell) = rows.get_mut(index) {
+                            *cell = edit.value;
+                        }
+                    });
+                })
+                .into_element()
+        })
+    });
+    app.press(CELL).expect("open first cell");
+    app.press_key("x").expect("type");
+    app.press_key("enter").expect("commit and rebuild");
+    assert!(app.screen().shows("Adax"));
+    app.press_key("enter")
+        .expect("focus returned to the cell after rebuild");
+    assert_eq!(app.screen().input_text("text:Adax"), Ok(Some("Adax")));
+
+    // Two tables built in the same dynamic block (with explicit ids) keep separate edit state.
+    let mut app = mount_on(Device::Desktop, || {
+        let left = signal(vec![SharedString::from("Alpha")]);
+        let right = signal(vec![SharedString::from("Beta")]);
+        let make = |id: &'static str, rows_sig: Signal<Vec<SharedString>>| {
+            let rows = rows_sig
+                .get()
+                .into_iter()
+                .enumerate()
+                .map(|(index, name)| TableRow::new(index.to_string(), [name]))
+                .collect::<Vec<_>>();
+            Table::new([TableColumn::new("name", "Name")], rows)
+                .id(id)
+                .editable(true)
+                .on_cell_edit(move |edit| {
+                    let Ok(index) = edit.row_id.parse::<usize>() else {
+                        return;
+                    };
+                    rows_sig.update(|rows| {
+                        if let Some(cell) = rows.get_mut(index) {
+                            *cell = edit.value;
+                        }
+                    });
+                })
+        };
+        dynamic(move || view().child(make("left", left)).child(make("right", right)))
+    });
+    app.press("label:Edit cell: Name >> nth=0")
+        .expect("open left table cell");
+    assert_eq!(named(&app, "Edit cell: Name"), (1, 1));
+    assert_eq!(app.screen().input_text("text:Alpha"), Ok(Some("Alpha")));
+    assert!(app.screen().shows("Beta"));
+}

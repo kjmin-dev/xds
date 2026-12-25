@@ -124,7 +124,7 @@ fn find_theme<'a>(themes: &'a [Theme], name: &str) -> Result<&'a Theme> {
 pub fn list(out: Out) -> Result<Value> {
     let style = out.style;
     let manifest = manifest();
-    let source = Source::Embedded(template());
+    let source = Source::Embedded;
 
     say!(out, "{}", style.bold("Targets"));
     let rows: Vec<(&Target, String)> = manifest
@@ -227,7 +227,7 @@ fn theme_json(theme: &Theme, default: &str) -> Value {
 
 pub fn themes(name: Option<&str>, out: Out) -> Result<Value> {
     let style = out.style;
-    let source = Source::Embedded(template());
+    let source = Source::Embedded;
     let all = source.themes()?;
     let shown: Vec<&Theme> = match name {
         Some(name) => vec![find_theme(&all, name)?],
@@ -308,7 +308,7 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
     let style = out.style;
     let manifest = manifest();
     let template = template();
-    let source = Source::Embedded(template);
+    let source = Source::Embedded;
     let themes = source.themes()?;
     let directory = args.directory.as_path();
 

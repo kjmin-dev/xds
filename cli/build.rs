@@ -1,8 +1,8 @@
 //! Packs the template into the binary.
 //!
 //! The template is the repository this crate lives in. Everything git would track, minus what
-//! `template.json` excludes, goes into a compressed tar under `OUT_DIR`, and `src/template.rs`
-//! includes that file. `xds` therefore needs no network and always scaffolds the version of the
+//! `template.json` excludes, goes into two compressed tars under `OUT_DIR`, and `src/template.rs`
+//! includes those files. `xds` therefore needs no network and always scaffolds the version of the
 //! template it was built from.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,6 +17,8 @@ use ignore::WalkBuilder;
 /// Prefixes inside the archive. `src/template.rs` splits on the same two.
 const TEMPLATE_PREFIX: &str = "template";
 const OVERLAY_PREFIX: &str = "overlay";
+/// What `design()` in `src/template.rs` unpacks without the rest.
+const DESIGN: [&str; 2] = ["template/design/", "template/tools/design-build/"];
 
 fn main() -> io::Result<()> {
     let crate_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("set by cargo"));
@@ -55,7 +57,9 @@ fn main() -> io::Result<()> {
     // The overlay lives inside the excluded `cli` directory, so it is walked on its own. Ignore
     // files do not apply to it: an overlay may well carry a `.gitignore` for the project.
     archive.collect(&crate_dir.join("overlay"), OVERLAY_PREFIX, &[], false)?;
-    archive.write(&out_dir.join("template.tar.gz"))
+    let is_design = |name: &str| DESIGN.iter().any(|prefix| name.starts_with(prefix));
+    archive.write(&out_dir.join("design.tar.gz"), is_design)?;
+    archive.write(&out_dir.join("rest.tar.gz"), |name| !is_design(name))
 }
 
 #[derive(Default)]
@@ -117,10 +121,10 @@ impl Archive {
         Ok(())
     }
 
-    fn write(&self, path: &Path) -> io::Result<()> {
+    fn write(&self, path: &Path, belongs: impl Fn(&str) -> bool) -> io::Result<()> {
         let encoder = GzEncoder::new(File::create(path)?, Compression::best());
         let mut tar = tar::Builder::new(encoder);
-        for (name, source) in &self.files {
+        for (name, source) in self.files.iter().filter(|(name, _)| belongs(name)) {
             let contents = fs::read(source)?;
             let mut header = tar::Header::new_gnu();
             header.set_size(contents.len() as u64);

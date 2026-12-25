@@ -14,7 +14,6 @@ use crate::manifest::{Input, manifest};
 use crate::output::Out;
 use crate::render::{RECORD, Record};
 use crate::say;
-use crate::template::template;
 use crate::theme::{self, PALETTE_PATH, Source};
 use crate::variants::{self, VARIANTS_PATH};
 
@@ -63,7 +62,7 @@ impl Location {
     pub fn source(&self) -> Source<'_> {
         match self {
             Self::Project(directory) => Source::Project(directory),
-            Self::Embedded => Source::Embedded(template()),
+            Self::Embedded => Source::Embedded,
         }
     }
 
@@ -585,7 +584,7 @@ pub struct ComponentsArgs {
 /// The components of `location`, as the array in `design/components.json`.
 pub fn load_components(location: &Location) -> Result<Vec<Value>> {
     let text = location.source().read(COMPONENTS_PATH)?;
-    let document: Value = serde_json::from_str(&text).context(COMPONENTS_PATH)?;
+    let document: Value = text.parse().context(COMPONENTS_PATH)?;
     match document.get("components") {
         Some(Value::Array(components)) => Ok(components.clone()),
         _ => Err(Error::Message(format!(

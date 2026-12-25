@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use crate::error::{Context as _, Error, Result};
 use crate::json;
-use crate::template::Template;
+use crate::template;
 
 pub const PALETTE_PATH: &str = "design/tokens/palette.json";
 pub const THEMES_DIR: &str = "design/themes";
@@ -69,17 +69,15 @@ pub struct Theme {
 
 /// Where the design files are read from: the template inside the binary, or a project on disk.
 pub enum Source<'a> {
-    Embedded(&'a Template),
+    Embedded,
     Project(&'a Path),
 }
 
 impl Source<'_> {
     pub fn read(&self, path: &str) -> Result<String> {
         match self {
-            Self::Embedded(template) => {
-                let file = template
-                    .files
-                    .get(path)
+            Self::Embedded => {
+                let file = template::file(path)
                     .ok_or_else(|| Error::Message(format!("the template has no {path}")))?;
                 String::from_utf8(file.contents.clone()).context(path)
             }
@@ -90,8 +88,7 @@ impl Source<'_> {
     /// The names of the themes, sorted.
     fn theme_names(&self) -> Result<Vec<String>> {
         let mut names: Vec<String> = match self {
-            Self::Embedded(template) => template
-                .files
+            Self::Embedded => template::design()
                 .keys()
                 .filter_map(|path| path.strip_prefix(THEMES_DIR)?.strip_prefix('/'))
                 .filter_map(|file| file.strip_suffix(".json"))
@@ -369,10 +366,9 @@ mod tests {
     use super::*;
     use crate::manifest::manifest;
     use crate::preview;
-    use crate::template::template;
 
     fn embedded() -> Source<'static> {
-        Source::Embedded(template())
+        Source::Embedded
     }
 
     fn theme(name: &str) -> Theme {

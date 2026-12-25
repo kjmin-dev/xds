@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::Read as _;
 use std::path::PathBuf;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use jsonschema::error::ValidationErrorKind;
 use jsonschema::{Registry, Validator};
@@ -283,6 +284,75 @@ fn registry(catalogs: &BTreeMap<String, Catalog>) -> Result<Registry<'static>> {
     builder.prepare().context("the A2UI catalogs")
 }
 
+/// What a stream is held to.
+struct Rulebook {
+    catalogs: BTreeMap<String, Catalog>,
+    registry: Registry<'static>,
+    rules: Rules,
+    /// The compiled schema of each component, by the ID of its catalog and its name, from the
+    /// first message that has one.
+    validators: Mutex<BTreeMap<(String, String), Arc<Validator>>>,
+}
+
+impl Rulebook {
+    fn load(extra_catalogs: &[Value]) -> Result<Self> {
+        let catalogs = load_catalogs(extra_catalogs)?;
+        Ok(Self {
+            registry: registry(&catalogs)?,
+            catalogs,
+            rules: Rules::load()?,
+            validators: Mutex::default(),
+        })
+    }
+
+    /// The built-in catalogs', read once: that takes far longer than checking a stream does, and
+    /// an agent asks `xds mcp` again after each correction.
+    fn built_in() -> &'static Self {
+        static BUILT_IN: LazyLock<Rulebook> = LazyLock::new(|| {
+            // Compiled in, so failing to read them is a bug in this crate rather than something
+            // the person running it can act on.
+            Rulebook::load(&[]).expect("the built-in catalogs can be read")
+        });
+        &BUILT_IN
+    }
+
+    /// The schema of the component `name` of a catalog, with what every component may have.
+    fn validator(
+        &self,
+        catalog_id: &str,
+        name: &str,
+    ) -> std::result::Result<Arc<Validator>, String> {
+        let key = (catalog_id.to_owned(), name.to_owned());
+        let kept = || {
+            self.validators
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        if let Some(validator) = kept().get(&key) {
+            return Ok(Arc::clone(validator));
+        }
+        let uri = &self.catalogs[catalog_id].uri;
+        let schema = json!({
+            "$schema": DRAFT,
+            "allOf": [
+                { "$ref": format!("{COMMON_ID}#/$defs/ComponentCommon") },
+                { "$ref": format!("{uri}#/components/{}", pointer_token(name)) },
+            ],
+            "unevaluatedProperties": false,
+        });
+        // A2UI's basic catalog tells a day from a time by `format`, which a validator leaves
+        // alone unless asked: without it a day is every one of its three.
+        let validator = jsonschema::options()
+            .with_registry(&self.registry)
+            .should_validate_formats(true)
+            .build(&schema)
+            .map(Arc::new)
+            .map_err(|error| error.to_string())?;
+        kept().insert(key, Arc::clone(&validator));
+        Ok(validator)
+    }
+}
+
 // ------------------------------------------------------------------------------ the stream
 
 /// A component as the stream last sent it.
@@ -313,10 +383,9 @@ struct ChildRef {
 }
 
 struct Checker<'a> {
+    rulebook: &'a Rulebook,
     catalogs: &'a BTreeMap<String, Catalog>,
-    registry: &'a Registry<'static>,
     rules: &'a Rules,
-    validators: BTreeMap<(String, String), Validator>,
     surfaces: BTreeMap<String, Surface>,
     /// Surfaces the stream deleted, which are checked as they were when it did.
     report: Report,
@@ -778,42 +847,22 @@ impl Checker<'_> {
         catalog_id: &str,
         component: &Value,
     ) {
-        let key = (catalog_id.to_owned(), name.to_owned());
-        if !self.validators.contains_key(&key) {
-            let uri = &self.catalogs[catalog_id].uri;
-            let schema = json!({
-                "$schema": DRAFT,
-                "allOf": [
-                    { "$ref": format!("{COMMON_ID}#/$defs/ComponentCommon") },
-                    { "$ref": format!("{uri}#/components/{}", pointer_token(name)) },
-                ],
-                "unevaluatedProperties": false,
-            });
-            // A2UI's basic catalog tells a day from a time by `format`, which a validator leaves
-            // alone unless asked: without it a day is every one of its three.
-            let built = jsonschema::options()
-                .with_registry(self.registry)
-                .should_validate_formats(true)
-                .build(&schema);
-            match built {
-                Ok(validator) => {
-                    self.validators.insert(key.clone(), validator);
-                }
-                Err(error) => {
-                    self.finding(
-                        Severity::Error,
-                        "schema",
-                        at,
-                        Some(surface),
-                        Some((id, name)),
-                        format!("The catalog's definition of `{name}` cannot be read: {error}"),
-                    );
-                    return;
-                }
+        let validator = match self.rulebook.validator(catalog_id, name) {
+            Ok(validator) => validator,
+            Err(error) => {
+                self.finding(
+                    Severity::Error,
+                    "schema",
+                    at,
+                    Some(surface),
+                    Some((id, name)),
+                    format!("The catalog's definition of `{name}` cannot be read: {error}"),
+                );
+                return;
             }
-        }
+        };
         let known = known_props(&self.catalogs[catalog_id].document["components"][name]);
-        let found: Vec<(String, String)> = self.validators[&key]
+        let found: Vec<(String, String)> = validator
             .iter_errors(component)
             .filter_map(|error| {
                 let path = error.instance_path().to_string();
@@ -1521,14 +1570,17 @@ fn function_calls(value: &Value, path: &str, found: &mut Vec<(String, String, Op
 
 /// Holds a stream of messages to the catalogs and the design system's rules.
 pub fn check(messages: &[Value], extra_catalogs: &[Value]) -> Result<Report> {
-    let catalogs = load_catalogs(extra_catalogs)?;
-    let registry = registry(&catalogs)?;
-    let rules = Rules::load()?;
+    let given;
+    let rulebook = if extra_catalogs.is_empty() {
+        Rulebook::built_in()
+    } else {
+        given = Rulebook::load(extra_catalogs)?;
+        &given
+    };
     let mut checker = Checker {
-        catalogs: &catalogs,
-        registry: &registry,
-        rules: &rules,
-        validators: BTreeMap::new(),
+        rulebook,
+        catalogs: &rulebook.catalogs,
+        rules: &rulebook.rules,
         surfaces: BTreeMap::new(),
         report: Report {
             messages: messages.len(),

@@ -1,16 +1,15 @@
 //! Whole commands run against temporary directories, with the template that is compiled in.
 //!
 //! Every `create` here passes `yes`, so nothing prompts when the tests run in a terminal. What
-//! needs a real process (exit codes, a missing terminal, PATH) is in `tests/cli.rs`.
+//! needs a real process (exit codes, a missing terminal, PATH) is in `tests/cli`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::num::NonZeroUsize;
-use std::panic;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
+use std::sync::{Mutex, OnceLock};
+use std::{fmt, fs, thread};
 
 use serde_json::Value;
 use tempfile::TempDir;
@@ -19,6 +18,7 @@ use crate::check_theme::{CHECKER_FILES, SCRIPT_DIR};
 use crate::commands::{self, AddArgs, CreateArgs, MERGE_SUFFIX, RemoveArgs, ThemeArgs};
 use crate::error::Error;
 use crate::inspect::{self, COMPONENTS_PATH, Location};
+use crate::json;
 use crate::manifest::{TEMPLATE_ONLY, Target, is_under, manifest};
 use crate::markers;
 use crate::output::Out;
@@ -126,6 +126,83 @@ fn read_tree(root: &Path) -> Tree {
     tree
 }
 
+/// The files `create` writes for `targets`, made in memory: writing and reading hundreds of files
+/// takes far longer than rendering them. `creates_a_project_with_every_target` holds the two to each
+/// other. Several tests read the same project, so each is rendered once.
+fn created(targets: &[&str]) -> &'static Tree {
+    static CREATED: Mutex<BTreeMap<String, &'static OnceLock<Tree>>> = Mutex::new(BTreeMap::new());
+    let tree: &'static OnceLock<Tree> = CREATED
+        .lock()
+        .expect("no panic while it is held")
+        .entry(targets.join(","))
+        .or_insert_with(|| Box::leak(Box::default()));
+    // Outside the lock: another selection need not wait for this one.
+    tree.get_or_init(|| {
+        let ids: Vec<String> = targets.iter().map(|id| (*id).to_owned()).collect();
+        let targets = manifest().select(&ids).expect("known ids");
+        let names = Names::new("orbit", None).expect("a valid name");
+        let wraps = crate::manifest::shell_wraps(&targets, &BTreeMap::new(), None)
+            .expect("a web app for each shell");
+        let mut files =
+            render::with_wraps(template(), manifest(), &targets, &names, &wraps).expect("renders");
+        let record = Record {
+            wraps,
+            ..Record::new(&names, &targets, &manifest().default_theme)
+        };
+        files.insert(RECORD.to_owned(), record.to_file());
+        files
+            .into_iter()
+            .map(|(path, file)| (path, file.contents))
+            .collect()
+    })
+}
+
+/// Runs `check` for each case on every core, and reports each case that failed with its message
+/// rather than the first one alone.
+fn check_each<T: fmt::Debug + Sync>(cases: &[T], check: impl Fn(&T) + Sync) {
+    let taken = AtomicUsize::new(0);
+    let next = || {
+        let index = taken.fetch_add(1, Ordering::Relaxed);
+        cases.get(index).map(|case| (index, case))
+    };
+    let failures = Mutex::new(Vec::new());
+    let workers = thread::available_parallelism().map_or(1, NonZeroUsize::get);
+    thread::scope(|scope| {
+        for _ in 0..workers.min(cases.len()) {
+            scope.spawn(|| {
+                while let Some((index, case)) = next() {
+                    // Caught here, or the test would only say that a scoped thread panicked.
+                    let checked = panic::catch_unwind(AssertUnwindSafe(|| check(case)));
+                    if let Err(payload) = checked {
+                        let message = payload
+                            .downcast_ref::<String>()
+                            .map(String::as_str)
+                            .or_else(|| payload.downcast_ref::<&str>().copied())
+                            .unwrap_or("a panic without a message");
+                        failures
+                            .lock()
+                            .expect("no panic while it is held")
+                            .push((index, format!("{case:?}: {message}")));
+                    }
+                }
+            });
+        }
+    });
+    let mut failures = failures.into_inner().expect("no panic while it was held");
+    failures.sort();
+    assert!(
+        failures.is_empty(),
+        "{} of {} cases failed:\n{}",
+        failures.len(),
+        cases.len(),
+        failures
+            .iter()
+            .map(|(_, failure)| failure.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
 fn has_path(tree: &Tree, prefix: &str) -> bool {
     tree.keys().any(|path| is_under(path, prefix))
 }
@@ -138,7 +215,9 @@ fn text(tree: &Tree, path: &str) -> String {
 }
 
 fn json(tree: &Tree, path: &str) -> Value {
-    serde_json::from_str(&text(tree, path)).unwrap_or_else(|error| panic!("{path}: {error}"))
+    text(tree, path)
+        .parse()
+        .unwrap_or_else(|error| panic!("{path}: {error}"))
 }
 
 /// Parses the JSONC that the oxfmt and oxlint configurations are written in: comments on lines
@@ -158,7 +237,9 @@ fn jsonc(text: &str, what: &str) -> Value {
         }
         plain.push(character);
     }
-    serde_json::from_str(&plain).unwrap_or_else(|error| panic!("{what}: {error}"))
+    plain
+        .parse()
+        .unwrap_or_else(|error| panic!("{what}: {error}"))
 }
 
 fn build_outputs(tree: &Tree) -> BTreeMap<String, String> {
@@ -183,6 +264,10 @@ fn assert_clean(tree: &Tree, ids: &[&str]) {
         let Ok(text) = std::str::from_utf8(contents) else {
             continue;
         };
+        // The lines are only read to say where it is.
+        if !text.to_lowercase().contains("acme") && !markers::has_marker(text) {
+            continue;
+        }
         for (index, line) in text.lines().enumerate() {
             assert!(
                 markers::parse(line).is_none(),
@@ -374,22 +459,19 @@ fn the_manifest_is_consistent() {
 
 #[test]
 fn shared_files_are_valid_for_every_combination_of_targets() {
-    let ids = manifest().target_ids();
     let names = Names::new("orbit", None).expect("a valid name");
-    // The template's component contract, which each project's is cut down from.
-    let contract: Value =
-        serde_json::from_slice(&template().files[COMPONENTS_PATH].contents).expect("valid JSON");
     // The combination matrix checks source paths and shared configuration. Keep the paths
-    // but skip copying and renaming every framework implementation for every subset.
+    // but skip copying and renaming every framework implementation for every subset. The
+    // component contract, half a megabyte of JSON, has a test of its own below.
     let source = template();
     let skeleton = Template {
         files: source
             .files
             .iter()
+            .filter(|(path, _)| *path != COMPONENTS_PATH)
             .map(|(path, file)| {
                 let shared = !path.contains('/')
                     || path == BUILD_CONFIG
-                    || path == COMPONENTS_PATH
                     || path == ".github/workflows/ci.yml"
                     || path.ends_with("/package.json")
                     || path == "packages/ui-core/scripts/compare-previews.ts";
@@ -426,7 +508,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             render::with_wraps(&skeleton, manifest(), &targets, &names, &wraps).expect("renders");
         for (shell, web) in &wraps {
             let package: Value =
-                serde_json::from_slice(&files[&format!("apps/{shell}/package.json")].contents)
+                json::parse(&files[&format!("apps/{shell}/package.json")].contents)
                     .expect("valid package");
             let name = manifest().target(web).unwrap().package.as_deref().unwrap();
             assert_eq!(
@@ -669,7 +751,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             // typescript package, which editors are pointed at: a check holds the two together
             // before the steps that run tsrs. The web builds come after the type check, because
             // their build scripts no longer type-check.
-            let root: Value = serde_json::from_str(&read("package.json")).expect("valid JSON");
+            let root: Value = read("package.json").parse().expect("valid JSON");
             for package in ["tsrs", "typescript"] {
                 assert_eq!(
                     root["devDependencies"][package], "catalog:",
@@ -789,7 +871,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             .iter()
             .filter(|(path, _)| path.ends_with("package.json"))
         {
-            let package: Value = serde_json::from_slice(&file.contents)
+            let package: Value = json::parse(&file.contents)
                 .unwrap_or_else(|error| panic!("{selected:?}: {path}: {error}"));
             let vue = ["dependencies", "peerDependencies", "devDependencies"]
                 .iter()
@@ -924,10 +1006,147 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         }
         assert!(agents.starts_with("# Working in Orbit\n"), "{selected:?}");
         assert_eq!(read("CLAUDE.md"), "@AGENTS.md\n", "{selected:?}");
+    };
 
-        // The component contract keeps the components that a selected client has, with only
-        // the selected clients, and names files of this project.
-        let components: Value = serde_json::from_str(&read(COMPONENTS_PATH)).expect("valid JSON");
+    assert!(
+        deepest_block(&skeleton) <= BLOCK_DEPTH,
+        "a block is kept only by more than {BLOCK_DEPTH} targets together, which `selections` \
+         does not try: raise BLOCK_DEPTH"
+    );
+    check_each(&selections(), check);
+}
+
+/// How many `@if` blocks that name targets a line may be inside of.
+const BLOCK_DEPTH: usize = 2;
+
+/// The deepest that `@if` blocks of targets nest in the files of `template`. The template's own
+/// blocks do not count: no selection keeps them.
+fn deepest_block(template: &Template) -> usize {
+    let depth_of = |file: &File| {
+        let mut open: Vec<bool> = Vec::new();
+        let mut deepest = 0;
+        for line in String::from_utf8_lossy(&file.contents).lines() {
+            match markers::parse(line) {
+                Some(markers::Marker::If(names)) => {
+                    open.push(names != [TEMPLATE_ONLY]);
+                    deepest = deepest.max(open.iter().filter(|counts| **counts).count());
+                }
+                Some(markers::Marker::EndIf) => {
+                    open.pop();
+                }
+                None => {}
+            }
+        }
+        deepest
+    };
+    template
+        .files
+        .values()
+        .chain(template.overlay.values())
+        .map(depth_of)
+        .max()
+        .unwrap_or_default()
+}
+
+/// The selections of targets that show every mistake a selection can show, without trying all 2^n.
+///
+/// A line is kept when each block around it names a selected target, so one that a selection
+/// keeps by mistake is kept by one target for each of those blocks already, and one that it drops
+/// by mistake is dropped for the single target that should have kept it: a larger selection only
+/// adds lines. So these are every selection of up to `BLOCK_DEPTH` targets, and, for what goes
+/// wrong where blocks meet, every one that leaves out that many. A desktop shell is there only with
+/// a web app, so a selection that has a shell and no web app is tried with each of them. Which
+/// web app a shell runs depends on all that are selected, so those are combined in full.
+fn selections() -> Vec<Vec<String>> {
+    let ids = manifest().target_ids();
+    let shells: Vec<&str> = manifest()
+        .targets
+        .iter()
+        .filter(|target| !target.wraps.is_empty())
+        .map(|target| target.id.as_str())
+        .collect();
+    let web_apps: BTreeSet<&str> = manifest()
+        .targets
+        .iter()
+        .flat_map(|target| target.wraps.iter().map(String::as_str))
+        .collect();
+    let mut chosen: BTreeSet<Vec<&str>> = BTreeSet::new();
+    for mask in 1u32..(1 << ids.len()) {
+        let selected: Vec<&str> = ids
+            .iter()
+            .enumerate()
+            .filter(|(bit, _)| mask & (1 << bit) != 0)
+            .map(|(_, id)| *id)
+            .collect();
+        let few = selected.len() <= BLOCK_DEPTH;
+        let most = ids.len() - selected.len() <= BLOCK_DEPTH;
+        let web_alone = selected
+            .iter()
+            .all(|id| shells.contains(id) || web_apps.contains(id));
+        if !(few || most || web_alone) {
+            continue;
+        }
+        let shell_alone = selected.iter().any(|id| shells.contains(id))
+            && !selected.iter().any(|id| web_apps.contains(id));
+        if shell_alone {
+            for web in &web_apps {
+                let mut with_web = selected.clone();
+                with_web.push(web);
+                chosen.insert(with_web);
+            }
+        }
+        chosen.insert(selected);
+    }
+    chosen
+        .into_iter()
+        .map(|selected| selected.into_iter().map(str::to_owned).collect())
+        .collect()
+}
+
+/// A project's component contract keeps what concerns its clients.
+///
+/// A component, a behavior and a difference each stay when any client or input they name is
+/// selected, so a selection keeps what each of its targets keeps alone. Every target and every
+/// pair of them shows that, and all of them together that nothing else is lost. Another selection
+/// has nothing left to decide, and costs half a megabyte of JSON.
+#[test]
+fn the_component_contract_is_cut_down_to_the_selected_clients() {
+    let ids = manifest().target_ids();
+    let names = Names::new("orbit", None).expect("a valid name");
+    // The template's component contract, which each project's is cut down from.
+    let contract: Value =
+        json::parse(&template().files[COMPONENTS_PATH].contents).expect("valid JSON");
+    // The other files matter by their paths alone.
+    let skeleton = Template {
+        files: template()
+            .files
+            .iter()
+            .map(|(path, file)| {
+                let contents = if path == COMPONENTS_PATH || path == BUILD_CONFIG {
+                    file.contents.clone()
+                } else {
+                    Vec::new()
+                };
+                let executable = file.executable;
+                (
+                    path.clone(),
+                    File {
+                        contents,
+                        executable,
+                    },
+                )
+            })
+            .collect(),
+        overlay: Files::new(),
+    };
+    let check = |selected: &Vec<String>| {
+        let targets = manifest().select(selected).expect("known ids");
+        let files = render::render(&skeleton, manifest(), &targets, &names).expect("renders");
+        let has = |id: &str| selected.iter().any(|selected| selected == id);
+
+        // The components that a selected client has are kept, with only the selected clients, and
+        // name files of this project.
+        let components: Value = json::parse(&files[COMPONENTS_PATH].contents).expect("valid JSON");
         let components = components["components"].as_array().expect("a list");
         assert!(!components.is_empty(), "{selected:?}");
         let expected: Vec<&Value> = contract["components"]
@@ -1004,57 +1223,16 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         }
     };
 
-    // Every non-empty subset of the targets: 2^n - 1 of them, so they are spread over the cores.
-    let subsets: Vec<Vec<String>> = (1u32..(1 << ids.len()))
-        .map(|mask| {
-            ids.iter()
-                .enumerate()
-                .filter(|(bit, _)| mask & (1 << bit) != 0)
-                .map(|(_, id)| (*id).to_owned())
-                .collect()
-        })
-        .collect();
-    let next = AtomicUsize::new(0);
-    // A failed check panics on a worker thread. It is caught there, so that the test reports
-    // every subset that failed, each with its message, rather than "a scoped thread panicked".
-    let failures = Mutex::new(Vec::new());
-    let workers = thread::available_parallelism().map_or(1, NonZeroUsize::get);
-    thread::scope(|scope| {
-        for _ in 0..workers.min(subsets.len()) {
-            scope.spawn(|| {
-                loop {
-                    let index = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(selected) = subsets.get(index) else {
-                        break;
-                    };
-                    if let Err(payload) = panic::catch_unwind(|| check(selected)) {
-                        let message = payload
-                            .downcast_ref::<String>()
-                            .map(String::as_str)
-                            .or_else(|| payload.downcast_ref::<&str>().copied())
-                            .unwrap_or("a panic without a message");
-                        failures
-                            .lock()
-                            .expect("no panic while it is held")
-                            .push((index, format!("{selected:?}: {message}")));
-                    }
-                }
-            });
-        }
-    });
-    let mut failures = failures.into_inner().expect("no panic while it was held");
-    failures.sort();
-    assert!(
-        failures.is_empty(),
-        "{} of {} combinations failed:\n{}",
-        failures.len(),
-        subsets.len(),
-        failures
+    let mut selections: Vec<Vec<String>> = selections();
+    selections.retain(|selected| {
+        // A desktop shell has no components, and cannot be selected without a web app.
+        !selected
             .iter()
-            .map(|(_, failure)| failure.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
-    );
+            .any(|id| !manifest().target(id).expect("a target").wraps.is_empty())
+            && selected.len() <= BLOCK_DEPTH
+    });
+    selections.push(ids.iter().map(|id| (*id).to_owned()).collect());
+    check_each(&selections, check);
 }
 
 /// A marker can name a shared unit, which stands for every target that requires it.
@@ -1111,11 +1289,10 @@ fn a_marker_may_name_a_shared_unit() {
 
 #[test]
 fn creates_a_web_project() {
-    let (_temp, directory) = project(&[WEB]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[WEB]);
+    let tree = created(&[WEB]);
+    assert_clean(tree, &[WEB]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/web/package.json",
             "packages/ui/package.json",
@@ -1157,7 +1334,7 @@ fn creates_a_web_project() {
             "Cargo.toml",
         ],
     );
-    let lint = text(&tree, ".oxlintrc.jsonc");
+    let lint = text(tree, ".oxlintrc.jsonc");
     assert!(!lint.contains("react-native") && !lint.contains("\"settings\""));
     let vitest = jsonc(&lint, ".oxlintrc.jsonc")["overrides"]
         .as_array()
@@ -1171,7 +1348,7 @@ fn creates_a_web_project() {
         serde_json::json!(["packages/ui-core/test/**", "packages/ui/test/**"])
     );
     // React's classes sort against ui-core's stylesheet, as Solid's do.
-    let format = jsonc(&text(&tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
+    let format = jsonc(&text(tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
     let overrides = format["overrides"].as_array().expect("overrides");
     assert_eq!(overrides.len(), 1);
     assert_eq!(
@@ -1184,43 +1361,42 @@ fn creates_a_web_project() {
     );
     // The Zag.js pins and their release-age exclusions come with the target, React's adapter
     // and none of Solid's, Vue's or Svelte's.
-    let workspace = text(&tree, "pnpm-workspace.yaml");
+    let workspace = text(tree, "pnpm-workspace.yaml");
     assert!(workspace.contains("\"@zag-js/menu\"") && workspace.contains("\"@zag-js/react\""));
     assert!(workspace.contains("minimumReleaseAgeExclude:"));
     assert!(!workspace.contains("@zag-js/solid") && !workspace.contains("solid-js:"));
     assert!(!workspace.contains("@zag-js/vue") && !workspace.contains("catalogs:"));
     assert!(!workspace.contains("@zag-js/svelte") && !workspace.contains("svelte:"));
-    assert_eq!(json(&tree, "package.json")["name"], "orbit");
-    let library = json(&tree, "packages/ui/package.json");
+    assert_eq!(json(tree, "package.json")["name"], "orbit");
+    let library = json(tree, "packages/ui/package.json");
     assert_eq!(library["name"], "@orbit/ui");
     assert_eq!(library["dependencies"]["@orbit/ui-core"], "workspace:*");
     assert_eq!(library["dependencies"]["@zag-js/react"], "catalog:");
     // The stylesheet an app imports is ui-core's, under the project's name.
     assert!(
-        text(&tree, "packages/ui/src/styles/index.css")
+        text(tree, "packages/ui/src/styles/index.css")
             .contains("@import \"@orbit/ui-core/styles.css\";")
     );
-    assert!(text(&tree, "packages/tokens/src/generated/theme.css").contains("--orbit-color-"));
-    assert!(text(&tree, "mise.toml").contains("{ task = \"//web:build\" }"));
+    assert!(text(tree, "packages/tokens/src/generated/theme.css").contains("--orbit-color-"));
+    assert!(text(tree, "mise.toml").contains("{ task = \"//web:build\" }"));
     // The app draws the shared preview with its library's renderer, without the template's
     // link to the documentation site.
-    let preview = text(&tree, "apps/web/src/DesignPreview.tsx");
+    let preview = text(tree, "apps/web/src/DesignPreview.tsx");
     assert!(preview.contains("from \"@orbit/ui/preview\""));
     assert!(!preview.contains("VITE_DOCS_SITE"));
-    let note = text(&tree, "packages/ui-core/src/preview/README.md");
+    let note = text(tree, "packages/ui-core/src/preview/README.md");
     assert!(note.contains("packages/ui/src/preview.tsx"));
     assert!(!note.contains("ui-solid") && !note.contains("ui-vue") && !note.contains("ui-svelte"));
     // Formatting Svelte files needs Svelte's compiler, which only the web-svelte target installs.
-    assert!(!text(&tree, ".oxfmtrc.jsonc").contains("\"svelte\""));
+    assert!(!text(tree, ".oxfmtrc.jsonc").contains("\"svelte\""));
 }
 
 #[test]
 fn creates_a_solid_web_project() {
-    let (_temp, directory) = project(&[SOLID]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[SOLID]);
+    let tree = created(&[SOLID]);
+    assert_clean(tree, &[SOLID]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/web-solid/package.json",
             "apps/web-solid/mise.toml",
@@ -1252,23 +1428,23 @@ fn creates_a_solid_web_project() {
         ],
     );
     assert_eq!(
-        json(&tree, "packages/ui-solid/package.json")["name"],
+        json(tree, "packages/ui-solid/package.json")["name"],
         "@orbit/ui-solid"
     );
     assert_eq!(
-        json(&tree, "packages/ui-core/package.json")["name"],
+        json(tree, "packages/ui-core/package.json")["name"],
         "@orbit/ui-core"
     );
-    let mise = text(&tree, "mise.toml");
+    let mise = text(tree, "mise.toml");
     assert!(mise.contains("{ task = \"//web-solid:build\" }"));
     assert!(!mise.contains("{ task = \"//web:build\" }"));
     // The Zag.js and Solid pins, and Zag's release-age exclusions, come with the target.
-    let workspace = text(&tree, "pnpm-workspace.yaml");
+    let workspace = text(tree, "pnpm-workspace.yaml");
     assert!(workspace.contains("\"@zag-js/menu\"") && workspace.contains("solid-js:"));
     assert!(workspace.contains("minimumReleaseAgeExclude:"));
     assert!(!workspace.contains("react:") && !workspace.contains("@zag-js/react"));
     // Solid's classes sort against ui-core's stylesheet; React's rules stay out of its lint.
-    let format = jsonc(&text(&tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
+    let format = jsonc(&text(tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
     let stylesheets: Vec<&str> = format["overrides"]
         .as_array()
         .expect("overrides")
@@ -1292,7 +1468,7 @@ fn creates_a_solid_web_project() {
             "packages/ui-solid/**"
         ])
     );
-    let lint = jsonc(&text(&tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
+    let lint = jsonc(&text(tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
     let overrides = lint["overrides"].as_array().expect("overrides");
     assert_eq!(overrides.len(), 2);
     assert_eq!(overrides[0]["plugins"], serde_json::json!(["jsx-a11y"]));
@@ -1306,20 +1482,19 @@ fn creates_a_solid_web_project() {
         serde_json::json!(["htmlFor", "for"])
     );
     assert!(
-        text(&tree, "apps/web-solid/src/DesignPreview.tsx")
+        text(tree, "apps/web-solid/src/DesignPreview.tsx")
             .contains("from \"@orbit/ui-solid/preview\"")
     );
-    let note = text(&tree, "packages/ui-core/src/preview/README.md");
+    let note = text(tree, "packages/ui-core/src/preview/README.md");
     assert!(note.contains("packages/ui-solid/src/preview.tsx") && !note.contains("packages/ui/"));
 }
 
 #[test]
 fn creates_a_vue_web_project() {
-    let (_temp, directory) = project(&[VUE]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[VUE]);
+    let tree = created(&[VUE]);
+    assert_clean(tree, &[VUE]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/web-vue/package.json",
             "apps/web-vue/mise.toml",
@@ -1348,18 +1523,18 @@ fn creates_a_vue_web_project() {
             "kotlin",
         ],
     );
-    let library = json(&tree, "packages/ui-vue/package.json");
+    let library = json(tree, "packages/ui-vue/package.json");
     assert_eq!(library["name"], "@orbit/ui-vue");
     assert_eq!(library["dependencies"]["@zag-js/vue"], "catalog:");
     assert_eq!(library["scripts"]["typecheck"], "vue-tsc --noEmit");
-    let mise = text(&tree, "mise.toml");
+    let mise = text(tree, "mise.toml");
     assert!(mise.contains("{ task = \"//web-vue:build\" }"));
     assert!(mise.contains("web-vue = \"apps/web-vue\""));
-    assert!(text(&tree, "apps/web-vue/vite.config.ts").contains("port: 5175, strictPort: true"));
+    assert!(text(tree, "apps/web-vue/vite.config.ts").contains("port: 5175, strictPort: true"));
     // Vue, Zag's Vue adapter with its release-age exclusion, and the `vue` catalog of vue-tsc
     // and the TypeScript it runs on come with the target, and nothing of React's, Solid's or
     // Svelte's.
-    let workspace = text(&tree, "pnpm-workspace.yaml");
+    let workspace = text(tree, "pnpm-workspace.yaml");
     for line in [
         "  - apps/web-vue\n",
         "  \"@zag-js/vue\": ",
@@ -1374,7 +1549,7 @@ fn creates_a_vue_web_project() {
     assert!(!workspace.contains("react:") && !workspace.contains("@zag-js/react"));
     assert!(!workspace.contains("solid-js:") && !workspace.contains("@zag-js/svelte"));
     // Vue's classes sort against ui-core's stylesheet, and its lint has the Vue plugin.
-    let format = jsonc(&text(&tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
+    let format = jsonc(&text(tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
     assert_eq!(
         format["overrides"][0]["files"],
         serde_json::json!([
@@ -1383,7 +1558,7 @@ fn creates_a_vue_web_project() {
             "packages/ui-vue/**"
         ])
     );
-    let lint = jsonc(&text(&tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
+    let lint = jsonc(&text(tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
     let overrides = lint["overrides"].as_array().expect("overrides");
     assert_eq!(overrides.len(), 2);
     assert_eq!(overrides[0]["plugins"], serde_json::json!(["vue"]));
@@ -1397,21 +1572,19 @@ fn creates_a_vue_web_project() {
     );
     assert!(lint.get("settings").is_none());
     assert!(
-        text(&tree, "apps/web-vue/src/DesignPreview.vue")
-            .contains("from \"@orbit/ui-vue/preview\"")
+        text(tree, "apps/web-vue/src/DesignPreview.vue").contains("from \"@orbit/ui-vue/preview\"")
     );
-    let note = text(&tree, "packages/ui-core/src/preview/README.md");
+    let note = text(tree, "packages/ui-core/src/preview/README.md");
     assert!(note.contains("packages/ui-vue/src/preview.ts") && !note.contains("packages/ui/"));
     assert!(!note.contains("ui-solid") && !note.contains("ui-svelte"));
 }
 
 #[test]
 fn creates_a_svelte_web_project() {
-    let (_temp, directory) = project(&[SVELTE]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[SVELTE]);
+    let tree = created(&[SVELTE]);
+    assert_clean(tree, &[SVELTE]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/web-svelte/package.json",
             "apps/web-svelte/mise.toml",
@@ -1442,16 +1615,16 @@ fn creates_a_svelte_web_project() {
         ],
     );
     assert_eq!(
-        json(&tree, "packages/ui-svelte/package.json")["name"],
+        json(tree, "packages/ui-svelte/package.json")["name"],
         "@orbit/ui-svelte"
     );
-    let mise = text(&tree, "mise.toml");
+    let mise = text(tree, "mise.toml");
     assert!(mise.contains("{ task = \"//web-svelte:build\" }"));
     assert!(mise.contains("web-svelte = \"apps/web-svelte\""));
     assert!(!mise.contains("{ task = \"//web:build\" }"));
     // The Zag.js and Svelte pins, svelte-check's TypeScript 7 under its other name, and Zag's
     // release-age exclusions come with the target.
-    let workspace = text(&tree, "pnpm-workspace.yaml");
+    let workspace = text(tree, "pnpm-workspace.yaml");
     for pin in [
         "\"@zag-js/menu\"",
         "\"@zag-js/svelte\"",
@@ -1466,7 +1639,7 @@ fn creates_a_svelte_web_project() {
     assert!(!workspace.contains("@zag-js/vue") && !workspace.contains("catalogs:"));
     // Svelte files are formatted, and their classes sort against ui-core's stylesheet. oxlint
     // has no rules of Svelte's own; the Vitest rules take its tests.
-    let format = jsonc(&text(&tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
+    let format = jsonc(&text(tree, ".oxfmtrc.jsonc"), ".oxfmtrc.jsonc");
     assert_eq!(format["svelte"], true);
     assert_eq!(
         format["overrides"][0]["files"],
@@ -1476,7 +1649,7 @@ fn creates_a_svelte_web_project() {
             "packages/ui-svelte/**"
         ])
     );
-    let lint = jsonc(&text(&tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
+    let lint = jsonc(&text(tree, ".oxlintrc.jsonc"), ".oxlintrc.jsonc");
     let overrides = lint["overrides"].as_array().expect("overrides");
     assert_eq!(overrides.len(), 1);
     assert_eq!(
@@ -1485,10 +1658,10 @@ fn creates_a_svelte_web_project() {
     );
     assert!(lint.get("settings").is_none());
     assert!(
-        text(&tree, "apps/web-svelte/src/DesignPreview.svelte")
+        text(tree, "apps/web-svelte/src/DesignPreview.svelte")
             .contains("from \"@orbit/ui-svelte/preview\"")
     );
-    let note = text(&tree, "packages/ui-core/src/preview/README.md");
+    let note = text(tree, "packages/ui-core/src/preview/README.md");
     assert!(
         note.contains("packages/ui-svelte/src/preview/")
             && !note.contains("packages/ui/")
@@ -1499,11 +1672,10 @@ fn creates_a_svelte_web_project() {
 
 #[test]
 fn the_web_targets_coexist() {
-    let (_temp, directory) = project(&[WEB, SOLID, VUE, SVELTE]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[WEB, SOLID, VUE, SVELTE]);
+    let tree = created(&[WEB, SOLID, VUE, SVELTE]);
+    assert_clean(tree, &[WEB, SOLID, VUE, SVELTE]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/web/package.json",
             "packages/ui/package.json",
@@ -1517,7 +1689,7 @@ fn the_web_targets_coexist() {
         ],
         &[],
     );
-    let mise = text(&tree, "mise.toml");
+    let mise = text(tree, "mise.toml");
     for build in [
         "{ task = \"//web:build\" }",
         "{ task = \"//web-solid:build\" }",
@@ -1533,7 +1705,7 @@ fn the_web_targets_coexist() {
         ("apps/web-vue", 5175),
         ("apps/web-svelte", 5176),
     ] {
-        let config = text(&tree, &format!("{app}/vite.config.ts"));
+        let config = text(tree, &format!("{app}/vite.config.ts"));
         assert!(
             config.contains(&format!("port: {port}, strictPort: true")),
             "{app}: {port}"
@@ -1553,7 +1725,7 @@ fn the_web_targets_coexist() {
             "../src/preview/index.ts",
         ),
     ] {
-        let code = text(&tree, test);
+        let code = text(tree, test);
         assert!(
             code.contains("from \"@orbit/ui-core/test/behavior\"")
                 && code.contains("from \"@orbit/ui-core/test/scenarios\"")
@@ -1561,13 +1733,13 @@ fn the_web_targets_coexist() {
             "{test}"
         );
     }
-    let note = text(&tree, "packages/ui-core/src/preview/README.md");
+    let note = text(tree, "packages/ui-core/src/preview/README.md");
     assert!(note.contains("packages/ui/src/preview.tsx"));
     assert!(note.contains("packages/ui-solid/src/preview.tsx"));
     assert!(note.contains("packages/ui-vue/src/preview.ts"));
     assert!(note.contains("packages/ui-svelte/src/preview/"));
     // compare:previews compares the four apps.
-    let script = text(&tree, "packages/ui-core/scripts/compare-previews.ts");
+    let script = text(tree, "packages/ui-core/scripts/compare-previews.ts");
     for app in [
         "apps/web",
         "apps/web-solid",
@@ -1580,11 +1752,10 @@ fn the_web_targets_coexist() {
 
 #[test]
 fn creates_a_desktop_project() {
-    let (_temp, directory) = project(&[DESKTOP]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[DESKTOP]);
+    let tree = created(&[DESKTOP]);
+    assert_clean(tree, &[DESKTOP]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/desktop/Cargo.toml",
             "apps/desktop/mise.toml",
@@ -1603,21 +1774,20 @@ fn creates_a_desktop_project() {
             ".oxlintrc.jsonc",
         ],
     );
-    assert!(text(&tree, "Cargo.toml").contains("orbit-ui = { path = \"crates/orbit-ui\" }"));
-    assert!(text(&tree, "apps/desktop/Cargo.toml").contains("name = \"orbit-desktop\""));
+    assert!(text(tree, "Cargo.toml").contains("orbit-ui = { path = \"crates/orbit-ui\" }"));
+    assert!(text(tree, "apps/desktop/Cargo.toml").contains("name = \"orbit-desktop\""));
     assert_eq!(
-        build_outputs(&tree)["rust"],
+        build_outputs(tree)["rust"],
         "crates/orbit-tokens/src/generated.rs"
     );
 }
 
 #[test]
 fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
-    let (_temp, directory) = project(&[NSH]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[NSH]);
+    let tree = created(&[NSH]);
+    assert_clean(tree, &[NSH]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/nsh/Cargo.toml",
             "apps/nsh/mise.toml",
@@ -1641,12 +1811,10 @@ fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
             "pnpm-workspace.yaml",
         ],
     );
-    assert!(
-        text(&tree, "Cargo.toml").contains("orbit-ui-nsh = { path = \"crates/orbit-ui-nsh\" }")
-    );
+    assert!(text(tree, "Cargo.toml").contains("orbit-ui-nsh = { path = \"crates/orbit-ui-nsh\" }"));
     // One app for every platform: the desktop's binary, and the root `nsh` builds the iOS and
     // Android apps around, under the project's own id.
-    let app = text(&tree, "apps/nsh/Cargo.toml");
+    let app = text(tree, "apps/nsh/Cargo.toml");
     assert!(app.contains("name = \"orbit-nsh\""), "{app}");
     for platform in ["macos", "linux", "windows", "ios", "android"] {
         assert!(
@@ -1654,15 +1822,15 @@ fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
             "{platform}: {app}"
         );
     }
-    let manifest = text(&tree, "apps/nsh/nsh.json");
+    let manifest = text(tree, "apps/nsh/nsh.json");
     assert!(manifest.contains("\"root\": \"App\""), "{manifest}");
     assert!(manifest.contains("\"id\": \"com.orbit.app\""), "{manifest}");
-    assert!(text(&tree, "apps/nsh/src/lib.rs").contains("\"com.orbit.app\""));
+    assert!(text(tree, "apps/nsh/src/lib.rs").contains("\"com.orbit.app\""));
     // What `nsh` writes beside the app is never committed.
-    assert!(text(&tree, ".gitignore").contains(".nsh/"));
+    assert!(text(tree, ".gitignore").contains(".nsh/"));
     // The contract has the client for both inputs, with the touch clients' own components.
     let contract: Value =
-        serde_json::from_str(&text(&tree, "design/components.json")).expect("the contract");
+        serde_json::from_str(&text(tree, "design/components.json")).expect("the contract");
     let has = |name: &str| {
         contract["components"]
             .as_array()
@@ -1681,18 +1849,17 @@ fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
         assert!(has(name), "{name}");
     }
     assert_eq!(
-        build_outputs(&tree)["rust"],
+        build_outputs(tree)["rust"],
         "crates/orbit-tokens/src/generated.rs"
     );
 }
 
 #[test]
 fn creates_an_nsh_project_in_tsx_on_the_same_ui_crate() {
-    let (_temp, directory) = project(&[NSH_TS]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[NSH_TS]);
+    let tree = created(&[NSH_TS]);
+    assert_clean(tree, &[NSH_TS]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/nsh-ts/App.tsx",
             "apps/nsh-ts/App.test.tsx",
@@ -1727,28 +1894,28 @@ fn creates_an_nsh_project_in_tsx_on_the_same_ui_crate() {
     );
     // The workspace has the UI crate and no app crate; the app names the crate and imports its
     // module, both under the project's name.
-    let workspace = text(&tree, "Cargo.toml");
+    let workspace = text(tree, "Cargo.toml");
     assert!(
         workspace.contains("orbit-ui-nsh = { path = \"crates/orbit-ui-nsh\" }"),
         "{workspace}"
     );
     assert!(!workspace.contains("\"apps/nsh\""), "{workspace}");
-    let manifest = text(&tree, "apps/nsh-ts/nsh.json");
+    let manifest = text(tree, "apps/nsh-ts/nsh.json");
     assert!(manifest.contains("\"id\": \"com.orbit.app\""), "{manifest}");
     assert!(
         manifest.contains("\"path\": \"../../crates/orbit-ui-nsh\""),
         "{manifest}"
     );
-    assert!(text(&tree, "apps/nsh-ts/nsh.lock").contains("\"module\": \"@orbit/ui-nsh\""));
-    assert!(text(&tree, "apps/nsh-ts/App.tsx").contains("from \"@orbit/ui-nsh\""));
+    assert!(text(tree, "apps/nsh-ts/nsh.lock").contains("\"module\": \"@orbit/ui-nsh\""));
+    assert!(text(tree, "apps/nsh-ts/App.tsx").contains("from \"@orbit/ui-nsh\""));
     assert!(
-        text(&tree, "crates/orbit-ui-nsh/src/lib.rs").contains("native_module(\"@orbit/ui-nsh\")")
+        text(tree, "crates/orbit-ui-nsh/src/lib.rs").contains("native_module(\"@orbit/ui-nsh\")")
     );
     // What `nsh` writes beside the app is never committed.
-    assert!(text(&tree, ".gitignore").contains(".nsh/"));
+    assert!(text(tree, ".gitignore").contains(".nsh/"));
     // The contract has the client, and not the Rust app's, whose builders it leaves out.
     let contract: Value =
-        serde_json::from_str(&text(&tree, "design/components.json")).expect("the contract");
+        serde_json::from_str(&text(tree, "design/components.json")).expect("the contract");
     let button = contract["components"]
         .as_array()
         .expect("components")
@@ -1764,7 +1931,7 @@ fn creates_an_nsh_project_in_tsx_on_the_same_ui_crate() {
         "{}",
         button["clients"]
     );
-    let outputs = build_outputs(&tree);
+    let outputs = build_outputs(tree);
     assert_eq!(outputs["rust"], "crates/orbit-tokens/src/generated.rs");
     assert_eq!(
         outputs["typescript"],
@@ -1774,11 +1941,10 @@ fn creates_an_nsh_project_in_tsx_on_the_same_ui_crate() {
 
 #[test]
 fn creates_a_mobile_project() {
-    let (_temp, directory) = project(&[MOBILE]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[MOBILE]);
+    let tree = created(&[MOBILE]);
+    assert_clean(tree, &[MOBILE]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "apps/mobile/package.json",
             "packages/ui-native/package.json",
@@ -1800,19 +1966,18 @@ fn creates_a_mobile_project() {
             "Cargo.toml",
         ],
     );
-    let lint = text(&tree, ".oxlintrc.jsonc");
+    let lint = text(tree, ".oxlintrc.jsonc");
     assert!(lint.contains("react-native/no-raw-text") && !lint.contains("apps/web"));
     // React Native styles have no Tailwind classes to sort.
-    assert!(!text(&tree, ".oxfmtrc.jsonc").contains("sortTailwindcss"));
+    assert!(!text(tree, ".oxfmtrc.jsonc").contains("sortTailwindcss"));
 }
 
 #[test]
 fn creates_a_kotlin_project() {
-    let (_temp, directory) = project(&[KOTLIN]);
-    let tree = read_tree(&directory);
-    assert_clean(&tree, &[KOTLIN]);
+    let tree = created(&[KOTLIN]);
+    assert_clean(tree, &[KOTLIN]);
     assert_paths(
-        &tree,
+        tree,
         &[
             "kotlin/settings.gradle.kts",
             "kotlin/gradlew",
@@ -1830,9 +1995,9 @@ fn creates_a_kotlin_project() {
         ],
     );
     // The Kotlin package follows the name, in the path and in the generator's configuration.
-    let tokens = &build_outputs(&tree)["kotlin"];
+    let tokens = &build_outputs(tree)["kotlin"];
     assert!(tokens.contains("/orbit/tokens/"), "{tokens}");
-    assert!(text(&tree, tokens).contains("package orbit.tokens"));
+    assert!(text(tree, tokens).contains("package orbit.tokens"));
 }
 
 #[cfg(unix)]
@@ -1856,6 +2021,8 @@ fn keeps_scripts_executable() {
 fn creates_a_project_with_every_target() {
     let (_temp, directory) = project(&["all"]);
     let tree = read_tree(&directory);
+    // What the other tests read in memory is what is written.
+    assert!(tree == *created(&["all"]), "written and rendered differ");
     assert_clean(&tree, &manifest().target_ids());
     assert_paths(
         &tree,
@@ -2069,7 +2236,7 @@ fn adding_targets_preserves_creation_history_including_unknown_legacy_origins() 
 
 #[test]
 fn adding_a_target_gives_the_project_that_create_would_have() {
-    for (first, second) in [
+    let cases = [
         (WEB, DESKTOP),
         (DESKTOP, MOBILE),
         (KOTLIN, WEB),
@@ -2079,10 +2246,10 @@ fn adding_a_target_gives_the_project_that_create_would_have() {
         (SOLID, VUE),
         (VUE, KOTLIN),
         (SVELTE, WEB),
-    ] {
+    ];
+    check_each(&cases, |&(first, second)| {
         let (_temp, grown) = project(&[first]);
         add(&grown, &[second]);
-        let (_temp, fresh) = project(&[first, second]);
 
         let grown = read_tree(&grown);
         assert!(
@@ -2092,7 +2259,7 @@ fn adding_a_target_gives_the_project_that_create_would_have() {
         assert_clean(&grown, &[first, second]);
         let (grown, fresh) = (
             without_generated(grown),
-            without_generated(read_tree(&fresh)),
+            without_generated(created(&[first, second]).clone()),
         );
         assert_eq!(
             grown.keys().collect::<Vec<_>>(),
@@ -2105,7 +2272,7 @@ fn adding_a_target_gives_the_project_that_create_would_have() {
                 "{first} + {second}: {path} differs"
             );
         }
-    }
+    });
 }
 
 #[test]
@@ -2126,18 +2293,17 @@ fn add_leaves_a_changed_file_alone_and_puts_the_new_version_beside_it() {
 
     add(&directory, &[KOTLIN]);
     let tree = read_tree(&directory);
-    let (_temp, fresh) = project(&[WEB, KOTLIN]);
-    let fresh = read_tree(&fresh);
+    let fresh = created(&[WEB, KOTLIN]);
 
     // The edited file is untouched, and what it should become is next to it.
     assert_eq!(text(&tree, "mise.toml"), edited);
     assert_eq!(
         text(&tree, &format!("mise.toml{MERGE_SUFFIX}")),
-        text(&fresh, "mise.toml")
+        text(fresh, "mise.toml")
     );
     // Files nobody touched were replaced.
     for path in [".github/workflows/ci.yml", "README.md", ".gitattributes"] {
-        assert_eq!(text(&tree, path), text(&fresh, path), "{path}");
+        assert_eq!(text(&tree, path), text(fresh, path), "{path}");
         assert!(
             !tree.contains_key(&format!("{path}{MERGE_SUFFIX}")),
             "{path}"
@@ -2152,7 +2318,7 @@ fn add_leaves_a_changed_file_alone_and_puts_the_new_version_beside_it() {
     );
     assert_eq!(
         outputs.get("kotlin"),
-        build_outputs(&fresh).get("kotlin"),
+        build_outputs(fresh).get("kotlin"),
         "the new output is added"
     );
     assert!(!tree.contains_key(&format!("{BUILD_CONFIG}{MERGE_SUFFIX}")));
@@ -2226,7 +2392,7 @@ fn remove_args(directory: &Path, targets: &[&str], dry_run: bool) -> RemoveArgs 
 
 #[test]
 fn removing_a_target_gives_the_project_that_create_would_have() {
-    for (kept, removed) in [
+    let cases = [
         (WEB, DESKTOP),
         (DESKTOP, MOBILE),
         (KOTLIN, WEB),
@@ -2236,24 +2402,23 @@ fn removing_a_target_gives_the_project_that_create_would_have() {
         (SVELTE, WEB),
         (WEB, FLUTTER),
         (WEB, SWIFT),
-    ] {
+    ];
+    check_each(&cases, |&(kept, removed)| {
         let (_temp, shrunk) = project(&[kept, removed]);
         commands::remove(&remove_args(&shrunk, &[removed], false), Out::plain())
             .expect("remove succeeds");
-        let (_temp, fresh) = project(&[kept]);
-
         let tree = read_tree(&shrunk);
         assert!(
             !tree.keys().any(|path| path.ends_with(MERGE_SUFFIX)),
             "{kept} - {removed}: nothing to merge"
         );
-        let fresh = read_tree(&fresh);
+        let fresh = created(&[kept]);
         assert_eq!(
             tree.keys().collect::<Vec<_>>(),
             fresh.keys().collect::<Vec<_>>(),
             "{kept} - {removed}: the same files"
         );
-        for (path, contents) in &fresh {
+        for (path, contents) in fresh {
             assert!(
                 &tree[path] == contents,
                 "{kept} - {removed}: {path} differs"
@@ -2279,7 +2444,7 @@ fn removing_a_target_gives_the_project_that_create_would_have() {
                 );
             }
         }
-    }
+    });
 }
 
 #[test]
@@ -2313,12 +2478,11 @@ fn remove_keeps_what_the_project_changed() {
     assert!(!directory.join("kotlin/settings.gradle.kts").exists());
 
     let tree = read_tree(&directory);
-    let (_temp, fresh) = project(&[WEB]);
-    let fresh = read_tree(&fresh);
+    let fresh = created(&[WEB]);
     assert_eq!(text(&tree, "mise.toml"), edited);
     assert_eq!(
         text(&tree, &format!("mise.toml{MERGE_SUFFIX}")),
-        text(&fresh, "mise.toml")
+        text(fresh, "mise.toml")
     );
     assert!(!build_outputs(&tree).contains_key("kotlin"));
     let record: Record = serde_json::from_str(&text(&tree, RECORD)).expect("a valid record");
@@ -2356,7 +2520,7 @@ fn remove_refuses_what_would_leave_a_broken_project() {
 // ---------------------------------------------------------------- themes
 
 fn embedded_theme(name: &str) -> theme::Theme {
-    let themes = Source::Embedded(template())
+    let themes = Source::Embedded
         .themes()
         .expect("the embedded themes parse");
     themes
@@ -2379,19 +2543,18 @@ fn create_with_a_theme_writes_its_ramps_into_the_palette() {
     let palette = text(&tree, PALETTE_PATH);
     assert!(theme::is_applied(&palette, &embedded_theme("ocean")));
     let expected = theme::apply(
-        &Source::Embedded(template()).palette().expect("a palette"),
+        &Source::Embedded.palette().expect("a palette"),
         &embedded_theme("ocean"),
     );
     assert_eq!(palette, expected.expect("applies"));
     let record: Record = serde_json::from_str(&text(&tree, RECORD)).expect("a valid record");
     assert_eq!(record.theme, "ocean");
-    // With Node around, the generated files follow; `tests/cli.rs` covers the case without.
+    // With Node around, the generated files follow; `tests/cli` covers the case without.
     if theme::check_node().is_ok() {
-        let (_temp, default) = project(&[WEB]);
         let css = "packages/tokens/src/generated/theme.css";
         assert_ne!(
             text(&tree, css),
-            text(&read_tree(&default), css),
+            text(created(&[WEB]), css),
             "the generated colors changed"
         );
         assert!(
@@ -2466,7 +2629,7 @@ fn create_with_a_palette_file_gives_the_project_a_theme_of_its_own() {
     }
     let temp = TempDir::new().expect("a temporary directory");
     let palette: Value = serde_json::from_str(
-        &Source::Embedded(template())
+        &Source::Embedded
             .read("design/themes/ocean.json")
             .expect("the ocean theme"),
     )
@@ -2486,7 +2649,7 @@ fn create_with_a_palette_file_gives_the_project_a_theme_of_its_own() {
     assert_eq!(record.theme, "brand-palette");
     assert_eq!(
         text(&tree, "design/themes/brand-palette.json"),
-        Source::Embedded(template())
+        Source::Embedded
             .read("design/themes/ocean.json")
             .expect("the ocean theme"),
         "the theme is written as the token tools write JSON"
@@ -2663,7 +2826,7 @@ fn applying_a_theme_matches_the_typescript_tool() {
         eprintln!("skipped: {reason}");
         return;
     }
-    for name in ["ocean", "sunset"] {
+    check_each(&["ocean", "sunset"], |name| {
         let (_temp, with_node) = project(&[WEB, DESKTOP, KOTLIN]);
         let script = with_node.join("tools/design-build/src/theme.ts");
         let output = std::process::Command::new("node")
@@ -2679,7 +2842,7 @@ fn applying_a_theme_matches_the_typescript_tool() {
 
         let (_temp, with_xds) = project(&[WEB, DESKTOP, KOTLIN]);
         let args = ThemeArgs {
-            name: Some(name.to_owned()),
+            name: Some((*name).to_owned()),
             project: Some(with_xds.clone()),
             dry_run: false,
         };
@@ -2698,7 +2861,7 @@ fn applying_a_theme_matches_the_typescript_tool() {
             assert!(&with_xds[path] == contents, "{name}: {path} differs");
         }
         assert_eq!(with_xds.len(), with_node.len(), "{name}");
-    }
+    });
 }
 
 // ---------------------------------------------------------------- tokens, components, contrast
@@ -2955,7 +3118,7 @@ fn scaffolded_contract_prunes_api_options_exclusive_to_other_clients() {
 
 #[test]
 fn tokens_resolve_per_mode_with_their_tier() {
-    let tokens = inspect::load_tokens(&Source::Embedded(template())).expect("tokens load");
+    let tokens = inspect::load_tokens(&Source::Embedded).expect("tokens load");
     let token = |path: &str| {
         tokens
             .iter()

@@ -151,13 +151,13 @@ impl Checker {
         theme::check_node()?;
         let work = tempdir().context("creating a temporary directory for the theme checker")?;
         // The binary supplies the code even when the user points at another project's data.
-        let template = template::template();
+        let design = template::design();
         for file in CHECKER_FILES {
             let path = format!("{SCRIPT_DIR}/{file}");
-            render::write_file(work.path(), &path, &template.files[&path])?;
+            render::write_file(work.path(), &path, &design[&path])?;
         }
         if matches!(location, Location::Embedded) {
-            for (path, file) in &template.files {
+            for (path, file) in design {
                 if is_design_file(path) {
                     render::write_file(work.path(), path, file)?;
                 }

@@ -1,15 +1,13 @@
-//! The built binary, run the way a script or CI would run it: no terminal on either end.
+//! The commands: what they print, what they write and how they exit.
 
 use std::fs;
 use std::path::Path;
 use std::process::Stdio;
 
-mod common;
-use common::{run, xds};
-
 use serde_json::Value;
-
 use tempfile::TempDir;
+
+use crate::common::{run, xds};
 
 fn is_empty(directory: &Path) -> bool {
     !directory.exists() || directory.read_dir().expect("a directory").next().is_none()
@@ -305,7 +303,7 @@ fn json_output_is_one_document_and_nothing_else() {
     assert!(output.status.success(), "{stderr}");
     let list = parse(&stdout);
     // Every target of template.json, where `default` may be left out.
-    let manifest = parse(include_str!("../../template.json"));
+    let manifest = parse(include_str!("../../../template.json"));
     let expected: Vec<(&Value, bool)> = manifest["targets"]
         .as_array()
         .expect("targets")

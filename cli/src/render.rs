@@ -212,7 +212,7 @@ fn filter_components(
     manifest: &Manifest,
     is_selected: impl Fn(&str) -> bool,
 ) -> Result<String> {
-    let mut document: Value = serde_json::from_slice(contents).context(COMPONENTS_PATH)?;
+    let mut document: Value = json::parse(contents).context(COMPONENTS_PATH)?;
     let Some(Value::Array(components)) = document.get_mut("components") else {
         return Err(Error::Message(format!(
             "{COMPONENTS_PATH} has no list of components"
@@ -375,7 +375,7 @@ pub fn outputs(file: &File) -> Result<Vec<(String, String)>> {
 }
 
 fn parse_outputs(contents: &[u8]) -> Result<Map<String, Value>> {
-    let config: Value = serde_json::from_slice(contents).context(BUILD_CONFIG)?;
+    let config: Value = json::parse(contents).context(BUILD_CONFIG)?;
     match config.get("outputs") {
         Some(Value::Object(outputs)) => Ok(outputs.clone()),
         _ => Err(Error::Message(format!("{BUILD_CONFIG} has no \"outputs\""))),
@@ -385,7 +385,7 @@ fn parse_outputs(contents: &[u8]) -> Result<Map<String, Value>> {
 /// `design/build.json` with only the output kinds `keep` accepts, in the layout the generator's
 /// own tooling writes.
 fn filter_build_config(contents: &[u8], keep: impl Fn(&str) -> bool) -> Result<String> {
-    let mut config: Value = serde_json::from_slice(contents).context(BUILD_CONFIG)?;
+    let mut config: Value = json::parse(contents).context(BUILD_CONFIG)?;
     let outputs = parse_outputs(contents)?
         .into_iter()
         .filter(|(kind, _)| keep(kind))
@@ -398,7 +398,7 @@ fn filter_build_config(contents: &[u8], keep: impl Fn(&str) -> bool) -> Result<S
 /// Adds the outputs `wanted` has and `current` lacks, leaving everything else in `current`
 /// as the project has it. Returns `None` when nothing is missing.
 pub fn merge_build_config(current: &[u8], wanted: &[u8]) -> Result<Option<String>> {
-    let mut config: Value = serde_json::from_slice(current).context(BUILD_CONFIG)?;
+    let mut config: Value = json::parse(current).context(BUILD_CONFIG)?;
     let mut outputs = parse_outputs(current)?;
     let before = outputs.len();
     for (kind, path) in parse_outputs(wanted)? {
@@ -414,7 +414,7 @@ pub fn merge_build_config(current: &[u8], wanted: &[u8]) -> Result<Option<String
 /// Removes the outputs `current` has and `wanted` lacks, leaving everything else in `current`
 /// as the project has it. Returns `None` when nothing is to be removed.
 pub fn drop_build_outputs(current: &[u8], wanted: &[u8]) -> Result<Option<String>> {
-    let mut config: Value = serde_json::from_slice(current).context(BUILD_CONFIG)?;
+    let mut config: Value = json::parse(current).context(BUILD_CONFIG)?;
     let wanted = parse_outputs(wanted)?;
     let outputs = parse_outputs(current)?;
     let kept: Map<String, Value> = outputs

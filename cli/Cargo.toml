@@ -18,6 +18,8 @@ flate2 = "1.1.11"
 # documents (draft 2020-12). Its defaults fetch a schema it does not have over HTTP, and the
 # catalogs and A2UI's own types are compiled in, so nothing is fetched.
 jsonschema = { version = "0.65.0", default-features = false }
+# The search for the placeholder and the markers in every file of a project.
+memchr = "2.8.3"
 # The official Model Context Protocol SDK, for `xds mcp`.
 rmcp = { version = "3.10.0", features = ["transport-io", "schemars"] }
 serde = { version = "1.0.229", features = ["derive"] }

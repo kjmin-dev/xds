@@ -1,3 +1,4 @@
+import { BEHAVIOR_PARTS, behaviorBrowsers } from "@acme/ui-core/test/parts";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -14,6 +15,7 @@ export default defineConfig({
   test: {
     name: "browser",
     include: ["test/**/*.test.tsx"],
+    maxWorkers: BEHAVIOR_PARTS,
     browser: {
       enabled: true,
       headless: true,
@@ -25,7 +27,8 @@ export default defineConfig({
         launchOptions: webkit ? undefined : { channel: "chrome" },
         contextOptions: { locale: "en-US" },
       }),
-      instances: [{ browser: webkit ? "webkit" : "chromium" }],
+      // The behavior tests run in parts, side by side.
+      instances: behaviorBrowsers(webkit, "test/behavior.test.tsx"),
       screenshotFailures: false,
     },
   },

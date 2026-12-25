@@ -157,7 +157,20 @@ run = [
 # @endif
 # @if js-workspace
 [tasks."check:js"]
-description = "Lint, type-check, and test the TypeScript workspace"
+description = "Lint, type-check, build and test the TypeScript workspace"
+# CI runs the two on machines of their own.
+run = [{ task = "check:js:static" }, { task = "check:js:test" }]
+
+[tasks."check:js:test"]
+description = "Test the TypeScript workspace"
+depends = ["install"]
+# Not in the order the packages depend on each other: no package's tests need another's to pass
+# first, and those of the last packages would start only once every library's had ended. CI gives
+# pnpm's filters in XDS_TEST_PACKAGES, to share the packages out among its machines.
+run = "pnpm --recursive --no-sort --if-present {{ get_env(name='XDS_TEST_PACKAGES', default='') }} run test"
+
+[tasks."check:js:static"]
+description = "Lint, type-check and build the TypeScript workspace: what check:js does besides the tests"
 depends = ["install"]
 run = [
   "pnpm exec oxfmt --check",
@@ -179,7 +192,6 @@ run = [
   # @if mobile-react-native
   "node tools/react-compiler/src/check.ts packages/ui-native/src",
   # @endif
-  "pnpm --recursive --if-present run test",
   # @if ui-core
   # A production build of a web app catches what the type checker cannot: unresolved imports,
   # and CSS that Tailwind rejects. The build scripts leave type-checking to the step above.
@@ -204,7 +216,7 @@ run = [
   # @endif
 ]
 
-[tasks."check:js".env]
+[tasks."check:js:static".env]
 # The type-aware rules run on tsrs-lint, so that they and the type check run on one engine, tsrs.
 # Without this, oxlint takes the first backend it finds in node_modules/.bin or on PATH. pnpm
 # writes a .CMD shim beside the shell script on Windows, and only that one can be started there.

@@ -10,6 +10,7 @@
     "./preview": "./src/preview/index.ts",
     "./styles.css": "./src/styles/index.css",
     "./test/behavior": "./test/behavior.ts",
+    "./test/parts": "./test/parts.ts",
     "./test/scenarios": "./test/scenarios.ts"
   },
   "scripts": {

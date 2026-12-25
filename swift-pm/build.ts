@@ -11,9 +11,10 @@
 // It fails if `acme` is left in any packaged file, or if `swift package dump-package` rejects the
 // manifest. publish.ts pushes the directory to the `xds-swift` repository under the release tag.
 
+import { execFile } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitSwiftTheme } from "../tools/design-build/src/emit.ts";
@@ -183,7 +184,7 @@ export async function buildPackage(out: string, xds: string): Promise<string> {
   await checkRenamed(directory);
 
   if (process.platform === "darwin") {
-    run("swift", ["package", "dump-package"], directory);
+    await promisify(execFile)("swift", ["package", "dump-package"], { cwd: directory });
   }
   return directory;
 }

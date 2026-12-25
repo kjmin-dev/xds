@@ -32,6 +32,8 @@
 // without the default one draws the library's app with the default theme as well, until a
 // picture differs, so it still fails when the theme changes nothing.
 
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -770,7 +772,80 @@ for (const theme of themes) {
 }
 await writeFile(tokensFile, defaultTokens);
 
+/**
+ * Compiles what `xds eject` copies into an app: each component alone, as an app takes one, and
+ * all of them together, in a standalone Compose project depending only on `xds-ui` (no coil or
+ * haze).
+ */
+async function checkEjected(
+  xds: string,
+  reference: string,
+  repository: string,
+  version: string,
+  gradleDaemon: string[],
+) {
+  const dir = join(work, "ejected");
+  await gradleProject(dir, reference, "xds-ejected-compose", repository);
+  await writeFile(
+    join(dir, "build.gradle.kts"),
+    `plugins {
+    alias(libs.plugins.kotlinJvm)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+dependencies {
+    implementation("${GROUP}:${ARTIFACT}:${version}")
+    implementation(compose.desktop.currentOs)
+}
+`,
+  );
+  const listed = JSON.parse(
+    execFileSync(xds, ["components", "--client", "kotlin-compose", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  ) as { components: { name: string }[] };
+  const sets = [...listed.components.map(({ name }) => name), "--all"];
+  const seen = new Set<string>();
+
+  for (const set of sets) {
+    const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
+    const pkg = `xds.consumer.ejected.${slug}`;
+    const one = join(work, "ejected-from", slug);
+    await rm(one, { recursive: true, force: true });
+    await mkdir(one, { recursive: true });
+    execFileSync(
+      xds,
+      ["eject", set, "--library", "compose", "--package", pkg, "--dir", "out", "--json"],
+      { cwd: one },
+    );
+    const ejectedDir = join(one, "out");
+    const files = (await readdir(ejectedDir)).sort();
+    const digest = createHash("sha256");
+    for (const file of files) {
+      digest.update(file);
+      digest.update("\0");
+      // Hash without the first `package ...` line so shared-file components deduplicate cleanly.
+      const text = await readFile(join(ejectedDir, file), "utf8");
+      digest.update(text.slice(text.indexOf("\n") + 1));
+      digest.update("\0");
+    }
+    const key = digest.digest("hex");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const targetDir = join(dir, "src/main/kotlin/xds/consumer/ejected", slug);
+    await mkdir(targetDir, { recursive: true });
+    for (const file of files) {
+      await copyFile(join(ejectedDir, file), join(targetDir, file));
+    }
+  }
+  runGradle(gradlew(dir), ["compileKotlin", ...gradleDaemon, "--console=plain", "--quiet"], dir);
+  console.log(`The copies of ${sets.length - 1} components compile, alone and together.`);
+}
+
 if (platforms.includes("desktop")) {
+  await checkEjected(xds, reference, repository, version, daemon);
   const dir = await desktopConsumer(xds, reference, repository, version);
   const render = async (theme: Theme) => {
     const pictureDir = join(work, "desktop-pictures", theme);

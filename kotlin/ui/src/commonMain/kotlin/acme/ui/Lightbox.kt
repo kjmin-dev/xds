@@ -55,8 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.launch
@@ -282,12 +280,12 @@ private fun LightboxPicture(item: LightboxItem, modifier: Modifier) {
     ) {
         if (!loaded) Icon(IconName.Image, size = IconSize.Xl, color = LocalColors.current.textSecondary)
         if (!item.src.isNullOrBlank()) {
-            AsyncImage(
-                model = item.src,
+            RemoteImage(
+                src = item.src,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Fit,
-                onState = { loaded = it is AsyncImagePainter.State.Success },
+                onLoaded = { loaded = it },
             )
         }
     }

@@ -179,7 +179,7 @@ public func nativeFamilies(_ families: [String]) -> [String] {
     return found
 }
 
-extension View {
+public extension View {
     func acmeShadow(_ token: ShadowToken, colorOverride: Color? = nil) -> some View {
         shadow(
             color: colorOverride ?? token.color,

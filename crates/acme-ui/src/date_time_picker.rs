@@ -10,6 +10,7 @@ use gpui_kit::{
     Window, div, px,
 };
 
+use crate::base::ext::*;
 use crate::components::ControlSize;
 use crate::components::field_label;
 use crate::components::field_note;

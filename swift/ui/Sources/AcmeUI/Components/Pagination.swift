@@ -69,7 +69,7 @@ public struct AcmePagination: View {
                     SwiftUI.Button {
                         value = page
                     } label: {
-                        AcmeText(
+                        AcmeText.styled(
                             "\(page)",
                             variant: .label,
                             tone: .inherit,
@@ -97,7 +97,7 @@ public struct AcmePagination: View {
                     .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
 
                 case .gap:
-                    AcmeText("…", variant: .label, tone: .inherit, color: c.paginationGap)
+                    AcmeText.styled("…", variant: .label, tone: .inherit, color: c.paginationGap)
                         .frame(minWidth: theme.space.s5)
                         .accessibilityHidden(true)
                 }

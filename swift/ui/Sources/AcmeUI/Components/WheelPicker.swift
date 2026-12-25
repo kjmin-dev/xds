@@ -60,7 +60,7 @@ public struct AcmeWheelPicker: View {
             + theme.space.s4
 
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
-            AcmeText(
+            AcmeText.styled(
                 label, variant: .label, tone: .inherit, color: inactive ? c.textDisabled : c.textPrimary
             )
             // The wheel says it.

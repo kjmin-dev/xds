@@ -71,7 +71,7 @@ public struct AcmeCheckbox: View {
                 }
                 .frame(width: boxSide, height: boxSide)
 
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .body,
                     tone: .inherit,

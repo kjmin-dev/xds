@@ -16,6 +16,7 @@ use crate::TextTone;
 use crate::TextVariant;
 use crate::TypographyExt as _;
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::base::ext::*;
 use crate::button;
 use crate::color;
 use crate::controls::focus_handle;

@@ -88,7 +88,7 @@ public struct AcmeNavigationRail<Value: Hashable & Sendable, Header: View, Foote
                             }
                         }
 
-                        AcmeText(
+                        AcmeText.styled(
                             item.label,
                             variant: .footnote,
                             tone: .inherit,

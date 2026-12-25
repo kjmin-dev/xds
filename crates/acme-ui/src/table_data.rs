@@ -38,9 +38,13 @@ type Index<T> = Collection<
 >;
 
 /// What a table reads of the rows an app keeps, whatever the app's record is.
-pub(crate) trait KeptRows {
+pub trait KeptRows {
     /// The rows the table shows: those the filter lets through.
     fn len(&self) -> usize;
+    /// Whether no rows pass the filter.
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
     /// The row at `index` among those shown, in their order.
     fn row(&self, index: usize) -> Option<TableRow>;
     /// How many characters the longest word of a column has, in any row.

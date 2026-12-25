@@ -39,17 +39,17 @@ private struct TourTargetAnchor: UIViewRepresentable {
 
 /// The named parts of the screen, by the views that lie behind them.
 @MainActor
-final class TourTargets {
-    static let shared = TourTargets()
+public final class TourTargets {
+    public static let shared = TourTargets()
 
     private let names = NSMapTable<UIView, NSString>.weakToStrongObjects()
 
-    func name(_ view: UIView, _ name: String) {
+    public func name(_ view: UIView, _ name: String) {
         names.setObject(name as NSString, forKey: view)
     }
 
     /// The part of that name in `window`, or in any window without one.
-    func view(named name: String, in window: UIWindow?) -> UIView? {
+    public func view(named name: String, in window: UIWindow?) -> UIView? {
         let views = names.keyEnumerator().allObjects.compactMap { $0 as? UIView }
         return views.first { view in
             names.object(forKey: view) as String? == name && view.window != nil
@@ -59,7 +59,7 @@ final class TourTargets {
 
     /// Scrolls every scroll view around `view` as far as it takes to bring it into sight, with
     /// some room around it.
-    static func reveal(_ view: UIView, margin: CGFloat, animated: Bool) {
+    public static func reveal(_ view: UIView, margin: CGFloat, animated: Bool) {
         var parent = view.superview
         while let current = parent {
             if let scrollView = current as? UIScrollView {
@@ -308,7 +308,7 @@ struct TourOverlay: View {
 
         return VStack(alignment: .leading, spacing: theme.space.s3) {
             HStack(alignment: .top, spacing: theme.space.s2) {
-                AcmeText(step.title, variant: .heading, tone: .inherit, color: c.tourText)
+                AcmeText.styled(step.title, variant: .heading, tone: .inherit, color: c.tourText)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 AcmeText("\(index + 1) / \(count)", variant: .footnote, tone: .secondary)

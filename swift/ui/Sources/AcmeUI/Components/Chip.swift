@@ -98,7 +98,7 @@ private struct ChipButtonStyle: ButtonStyle {
             if let iconStart {
                 AcmeIcon(iconStart, size: .xs, color: foreground, filled: selected && !inactive)
             }
-            AcmeText(label, variant: .label, tone: .inherit, color: foreground, lineLimit: 1)
+            AcmeText.styled(label, variant: .label, tone: .inherit, color: foreground, lineLimit: 1)
         }
         .padding(.horizontal, theme.space.s3)
         .frame(minHeight: theme.sizes.chip)

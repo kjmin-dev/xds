@@ -74,11 +74,11 @@ public struct AcmeAvatar: View {
                     if case .success(let image) = phase {
                         image.resizable().scaledToFill()
                     } else {
-                        AcmeText(initials, variant: textVariant, tone: .inherit, color: c.avatarText)
+                        AcmeText.styled(initials, variant: textVariant, tone: .inherit, color: c.avatarText)
                     }
                 }
             } else {
-                AcmeText(initials, variant: textVariant, tone: .inherit, color: c.avatarText)
+                AcmeText.styled(initials, variant: textVariant, tone: .inherit, color: c.avatarText)
             }
         }
         .frame(width: diameter, height: diameter)

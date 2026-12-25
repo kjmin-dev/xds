@@ -117,7 +117,7 @@ fun DateTimePicker(
                 enabled = enabled,
                 modifier = Modifier.weight(1.3f),
             )
-            TimePicker(
+            TimePickerField(
                 label = formatNameLabel(labels.timeField, label),
                 value = time,
                 onValueChange = { update(day, it) },

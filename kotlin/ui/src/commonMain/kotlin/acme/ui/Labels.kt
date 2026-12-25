@@ -236,7 +236,7 @@ class ComponentLabels(
  * same keys and the English ones; `LabelsContractTest` holds [English] to it.
  */
 @Immutable
-internal class ResolvedLabels(
+class ResolvedLabels(
     // keep-sorted start
     val approve: String,
     val approved: String,
@@ -439,7 +439,7 @@ internal class ResolvedLabels(
     )
 
     companion object {
-        internal fun fromPreset(preset: LabelPreset) = ResolvedLabels(
+        fun fromPreset(preset: LabelPreset) = ResolvedLabels(
             // keep-sorted start
             approve = preset.approve,
             approved = preset.approved,
@@ -644,7 +644,7 @@ internal class ResolvedLabels(
 }
 
 /** The labels in effect. The components read it in their parameters' default values. */
-internal val LocalLabels = staticCompositionLocalOf { ResolvedLabels.English }
+val LocalLabels = staticCompositionLocalOf { ResolvedLabels.English }
 
 /**
  * Gives the components inside it the names of their own parts:
@@ -703,9 +703,9 @@ fun Labels(
 }
 
 /** Substitutes `{name}` in a label template, such as `removeItem`, with what the label is about. */
-internal fun formatNameLabel(template: String, name: String): String =
+fun formatNameLabel(template: String, name: String): String =
     template.replace("{name}", name)
 
 /** Substitutes `{index}` and `{length}` in a `stepProgress` label template. */
-internal fun formatStepProgressLabel(template: String, index: Int, length: Int): String =
+fun formatStepProgressLabel(template: String, index: Int, length: Int): String =
     template.replace("{index}", "$index").replace("{length}", "$length")

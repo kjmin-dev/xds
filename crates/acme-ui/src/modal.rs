@@ -23,12 +23,7 @@ struct ModalFocus {
 
 /// The focus of the layer kept under `id`, given to it as it opens. As it closes, the focus goes
 /// back to where it was.
-pub(crate) fn modal_focus(
-    id: &ElementId,
-    open: bool,
-    window: &mut Window,
-    cx: &mut App,
-) -> FocusHandle {
+pub fn modal_focus(id: &ElementId, open: bool, window: &mut Window, cx: &mut App) -> FocusHandle {
     let focus = window.use_keyed_state(id.clone(), cx, |window, cx| {
         cx.on_release_in(window, |focus: &mut ModalFocus, window, cx| {
             if focus.open
@@ -62,20 +57,20 @@ pub(crate) fn modal_focus(
 
 /// A layer over the whole window, which holds what is drawn on it and nothing else: the focus
 /// stays inside, and no press or scroll reaches what is behind.
-pub(crate) struct ModalLayer {
-    pub(crate) id: ElementId,
-    pub(crate) label: SharedString,
+pub struct ModalLayer {
+    pub id: ElementId,
+    pub label: SharedString,
     /// From [`modal_focus`] with the same id.
-    pub(crate) focus: FocusHandle,
+    pub focus: FocusHandle,
     /// What dims the window.
-    pub(crate) scrim: AnyElement,
-    pub(crate) on_press_outside: Option<CloseHandler>,
-    pub(crate) on_escape: Option<CloseHandler>,
+    pub scrim: AnyElement,
+    pub on_press_outside: Option<CloseHandler>,
+    pub on_escape: Option<CloseHandler>,
 }
 
 impl ModalLayer {
     /// `fill` puts the surface on the layer, which is as large as the window.
-    pub(crate) fn draw(
+    pub fn draw(
         self,
         window: &Window,
         fill: impl FnOnce(Stateful<Div>) -> Stateful<Div>,

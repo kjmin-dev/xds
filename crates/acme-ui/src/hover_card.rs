@@ -143,7 +143,7 @@ impl Styled for HoverCard {
 /// Moves the focus from `from` along the tab order until `accept` holds, and says whether it
 /// did: where no stop is accepted the focus goes back to where it was. GPUI moves along the tab
 /// order but does not list it, and only the focus left at the end is seen by the next frame.
-pub(crate) fn seek(
+pub fn seek(
     from: &FocusHandle,
     advance: fn(&mut Window, &mut App),
     accept: impl Fn(&Window, &App) -> bool,
@@ -175,7 +175,7 @@ pub(crate) fn seek(
 }
 
 /// The way along the tab order: Tab's, or back, Shift and Tab's.
-pub(crate) fn ahead(back: bool) -> fn(&mut Window, &mut App) {
+pub fn ahead(back: bool) -> fn(&mut Window, &mut App) {
     if back {
         Window::focus_prev
     } else {

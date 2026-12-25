@@ -40,20 +40,20 @@ import platform.Foundation.currentLocale
 actual val platformInput: Input = Input.Touch
 
 // The Menu key of a hardware keyboard, where one has it.
-internal actual val contextMenuKey: Key = Key.Menu
+actual val contextMenuKey: Key = Key.Menu
 
 @Composable
-internal actual fun systemReducedMotion(): Boolean = remember { UIAccessibilityIsReduceMotionEnabled() }
+actual fun systemReducedMotion(): Boolean = remember { UIAccessibilityIsReduceMotionEnabled() }
 
 // Increase Contrast, in Settings > Accessibility > Display & Text Size, which UIKit names darker
 // system colors.
 @Composable
-internal actual fun systemContrast(): Contrast =
+actual fun systemContrast(): Contrast =
     remember { if (UIAccessibilityDarkerSystemColorsEnabled()) Contrast.More else Contrast.Standard }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -71,7 +71,7 @@ internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -
     )
 }
 
-internal actual fun calendarLocale(): CalendarLocale = AppleCalendarLocale()
+actual fun calendarLocale(): CalendarLocale = AppleCalendarLocale()
 
 private class AppleCalendarLocale : CalendarLocale {
     // The grid counts days the Gregorian way, so the names do too, whichever calendar the system
@@ -152,10 +152,10 @@ private class AppleCalendarLocale : CalendarLocale {
     )!!
 }
 
-internal actual fun decomposeText(text: String): String =
+actual fun decomposeText(text: String): String =
     NSString.create(string = text).decomposedStringWithCanonicalMapping
 
-internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     label: String,
     state: String?,
     error: String?,
@@ -163,6 +163,6 @@ internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     contentDescription = label
 }
 
-internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
     paneTitle = title
 }

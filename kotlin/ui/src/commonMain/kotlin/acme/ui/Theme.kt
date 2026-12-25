@@ -114,7 +114,7 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
  * `damping` is a ratio, where 1 does not overshoot.
  */
 @Composable
-internal fun <T> motionSpec(damping: Float, stiffness: Float): FiniteAnimationSpec<T> =
+fun <T> motionSpec(damping: Float, stiffness: Float): FiniteAnimationSpec<T> =
     if (LocalReducedMotion.current) snap() else spring(dampingRatio = damping, stiffness = stiffness)
 
 /** The mode the system is in. */
@@ -203,7 +203,7 @@ fun AcmeTheme(
 }
 
 /** The family of the closest [AcmeTheme], or none for the platform's font. */
-internal val LocalFontFamily = staticCompositionLocalOf<FontFamily?> { null }
+val LocalFontFamily = staticCompositionLocalOf<FontFamily?> { null }
 
 /** This theme with every type role drawn in [family]. */
 private fun Theme.drawnIn(family: FontFamily): Theme {
@@ -251,7 +251,7 @@ private val FullLines = LineHeightStyle(
  * Draws a shadow token under a component of the given shape. Goes before the component's fill,
  * and nothing between it and the screen may clip, or the shadow is cut off.
  */
-internal fun Modifier.shadow(token: ShadowToken, shape: Shape): Modifier = dropShadow(
+fun Modifier.shadow(token: ShadowToken, shape: Shape): Modifier = dropShadow(
     shape = shape,
     shadow = DropShadow(
         radius = token.blur,
@@ -262,7 +262,7 @@ internal fun Modifier.shadow(token: ShadowToken, shape: Shape): Modifier = dropS
 )
 
 /** A type role ready to draw: in a color, with whole line boxes. */
-internal fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, lineHeightStyle = FullLines)
+fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, lineHeightStyle = FullLines)
 
 /**
  * This style in the theme's `font.family.mono`. The token names fonts for the web, and common
@@ -273,7 +273,7 @@ internal fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, l
  */
 @Composable
 @ReadOnlyComposable
-internal fun TextStyle.mono(): TextStyle =
+fun TextStyle.mono(): TextStyle =
     if ("monospace" in Font.familyMono) copy(fontFamily = FontFamily.Monospace) else this
 
 /**
@@ -282,7 +282,7 @@ internal fun TextStyle.mono(): TextStyle =
  * the modifier that makes the control pressable.
  */
 @Composable
-internal fun Modifier.focusRing(shape: Shape, includeChildren: Boolean = false): Modifier {
+fun Modifier.focusRing(shape: Shape, includeChildren: Boolean = false): Modifier {
     val inputModeManager = LocalInputModeManager.current
     val isPointer = LocalInput.current == Input.Pointer
     val color = LocalColors.current.borderFocus
@@ -328,7 +328,7 @@ private class Press(var underWay: Boolean = false)
  * past the row's bounds by a ring's width on every side. The row keeps its own size and place.
  */
 @Composable
-internal fun Modifier.sidewaysScroll(state: ScrollState): Modifier {
+fun Modifier.sidewaysScroll(state: ScrollState): Modifier {
     val room = Focus.offset + Focus.width
     return this
         .layout { measurable, constraints ->
@@ -341,13 +341,13 @@ internal fun Modifier.sidewaysScroll(state: ScrollState): Modifier {
 }
 
 /** Where an arrow key, Home or End moves in a list of focusable items. */
-internal enum class FocusStep { Next, Previous, First, Last }
+enum class FocusStep { Next, Previous, First, Last }
 
 /**
  * The index [step] leads to from [current] among [count] items, wrapping at the ends. With
  * nothing current, [FocusStep.Next] starts at the first item and [FocusStep.Previous] at the last.
  */
-internal fun moveIndex(current: Int?, count: Int, step: FocusStep): Int? {
+fun moveIndex(current: Int?, count: Int, step: FocusStep): Int? {
     if (count <= 0) return null
     return when (step) {
         FocusStep.First -> 0
@@ -361,7 +361,7 @@ internal fun moveIndex(current: Int?, count: Int, step: FocusStep): Int? {
  * The index [step] leads to from [current] among [enabled] items, skipping disabled entries and
  * wrapping at the ends. Returns null when no item is enabled.
  */
-internal fun moveEnabledIndex(current: Int?, enabled: List<Boolean>, step: FocusStep): Int? {
+fun moveEnabledIndex(current: Int?, enabled: List<Boolean>, step: FocusStep): Int? {
     val stops = enabled.indices.filter { enabled[it] }
     if (stops.isEmpty()) return null
     val position = current?.let { stops.indexOf(it).takeIf { i -> i >= 0 } }
@@ -370,7 +370,7 @@ internal fun moveEnabledIndex(current: Int?, enabled: List<Boolean>, step: Focus
 }
 
 /** The item that takes focus when a popup list opens: the selected enabled item, or the first enabled one. */
-internal fun initialFocusedIndex(enabled: List<Boolean>, selected: List<Boolean>): Int? {
+fun initialFocusedIndex(enabled: List<Boolean>, selected: List<Boolean>): Int? {
     val chosen = enabled.indices.firstOrNull { enabled[it] && selected.getOrElse(it) { false } }
     return chosen ?: enabled.indices.firstOrNull { enabled[it] }
 }

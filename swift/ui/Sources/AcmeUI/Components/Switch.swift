@@ -33,7 +33,7 @@ public struct AcmeSwitch: View {
             }
         } label: {
             HStack(spacing: theme.space.s3) {
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .body,
                     tone: .inherit,

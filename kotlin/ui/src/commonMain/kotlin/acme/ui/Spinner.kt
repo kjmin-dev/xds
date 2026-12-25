@@ -61,7 +61,7 @@ fun Spinner(
 
 /** The drawing itself, for components that put a spinner in their own color, such as a button. */
 @Composable
-internal fun SpinnerArc(color: Color, diameter: Dp, modifier: Modifier = Modifier) {
+fun SpinnerArc(color: Color, diameter: Dp, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     // Skip the infinite transition when reduced motion is active so no idle frame ticker runs.
     val turnState = if (reduced) {

@@ -77,7 +77,7 @@ public struct AcmeProgressRing: View {
         .frame(width: diameter, height: diameter)
         .overlay {
             if showValue && resolvedSize != .sm {
-                AcmeText(
+                AcmeText.styled(
                     "\(pct)%",
                     variant: resolvedSize == .lg ? .label : .footnote,
                     tone: .inherit,
@@ -94,7 +94,7 @@ public struct AcmeProgressRing: View {
             if showValue && resolvedSize == .sm {
                 HStack(spacing: theme.space.s2) {
                     ring
-                    AcmeText(
+                    AcmeText.styled(
                         "\(pct)%",
                         variant: .footnote,
                         tone: .inherit,

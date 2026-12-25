@@ -40,11 +40,11 @@ import kotlinx.datetime.number
 actual val platformInput: Input = Input.Touch
 
 // Android reports a keyboard's context menu key as its Menu key.
-internal actual val contextMenuKey: Key = Key.Menu
+actual val contextMenuKey: Key = Key.Menu
 
 // Android has no "reduce motion" switch of its own: "Remove animations" sets this scale to 0.
 @Composable
-internal actual fun systemReducedMotion(): Boolean {
+actual fun systemReducedMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
     return remember(resolver) {
         Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -55,7 +55,7 @@ internal actual fun systemReducedMotion(): Boolean {
 // standard is 0, and medium and high are more. Before it there is only High contrast text,
 // which outlines text and is not offered to apps.
 @Composable
-internal actual fun systemContrast(): Contrast {
+actual fun systemContrast(): Contrast {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return Contrast.Standard
     val context = LocalContext.current
     val modes = remember(context) { context.getSystemService(UiModeManager::class.java) }
@@ -69,7 +69,7 @@ internal actual fun systemContrast(): Contrast {
 }
 
 @Composable
-internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -89,7 +89,7 @@ internal actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -
 
 // ICU rather than java.time, which has no pattern for a month and a year ("yMMMM") before
 // Java 19. ICU is the system's own locale data, from API 24.
-internal actual fun calendarLocale(): CalendarLocale = IcuCalendarLocale(Locale.getDefault())
+actual fun calendarLocale(): CalendarLocale = IcuCalendarLocale(Locale.getDefault())
 
 private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
     override val firstDayOfWeek: DayOfWeek = isoDay(Calendar.getInstance(locale).firstDayOfWeek)
@@ -134,10 +134,10 @@ private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
 /** The ISO weekday of a [Calendar] weekday, which counts from Sunday at 1. */
 private fun isoDay(day: Int): DayOfWeek = DayOfWeek(if (day == Calendar.SUNDAY) 7 else day - 1)
 
-internal actual fun decomposeText(text: String): String =
+actual fun decomposeText(text: String): String =
     java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
 
-internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     label: String,
     state: String?,
     error: String?,
@@ -145,6 +145,6 @@ internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
     contentDescription = label
 }
 
-internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
     paneTitle = title
 }

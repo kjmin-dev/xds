@@ -129,7 +129,7 @@ public struct AcmeSplitButton: View {
             SwiftUI.Button {
                 onPress?()
             } label: {
-                AcmeText(label, variant: .label, tone: .inherit, color: fgColor)
+                AcmeText.styled(label, variant: .label, tone: .inherit, color: fgColor)
                     .padding(.horizontal, horizontalPadding)
                     .frame(minHeight: controlHeight)
                     .contentShape(Rectangle())

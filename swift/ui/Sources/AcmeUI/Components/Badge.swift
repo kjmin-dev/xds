@@ -71,7 +71,7 @@ public struct AcmeBadge: View {
             } else if let icon {
                 AcmeIcon(icon, size: .xs, color: look.foreground)
             }
-            AcmeText(text, variant: .footnote, tone: .inherit, color: look.foreground, lineLimit: 1)
+            AcmeText.styled(text, variant: .footnote, tone: .inherit, color: look.foreground, lineLimit: 1)
         }
         .padding(.horizontal, theme.space.s2)
         .frame(minHeight: theme.sizes.badge)

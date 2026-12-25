@@ -175,7 +175,7 @@ public struct AcmeMessage<Content: View>: View {
 
         VStack(alignment: .leading, spacing: theme.space.s2) {
             HStack(spacing: theme.space.s2) {
-                AcmeText(displayAuthor, variant: .label, tone: .inherit, color: bubbleTextColor(colors: c))
+                AcmeText.styled(displayAuthor, variant: .label, tone: .inherit, color: bubbleTextColor(colors: c))
                     .accessibilityAddTraits(.isHeader)
                 if let timestamp, !timestamp.isEmpty {
                     AcmeText(timestamp, variant: .footnote, tone: .secondary)
@@ -188,7 +188,7 @@ public struct AcmeMessage<Content: View>: View {
                     // Starts the cursor again: a repeating animation does not stop by itself.
                     .id(theme.reducedMotion)
             } else {
-                AcmeText(text, variant: .body, tone: .inherit, color: bubbleTextColor(colors: c))
+                AcmeText.styled(text, variant: .body, tone: .inherit, color: bubbleTextColor(colors: c))
             }
 
             if hasExtraContent {

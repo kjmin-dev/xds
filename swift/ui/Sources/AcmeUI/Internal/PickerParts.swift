@@ -22,7 +22,7 @@ struct PickerTriggerField: View {
 
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
             if let label {
-                AcmeText(
+                AcmeText.styled(
                     label,
                     variant: .label,
                     tone: .inherit,
@@ -32,7 +32,7 @@ struct PickerTriggerField: View {
 
             SwiftUI.Button(action: action) {
                 HStack(spacing: theme.space.s2) {
-                    AcmeText(
+                    AcmeText.styled(
                         displayText ?? placeholder,
                         variant: .body,
                         tone: .inherit,

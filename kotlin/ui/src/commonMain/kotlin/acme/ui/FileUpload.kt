@@ -236,9 +236,10 @@ fun FileUpload(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (file.size != null) {
+                            val fileSize = file.size
+                            if (fileSize != null) {
                                 BasicText(
-                                    text = formatFileSize(file.size),
+                                    text = formatFileSize(fileSize),
                                     style = Typography.detail.resolved(if (enabled) colors.textSecondary else colors.textDisabled),
                                     maxLines = 1,
                                 )
@@ -285,8 +286,9 @@ internal fun filterPickedFiles(
 ): List<UploadFile> {
     if (picked.isEmpty()) return existing
     val accepted = picked.filter { file ->
+        val fileSize = file.size
         matchesAccept(file, accept) &&
-            (maxFileSize == null || file.size == null || file.size <= maxFileSize)
+            (maxFileSize == null || fileSize == null || fileSize <= maxFileSize)
     }
     if (accepted.isEmpty()) return existing
     if (!multiple) {

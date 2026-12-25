@@ -432,7 +432,7 @@ public struct AcmeTable: View {
                     } label: {
                         HStack(spacing: theme.space.s1_5) {
                             AcmeIcon(.listFilter, size: .xs, color: c.tableHeaderText)
-                            AcmeText(
+                            AcmeText.styled(
                                 columnsLabel ?? labels.columns,
                                 variant: .label,
                                 tone: .inherit,
@@ -749,7 +749,7 @@ public struct AcmeTable: View {
 
     private func groupHeader(key: String, count: Int, colors c: ColorTokens) -> some View {
         HStack(spacing: theme.space.s2) {
-            AcmeText(
+            AcmeText.styled(
                 "\(key) (\(count))",
                 variant: .label,
                 tone: .inherit,
@@ -906,7 +906,7 @@ public struct AcmeTable: View {
     }
 
     private func cellText(_ text: String, column: TableColumn, colors c: ColorTokens) -> some View {
-        AcmeText(
+        AcmeText.styled(
             text,
             variant: .body,
             tone: .inherit,
@@ -952,7 +952,7 @@ public struct AcmeTable: View {
         colors c: ColorTokens
     ) -> some View {
         HStack(spacing: theme.space.s1) {
-            AcmeText(
+            AcmeText.styled(
                 column.title,
                 variant: .label,
                 tone: .inherit,

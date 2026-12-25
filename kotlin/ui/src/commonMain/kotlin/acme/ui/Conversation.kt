@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
  * them, so that a screen reader is told of it, and not of the feed that was there. The feed itself
  * cannot say it: the messages a long feed composes as the reader scrolls back are not new.
  */
-internal val LocalArrival = staticCompositionLocalOf { { false } }
+val LocalArrival = staticCompositionLocalOf { { false } }
 
 /**
  * Scrollable feed for agent and user messages. While the reader is at the bottom, new and growing

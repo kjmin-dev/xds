@@ -13,7 +13,7 @@ use crate::palette;
 use crate::theme;
 
 /// Where the step at `index` is among `length`, in words.
-pub(crate) fn step_progress(index: usize, length: usize, cx: &App) -> SharedString {
+pub fn step_progress(index: usize, length: usize, cx: &App) -> SharedString {
     labels(cx)
         .step_progress
         .replace("{index}", &(index + 1).to_string())
@@ -23,7 +23,7 @@ pub(crate) fn step_progress(index: usize, length: usize, cx: &App) -> SharedStri
 
 /// `2 / 3`, which assistive technology reads as [`step_progress`] says it, and announces as the
 /// step changes.
-pub(crate) fn step_count(
+pub fn step_count(
     id: (ElementId, &'static str),
     index: usize,
     length: usize,

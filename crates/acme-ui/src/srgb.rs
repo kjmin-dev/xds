@@ -1,12 +1,12 @@
 //! The editable color model uses sRGB bytes, with HSV only for control geometry.
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(crate) struct Hsv {
+pub struct Hsv {
     pub h: f64,
     pub s: f64,
     pub v: f64,
 }
-pub(crate) fn normalized(input: &str) -> Option<String> {
+pub fn normalized(input: &str) -> Option<String> {
     let trimmed = input.trim();
     let digits = trimmed.strip_prefix('#').unwrap_or(trimmed);
     if !matches!(digits.len(), 3 | 6) || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -20,7 +20,7 @@ pub(crate) fn normalized(input: &str) -> Option<String> {
     Some(format!("#{}", full.to_ascii_uppercase()))
 }
 impl Hsv {
-    pub(crate) fn hex(self) -> String {
+    pub fn hex(self) -> String {
         let hue = if self.h.is_finite() {
             self.h.rem_euclid(360.)
         } else {
@@ -33,7 +33,7 @@ impl Hsv {
         };
         format!("#{:02X}{:02X}{:02X}", channel(5.), channel(3.), channel(1.))
     }
-    pub(crate) fn from_hex(input: &str) -> Self {
+    pub fn from_hex(input: &str) -> Self {
         let Some(hex) = normalized(input) else {
             return Self::default();
         };

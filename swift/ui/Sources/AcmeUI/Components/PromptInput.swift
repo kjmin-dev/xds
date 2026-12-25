@@ -129,7 +129,7 @@ public struct AcmePromptInput: View {
 
             ZStack(alignment: .topLeading) {
                 if value.isEmpty, let placeholder {
-                    AcmeText(placeholder, variant: .body, tone: .inherit, color: c.fieldPlaceholder)
+                    AcmeText.styled(placeholder, variant: .body, tone: .inherit, color: c.fieldPlaceholder)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

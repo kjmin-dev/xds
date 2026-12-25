@@ -130,7 +130,7 @@ fun TextField(
  *   control with a margin of its own.
  */
 @Composable
-internal fun FieldFrame(
+fun FieldFrame(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -249,14 +249,14 @@ internal fun FieldFrame(
 }
 
 /** The keys that are Enter. */
-internal val EnterKeys = setOf(Key.Enter, Key.NumPadEnter)
+val EnterKeys = setOf(Key.Enter, Key.NumPadEnter)
 
 /**
  * What a field keeps of a text that the app keeps: the caret, which starts at [caret], and what an
  * input method is composing. A text the app gives back leaves both where they are.
  */
 @Stable
-internal class FieldEdit(text: String, caret: Int = 0) {
+class FieldEdit(text: String, caret: Int = 0) {
     var value by mutableStateOf(TextFieldValue(text, TextRange(caret)))
         private set
 
@@ -295,7 +295,7 @@ internal class FieldEdit(text: String, caret: Int = 0) {
 
 /** The label above a field, which [Select] and [RadioGroup] put above theirs as well. */
 @Composable
-internal fun FieldLabel(label: String, enabled: Boolean, modifier: Modifier = Modifier) {
+fun FieldLabel(label: String, enabled: Boolean, modifier: Modifier = Modifier) {
     Text(label, modifier, Typography.label, if (enabled) TextTone.Primary else TextTone.Secondary)
 }
 
@@ -304,7 +304,7 @@ internal fun FieldLabel(label: String, enabled: Boolean, modifier: Modifier = Mo
  * nothing when there is none of them.
  */
 @Composable
-internal fun FieldHelp(
+fun FieldHelp(
     error: String?,
     description: String?,
     counter: String? = null,
@@ -341,7 +341,7 @@ internal fun FieldHelp(
  * outline is drawn inside the box's bounds, so what is in it does not move.
  */
 @Composable
-internal fun Modifier.fieldBox(colors: Colors, shape: Shape, enabled: Boolean, focused: Boolean, invalid: Boolean): Modifier {
+fun Modifier.fieldBox(colors: Colors, shape: Shape, enabled: Boolean, focused: Boolean, invalid: Boolean): Modifier {
     val outline = when {
         invalid -> colors.fieldBorderInvalid
         focused -> colors.fieldBorderFocus
@@ -397,7 +397,7 @@ private fun Slot(line: Dp, multiline: Boolean, content: @Composable () -> Unit) 
  * Disables autocorrect on masked single-line inputs even when the caller supplied a custom
  * [KeyboardType], and defaults unspecified keyboard types to [KeyboardType.Password].
  */
-internal fun resolveFieldKeyboardOptions(
+fun resolveFieldKeyboardOptions(
     masked: Boolean,
     keyboardOptions: KeyboardOptions,
 ): KeyboardOptions = if (masked) {
@@ -417,7 +417,7 @@ internal fun resolveFieldKeyboardOptions(
  * The first [max] characters of [text]. A letter outside the basic plane is two characters and
  * is kept whole or left out whole.
  */
-internal fun limited(text: String, max: Int): String {
+fun limited(text: String, max: Int): String {
     if (text.length <= max) return text
     val end = if (max > 0 && text[max - 1].isHighSurrogate()) max - 1 else max
     return text.substring(0, end.coerceAtLeast(0))

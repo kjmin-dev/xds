@@ -20,6 +20,7 @@ use crate::DirectionalExt as _;
 use crate::Menu;
 use crate::MenuItem;
 use crate::TypographyExt as _;
+use crate::base::ext::*;
 use crate::button;
 use crate::components::field_frame;
 use crate::controls::composes;

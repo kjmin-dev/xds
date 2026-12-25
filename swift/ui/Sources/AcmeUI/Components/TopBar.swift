@@ -39,7 +39,7 @@ public struct AcmeTopBar<Trailing: View>: View {
                     action: onBack
                 )
             }
-            AcmeText(
+            AcmeText.styled(
                 title,
                 variant: .heading,
                 tone: .inherit,

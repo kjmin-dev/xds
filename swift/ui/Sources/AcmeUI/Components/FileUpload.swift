@@ -240,7 +240,7 @@ public struct AcmeFileUpload: View {
         let rowShape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 
         VStack(alignment: .leading, spacing: theme.space.s2) {
-            AcmeText(
+            AcmeText.styled(
                 label,
                 variant: .label,
                 tone: .inherit,
@@ -291,7 +291,7 @@ public struct AcmeFileUpload: View {
                             )
 
                             VStack(alignment: .leading, spacing: theme.space.s0_5) {
-                                AcmeText(
+                                AcmeText.styled(
                                     file.name,
                                     variant: .label,
                                     tone: .inherit,
@@ -299,7 +299,7 @@ public struct AcmeFileUpload: View {
                                     lineLimit: 1
                                 )
                                 if let size = file.size {
-                                    AcmeText(
+                                    AcmeText.styled(
                                         formatFileSize(size),
                                         variant: .footnote,
                                         tone: .inherit,

@@ -18,8 +18,9 @@ use gpui_kit::{
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::calendar_locale::CalendarLocale;
 use crate::components::ControlSize;
-use crate::date_picker::{CalendarField, CalendarLocale, Choosing};
+use crate::date_picker::{CalendarField, Choosing};
 use crate::direction::{Direction, DirectionalExt as _};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color};
@@ -44,11 +45,11 @@ impl DateRange {
     }
 }
 
-pub(crate) type RangeHandler = Rc<dyn Fn(&DateRange, &mut Window, &mut App)>;
+pub type RangeHandler = Rc<dyn Fn(&DateRange, &mut Window, &mut App)>;
 
 /// What a press on a day does to the range being chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RangeChoice {
+pub enum RangeChoice {
     /// The day becomes the start of a new range, and the end is chosen next.
     Start,
     /// The day ends the range that has its start.
@@ -61,7 +62,7 @@ pub(crate) enum RangeChoice {
 /// starts a new one; with a start alone, a day before it starts again from there, a day the
 /// length allows ends the range, and any other day does nothing. The length counts the days
 /// from the start to the end, which are the nights of a stay.
-pub(crate) fn range_day_choice(
+pub fn range_day_choice(
     draft: &[NaiveDate],
     day: NaiveDate,
     min_length: u32,
@@ -84,7 +85,7 @@ pub(crate) fn range_day_choice(
 
 /// The end the range would have if `day` were pressed now, shown while the pointer is over
 /// `day` or the keyboard's focus is on it, or None when the press would not end a range.
-pub(crate) fn preview_end(
+pub fn preview_end(
     draft: &[NaiveDate],
     day: NaiveDate,
     min_length: u32,
@@ -99,7 +100,7 @@ pub(crate) fn preview_end(
 
 /// How one side of a day's piece of the band ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BandEdge {
+pub enum BandEdge {
     /// At the middle of the cell, under an end's circle: the band starts or stops there.
     Middle,
     /// Square at the cell's edge, where the band goes on into the next cell, or stops at the
@@ -111,27 +112,27 @@ pub(crate) enum BandEdge {
 
 /// A day's piece of the band, from its leading side to its trailing side.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Band {
-    pub(crate) leading: BandEdge,
-    pub(crate) trailing: BandEdge,
+pub struct Band {
+    pub leading: BandEdge,
+    pub trailing: BandEdge,
 }
 
 /// How a day is drawn in the calendar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) struct DayMarks {
+pub struct DayMarks {
     /// The start of the range, or the chosen day of a date picker: a filled circle.
-    pub(crate) start: bool,
+    pub start: bool,
     /// The end of the range, or the end the preview would make: a filled circle too.
-    pub(crate) end: bool,
+    pub end: bool,
     /// Its piece of the band, between two ends that are not the same day. An end at the edge
     /// of its row has none.
-    pub(crate) band: Option<Band>,
+    pub band: Option<Band>,
     /// Part of the preview, not of a range that was chosen.
-    pub(crate) preview: bool,
+    pub preview: bool,
 }
 
 impl DayMarks {
-    pub(crate) fn chosen(chosen: bool) -> Self {
+    pub fn chosen(chosen: bool) -> Self {
         Self {
             start: chosen,
             end: chosen,
@@ -141,7 +142,7 @@ impl DayMarks {
 
     /// Whether the day is selected for assistive technology: every day of the range, and the
     /// start alone, but not a preview.
-    pub(crate) const fn selected(self) -> bool {
+    pub const fn selected(self) -> bool {
         (self.start || self.end || self.band.is_some()) && !self.preview
     }
 }
@@ -149,7 +150,7 @@ impl DayMarks {
 /// How `day` is marked while the calendar shows `draft` (a whole range, or a start alone with
 /// `preview` as the end it would have). The band runs from the middle of the start to the
 /// middle of the end, is rounded where a week's row ends it, and is square where it goes on.
-pub(crate) fn day_marks(
+pub fn day_marks(
     day: NaiveDate,
     draft: &[NaiveDate],
     preview: Option<NaiveDate>,
@@ -203,14 +204,14 @@ pub(crate) fn day_marks(
 const TWO_MONTHS_FROM: f32 = 640.0;
 
 /// How many months the calendar shows in a window `width` pixels wide.
-pub(crate) fn months_for_width(width: f32) -> u32 {
+pub fn months_for_width(width: f32) -> u32 {
     if width >= TWO_MONTHS_FROM { 2 } else { 1 }
 }
 
 /// The range as the field shows it: both days in the medium form, joined by an en dash. chrono
 /// has no formatter for an interval, which would leave out what the two days share, as the
 /// web's `formatRange` does ("Mar 10 – 14, 2026").
-pub(crate) fn format_range(range: DateRange, locale: CalendarLocale) -> String {
+pub fn format_range(range: DateRange, locale: CalendarLocale) -> String {
     format!(
         "{} \u{2013} {}",
         locale.medium(range.start),
@@ -221,28 +222,28 @@ pub(crate) fn format_range(range: DateRange, locale: CalendarLocale) -> String {
 // ---------------------------------------------------------------- the calendar's part
 
 /// What the calendar needs to choose a range.
-pub(crate) struct RangeChoosing {
-    pub(crate) value: Option<DateRange>,
-    pub(crate) min_length: u32,
-    pub(crate) max_length: Option<u32>,
-    pub(crate) start_label: SharedString,
-    pub(crate) end_label: SharedString,
-    pub(crate) on_change: Option<RangeHandler>,
+pub struct RangeChoosing {
+    pub value: Option<DateRange>,
+    pub min_length: u32,
+    pub max_length: Option<u32>,
+    pub start_label: SharedString,
+    pub end_label: SharedString,
+    pub on_change: Option<RangeHandler>,
 }
 
 impl RangeChoosing {
     /// The range that was given, as the days the calendar marks.
-    pub(crate) fn committed(&self) -> Vec<NaiveDate> {
+    pub fn committed(&self) -> Vec<NaiveDate> {
         self.value
             .map_or_else(Vec::new, |range| vec![range.start, range.end])
     }
 
-    pub(crate) fn preview(&self, draft: &[NaiveDate], day: NaiveDate) -> Option<NaiveDate> {
+    pub fn preview(&self, draft: &[NaiveDate], day: NaiveDate) -> Option<NaiveDate> {
         preview_end(draft, day, self.min_length, self.max_length)
     }
 
     /// A day's name for assistive technology: its long form, after the name of the end it is.
-    pub(crate) fn day_name(&self, marks: DayMarks, long: &str) -> SharedString {
+    pub fn day_name(&self, marks: DayMarks, long: &str) -> SharedString {
         let mut name = String::new();
         if marks.start {
             name.push_str(&self.start_label);
@@ -258,7 +259,7 @@ impl RangeChoosing {
 
     /// The two ends above the months, "Check-in: Mar 10, 2026" and "Check-out: –" until the end
     /// is chosen, read out when they change.
-    pub(crate) fn summary(
+    pub fn summary(
         &self,
         id: &ElementId,
         draft: &[NaiveDate],

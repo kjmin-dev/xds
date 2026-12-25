@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::base::ext::*;
 use crate::components::{ButtonVariant, ControlSize, TextField, button};
 use crate::controls::focus_handle;
 use crate::direction::{DirectionalExt as _, along_line_key, direction};

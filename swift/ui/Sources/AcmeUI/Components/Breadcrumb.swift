@@ -33,7 +33,7 @@ public struct AcmeBreadcrumb: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     let isLast = index == items.count - 1
                     if isLast || item.action == nil {
-                        AcmeText(
+                        AcmeText.styled(
                             item.label,
                             variant: isLast ? .label : .detail,
                             tone: .inherit,
@@ -43,7 +43,7 @@ public struct AcmeBreadcrumb: View {
                         .accessibilityAddTraits(isLast ? .isSelected : [])
                     } else if let action = item.action {
                         SwiftUI.Button(action: action) {
-                            AcmeText(
+                            AcmeText.styled(
                                 item.label,
                                 variant: .detail,
                                 tone: .inherit,

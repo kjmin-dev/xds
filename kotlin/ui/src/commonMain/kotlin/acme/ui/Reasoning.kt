@@ -225,7 +225,7 @@ private fun countedSeconds(counting: Boolean): Int? {
     return seconds
 }
 
-internal fun formatDurationMs(durationMs: Long): String =
+fun formatDurationMs(durationMs: Long): String =
     if (durationMs >= 1000L) {
         val tenths = (durationMs + 50L) / 100L
         "${tenths / 10}.${tenths % 10}s"

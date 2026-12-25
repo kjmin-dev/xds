@@ -66,7 +66,7 @@ fun Modifier.glassBackdrop(): Modifier {
 internal fun hasBlurredBackdrop(): Boolean = LocalBlur.current && (LocalGlass.current?.backdrops ?: 0) > 0
 
 @Composable
-internal fun Modifier.glassSurface(shape: Shape, sheet: Boolean = false): Modifier {
+fun Modifier.glassSurface(shape: Shape, sheet: Boolean = false): Modifier {
     val colors = LocalColors.current
     val state = LocalGlass.current
     val shadow = if (sheet) Shadow.overlay else Shadow.raised

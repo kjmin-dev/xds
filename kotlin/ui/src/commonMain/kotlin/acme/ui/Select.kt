@@ -116,6 +116,30 @@ fun <T> Select(
  * @param fieldIcon The icon at the end of the field: a [TimePicker]'s is a clock.
  */
 @Composable
+fun <T> SelectPickerField(
+    label: String,
+    options: List<SelectOption<T>>,
+    value: T?,
+    onValueChange: (T) -> Unit,
+    modifier: Modifier,
+    placeholder: String?,
+    description: String?,
+    error: String?,
+    enabled: Boolean,
+    initiallyOpen: Boolean = false,
+    fieldIcon: IconName = IconName.ChevronsUpDown,
+) {
+    SelectField(
+        label, options, chosen = { it == value }, multiple = false, onChoose = onValueChange,
+        modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
+    )
+}
+
+/**
+ * @param initiallyOpen Starts with the list open, for drawing it into an image.
+ * @param fieldIcon The icon at the end of the field: a [TimePicker]'s is a clock.
+ */
+@Composable
 internal fun <T> Select(
     label: String,
     options: List<SelectOption<T>>,
@@ -129,8 +153,8 @@ internal fun <T> Select(
     initiallyOpen: Boolean,
     fieldIcon: IconName = IconName.ChevronsUpDown,
 ) {
-    SelectField(
-        label, options, chosen = { it == value }, multiple = false, onChoose = onValueChange,
+    SelectPickerField(
+        label, options, value, onValueChange,
         modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
     )
 }

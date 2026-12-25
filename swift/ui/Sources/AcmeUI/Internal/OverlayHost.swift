@@ -124,7 +124,7 @@ struct ModalOverlayPresenter<OverlayContent: View>: UIViewControllerRepresentabl
     }
 }
 
-extension View {
+public extension View {
     @ViewBuilder
     func acmeOverlayPresentation<Overlay: View>(
         isPresented: Bool,

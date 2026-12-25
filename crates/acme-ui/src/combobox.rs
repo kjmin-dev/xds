@@ -23,6 +23,7 @@ use gpui_kit::{
 use crate::a11y::NodeFlags;
 use crate::a11y::a11y_flags;
 use crate::a11y::a11y_live;
+use crate::base::ext::*;
 use crate::components::ControlSize;
 use crate::components::TextField;
 use crate::components::field_frame;
@@ -59,7 +60,7 @@ const ROWS: f32 = 8.0;
 /// as one, so that "sao paulo" finds "São Paulo", "pho" finds "Phở", and "αθηνα" finds "Αθήνα".
 /// Uses Unicode NFD decomposition to strip combining diacritics, plus folding for Latin letters
 /// that do not decompose in NFD (such as `đ`, `ł`, `ø`).
-pub(crate) fn fold_text(text: &str) -> String {
+pub fn fold_text(text: &str) -> String {
     let mut plain = String::with_capacity(text.len());
     for ch in text.nfd() {
         if is_combining_diacritic(ch) {
@@ -100,7 +101,7 @@ const fn fold_non_decomposing(c: char) -> char {
 pub(crate) fn match_options(options: &[SelectOption], query: &str) -> Vec<usize> {
     let folded: Vec<String> = options
         .iter()
-        .map(|option| fold_text(&option.label))
+        .map(|option| fold_text(option.option_label()))
         .collect();
     match_folded(&folded, &fold_text(query))
 }
@@ -143,9 +144,12 @@ impl Matches {
                 .labels
                 .iter()
                 .zip(options)
-                .all(|(label, option)| *label == option.label);
+                .all(|(label, option)| label == option.option_label());
         if !same {
-            self.labels = options.iter().map(|option| option.label.clone()).collect();
+            self.labels = options
+                .iter()
+                .map(|option| option.option_label().clone())
+                .collect();
             self.folded = self.labels.iter().map(|label| fold_text(label)).collect();
             self.query = None;
         }
@@ -166,8 +170,8 @@ fn ordered_values(options: &[SelectOption], values: &[SharedString]) -> Vec<Shar
     let chosen: HashSet<&SharedString> = values.iter().collect();
     options
         .iter()
-        .filter(|option| chosen.contains(&option.value))
-        .map(|option| option.value.clone())
+        .filter(|option| chosen.contains(option.option_value()))
+        .map(|option| option.option_value().clone())
         .collect()
 }
 
@@ -186,8 +190,8 @@ fn toggle_value(
     }
     options
         .iter()
-        .filter(|option| chosen.contains(&option.value))
-        .map(|option| option.value.clone())
+        .filter(|option| chosen.contains(option.option_value()))
+        .map(|option| option.option_value().clone())
         .collect()
 }
 
@@ -400,8 +404,12 @@ impl RenderOnce for Combobox {
         } else {
             self.value
                 .as_ref()
-                .and_then(|value| self.options.iter().find(|option| &option.value == value))
-                .map_or_default(|option| option.label.clone())
+                .and_then(|value| {
+                    self.options
+                        .iter()
+                        .find(|option| option.option_value() == value)
+                })
+                .map_or_default(|option| option.option_label().clone())
         };
         let placeholder = self.placeholder.clone().unwrap_or_default();
         let state = window.use_keyed_state((self.id.clone(), "combobox"), cx, |window, cx| {
@@ -473,7 +481,7 @@ impl RenderOnce for Combobox {
                     return;
                 };
                 if multiple {
-                    let next = toggle_value(&options, &selected_values, &option.value);
+                    let next = toggle_value(&options, &selected_values, option.option_value());
                     if let Some(on_values_change) = &on_values_change {
                         on_values_change(&next, window, cx);
                     }
@@ -488,9 +496,9 @@ impl RenderOnce for Combobox {
                     });
                 } else {
                     if let Some(on_change) = &on_change {
-                        on_change(&option.value, window, cx);
+                        on_change(option.option_value(), window, cx);
                     }
-                    let label = option.label.clone();
+                    let label = option.option_label().clone();
                     state.update(cx, |state, cx| {
                         state.chosen = label;
                         state.restore(window, cx);
@@ -557,21 +565,21 @@ impl RenderOnce for Combobox {
                 move |row: usize| {
                     let option = &options[shown[row]];
                     let selected = if multiple {
-                        selected_values.contains(&option.value)
+                        selected_values.contains(option.option_value())
                     } else {
-                        chosen_value.as_ref() == Some(&option.value)
+                        chosen_value.as_ref() == Some(option.option_value())
                     };
                     let highlighted = active == Some(row);
                     let choose = choose.clone();
                     div()
-                        .id((id.clone(), format!("option-{}", option.value)))
+                        .id((id.clone(), format!("option-{}", option.option_value())))
                         .role(Role::ListBoxOption)
-                        .aria_label(option.label.clone())
+                        .aria_label(option.option_label().clone())
                         // A row that is not drawn cannot be counted: each says its place.
                         .when(long, |option| {
                             option.aria_position_in_set(row + 1).aria_size_of_set(count)
                         })
-                        .when_some(option.description.clone(), |row, description| {
+                        .when_some(option.option_description().cloned(), |row, description| {
                             row.aria_description(description)
                         })
                         .aria_selected(selected)
@@ -602,16 +610,19 @@ impl RenderOnce for Combobox {
                                 .flex_col()
                                 .flex_1()
                                 .min_w_0()
-                                .child(div().truncate().child(option.label.clone()))
-                                .when_some(option.description.clone(), |words, description| {
-                                    words.child(
-                                        div()
-                                            .truncate()
-                                            .typography(t.typography.footnote)
-                                            .text_color(color(c.text_secondary))
-                                            .child(description),
-                                    )
-                                }),
+                                .child(div().truncate().child(option.option_label().clone()))
+                                .when_some(
+                                    option.option_description().cloned(),
+                                    |words, description| {
+                                        words.child(
+                                            div()
+                                                .truncate()
+                                                .typography(t.typography.footnote)
+                                                .text_color(color(c.text_secondary))
+                                                .child(description),
+                                        )
+                                    },
+                                ),
                         )
                         .when(selected, |row| {
                             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
@@ -635,9 +646,11 @@ impl RenderOnce for Combobox {
                         draw(row)
                     })
                     // A row is one line or, with a description, two.
-                    .kinds(move |row| match kinds[shown[row]].description {
-                        None => (0, plain),
-                        Some(_) => (1, described),
+                    .kinds(move |row| {
+                        match kinds[shown[row]].option_description() {
+                            None => (0, plain),
+                            Some(_) => (1, described),
+                        }
                     }),
                 )
             } else {
@@ -675,19 +688,19 @@ impl RenderOnce for Combobox {
             let disabled = self.disabled;
             let tags = options
                 .iter()
-                .filter(|option| selected_values.contains(&option.value))
+                .filter(|option| selected_values.contains(option.option_value()))
                 .map(|option| {
                     let name: SharedString = current_labels
                         .remove_item
-                        .replace("{name}", option.label.as_ref())
+                        .replace("{name}", option.option_label().as_ref())
                         .into();
                     let options = options.clone();
                     let values = selected_values.clone();
-                    let value = option.value.clone();
+                    let value = option.option_value().clone();
                     let handler = on_values_change.clone();
                     removable_tag(
-                        (self.id.clone(), format!("remove-{}", option.value)).into(),
-                        option.label.clone(),
+                        (self.id.clone(), format!("remove-{}", option.option_value())).into(),
+                        option.option_label().clone(),
                         name,
                         disabled,
                         move |window, cx| {

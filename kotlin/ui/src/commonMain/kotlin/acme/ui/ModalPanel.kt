@@ -32,7 +32,7 @@ import androidx.compose.ui.input.key.type
  *   control that had it goes away or turns itself off.
  */
 @Composable
-internal fun ModalPanel(
+fun ModalPanel(
     open: Boolean,
     onDismiss: () -> Unit,
     duration: Int = Motion.durationNormal,

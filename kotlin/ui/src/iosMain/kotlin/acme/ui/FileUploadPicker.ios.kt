@@ -25,7 +25,7 @@ private var activePickerDelegate: DocumentPickerDelegate? = null
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-internal actual fun rememberPlatformFilePicker(
+actual fun rememberPlatformFilePicker(
     accept: String?,
     multiple: Boolean,
     onResult: (List<UploadFile>) -> Unit,

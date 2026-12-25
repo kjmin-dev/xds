@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 
 /** Semantic aspect ratio presets for [AspectRatio]. */
-enum class AspectRatioValue(internal val value: Float) {
+enum class AspectRatioValue(val value: Float) {
     Ratio1x1(1f),
     Ratio4x3(4f / 3f),
     Ratio16x9(16f / 9f),

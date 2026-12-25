@@ -62,7 +62,7 @@ public struct AcmeAvatarStack: View {
             if overflow > 0 {
                 ZStack {
                     Circle().fill(c.avatarOverflowBackground)
-                    AcmeText(
+                    AcmeText.styled(
                         "+\(overflow)",
                         variant: textVariant,
                         tone: .inherit,

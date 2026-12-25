@@ -160,14 +160,14 @@ data class CustomBannerTone(
     val description: String? = null,
 ) : BannerToneStyle
 
-internal class ResolvedBadgeAppearance(
+class ResolvedBadgeAppearance(
     val background: Color,
     val foreground: Color,
     val borderColor: Color?,
     val borderWidth: Dp,
 )
 
-internal class ResolvedBannerAppearance(
+class ResolvedBannerAppearance(
     val base: BannerTone,
     val background: Color,
     val foreground: Color,
@@ -176,7 +176,7 @@ internal class ResolvedBannerAppearance(
     val borderWidth: Dp,
 )
 
-internal fun resolveBadgeAppearance(
+fun resolveBadgeAppearance(
     tone: BadgeToneStyle,
     theme: Theme,
     colors: Colors,
@@ -202,7 +202,7 @@ internal fun resolveBadgeAppearance(
     BadgeTone.Overlay -> ResolvedBadgeAppearance(colors.badgeOverlayBackground, colors.badgeOverlayText, null, 0.dp)
 }
 
-internal fun resolveBannerAppearance(
+fun resolveBannerAppearance(
     tone: BannerToneStyle,
     theme: Theme,
     colors: Colors,
@@ -256,14 +256,14 @@ internal fun resolveBannerAppearance(
     )
 }
 
-internal class ResolvedButtonState(
+class ResolvedButtonState(
     val background: Color,
     val foreground: Color,
     val borderColor: Color?,
     val shadow: ShadowToken?,
 )
 
-internal class ResolvedButtonSelected(
+class ResolvedButtonSelected(
     val background: Color,
     val backgroundHover: Color,
     val backgroundPressed: Color,
@@ -273,7 +273,7 @@ internal class ResolvedButtonSelected(
     val fillIcon: Boolean,
 )
 
-internal class ResolvedButtonAppearance(
+class ResolvedButtonAppearance(
     val background: Color,
     val foreground: Color,
     val borderColor: Color?,
@@ -334,7 +334,7 @@ private fun resolveRadius(ref: ButtonRadiusRef, theme: Theme, sizes: Sizes): Dp 
     ButtonRadiusRef.Full -> theme.radius.full
 }
 
-internal fun resolveButtonAppearance(
+fun resolveButtonAppearance(
     variant: ButtonVariantStyle,
     theme: Theme,
     colors: Colors,
@@ -542,12 +542,12 @@ data class CustomTextVariant(
     val appearance: TextAppearanceSpec,
 )
 
-internal data class ResolvedTextAppearance(
+data class ResolvedTextAppearance(
     val style: TextStyle,
     val color: Color?,
 )
 
-internal fun resolveTextAppearance(
+fun resolveTextAppearance(
     variant: CustomTextVariant,
     theme: Theme,
     colors: Colors,
@@ -634,7 +634,7 @@ data class CustomCardVariant(
     val appearance: CardAppearanceSpec,
 ) : CardVariantStyle
 
-internal data class ResolvedCardAppearance(
+data class ResolvedCardAppearance(
     val background: Color,
     val hoverBackground: Color,
     val pressedBackground: Color,
@@ -660,7 +660,7 @@ private fun resolveSurfaceRadius(ref: ButtonRadiusRef, theme: Theme, fallback: D
     ButtonRadiusRef.Full -> theme.radius.full
 }
 
-internal fun resolveCardAppearance(
+fun resolveCardAppearance(
     variant: CardVariantStyle,
     theme: Theme,
     colors: Colors,
@@ -762,7 +762,7 @@ data class CustomChipVariant(
     val appearance: ChipAppearanceSpec,
 ) : ChipVariantStyle
 
-internal data class ResolvedChipAppearance(
+data class ResolvedChipAppearance(
     val background: Color,
     val hoverBackground: Color,
     val pressedBackground: Color,
@@ -782,7 +782,7 @@ internal data class ResolvedChipAppearance(
     val disabledBorderColor: Color?,
 )
 
-internal fun resolveChipAppearance(
+fun resolveChipAppearance(
     variant: ChipVariantStyle,
     theme: Theme,
     colors: Colors,

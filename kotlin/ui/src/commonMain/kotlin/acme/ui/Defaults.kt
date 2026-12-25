@@ -149,10 +149,10 @@ class SpinnerDefaults(val size: SpinnerSize? = null)
  */
 @Immutable
 open class TextDefaults(val style: TextStyle? = null, val tone: TextTone? = null) {
-    internal val customVariant: CustomTextVariant?
+    val customVariant: CustomTextVariant?
         get() = (this as? CustomTextDefaults)?.variant
 
-    internal fun with(inner: TextDefaults): TextDefaults = when {
+    fun with(inner: TextDefaults): TextDefaults = when {
         inner.customVariant != null -> CustomTextDefaults(inner.customVariant!!, inner.tone ?: tone)
         inner.style != null -> TextDefaults(inner.style, inner.tone ?: tone)
         customVariant != null -> CustomTextDefaults(customVariant!!, inner.tone ?: tone)
@@ -228,7 +228,7 @@ class ComponentDefaults(
     val tracker: TrackerDefaults = TrackerDefaults(),
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
-    internal fun with(inner: ComponentDefaults) = ComponentDefaults(
+    fun with(inner: ComponentDefaults) = ComponentDefaults(
         agentApproval = AgentApprovalDefaults(inner.agentApproval.tone ?: agentApproval.tone),
         alertDialog = AlertDialogDefaults(inner.alertDialog.tone ?: alertDialog.tone),
         aspectRatio = AspectRatioDefaults(inner.aspectRatio.ratio ?: aspectRatio.ratio),
@@ -270,7 +270,7 @@ class ComponentDefaults(
 }
 
 /** The defaults in effect. The components read it in their parameters' default values. */
-internal val LocalComponentDefaults = staticCompositionLocalOf { ComponentDefaults() }
+val LocalComponentDefaults = staticCompositionLocalOf { ComponentDefaults() }
 
 /**
  * Gives the components inside it a default for their variant, size, tone, shape, ratio or

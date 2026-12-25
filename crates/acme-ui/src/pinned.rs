@@ -19,7 +19,7 @@ use crate::direction::Direction;
 
 /// Where the parts stay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PinEdge {
+pub enum PinEdge {
     /// The parts are over the rest, in a column.
     Top,
     /// The parts are before the rest, in a row that starts where the direction does.
@@ -43,7 +43,7 @@ fn shift(
 }
 
 /// A row or a column whose first parts stay in view. See the module.
-pub(crate) struct Pinned {
+pub struct Pinned {
     edge: PinEdge,
     /// How many of the children stay.
     lead: usize,
@@ -51,7 +51,7 @@ pub(crate) struct Pinned {
 }
 
 /// `children`, one after the other, of which the first `lead` stay in view.
-pub(crate) const fn pinned(edge: PinEdge, lead: usize, children: Vec<AnyElement>) -> Pinned {
+pub const fn pinned(edge: PinEdge, lead: usize, children: Vec<AnyElement>) -> Pinned {
     Pinned {
         edge,
         lead,

@@ -200,7 +200,7 @@ pub const fn along_line(icon: tokens::Icon, direction: Direction) -> tokens::Ico
 /// fit out of reach. Right to left, the row holds its items the other way round instead, behind a
 /// spacer that takes the room they leave, and starts scrolled to its right end, where its first
 /// item is.
-pub(crate) struct LineScroll {
+pub struct LineScroll {
     handle: ScrollHandle,
     direction: Direction,
     count: usize,
@@ -208,7 +208,7 @@ pub(crate) struct LineScroll {
 
 impl LineScroll {
     /// The row's scroll, kept under `id`, for `count` items laid out in `direction`.
-    pub(crate) fn new(
+    pub fn new(
         id: impl Into<ElementId>,
         direction: Direction,
         count: usize,
@@ -234,7 +234,7 @@ impl LineScroll {
     }
 
     /// Scrolls the item at `index`, counted from the start, into view.
-    pub(crate) fn scroll_to(&self, index: usize) {
+    pub fn scroll_to(&self, index: usize) {
         self.handle.scroll_to_item(match self.direction {
             Direction::Ltr => index,
             // After the spacer, the last child is the first item.
@@ -243,7 +243,7 @@ impl LineScroll {
     }
 
     /// Lays `items` out in `row`, which scrolls sideways with `gap` between its items.
-    pub(crate) fn lay_out(
+    pub fn lay_out(
         &self,
         row: Stateful<Div>,
         mut items: Vec<AnyElement>,
@@ -271,7 +271,7 @@ impl LineScroll {
 /// The arrow key that moves the same way along the line in `direction`: right to left, the left
 /// arrow moves onward and the right arrow moves back, as they do on the web, in Compose and in
 /// Flutter.
-pub(crate) fn along_line_key(key: &str, direction: Direction) -> &str {
+pub fn along_line_key(key: &str, direction: Direction) -> &str {
     match (key, direction) {
         ("left", Direction::Rtl) => "right",
         ("right", Direction::Rtl) => "left",

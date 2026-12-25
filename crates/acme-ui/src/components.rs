@@ -35,6 +35,8 @@ use crate::a11y::{
     NodeFlags, a11y_flags, a11y_live, caller_id, collect_card_text, labelled_from_text,
     take_trigger_a11y,
 };
+use crate::base::described;
+use crate::base::ext::*;
 use crate::button_variants::resolve_card_appearance;
 
 use crate::controls::{
@@ -43,7 +45,6 @@ use crate::controls::{
 use crate::defaults::defaults;
 use crate::direction::{Direction, DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
-use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 // ---------------------------------------------------------------- button
@@ -77,7 +78,7 @@ impl ControlSize {
         })
     }
 
-    const fn padding(self, t: &tokens::Theme) -> Pixels {
+    pub const fn padding(self, t: &tokens::Theme) -> Pixels {
         px(match self {
             Self::Sm => t.space.s3,
             Self::Md => t.space.s4,
@@ -87,7 +88,7 @@ impl ControlSize {
 }
 
 /// Converts a token shadow into GPUI's.
-pub(crate) fn shadow(shadow: tokens::Shadow) -> Vec<BoxShadow> {
+pub fn shadow(shadow: tokens::Shadow) -> Vec<BoxShadow> {
     vec![BoxShadow {
         color: color(shadow.color),
         offset: point(px(shadow.offset_x), px(shadow.offset_y)),
@@ -155,14 +156,16 @@ pub struct Button {
     name: Option<SharedString>,
 }
 
-impl Button {
+impl crate::base::ButtonBaseExt for Button {
     /// Names the button for assistive technology and reports the label drawn as its value: a
     /// trigger that shows what was chosen is called by what it chooses.
-    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
+    fn named(mut self, name: impl Into<SharedString>) -> Self {
         self.name = Some(name.into());
         self
     }
+}
 
+impl Button {
     pub fn variant(mut self, variant: impl Into<ButtonVariantStyle>) -> Self {
         self.variant = Some(variant.into());
         self
@@ -487,7 +490,7 @@ impl RenderOnce for Button {
 // ---------------------------------------------------------------- text field
 
 /// The label above a field. A text field and a select share it, so they line up in a form.
-pub(crate) fn field_label(
+pub fn field_label(
     label: SharedString,
     disabled: bool,
     t: &tokens::Theme,
@@ -504,7 +507,7 @@ pub(crate) fn field_label(
 }
 
 /// The box of a field, without its contents or its height.
-pub(crate) fn field_frame(
+pub fn field_frame(
     invalid: bool,
     disabled: bool,
     focused: bool,
@@ -545,7 +548,7 @@ pub(crate) fn field_frame(
 
 /// What goes around the box of a field: an outline of its own when invalid, thicker than the
 /// field's, so the state does not depend on telling red from grey.
-pub(crate) fn field_outline(
+pub fn field_outline(
     invalid: bool,
     radius: Pixels,
     t: &tokens::Theme,
@@ -563,7 +566,7 @@ pub(crate) fn field_outline(
 }
 
 /// The line under a field: the error while there is one, the description otherwise.
-pub(crate) fn field_note(
+pub fn field_note(
     id: ElementId,
     error: Option<SharedString>,
     description: Option<SharedString>,
@@ -702,19 +705,6 @@ impl TextField {
             role: None,
             below: None,
         }
-    }
-
-    /// Overrides the single-line input's AccessKit role, for `SearchField` and `Combobox`.
-    pub(crate) const fn role(mut self, role: Role) -> Self {
-        self.role = Some(role);
-        self
-    }
-
-    /// Laid right under the box, taking no room: where a list that opens from the field is
-    /// anchored, above the note.
-    pub(crate) fn below(mut self, element: impl IntoElement) -> Self {
-        self.below = Some(element.into_any_element());
-        self
     }
 
     /// Leaves the label to assistive technology and draws the box as a pill: what a search
@@ -1024,6 +1014,18 @@ impl TextField {
                     .children(self.below.map(|below| div().h_0().child(below))),
             )
             .children(footer)
+    }
+}
+
+impl crate::base::TextFieldBaseExt for TextField {
+    fn role(mut self, role: Role) -> Self {
+        self.role = Some(role);
+        self
+    }
+
+    fn below(mut self, element: impl IntoElement) -> Self {
+        self.below = Some(element.into_any_element());
+        self
     }
 }
 
@@ -1388,7 +1390,7 @@ impl CountBadge {
 }
 
 /// What a count badge shows: the count, or `max` and a plus sign when it is larger.
-pub(crate) fn count_text(count: i64, max: i64) -> String {
+pub fn count_text(count: i64, max: i64) -> String {
     if count > max {
         format!("{max}+")
     } else {
@@ -1876,7 +1878,7 @@ pub enum ThumbnailRatio {
 
 impl ThumbnailRatio {
     /// The width divided by the height.
-    fn value(self) -> f32 {
+    pub fn value(self) -> f32 {
         match self {
             Self::Ratio16x9 => 16.0 / 9.0,
             Self::Ratio1x1 => 1.0,
@@ -2644,8 +2646,10 @@ impl Text {
         self.tone = Some(tone);
         self
     }
+}
 
-    pub(crate) const fn heading_level(mut self, level: usize) -> Self {
+impl crate::base::TextBaseExt for Text {
+    fn heading_level(mut self, level: usize) -> Self {
         self.heading_level = Some(level);
         self
     }

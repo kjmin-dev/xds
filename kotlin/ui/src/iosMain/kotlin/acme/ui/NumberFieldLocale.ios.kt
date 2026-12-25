@@ -13,10 +13,10 @@ private fun formatter(locale: String) =
         maximumFractionDigits = 15u
     }
 
-internal actual fun formatFieldNumber(value: Double, locale: String): String =
+actual fun formatFieldNumber(value: Double, locale: String): String =
     formatter(locale).stringFromNumber(NSNumber(double = value)) ?: value.toString()
 
-internal actual fun formatShortNumber(value: Double, locale: String): String =
+actual fun formatShortNumber(value: Double, locale: String): String =
     formatter(locale)
         .apply {
             usesGroupingSeparator = true
@@ -24,7 +24,7 @@ internal actual fun formatShortNumber(value: Double, locale: String): String =
         }
         .stringFromNumber(NSNumber(double = value)) ?: value.toString()
 
-internal actual fun fieldNumberSeparators(locale: String): Pair<String, String> =
+actual fun fieldNumberSeparators(locale: String): Pair<String, String> =
     formatter(locale).let {
         it.decimalSeparator to it.groupingSeparator
     }

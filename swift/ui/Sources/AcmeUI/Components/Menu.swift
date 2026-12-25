@@ -131,7 +131,7 @@ public struct AcmeMenuList: View {
                     if let icon = item.icon {
                         AcmeIcon(icon, size: .md, color: iconColor)
                     }
-                    AcmeText(item.label, variant: .body, tone: .inherit, color: textColor)
+                    AcmeText.styled(item.label, variant: .body, tone: .inherit, color: textColor)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, theme.space.s4)

@@ -1,0 +1,1 @@
+- **CLI** — `xds eject` now writes self-contained copies that compile without manual edits for SwiftUI, Compose, and GPUI (individually and with `--all`), removes the native eject `caveat` warning, and compiles every ejected copy in the `swift-pm`, `maven`, and `crates-io` consumer checks.

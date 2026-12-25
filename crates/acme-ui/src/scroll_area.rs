@@ -8,12 +8,14 @@ use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Bounds, Corners, Element, ElementId, FocusHandle, Global, GlobalElementId,
-    Hsla, InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId,
+    AnyElement, App, Bounds, Corners, Element, ElementId, FocusHandle, GlobalElementId, Hsla,
+    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId,
     ParentElement, Pixels, Point, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, canvas, div, fill,
     linear_color_stop, linear_gradient, point, px, size,
 };
+
+use crate::base::{pop_scroller, push_scroller};
 
 use crate::color;
 use crate::controls::focus_handle;
@@ -85,19 +87,6 @@ impl Styled for ScrollArea {
     }
 }
 
-/// The areas around what is being laid out, the outermost first, so that a part of one can ask
-/// for it to be scrolled: a tour's target, a row dragged past the edge.
-#[derive(Default)]
-struct Scrollers(Vec<ScrollHandle>);
-
-impl Global for Scrollers {}
-
-/// The areas that scroll the element being laid out, the innermost first.
-pub(crate) fn scrollers_around(cx: &App) -> Vec<ScrollHandle> {
-    cx.try_global::<Scrollers>()
-        .map_or_default(|scrollers| scrollers.0.iter().rev().cloned().collect())
-}
-
 /// The viewport of an area, which tells what it holds that `handle` scrolls it. It adds no
 /// layout node.
 struct Scrolling {
@@ -147,9 +136,9 @@ impl Element for Scrolling {
         window: &mut Window,
         cx: &mut App,
     ) {
-        cx.default_global::<Scrollers>().0.push(self.handle.clone());
+        push_scroller(self.handle.clone(), cx);
         self.viewport.prepaint(window, cx);
-        cx.default_global::<Scrollers>().0.pop();
+        pop_scroller(cx);
         if let Some(last) = &self.from_right {
             // GPUI scrolls from the left. Right to left the content starts at its right end, and
             // stays as far from it as it was when its width changes.
@@ -179,7 +168,7 @@ impl Element for Scrolling {
 
 /// `viewport`, scrolled by `handle`: what it holds can ask to be scrolled to, and right to left it
 /// starts at its right end, of which `from_right` keeps how far it could be scrolled.
-pub(crate) fn scrolling(
+pub fn scrolling(
     handle: &ScrollHandle,
     from_right: Option<Rc<Cell<Pixels>>>,
     viewport: impl IntoElement,
@@ -194,7 +183,7 @@ pub(crate) fn scrolling(
 /// The keys of a part that scrolls, while it has the focus itself: the arrow keys go `line` on,
 /// and Page Up, Page Down, Home and End as in a page. A key that finds the content at its end
 /// goes on to what holds the part.
-pub(crate) fn scroll_keys(
+pub fn scroll_keys(
     focus: FocusHandle,
     handle: ScrollHandle,
     (sideways, down): (bool, bool),

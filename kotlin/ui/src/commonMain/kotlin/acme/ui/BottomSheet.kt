@@ -87,7 +87,7 @@ fun BottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BottomSheet(open, onDismiss, title, tall = false, modifier = modifier, content = content)
+    BottomSheetContainer(open, onDismiss, title, tall = false, modifier = modifier, content = content)
 }
 
 @Composable
@@ -99,7 +99,7 @@ fun BottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BottomSheet(open, onDismiss, title, tall = false, surface = surface, modifier = modifier, content = content)
+    BottomSheetContainer(open, onDismiss, title, tall = false, surface = surface, modifier = modifier, content = content)
 }
 
 /**
@@ -108,7 +108,7 @@ fun BottomSheet(
  *   its top, and then the sheet follows the finger; the handle and the title drag the sheet at once.
  */
 @Composable
-internal fun BottomSheet(
+fun BottomSheetContainer(
     open: Boolean,
     onDismiss: () -> Unit,
     title: String?,

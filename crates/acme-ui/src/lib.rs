@@ -14,10 +14,12 @@ mod api_contract;
 mod app_shell;
 mod aspect_ratio;
 mod bar_list;
+pub mod base;
 mod breadcrumb;
 mod button_group;
 mod button_variants;
 mod calendar;
+mod calendar_locale;
 mod carousel;
 mod chart;
 mod checkbox_group;
@@ -90,6 +92,7 @@ mod toggle_group;
 mod tool_call;
 mod toolbar;
 mod tour;
+mod tour_target;
 mod tracker;
 mod tree_view;
 mod virtual_rows;
@@ -108,6 +111,7 @@ pub use bar_list::BarList;
 pub use bar_list::BarListItem;
 pub use bar_list::BarListSize;
 pub use bar_list::BarListTone;
+pub use base::take_tooltip_description;
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_group::{ButtonGroup, ButtonGroupOrientation};
 pub use button_variants::{
@@ -203,7 +207,7 @@ pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Toast, Tooltip,
-    TooltipPlacement, take_tooltip_description, tooltip,
+    TooltipPlacement, tooltip,
 };
 pub use pagination::Pagination;
 pub use pin_input::PinInput;
@@ -261,9 +265,9 @@ pub use tool_call::ToolCallStatus;
 pub use toolbar::Toolbar;
 pub use toolbar::ToolbarOrientation;
 pub use tour::Tour;
-pub use tour::TourStep;
-pub use tour::TourTarget;
-pub use tour::tour_target;
+pub use tour_target::TourStep;
+pub use tour_target::TourTarget;
+pub use tour_target::tour_target;
 pub use tracker::Tracker;
 pub use tracker::TrackerSegment;
 pub use tracker::TrackerSize;

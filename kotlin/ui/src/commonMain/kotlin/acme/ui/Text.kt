@@ -75,12 +75,13 @@ fun Text(
         null
     }
     val effectiveStyle = customResolved?.style ?: style
+    val customColor = customResolved?.color
     val effectiveColor = if (
-        customResolved?.color != null &&
+        customColor != null &&
         tone == TextTone.Inherit &&
         LocalComponentDefaults.current.text.tone == null
     ) {
-        customResolved.color
+        customColor
     } else {
         toneColor(LocalColors.current, tone)
     }
@@ -113,9 +114,10 @@ fun Text(
         mode = LocalMode.current,
         contrast = LocalContrast.current,
     )
+    val customColor = resolved.color
     val effectiveColor = when {
         tone != null -> toneColor(LocalColors.current, tone)
-        resolved.color != null -> resolved.color
+        customColor != null -> customColor
         else -> toneColor(LocalColors.current, LocalComponentDefaults.current.text.tone ?: TextTone.Inherit)
     }
     BasicText(

@@ -23,29 +23,29 @@ use crate::direction;
 use crate::palette;
 use crate::theme::theme;
 
-pub(crate) type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+pub type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 /// Whether the details are open, and who says so.
 #[derive(Default)]
-pub(crate) struct Opening {
+pub struct Opening {
     /// The app's word. Without it the component opens and closes itself.
-    pub(crate) open: Option<bool>,
-    pub(crate) default_open: bool,
-    pub(crate) on_change: Option<OpenChangeHandler>,
+    pub open: Option<bool>,
+    pub default_open: bool,
+    pub on_change: Option<OpenChangeHandler>,
 }
 
 /// What the row of a step shows.
-pub(crate) struct Heading {
+pub struct Heading {
     /// What assistive technology calls the row.
-    pub(crate) name: SharedString,
+    pub name: SharedString,
     /// What it says of it, with the time.
-    pub(crate) summary: Option<SharedString>,
-    pub(crate) duration: Option<SharedString>,
-    pub(crate) content: Vec<AnyElement>,
+    pub summary: Option<SharedString>,
+    pub duration: Option<SharedString>,
+    pub content: Vec<AnyElement>,
 }
 
 /// The row that opens the details of a step, and whether they are open.
-pub(crate) fn disclosure_row(
+pub fn disclosure_row(
     id: &ElementId,
     heading: Heading,
     opening: Opening,
@@ -135,7 +135,7 @@ pub(crate) fn disclosure_row(
 }
 
 /// A duration as the other clients write it: milliseconds under a second, then tenths.
-pub(crate) fn format_duration(ms: u64) -> SharedString {
+pub fn format_duration(ms: u64) -> SharedString {
     if ms < 1000 {
         format!("{ms}ms").into()
     } else {

@@ -32,11 +32,11 @@ use gpui_kit::{
 /// How many rows a list of one-line rows has before it draws only those in view: an option of a
 /// select or a combobox, a row of a tree, a place of a sidebar. Under it every row is drawn, as
 /// before, so assistive technology can walk all of them. The web libraries' `VIRTUAL_ROWS_FROM`.
-pub(crate) const VIRTUAL_ROWS_FROM: usize = 500;
+pub const VIRTUAL_ROWS_FROM: usize = 500;
 
 /// The same for rows of several parts, which cost twice as much to draw: a table's row of
 /// cells, a file with its size and its button. Five hundred of them take a whole frame.
-pub(crate) const VIRTUAL_PARTS_ROWS_FROM: usize = 200;
+pub const VIRTUAL_PARTS_ROWS_FROM: usize = 200;
 
 /// Rows drawn beyond each edge of the view, so the rows next to those in view are there for
 /// the Tab key and for assistive technology.
@@ -176,13 +176,13 @@ impl Measured {
 /// were drawn at, and so where each row is. A component keeps one under its id
 /// ([`virtual_list`]) and gives it to [`VirtualRows`].
 #[derive(Clone, Default)]
-pub(crate) struct VirtualList(Rc<RefCell<Measured>>);
+pub struct VirtualList(Rc<RefCell<Measured>>);
 
 impl VirtualList {
     /// Scrolls `scroll` the least that shows the whole row at `index`. `inset` is the room
     /// between the top of the scrolling area and the first row, which is also kept clear
     /// around the row.
-    pub(crate) fn reveal(&self, index: usize, scroll: &ScrollHandle, inset: Pixels) {
+    pub fn reveal(&self, index: usize, scroll: &ScrollHandle, inset: Pixels) {
         let offsets = self.0.borrow().offsets.clone();
         let viewport = f32::from(scroll.bounds().size.height);
         if viewport <= 0.0 {
@@ -199,11 +199,7 @@ impl VirtualList {
 }
 
 /// The [`VirtualList`] a component keeps under `id`.
-pub(crate) fn virtual_list(
-    id: impl Into<ElementId>,
-    window: &mut Window,
-    cx: &mut App,
-) -> VirtualList {
+pub fn virtual_list(id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> VirtualList {
     window
         .use_keyed_state(id, cx, |_, _| VirtualList::default())
         .read(cx)
@@ -215,7 +211,7 @@ type DrawRow = Box<dyn FnMut(usize, &mut Window, &mut App) -> AnyElement>;
 type OnDrawn = Box<dyn Fn(Range<usize>)>;
 
 /// The rows of a long list, of which only those in view are drawn. See the module.
-pub(crate) struct VirtualRows {
+pub struct VirtualRows {
     list: VirtualList,
     count: usize,
     estimate: f32,
@@ -230,7 +226,7 @@ pub(crate) struct VirtualRows {
 impl VirtualRows {
     /// `count` rows, each drawn by `row` when it is in view. `estimate` is what a row is taken
     /// to be high before one has been drawn.
-    pub(crate) fn new(
+    pub fn new(
         list: &VirtualList,
         count: usize,
         estimate: Pixels,
@@ -252,20 +248,20 @@ impl VirtualRows {
 
     /// What decides a row's height, where the rows are not all alike: the kind of the row at
     /// an index, and what a row of that kind is taken to be high before one has been drawn.
-    pub(crate) fn kinds(mut self, kind: impl Fn(usize) -> (u32, f32) + 'static) -> Self {
+    pub fn kinds(mut self, kind: impl Fn(usize) -> (u32, f32) + 'static) -> Self {
         self.uniform = false;
         self.kind = Box::new(kind);
         self
     }
 
     /// The room between two rows, as a column's gap.
-    pub(crate) fn gap(mut self, gap: Pixels) -> Self {
+    pub fn gap(mut self, gap: Pixels) -> Self {
         self.gap = f32::from(gap);
         self
     }
 
     /// Called with the rows drawn for the view, as each frame draws them.
-    pub(crate) fn on_drawn(mut self, on_drawn: impl Fn(Range<usize>) + 'static) -> Self {
+    pub fn on_drawn(mut self, on_drawn: impl Fn(Range<usize>) + 'static) -> Self {
         self.on_drawn = Some(Box::new(on_drawn));
         self
     }
@@ -273,7 +269,7 @@ impl VirtualRows {
     /// Rows drawn wherever they are, such as the row the Tab key stops at. The row that holds
     /// the focus is drawn without being named here, and the row on each side of it, so that
     /// it takes the keys wherever the list is scrolled and the Tab key goes on from it.
-    pub(crate) fn pinned(mut self, rows: impl IntoIterator<Item = usize>) -> Self {
+    pub fn pinned(mut self, rows: impl IntoIterator<Item = usize>) -> Self {
         self.pinned.extend(rows);
         self
     }

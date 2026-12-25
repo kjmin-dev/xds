@@ -37,7 +37,7 @@ public struct AcmeCheckboxGroup<Value: Hashable & Sendable>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s2) {
-            AcmeText(
+            AcmeText.styled(
                 label, variant: .label, tone: .inherit,
                 color: disabled ? theme.colors.textDisabled : theme.colors.textPrimary)
             ForEach(options) { option in
@@ -63,7 +63,7 @@ public struct AcmeCheckboxGroup<Value: Hashable & Sendable>: View {
                     .accessibilityHint(
                         [option.description, error].compactMap { $0 }.joined(separator: ", "))
                     if let help = option.description {
-                        AcmeText(
+                        AcmeText.styled(
                             help, variant: .detail, tone: .inherit,
                             color: (disabled || option.disabled)
                                 ? theme.colors.textDisabled : theme.colors.textSecondary)

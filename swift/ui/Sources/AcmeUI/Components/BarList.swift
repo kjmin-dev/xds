@@ -148,7 +148,7 @@ public struct AcmeBarList: View {
             .accessibilityHidden(true)
 
             HStack(spacing: theme.space.s2) {
-                AcmeText(
+                AcmeText.styled(
                     item.label,
                     variant: textVariant,
                     tone: .inherit,
@@ -157,7 +157,7 @@ public struct AcmeBarList: View {
                 )
                 Spacer(minLength: 0)
                 if showValues {
-                    AcmeText(
+                    AcmeText.styled(
                         displayValue,
                         variant: textVariant,
                         tone: .inherit,

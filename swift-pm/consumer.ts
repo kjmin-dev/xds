@@ -18,8 +18,10 @@
 // the scaffold renderer directly against those prebuilt modules instead of recompiling 65 Swift
 // files a second time.
 
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -184,6 +186,50 @@ async function resolvePrebuiltAcmeProducts(
 }
 
 /**
+ * Ejects every SwiftUI component individually and `--all` via `xds eject`, deduplicates
+ * identical emitted file sets, and places each unique set as an `XdsEjected_<Slug>` target
+ * source directory inside `consumerDir` depending strictly on `XdsUI`.
+ */
+async function prepareEjectedTargets(
+  xds: string,
+  consumerDir: string,
+): Promise<{ targets: string[]; componentCount: number }> {
+  const listed = JSON.parse(
+    execFileSync(xds, ["components", "--client", "ios-swiftui", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  ) as { components: { name: string }[] };
+  const sets = [...listed.components.map(({ name }) => name), "--all"];
+  const seen = new Set<string>();
+  const targets: string[] = [];
+
+  for (const set of sets) {
+    const slug = set.replaceAll(/[^A-Za-z0-9]/g, "");
+    const targetName = `XdsEjected_${slug}`;
+    const one = join(work, "ejected-from", slug);
+    await rm(one, { recursive: true, force: true });
+    await mkdir(one, { recursive: true });
+    execFileSync(xds, ["eject", set, "--library", "swift", "--json"], { cwd: one });
+    const ejectedDir = join(one, "Sources/Components/Xds");
+    const files = (await readdir(ejectedDir)).sort();
+    const digest = createHash("sha256");
+    for (const file of files) {
+      digest.update(file);
+      digest.update("\0");
+      digest.update(await readFile(join(ejectedDir, file)));
+      digest.update("\0");
+    }
+    const key = digest.digest("hex");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    await rename(ejectedDir, join(consumerDir, "Sources", targetName));
+    targets.push(targetName);
+  }
+  return { targets, componentCount: sets.length - 1 };
+}
+
+/**
  * Creates an external Swift package whose `XdsConsumer` library target depends strictly on the
  * published `XdsUI`, `XdsThemes`, and `XdsUIPreview` products, while its test target renders both
  * the scaffold and the published library in a single XCTest session.
@@ -201,6 +247,19 @@ async function createConsumerPackage(
   await rm(dir, { recursive: true, force: true });
   await mkdir(join(dir, "Sources/XdsConsumer"), { recursive: true });
   await mkdir(join(dir, "Tests/XdsConsumerRenderTests"), { recursive: true });
+
+  const ejected = await prepareEjectedTargets(xds, dir);
+  const ejectedDeps = ejected.targets.map((name) => `\n                "${name}",`).join("");
+  const ejectedTargetDecls = ejected.targets
+    .map(
+      (name) => `        .target(
+            name: "${name}",
+            dependencies: [
+                .product(name: "XdsUI", package: "${PACKAGE_DIR}"),
+            ]
+        ),`,
+    )
+    .join("\n");
 
   const extraPackageDep = prebuiltAcmeProducts
     ? ""
@@ -242,9 +301,10 @@ let package = Package(
             dependencies: [
                 .product(name: "XdsUI", package: "${PACKAGE_DIR}"),
                 .product(name: "XdsThemes", package: "${PACKAGE_DIR}"),
-                .product(name: "XdsUIPreview", package: "${PACKAGE_DIR}"),
+                .product(name: "XdsUIPreview", package: "${PACKAGE_DIR}"),${ejectedDeps}
             ]
         ),
+${ejectedTargetDecls}
         .testTarget(
             name: "XdsConsumerRenderTests",
             dependencies: [
@@ -404,7 +464,7 @@ public struct ConsumerRootView: View {
     join(dir, "Tests/XdsConsumerRenderTests/LibraryRenderPreviewTests.swift"),
     libraryRenderer,
   );
-  return dir;
+  return { dir, ejectedComponentCount: ejected.componentCount };
 }
 
 let differences = 0;
@@ -525,7 +585,7 @@ if (!prebuiltAcmeProducts) {
   );
 }
 
-const consumer = await createConsumerPackage(
+const { dir: consumer, ejectedComponentCount } = await createConsumerPackage(
   xds,
   reference,
   library,
@@ -573,6 +633,7 @@ run(
 );
 await rm(join(derived, "Logs"), { recursive: true, force: true });
 console.log("The external consumer builds for the iOS Simulator with XdsUI.");
+console.log(`The copies of ${ejectedComponentCount} components compile, alone and together.`);
 
 const scaffoldPictures = new Map<Theme, Map<string, Buffer>>([
   ["default", await pictures(scaffoldDefaultOut)],

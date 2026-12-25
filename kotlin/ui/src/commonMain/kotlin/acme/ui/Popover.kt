@@ -200,7 +200,7 @@ private fun Modifier.trimHeight(by: Dp): Modifier = layout { measurable, constra
  * Lines a popover up with the start edge of its trigger, on the side [placement] asks for, and
  * on the other one when there is no room there.
  */
-internal class PopoverPosition(private val placement: PopoverPlacement, private val gap: Int) :
+class PopoverPosition(private val placement: PopoverPlacement, private val gap: Int) :
     PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,

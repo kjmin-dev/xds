@@ -23,7 +23,7 @@ type PageHandler = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 
 /// A page, by its number from 1, or a gap that stands for the pages left out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Entry {
+pub enum Entry {
     Page(usize),
     Gap,
 }
@@ -32,7 +32,7 @@ pub(crate) enum Entry {
 /// a gap for each run of pages left out. Never more than five, so the row keeps its width from
 /// page to page. Near either end the three pages there are shown, so a gap never stands for a
 /// single page beside the one shown. The same as the web's (`paginationEntries`).
-pub(crate) fn entries(value: usize, count: usize) -> Vec<Entry> {
+pub fn entries(value: usize, count: usize) -> Vec<Entry> {
     if count <= 5 {
         return (1..=count).map(Entry::Page).collect();
     }
@@ -65,7 +65,7 @@ pub(crate) fn entries(value: usize, count: usize) -> Vec<Entry> {
 }
 
 /// The page shown, kept between the first and the last: an app may give one past the end.
-pub(crate) fn clamp_page(value: usize, count: usize) -> usize {
+pub fn clamp_page(value: usize, count: usize) -> usize {
     value.clamp(1, count.max(1))
 }
 

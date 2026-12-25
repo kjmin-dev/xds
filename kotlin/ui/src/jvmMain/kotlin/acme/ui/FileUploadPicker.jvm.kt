@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 private val isPickerOpen = AtomicBoolean(false)
 
 @Composable
-internal actual fun rememberPlatformFilePicker(
+actual fun rememberPlatformFilePicker(
     accept: String?,
     multiple: Boolean,
     onResult: (List<UploadFile>) -> Unit,

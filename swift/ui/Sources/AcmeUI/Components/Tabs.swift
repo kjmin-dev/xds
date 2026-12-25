@@ -57,7 +57,7 @@ public struct AcmeTabs<Value: Hashable & Sendable>: View {
                                     filled: isSelected
                                 )
                             }
-                            AcmeText(
+                            AcmeText.styled(
                                 item.label,
                                 variant: .label,
                                 tone: .inherit,

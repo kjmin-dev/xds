@@ -32,7 +32,7 @@ pub enum ProgressRingSize {
 }
 
 impl ProgressRingSize {
-    const fn diameter(self, t: &tokens::Theme) -> f32 {
+    pub const fn diameter(self, t: &tokens::Theme) -> f32 {
         match self {
             Self::Sm => t.pointer.progress_ring_sm,
             Self::Md => t.pointer.progress_ring_md,
@@ -40,7 +40,7 @@ impl ProgressRingSize {
         }
     }
 
-    const fn stroke_width(self) -> f32 {
+    pub const fn stroke_width(self) -> f32 {
         match self {
             Self::Sm => 3.0,
             Self::Md => 4.0,

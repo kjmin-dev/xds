@@ -253,23 +253,23 @@ impl From<&'static CustomBannerTone> for BannerToneStyle {
     }
 }
 
-pub(crate) struct ResolvedBadgeAppearance {
-    pub(crate) background: Hsla,
-    pub(crate) foreground: Hsla,
-    pub(crate) border_color: Option<Hsla>,
-    pub(crate) border_width: f32,
+pub struct ResolvedBadgeAppearance {
+    pub background: Hsla,
+    pub foreground: Hsla,
+    pub border_color: Option<Hsla>,
+    pub border_width: f32,
 }
 
-pub(crate) struct ResolvedBannerAppearance {
-    pub(crate) base: BannerTone,
-    pub(crate) background: Hsla,
-    pub(crate) foreground: Hsla,
-    pub(crate) accent: Hsla,
-    pub(crate) border_color: Option<Hsla>,
-    pub(crate) border_width: f32,
+pub struct ResolvedBannerAppearance {
+    pub base: BannerTone,
+    pub background: Hsla,
+    pub foreground: Hsla,
+    pub accent: Hsla,
+    pub border_color: Option<Hsla>,
+    pub border_width: f32,
 }
 
-pub(crate) fn resolve_badge_appearance(
+pub fn resolve_badge_appearance(
     tone: BadgeToneStyle,
     theme: &tokens::Theme,
     palette: &tokens::Colors,
@@ -319,7 +319,7 @@ pub(crate) fn resolve_badge_appearance(
     }
 }
 
-pub(crate) fn resolve_banner_appearance(
+pub fn resolve_banner_appearance(
     tone: BannerToneStyle,
     theme: &tokens::Theme,
     palette: &tokens::Colors,
@@ -471,13 +471,13 @@ impl From<&'static CustomTextVariant> for TextVariantStyle {
     }
 }
 
-pub(crate) struct ResolvedTextAppearance {
-    pub(crate) typography: tokens::Typography,
-    pub(crate) mono: bool,
-    pub(crate) color: Option<Hsla>,
+pub struct ResolvedTextAppearance {
+    pub typography: tokens::Typography,
+    pub mono: bool,
+    pub color: Option<Hsla>,
 }
 
-pub(crate) fn resolve_text_appearance(
+pub fn resolve_text_appearance(
     variant: TextVariantStyle,
     theme: &tokens::Theme,
     palette: &tokens::Colors,
@@ -529,37 +529,37 @@ pub(crate) fn resolve_text_appearance(
     }
 }
 
-pub(crate) struct ResolvedButtonState {
-    pub(crate) background: Hsla,
-    pub(crate) foreground: Hsla,
-    pub(crate) border_color: Option<Hsla>,
-    pub(crate) shadow: Option<tokens::Shadow>,
+pub struct ResolvedButtonState {
+    pub background: Hsla,
+    pub foreground: Hsla,
+    pub border_color: Option<Hsla>,
+    pub shadow: Option<tokens::Shadow>,
 }
 
-pub(crate) struct ResolvedButtonSelected {
-    pub(crate) background: Hsla,
-    pub(crate) background_hover: Hsla,
-    pub(crate) background_pressed: Hsla,
-    pub(crate) foreground: Hsla,
-    pub(crate) border_color: Option<Hsla>,
-    pub(crate) shadow: Option<tokens::Shadow>,
-    pub(crate) fill_icon: bool,
+pub struct ResolvedButtonSelected {
+    pub background: Hsla,
+    pub background_hover: Hsla,
+    pub background_pressed: Hsla,
+    pub foreground: Hsla,
+    pub border_color: Option<Hsla>,
+    pub shadow: Option<tokens::Shadow>,
+    pub fill_icon: bool,
 }
 
-pub(crate) struct ResolvedButtonAppearance {
-    pub(crate) background: Hsla,
-    pub(crate) foreground: Hsla,
-    pub(crate) border_color: Option<Hsla>,
-    pub(crate) border_width: f32,
-    pub(crate) shadow: Option<tokens::Shadow>,
-    pub(crate) radius: f32,
-    pub(crate) hover: ResolvedButtonState,
-    pub(crate) pressed: ResolvedButtonState,
-    pub(crate) selected: Option<ResolvedButtonSelected>,
-    pub(crate) disabled_background: Hsla,
-    pub(crate) disabled_foreground: Hsla,
-    pub(crate) disabled_border_color: Option<Hsla>,
-    pub(crate) reserve_border_when_selectable: bool,
+pub struct ResolvedButtonAppearance {
+    pub background: Hsla,
+    pub foreground: Hsla,
+    pub border_color: Option<Hsla>,
+    pub border_width: f32,
+    pub shadow: Option<tokens::Shadow>,
+    pub radius: f32,
+    pub hover: ResolvedButtonState,
+    pub pressed: ResolvedButtonState,
+    pub selected: Option<ResolvedButtonSelected>,
+    pub disabled_background: Hsla,
+    pub disabled_foreground: Hsla,
+    pub disabled_border_color: Option<Hsla>,
+    pub reserve_border_when_selectable: bool,
 }
 
 fn resolve_color(
@@ -627,7 +627,7 @@ const fn resolve_radius(ref_radius: ButtonRadiusRef, t: &tokens::Theme) -> f32 {
     }
 }
 
-pub(crate) fn resolve_button_appearance(
+pub fn resolve_button_appearance(
     variant: ButtonVariantStyle,
     t: &tokens::Theme,
     c: &tokens::Colors,
@@ -861,7 +861,7 @@ impl From<&'static CustomCardVariant> for CardVariantStyle {
 }
 
 /// Resolved concrete GPUI colors and geometry for a [`CardVariantStyle`].
-pub(crate) struct ResolvedCardAppearance {
+pub struct ResolvedCardAppearance {
     pub background: Hsla,
     pub hover_background: Hsla,
     pub pressed_background: Hsla,
@@ -878,7 +878,7 @@ pub(crate) struct ResolvedCardAppearance {
     pub radius: f32,
 }
 
-pub(crate) fn resolve_card_appearance(
+pub fn resolve_card_appearance(
     variant: CardVariantStyle,
     t: &tokens::Theme,
     c: &tokens::Colors,
@@ -1005,7 +1005,7 @@ impl From<&'static CustomChipVariant> for ChipVariantStyle {
 }
 
 /// Resolved concrete GPUI colors and geometry for a [`ChipVariantStyle`].
-pub(crate) struct ResolvedChipAppearance {
+pub struct ResolvedChipAppearance {
     pub background: Hsla,
     pub hover_background: Hsla,
     pub pressed_background: Hsla,
@@ -1025,7 +1025,7 @@ pub(crate) struct ResolvedChipAppearance {
     pub disabled_border_color: Hsla,
 }
 
-pub(crate) fn resolve_chip_appearance(
+pub fn resolve_chip_appearance(
     variant: ChipVariantStyle,
     t: &tokens::Theme,
     c: &tokens::Colors,
@@ -1143,7 +1143,7 @@ impl From<&'static CustomTooltipVariant> for TooltipVariantStyle {
 }
 
 /// Resolved concrete GPUI colors and geometry for a [`TooltipVariantStyle`].
-pub(crate) struct ResolvedTooltipAppearance {
+pub struct ResolvedTooltipAppearance {
     pub background: Hsla,
     pub foreground: Hsla,
     pub border_color: Option<Hsla>,
@@ -1152,7 +1152,7 @@ pub(crate) struct ResolvedTooltipAppearance {
     pub radius: f32,
 }
 
-pub(crate) fn resolve_tooltip_appearance(
+pub fn resolve_tooltip_appearance(
     variant: TooltipVariantStyle,
     t: &tokens::Theme,
     c: &tokens::Colors,

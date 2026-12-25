@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -28,38 +29,69 @@ const ciJobs = parseWorkflowJobs(ciYaml);
 const releaseYaml = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
 const releaseJobs = parseWorkflowJobs(releaseYaml);
 
-test("ci.yml caps macOS jobs and keeps library-swift gated off routine PRs and main", () => {
+test("ci.yml asks for two macOS runners at most, each only when the plan has what runs on it", () => {
+  // GitHub is short of them: each one asked for may cost ten minutes, or the whole run.
   const macosJobs = [...ciJobs.entries()]
     .filter(([, block]) => /^\s+runs-on:\s*macos-/m.test(block))
     .map(([id]) => id)
     .sort();
-  assert.deepEqual(
-    macosJobs,
-    ["desktop", "library-swift", "swift"],
-    "keep only desktop, swift, and gated library-swift on macOS",
-  );
-  const librarySwift = ciJobs.get("library-swift") ?? "";
-  assert.ok(
-    librarySwift.includes("contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')"),
-    "library-swift must run only when explicitly planned so routine PRs and main use at most two macOS VMs",
-  );
+  assert.deepEqual(macosJobs, ["macos", "swift"], "check on Linux what does not need a Mac");
+  const planned = { macos: ["cli-macos", "desktop-macos"], swift: ["swift", "library-swift"] };
+  for (const [id, needs] of Object.entries(planned)) {
+    // The job's own condition, before its steps, names every need that it serves and no other.
+    const head = (ciJobs.get(id) ?? "").split(/^ {4}steps:/m)[0] ?? "";
+    const named = [...head.matchAll(/needs\.plan\.outputs\.jobs\), '([a-z-]+)'/g)].map(
+      ([, need]) => need,
+    );
+    assert.deepEqual(named, needs, id);
+  }
 });
 
-test("ci.yml isolates GPUI Rust builds and parallel Swift Simulator jobs onto separate macOS VMs", () => {
-  const desktop = ciJobs.get("desktop") ?? "";
-  const swift = ciJobs.get("swift") ?? "";
-  assert.ok(
-    !desktop.includes("check:swift") &&
-      !desktop.includes("check:library-swift") &&
-      !desktop.includes("simctl"),
-    "desktop VM must not boot iOS Simulator or run Swift checks (causes 7 GB RAM swap thrashing)",
-  );
-  assert.ok(
-    !swift.includes("check:desktop") &&
-      !swift.includes("check:library-gpui") &&
-      !swift.includes("check:library-swift"),
-    "swift VM must not compile GPUI or stack a second iOS Simulator cold boot from check:library-swift",
-  );
+test("the CI job passes only when every job the plan chose passed, wherever it runs", (t) => {
+  if (spawnSync("jq", ["--version"]).status !== 0) return t.skip("jq is not installed");
+  const filter = /--argjson web "\$WEB" '\n([\s\S]*?)\n\s+' > "\$RUNNER_TEMP\/unfinished"/.exec(
+    ciJobs.get("ci") ?? "",
+  )?.[1];
+  assert.ok(filter, "the ci job no longer holds its jq filter where this test reads it");
+  const unfinished = (results: Record<string, string>, planned: string[], web: string[] = []) => {
+    const needs = { plan: "success", generated: "success", rust: "success", ...results };
+    const json = Object.entries(needs).map(([id, result]) => [id, { result }]);
+    const args = ["--argjson", "needs", JSON.stringify(Object.fromEntries(json))];
+    args.push("--argjson", "planned", JSON.stringify(planned));
+    args.push("--argjson", "web", JSON.stringify(web));
+    return execFileSync("jq", ["-nr", ...args, filter], { encoding: "utf8" })
+      .split("\n")
+      .filter(Boolean);
+  };
+  const skipped = { desktop: "skipped", macos: "skipped", swift: "skipped", cli: "skipped" };
+  assert.deepEqual(unfinished(skipped, ["rust"]), []);
+  assert.deepEqual(unfinished({ ...skipped, cli: "success" }, ["rust", "cli"]), []);
+  assert.deepEqual(unfinished({ ...skipped, swift: "success" }, ["library-swift"]), []);
+  // A need that runs in the job of another is not passed over when that job was.
+  for (const [need, job] of [
+    ["desktop", "desktop"],
+    ["library-gpui", "desktop"],
+    ["cli-macos", "macos"],
+    ["desktop-macos", "macos"],
+    ["swift", "swift"],
+    ["library-swift", "swift"],
+    ["cli", "cli"],
+  ] as const) {
+    assert.deepEqual(unfinished(skipped, [need]), [`${job}: skipped`], need);
+  }
+  assert.deepEqual(unfinished({ "library-web": "skipped" }, [], ["react"]), [
+    "library-web: skipped",
+  ]);
+  // What no runner took is cancelled, and fails the run whether or not the plan names it.
+  assert.deepEqual(unfinished({ ...skipped, swift: "cancelled" }, ["swift"]), ["swift: cancelled"]);
+  assert.deepEqual(unfinished({ js: "failure" }, []), ["js: failure"]);
+  assert.deepEqual(unfinished({ rust: "skipped" }, []), ["rust: skipped"]);
+});
+
+test("the CI job waits for every other job of ci.yml", () => {
+  const list = /^ {4}needs:\n((?: {6}- [a-z0-9-]+\n)+)/m.exec(ciJobs.get("ci") ?? "")?.[1] ?? "";
+  const waited = [...list.matchAll(/- ([a-z0-9-]+)/g)].map(([, id]) => id).sort();
+  assert.deepEqual(waited, [...ciJobs.keys()].filter((id) => id !== "ci").sort());
 });
 
 test("every job in ci.yml and release.yml declares a bounded timeout-minutes", () => {
@@ -146,16 +178,18 @@ test("ci.yml never saves caches on pull requests (prevents 10 GB cache eviction 
   }
 });
 
-test("macOS GPUI jobs and crates-io/build.ts share the root target dir without busting rust-cache", () => {
-  const desktop = ciJobs.get("desktop") ?? "";
-  assert.ok(
-    !desktop.includes("CARGO_TARGET_DIR:"),
-    "desktop job must not override CARGO_TARGET_DIR at job level (Swatinem/rust-cache hashes CARGO_* env vars)",
-  );
-  assert.ok(
-    desktop.includes('CARGO_PROFILE_DEV_DEBUG: "0"'),
-    "desktop job must keep CARGO_PROFILE_DEV_DEBUG=0 to stay compact under cache limits",
-  );
+test("the GPUI jobs and crates-io/build.ts share the root target dir without busting rust-cache", () => {
+  for (const id of ["desktop", "macos"]) {
+    const job = ciJobs.get(id) ?? "";
+    assert.ok(
+      !job.includes("CARGO_TARGET_DIR:"),
+      `${id} must not override CARGO_TARGET_DIR at job level (Swatinem/rust-cache hashes CARGO_* env vars)`,
+    );
+    assert.ok(
+      job.includes('CARGO_PROFILE_DEV_DEBUG: "0"'),
+      `${id} must keep CARGO_PROFILE_DEV_DEBUG=0 to stay compact under cache limits`,
+    );
+  }
   const cratesBuild = readFileSync(join(root, "crates-io/build.ts"), "utf8");
   assert.ok(
     cratesBuild.includes('join(root, "target")') &&
@@ -164,10 +198,9 @@ test("macOS GPUI jobs and crates-io/build.ts share the root target dir without b
   );
 });
 
-test("Swift CI scripts avoid wholemodule RAM spikes and simctl bootstatus stalls", () => {
+test("the Swift checks draw on a simulator that is not booted, and build in the time a runner has", () => {
   const runTs = readFileSync(join(root, "swift/scripts/run.ts"), "utf8");
   const consumerTs = readFileSync(join(root, "swift-pm/consumer.ts"), "utf8");
-  const swiftJob = ciJobs.get("swift") ?? "";
 
   assert.ok(
     runTs.includes("COMPILER_INDEX_STORE_ENABLE=NO") &&
@@ -175,21 +208,28 @@ test("Swift CI scripts avoid wholemodule RAM spikes and simctl bootstatus stalls
     "swift/scripts/run.ts must disable SourceKit index store and dSYM extraction in CI builds",
   );
   assert.ok(
+    runTs.includes("-enable-incremental-file-hashing"),
+    "a checkout gives every file a new time: compare them by content, or the DerivedData cache saves nothing",
+  );
+  assert.ok(
     !runTs.includes("SWIFT_COMPILATION_MODE=wholemodule") &&
       !consumerTs.includes("SWIFT_COMPILATION_MODE=wholemodule"),
     "avoid SWIFT_COMPILATION_MODE=wholemodule on 3-vCPU / 7 GB macOS CI VMs (causes single-core bottleneck and swap)",
   );
+  // The first boot of a runner's simulator takes two to five minutes, most of what the job took.
+  assert.ok(runTs.includes('"--standalone"'), "run the tests with `simctl spawn --standalone`");
+  for (const [file, text] of Object.entries({ "run.ts": runTs, "consumer.ts": consumerTs })) {
+    assert.ok(
+      !/^\s*\[?\s*"(test|test-without-building)",$/m.test(text),
+      `${file}: \`xcodebuild test\` boots the simulator`,
+    );
+    assert.ok(!/["']bootstatus["']/.test(text), `${file}: \`simctl bootstatus\` waits for a boot`);
+  }
   assert.ok(
-    !/["']bootstatus["']/.test(runTs) && !/["']bootstatus["']/.test(consumerTs),
-    "avoid `simctl bootstatus -b` in CI scripts (blocks ~3 min on iOS 18 data migration before xcodebuild even starts)",
-  );
-  assert.ok(
-    !/["']build-for-testing["']/.test(runTs) && !/["']build-for-testing["']/.test(consumerTs),
-    "use single-invocation `xcodebuild test` instead of splitting `build-for-testing` + `test-without-building`",
-  );
-  assert.ok(
-    !swiftJob.includes("run.ts boot") && !releaseYaml.includes("run.ts boot"),
-    "never boot iOS Simulator before xcodebuild compilation (blocks CoreSimulatorService and starves compilation)",
+    !/["']boot["']/.test(consumerTs) &&
+      !(ciJobs.get("swift") ?? "").includes("simctl") &&
+      !releaseYaml.includes("run.ts boot"),
+    "only the tests that need a device boot one (NEEDS_DEVICE in swift/scripts/run.ts)",
   );
 });
 

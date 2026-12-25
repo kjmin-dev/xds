@@ -38,6 +38,10 @@ jobs:
   # when packaging, CLI, token-builder, or manifest paths change. A push to main skips external
   # library consumer checks (--no-libraries) so cache-warming runs finish in a few minutes without
   # starving runner slots; a run by hand (--all) runs every job.
+  #
+  # Two jobs run on macOS, `macos` and `swift`, and only for a change to what no other system
+  # shows. GitHub is short of macOS runners: a job waits for one for five or ten minutes, or gets
+  # none at all, and then rerun-lost-runners.yml asks again.
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -319,10 +323,9 @@ jobs:
         if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
         # @endif
       # @if template
-      # The CLI makes the projects that the crates are packaged from and compared with. Its own
-      # tests need it optimized; for a few projects, that takes longer than it saves.
+      # The CLI makes the projects that the crates are packaged from and compared with.
       - name: Build the CLI
-        run: mise exec -- cargo build --package xds --config profile.dev.package.xds.opt-level=0
+        run: mise exec -- cargo build --package xds
       # It fails if the placeholder is left in a packaged file, or if the crates ask for another
       # GPUI Kit than the one pinned here. The library's check packages the crates itself.
       - name: Package the GPUI crates
@@ -334,6 +337,36 @@ jobs:
         if: contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
         run: mise run check:library-gpui -- --no-verify --xds target/debug/xds ${{ needs.plan.outputs.quick }}
       # @endif
+
+  # @endif
+  # @if template
+  # What only a Mac shows of the CLI, which replaces its own signed binary there and is installed
+  # in its own way, and of the GPUI components, which ask AppKit for the system's settings. The
+  # rest of both is checked on Linux, and the CLI on Windows too.
+  macos:
+    name: CLI and GPUI (macOS)
+    needs: plan
+    if: >-
+      contains(fromJSON(needs.plan.outputs.jobs), 'cli-macos')
+      || contains(fromJSON(needs.plan.outputs.jobs), 'desktop-macos')
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: contains(fromJSON(needs.plan.outputs.jobs), 'cli-macos')
+        run: mise run check:cli-macos
+      - if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-macos')
+        run: mise run check:desktop
 
   # @endif
   # @if rust-nsh
@@ -971,6 +1004,7 @@ jobs:
       - build
       - rust
       - desktop
+      - macos
       - nsh
       - nsh-ts
       - desktop-electron
@@ -985,7 +1019,6 @@ jobs:
       - library-react-native
       - library-compose
       - library-flutter
-      - library-swift
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1011,11 +1044,12 @@ jobs:
           PLANNED: ${{ needs.plan.outputs.jobs }}
           WEB: ${{ needs.plan.outputs.web }}
         # Without a plan the jobs cannot be told apart, and jq fails on the empty output.
-        # desktop runs library-gpui and the macOS leg of cli inside one macOS VM.
+        # Some of what the plan names runs in the job of another.
         run: |
           jq -nr --argjson needs "$NEEDS" --argjson planned "$PLANNED" --argjson web "$WEB" '
-            (($planned | map(if . == "library-gpui" then "desktop" else . end))
-              + (if ($planned | index("cli")) then ["desktop"] else [] end)
+            ({"library-gpui": "desktop", "library-swift": "swift",
+              "cli-macos": "macos", "desktop-macos": "macos"} as $runs_in
+              | ($planned | map($runs_in[.] // .))
               + ["plan", "generated", "rust"]
               + (if $web == [] then [] else ["library-web"] end)
               | unique) as $chosen

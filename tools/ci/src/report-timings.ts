@@ -64,9 +64,9 @@ export const JOB_BUDGET_SECONDS: Record<string, number> = {
   "React Native library": 360,
   "Web library": 240,
   "Compose library": 360,
-  "Desktop (macOS)": 420,
+  "Desktop (GPUI)": 420,
+  "CLI and GPUI (macOS)": 420,
   "SwiftUI (macOS)": 420,
-  "Swift library (macOS)": 480,
   "Flutter library": 480,
 };
 

@@ -16,9 +16,9 @@ test("formatDuration renders seconds and minutes cleanly", () => {
 });
 
 test("budgetForJob matches exact jobs, web matrix jobs, and default fallback", () => {
-  assert.equal(budgetForJob("Desktop (macOS)"), 420);
+  assert.equal(budgetForJob("Desktop (GPUI)"), 420);
   assert.equal(budgetForJob("SwiftUI (macOS)"), 420);
-  assert.equal(budgetForJob("Swift library (macOS)"), 480);
+  assert.equal(budgetForJob("CLI and GPUI (macOS)"), 420);
   assert.equal(budgetForJob("Web library (react)"), 240);
   assert.equal(budgetForJob("React Native library (expo)"), budgetForJob("React Native library"));
   assert.equal(budgetForJob("Unknown Future Job"), 360);

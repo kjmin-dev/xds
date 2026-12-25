@@ -204,6 +204,17 @@ pub fn DiffView(props: DiffViewProps) -> impl IntoElement {
 // Message
 // ---------------------------------------------------------------------------
 
+/// An action button a [`Message`] can show in TSX.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PropEnum)]
+pub enum MessageAction {
+    /// Copy the message text.
+    Copy,
+    /// Ask for another response.
+    Regenerate,
+    /// Rate the response as helpful or not helpful.
+    Feedback,
+}
+
 /// The props of [`Message`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct MessageProps {
@@ -223,6 +234,8 @@ pub struct MessageProps {
     pub branch_count: Prop<Option<usize>>,
     /// Active feedback sentiment (`"up"` or `"down"`).
     pub feedback: Prop<Option<MessageFeedback>>,
+    /// Which action buttons (`"copy"`, `"regenerate"`, `"feedback"`) to show.
+    pub actions: Prop<Option<Vec<MessageAction>>>,
     /// Optional nested content such as tool calls, reasoning, or sources.
     pub children: Prop<Option<Slot>>,
 }
@@ -266,10 +279,14 @@ pub fn Message(props: MessageProps, cx: Scope<MessageEvent>) -> impl IntoElement
             it = it.child(value.element());
         }
         it = it.on_branch_change(move |index| cx.emit(MessageEvent::BranchChange(index)));
-        // NSH tells whether the app listens to any of the events, and not to which.
-        if cx.has_listeners() {
+        let actions = props.actions.get().unwrap_or_default();
+        if actions.contains(&MessageAction::Copy) {
             it = it.on_copy(move || cx.emit(MessageEvent::Copy));
+        }
+        if actions.contains(&MessageAction::Regenerate) {
             it = it.on_regenerate(move || cx.emit(MessageEvent::Regenerate));
+        }
+        if actions.contains(&MessageAction::Feedback) {
             it = it.on_feedback(move |feedback| cx.emit(MessageEvent::Feedback(feedback)));
         }
         it.into_element()
@@ -305,6 +322,8 @@ pub struct PromptInputProps {
     pub stop_label: Prop<Option<SharedString>>,
     /// Custom label for the attach button.
     pub attach_label: Prop<Option<SharedString>>,
+    /// Whether to show the attach button.
+    pub attachable: Prop<Option<bool>>,
 }
 
 /// The events of [`PromptInput`].
@@ -357,7 +376,9 @@ pub fn PromptInput(props: PromptInputProps, cx: Scope<PromptInputEvent>) -> impl
         it = it.on_submit(move |value| cx.emit(PromptInputEvent::Submit(value)));
         it = it.on_stop(move || cx.emit(PromptInputEvent::Stop));
         it = it.on_model_change(move |model| cx.emit(PromptInputEvent::ModelChange(model)));
-        it = it.on_attach(move || cx.emit(PromptInputEvent::Attach));
+        if props.attachable.get().unwrap_or(false) {
+            it = it.on_attach(move || cx.emit(PromptInputEvent::Attach));
+        }
         it = it.on_remove_attachment(move |id| cx.emit(PromptInputEvent::RemoveAttachment(id)));
         it = it.on_trigger(move |trigger, query| {
             cx.emit(PromptInputEvent::Trigger(PromptTrigger { trigger, query }));

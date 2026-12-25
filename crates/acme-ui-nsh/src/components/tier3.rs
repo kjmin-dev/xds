@@ -1913,18 +1913,15 @@ impl IntoElement for PromptInput {
             .items_center()
             .gap(px(t.space.s1));
 
-        if self.on_attach.is_some() || self.attach_label.is_some() {
+        if let Some(on_attach) = self.on_attach {
             let label = self.attach_label.unwrap_or(lbl.attach);
-            let on_attach = self.on_attach;
             left_controls = left_controls.child(dynamic(move || {
-                let mut attach = button(label.clone())
+                let on_attach = on_attach.clone();
+                button(label.clone())
                     .variant(ButtonVariant::Ghost)
                     .control_size(ControlSize::Sm)
-                    .disabled(disabled.get());
-                if let Some(on_attach) = on_attach.clone() {
-                    attach = attach.on_press(move || on_attach());
-                }
-                attach
+                    .disabled(disabled.get())
+                    .on_press(move || on_attach())
             }));
         }
 

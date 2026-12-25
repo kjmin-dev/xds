@@ -8449,6 +8449,9 @@
           },
           "children": {
             "type": "slot"
+          },
+          "actions": {
+            "type": "MessageAction[]"
           }
         },
         "events": {
@@ -8593,12 +8596,12 @@
       },
       "differences": [
         {
-          "option": "onCopy",
+          "option": "actions",
           "clients": [
             "ts-nsh"
           ],
-          "kind": "system",
-          "note": "NSH tells a component whether the app listens to any of its events, and not to which. In TSX the buttons that copy, regenerate and rate a message show together, once the app listens to any event of it, and not at all where it listens to none."
+          "kind": "only",
+          "note": "Names which of `\"copy\"`, `\"regenerate\"` and `\"feedback\"` to show on the message, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients each button shows when its handler is given."
         }
       ]
     },
@@ -10042,6 +10045,9 @@
           },
           "attachLabel": {
             "type": "string"
+          },
+          "attachable": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -10284,12 +10290,12 @@
       },
       "differences": [
         {
-          "option": "onAttach",
+          "option": "attachable",
           "clients": [
             "ts-nsh"
           ],
-          "kind": "system",
-          "note": "NSH tells a component whether the app listens to any of its events, and not to which. In TSX the attach button always shows, also where the app does not take `onAttach`."
+          "kind": "only",
+          "note": "Shows the attach button, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients the button shows when `onAttach` is given."
         }
       ]
     },

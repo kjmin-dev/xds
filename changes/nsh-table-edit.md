@@ -1,0 +1,1 @@
+- **Table** — In a Rust app on NSH, rebuilding an editable table when `on_cell_edit` updates its rows keeps the cell opened next open and returns keyboard focus after Enter.

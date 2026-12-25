@@ -6,7 +6,7 @@
 //! 10,000+ rows/nodes mount only the visible viewport (`O(viewport)`).
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -1269,11 +1269,14 @@ pub struct Table {
     editable: bool,
     on_cell_edit: Option<Rc<dyn Fn(TableCellEdit)>>,
     edit_cell_label: Option<SharedString>,
+    id: Option<SharedString>,
+    caller: &'static std::panic::Location<'static>,
     pub(crate) editing: Option<CellEditing>,
     style: StyleRefinement,
 }
 
 impl Table {
+    #[track_caller]
     pub fn new(
         columns: impl IntoIterator<Item = TableColumn>,
         rows: impl IntoIterator<Item = TableRow>,
@@ -1315,9 +1318,17 @@ impl Table {
             editable: false,
             on_cell_edit: None,
             edit_cell_label: None,
+            id: None,
+            caller: std::panic::Location::caller(),
             editing: None,
             style: StyleRefinement::default(),
         }
+    }
+
+    /// Stable identifier used to preserve inline cell editing state when the table is rebuilt.
+    pub fn id(mut self, id: impl Into<SharedString>) -> Self {
+        self.id = Some(id.into());
+        self
     }
 
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
@@ -1571,8 +1582,22 @@ type CellKey = (SharedString, SharedString);
 
 type CellEditHandler = Rc<dyn Fn(TableCellEdit)>;
 
+/// What identifies a [`Table`] across rebuilds inside `dynamic(...)` when keeping its open cell.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum TableEditKey {
+    Id(SharedString),
+    Site(&'static std::panic::Location<'static>, Option<SharedString>),
+}
+
+type TableEditSlots = Vec<(Owner, CellEditing)>;
+
+/// Engine-scoped table of live [`CellEditing`] handles so rebuilding a [`Table`] after an edit
+/// reclaims its handle without leaking across separate engines or tests.
+#[derive(Clone, Default)]
+struct TableEditings(Rc<RefCell<HashMap<TableEditKey, TableEditSlots>>>);
+
 /// The cell of a [`Table`] whose field is open, and what was typed in it. A `Copy` handle, which
-/// a TSX table keeps while a change of its props makes the table again.
+/// a table keeps while a change of its rows makes the table again.
 #[derive(Clone, Copy)]
 pub(crate) struct CellEditing {
     open: Signal<Option<CellKey>>,
@@ -1588,6 +1613,25 @@ impl CellEditing {
             draft: stored(SharedString::from("")),
             focused: stored(None),
         }
+    }
+
+    /// Reuses the editing handle of a rebuilt [`Table`] whose previous run was just disposed, or
+    /// creates a detached one so its signals outlive the per-run owner of `dynamic(...)`.
+    fn for_table(key: TableEditKey) -> Self {
+        let Some(store) = try_global::<TableEditings>() else {
+            return Self::new();
+        };
+        let map = store.get_untracked().0;
+        let current = Owner::current();
+        let mut guard = map.borrow_mut();
+        let slots = guard.entry(key).or_default();
+        if let Some((mounted, editing)) = slots.iter_mut().find(|(mounted, _)| !mounted.is_live()) {
+            *mounted = current;
+            return *editing;
+        }
+        let editing = Owner::detached().run(Self::new);
+        slots.push((current, editing));
+        editing
     }
 
     fn is_open(self, cell: &CellKey) -> bool {
@@ -1802,7 +1846,13 @@ impl IntoElement for Table {
         let filters_sig = signal(self.filters);
         let hidden_sig: Signal<Rc<Ids>> =
             signal(Rc::new(self.hidden_columns.into_iter().collect()));
-        let editing = self.editing.unwrap_or_else(CellEditing::new);
+        let editing = self.editing.unwrap_or_else(|| {
+            let key = match self.id {
+                Some(id) => TableEditKey::Id(id),
+                None => TableEditKey::Site(self.caller, self.label.clone()),
+            };
+            CellEditing::for_table(key)
+        });
 
         // The rows the filters let through, and of those the ones of the page shown, by their
         // places. With `total_rows` the app gives the rows of one page alone.

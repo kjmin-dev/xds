@@ -6,8 +6,8 @@
 // It builds the crates with build.ts, then consumes them from a new crate outside this
 // repository, which has nothing of xds's but its dependency on `xds-ui` at the release version,
 // served from the packaged crates in place of crates.io's ([patch.crates-io]), and on the GPUI Kit
-// that `xds-ui` is built for. The crate draws every page and overlay of the design preview off
-// screen with the program a scaffolded project runs as
+// that `xds-ui` is built for. The crate draws the design preview off screen, its first page and two
+// overlays, or with `--full` every page and overlay, with the program a scaffolded project runs as
 // `cargo run --package <name>-ui --example render_preview`, and each picture is compared, pixel
 // for pixel, with the scaffolded project's: the project that `xds create` makes from this
 // repository under the name `xds`, as the library is named, in both color modes. Once with the
@@ -16,29 +16,41 @@
 // `xds export-theme --format gpui` writes, and the scaffolded project draws it with its token
 // build.
 //
-// GPUI draws with Metal, so the check runs on macOS. `--xds <binary>` names the CLI to scaffold
-// and export with; by default it is built from this repository.
+// GPUI draws the pictures with Metal on macOS, and with Vulkan on Linux, where Mesa's software
+// driver will do. One machine draws both sides, so either platform shows whether they are the
+// same. `--xds <binary>` names the CLI to scaffold and export with; by default it is
+// built from this repository.
+//
+// The two sides and `mise run check:desktop` take the same crates with the same features and
+// profile, and share a target directory, so GPUI is compiled once for all of them.
 //
 // `--no-verify` packages the crates without cargo building each of them first: the consumer
 // builds them from what was packaged anyway, which CI relies on; the release verifies them.
-// `--quick`, which CI passes on a pull request, draws the custom theme on the first page of the
-// preview and every overlay rather than on every page: a theme sets colors and nothing else, and
-// the default theme has been compared on every page.
+// `--quick`, which CI passes to the consumer checks on a pull request, changes nothing here.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { once } from "node:events";
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { run, xdsBinary } from "../maven/build.ts";
-import { decodePng, differingPixels } from "../maven/png.ts";
+import { decodePng, differingPixels, isBlank } from "../maven/png.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitRust } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { loadLocales } from "../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
-import { CRATES, type Crate, buildCrates, cargo, gpuiKit, scaffold } from "./build.ts";
+import {
+  CRATES,
+  type Crate,
+  buildCrates,
+  cargo,
+  gpuiKit,
+  scaffold,
+  shareProfile,
+} from "./build.ts";
 
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
@@ -59,6 +71,7 @@ const dist = join(root, "crates-io/dist");
 const themeFile = join(root, "npm/web/consumer/brand.json");
 const variantsFile = join(root, "npm/web/consumer/variants.json");
 const RENDERER = "crates/xds-ui/examples/render_preview.rs";
+const { command, env } = cargo();
 
 // ----------------------------------------------------------------------------- the consumer
 
@@ -116,8 +129,11 @@ function consumerProgram(renderer: string): string {
 
 /**
  * A crate outside the repository with the scaffold's renderer as its program. It takes the
- * scaffold's profile, under which GPUI is optimized in a development build, and its Cargo.lock,
- * so both sides draw with the same GPUI.
+ * scaffold's Cargo.lock, so both sides draw with the same GPUI, and the dev-dependencies the
+ * scaffold's renderer is built with. The program needs the GPUI Kit that draws off screen and the
+ * image crate of them; the others are there for the features they turn on in what GPUI is built
+ * on, without which cargo would compile GPUI a second time for this side. What `xds-ui` compiles
+ * with when an app asks for nothing but it and GPUI Kit is what `checkEjected` shows.
  */
 async function consumerCrate(
   xds: string,
@@ -128,16 +144,18 @@ async function consumerCrate(
   const dir = join(work, "consumer");
   await rm(dir, { recursive: true, force: true });
   await mkdir(join(dir, "src"), { recursive: true });
-  const workspace = await readFile(join(reference, "Cargo.toml"), "utf8");
-  const profiles = [
-    ...workspace.matchAll(/^\[profile\.dev\.package\.[^\]]+\]\nopt-level = \d+\n/gm),
-  ]
-    .map((match) => match[0])
-    .join("\n");
-  if (!profiles) throw new Error("Cargo.toml of the scaffold no longer optimizes GPUI");
   const ui = await readFile(join(reference, "crates/xds-ui/Cargo.toml"), "utf8");
-  const image = ui.match(/^image = .*$/m)?.[0];
-  if (!image) throw new Error("the renderer no longer writes its pictures with the image crate");
+  const dependencies = ui
+    .match(/^\[dev-dependencies\]\n([\s\S]*?)\n(?=\n|\[)/m)?.[1]
+    ?.replace("{ workspace = true,", `{ version = "${await gpuiKit()}",`);
+  if (!dependencies?.match(/^image = /m) || !dependencies.match(/^gpui-kit = \{ version = /m)) {
+    throw new Error("xds-ui no longer builds its renderer with gpui-kit and the image crate");
+  }
+  if (dependencies.includes("workspace = true")) {
+    throw new Error(
+      "a dev-dependency of xds-ui is the workspace's, which the consumer has none of",
+    );
+  }
   await writeFile(
     join(dir, "Cargo.toml"),
     `[package]
@@ -148,15 +166,15 @@ publish = false
 
 [dependencies]
 xds-ui = "=${version}"
-# The GPUI Kit xds-ui is built for, with what draws off screen.
-gpui-kit = { version = "${await gpuiKit()}", features = ["test-support"] }
-${image}
+${dependencies}
 
 # The crates as build.ts packaged them, in place of crates.io's.
 [patch.crates-io]
 ${CRATES.map((name) => `${name} = { path = "${crates[name]}" }`).join("\n")}
 
-${profiles}`,
+[lints.cargo]
+unused_dependencies = "allow"
+`,
   );
   await writeFile(join(dir, "Cargo.lock"), await readFile(join(reference, "Cargo.lock"), "utf8"));
   await writeFile(
@@ -186,6 +204,26 @@ ${profiles}`,
   return dir;
 }
 
+type Ejected = { slug: string; directory: string; digest: string };
+
+/** Has `xds eject` copy a component, or all of them, into a directory of its own. */
+async function eject(xds: string, set: string): Promise<Ejected> {
+  const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
+  const one = join(work, "ejected-from", slug);
+  await rm(one, { recursive: true, force: true });
+  await mkdir(one, { recursive: true });
+  await promisify(execFile)(xds, ["eject", set, "--library", "gpui", "--json"], { cwd: one });
+  const directory = join(one, "src/components/xds");
+  const digest = createHash("sha256");
+  for (const file of (await readdir(directory)).sort()) {
+    digest.update(file);
+    digest.update("\0");
+    digest.update(await readFile(join(directory, file)));
+    digest.update("\0");
+  }
+  return { slug, directory, digest: digest.digest("hex") };
+}
+
 /**
  * Compiles what `xds eject` copies into an app: each component alone, as an app takes one, and
  * all of them together, in a standalone crate depending only on `xds-ui` and `gpui-kit`.
@@ -195,8 +233,6 @@ async function checkEjected(
   reference: string,
   crates: Record<Crate, string>,
   version: string,
-  command: string,
-  env: NodeJS.ProcessEnv,
 ) {
   const app = join(work, "ejected");
   await rm(app, { recursive: true, force: true });
@@ -226,28 +262,20 @@ ${CRATES.map((name) => `${name} = { path = "${crates[name]}" }`).join("\n")}
     }),
   ) as { components: { name: string }[] };
   const sets = [...listed.components.map(({ name }) => name), "--all"];
+  // A hundred runs of the CLI, which take as long as the compiler when each waits for the last.
+  const copies: Ejected[] = [];
+  const waiting = sets.entries();
+  await Promise.all(
+    Array.from({ length: availableParallelism() }, async () => {
+      for (const [index, set] of waiting) copies[index] = await eject(xds, set);
+    }),
+  );
   const seen = new Set<string>();
   const modules: string[] = [];
-
-  for (const set of sets) {
-    const slug = `e_${set.replaceAll(/[^A-Za-z0-9]/g, "").toLowerCase()}`;
-    const one = join(work, "ejected-from", slug);
-    await rm(one, { recursive: true, force: true });
-    await mkdir(one, { recursive: true });
-    execFileSync(xds, ["eject", set, "--library", "gpui", "--json"], { cwd: one });
-    const ejectedDir = join(one, "src/components/xds");
-    const files = (await readdir(ejectedDir)).sort();
-    const digest = createHash("sha256");
-    for (const file of files) {
-      digest.update(file);
-      digest.update("\0");
-      digest.update(await readFile(join(ejectedDir, file)));
-      digest.update("\0");
-    }
-    const key = digest.digest("hex");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    await rename(ejectedDir, join(app, "src", slug));
+  for (const { slug, directory, digest } of copies) {
+    if (seen.has(digest)) continue;
+    seen.add(digest);
+    await rename(directory, join(app, "src", slug));
     modules.push(slug);
   }
   await writeFile(
@@ -279,10 +307,17 @@ async function compare(
   const where = join(out, label.replaceAll(/\W+/g, "-"));
   let differ = 0;
   for (const [name, picture] of scaffolded) {
+    const drawing = decodePng(picture);
+    // Two pictures of nothing are the same, so a renderer that draws nothing would pass.
+    if (isBlank(drawing)) {
+      differ++;
+      console.log(`  ${label}: ${name} is blank`);
+      continue;
+    }
     const other = library.get(name);
     if (other?.equals(picture)) continue;
     // The same pixels may be encoded differently; only the pixels count.
-    const pixels = other && differingPixels(decodePng(picture), decodePng(other));
+    const pixels = other && differingPixels(drawing, decodePng(other));
     if (pixels === 0) continue;
     differ++;
     await mkdir(where, { recursive: true });
@@ -322,11 +357,32 @@ function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
   }
 }
 
+// ----------------------------------------------------------------------------- drawing
+
+const renderFlags = options.full ? [] : ["--smoke"];
+
+/** Compiles a program that draws the preview, and keeps it: the next build writes over cargo's. */
+async function build(project: string, target: string[], built: string, name: string) {
+  run(command, ["build", ...target], project, env);
+  const program = join(work, name);
+  await copyFile(join(env.CARGO_TARGET_DIR ?? "", "debug", built), program);
+  return program;
+}
+
+/** Runs a program that draws the preview into a directory, beside whatever else is running. */
+async function draw(program: string, theme: Theme, directory: string) {
+  const drawing = spawn(program, [directory, ...renderFlags], {
+    cwd: work,
+    stdio: ["ignore", "inherit", "inherit"],
+    env: { ...process.env, ...env, XDS_CONSUMER_THEME: theme },
+  });
+  const [code, signal] = (await once(drawing, "exit")) as [number | null, string | null];
+  if (code !== 0) throw new Error(`${program} failed (${signal ?? code})`);
+  return pictures(directory);
+}
+
 // ----------------------------------------------------------------------------- the run
 
-if (process.platform !== "darwin") {
-  throw new Error("GPUI draws the design preview with Metal: run this check on macOS.");
-}
 const version = await releaseVersion(root);
 const xds = xdsBinary(options.xds);
 const crates = options["skip-build"]
@@ -337,7 +393,7 @@ const crates = options["skip-build"]
 await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });
-const { command, env } = cargo();
+await shareProfile(work);
 
 // The scaffolded project, named as the library is, and the custom theme as its token build
 // writes it.
@@ -356,26 +412,39 @@ brandModel.locales = await loadLocales(reference);
 const brandTokens = emitRust(brandModel);
 
 const consumer = await consumerCrate(xds, reference, crates, version);
-await checkEjected(xds, reference, crates, version, command, env);
-const drawn = new Map<Theme, Map<string, Buffer>>();
+
+// cargo builds one project at a time in a target directory, so the programs are built one after
+// the other, the scaffold's once for each theme, which its tokens are generated from.
+const scaffolds = {} as Record<Theme, string>;
 for (const theme of THEMES) {
-  const scaffolded = join(work, `scaffold-${theme}`);
-  const renderFlags = options.full ? [] : ["--smoke"];
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
-  run(
-    command,
-    ["run", "--package", "xds-ui", "--example", "render_preview", "--", scaffolded, ...renderFlags],
+  scaffolds[theme] = await build(
     reference,
-    env,
+    ["--package", "xds-ui", "--example", "render_preview"],
+    "examples/render_preview",
+    `render-scaffold-${theme}`,
   );
-  const library = join(work, `library-${theme}`);
-  run(command, ["run", "--", library, ...renderFlags], consumer, {
-    ...env,
-    XDS_CONSUMER_THEME: theme,
-  });
-  const drawnByLibrary = await pictures(library);
+}
+const library = await build(consumer, [], "xds-consumer", "render-library");
+
+// Each program has a clock and windows of its own, so they draw side by side, and beside cargo,
+// which checks the ejected components meanwhile.
+const drawing = THEMES.map(async (theme) => {
+  const [scaffolded, drawnByLibrary] = await Promise.all([
+    draw(scaffolds[theme], theme, join(work, `scaffold-${theme}`)),
+    draw(library, theme, join(work, `library-${theme}`)),
+  ]);
+  return { theme, scaffolded, drawnByLibrary };
+});
+const [sides] = await Promise.all([
+  Promise.all(drawing),
+  checkEjected(xds, reference, crates, version),
+]);
+
+const drawn = new Map<Theme, Map<string, Buffer>>();
+for (const { theme, scaffolded, drawnByLibrary } of sides) {
   drawn.set(theme, drawnByLibrary);
-  await compare(`${theme} theme`, await pictures(scaffolded), drawnByLibrary);
+  await compare(`${theme} theme`, scaffolded, drawnByLibrary);
 }
 checkThemed(drawn);
 

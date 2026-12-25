@@ -12,8 +12,9 @@
 // packaged file, or if `xds-ui` does not ask for exactly the GPUI Kit that this repository pins
 // and docs/gpui-library.md names, since GPUI keeps no compatibility between its releases.
 //
-// GPUI draws on macOS, the one platform the desktop target is checked on, so the crates are
-// built there. publish.ts publishes them.
+// The crates are the same whichever platform packages them. To build them, as cargo does unless
+// `--no-verify` is given, Linux needs the headers of the libraries GPUI links there (the `desktop`
+// job of .github/workflows/ci.yml installs them). publish.ts publishes them.
 
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -134,6 +135,28 @@ export function cargo(): { command: string; env: NodeJS.ProcessEnv } {
       CARGO_TERM_COLOR: "always",
     },
   };
+}
+
+/**
+ * Has cargo build the crates.io dependencies of every project under `directory` as it builds this
+ * repository's, so that the projects find them compiled in the target directory they share. What
+ * sets them apart is the optimization that this template's Cargo.toml asks for single crates of
+ * its own CLI (`serde_json`, `miniz_oxide`), which a scaffolded project leaves out: GPUI is built
+ * on them, and one crate built otherwise has cargo compile all that depend on it again.
+ */
+export async function shareProfile(directory: string) {
+  const manifest = await readFile(join(root, "Cargo.toml"), "utf8");
+  const profiles = [
+    ...manifest.matchAll(/^\[profile\.dev\.package\.([^\]]+)\]\nopt-level = \d+\n/gm),
+  ].filter(([, name]) => name !== "xds");
+  if (!profiles.some(([, name]) => name === "gpui-pre")) {
+    throw new Error("Cargo.toml no longer optimizes GPUI in a development build");
+  }
+  await mkdir(join(directory, ".cargo"), { recursive: true });
+  await writeFile(
+    join(directory, ".cargo/config.toml"),
+    profiles.map(([profile]) => profile).join("\n"),
+  );
 }
 
 /**
@@ -322,9 +345,6 @@ export async function buildCrates(
   xds: string,
   { verify = true }: { verify?: boolean } = {},
 ): Promise<Record<Crate, string>> {
-  if (process.platform !== "darwin") {
-    throw new Error("The GPUI crates are built and checked on macOS, where GPUI draws.");
-  }
   const version = await releaseVersion(root);
   const project = join(out, ".work/project");
   await scaffold(xds, project);

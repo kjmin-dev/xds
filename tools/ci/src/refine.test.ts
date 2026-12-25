@@ -13,7 +13,7 @@ const template = JSON.parse(read("template.json")) as Parameters<typeof plan>[1]
 const jobsOf = (file: string, before: string, after: string) =>
   plan([file], template, { versions: () => ({ before, after }) }).jobs;
 const macos = (jobs: Job[]) =>
-  jobs.filter((job) => ["swift", "cli-macos", "library-gpui", "library-swift"].includes(job));
+  jobs.filter((job) => ["swift", "cli-macos", "desktop-macos", "library-swift"].includes(job));
 
 function replaced(text: string, from: string | RegExp, to: string) {
   const next = text.replace(from, to);
@@ -98,14 +98,14 @@ test("a release's version alone asks for no macOS runner, and still runs the che
   const more = replaced(next, /^description = .*/m, 'description = "Another"');
   assert.ok(!onlyReleaseVersion(cargo, more));
   assert.ok(!onlyReleaseVersion('serde = "1.0.0"', 'serde = "1.0.1"'));
-  assert.deepEqual(macos(jobsOf("cli/Cargo.toml", cargo, more)), ["library-gpui", "library-swift"]);
+  assert.deepEqual(macos(jobsOf("cli/Cargo.toml", cargo, more)), ["library-swift"]);
 });
 
 test("Cargo.lock asks for macOS when a crate that the desktop app or the CLI is built from changes", () => {
   const lock = read("Cargo.lock");
   const bump = (name: string) =>
     replaced(lock, new RegExp(`(name = "${name}"\\nversion = ")[^"]+`), "$1999.0.0");
-  assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("gpui-kit"))), ["library-gpui"]);
+  assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("gpui-kit"))), ["desktop-macos"]);
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("xds"))), []);
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("nsh-base"))), []);
   assert.deepEqual(macos(jobsOf("Cargo.lock", lock, bump("crossterm"))), ["cli-macos"]);

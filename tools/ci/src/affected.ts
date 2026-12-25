@@ -13,8 +13,8 @@
 // The `generated` and `rust` jobs run for every change: the first lints the workflows, and the
 // second runs the CLI's tests, which read every file of the template.
 //
-// Three needs run on macOS: `swift` and `library-swift` in the workflow's `swift` job, `cli-macos`
-// and `library-gpui` in its `macos` job. GitHub often hands out no macOS runner for minutes, or at
+// Four needs run on macOS: `swift` and `library-swift` in the workflow's `swift` job, `cli-macos`
+// and `desktop-macos` in its `macos` job. `library-gpui` runs on Linux, in the `desktop` job. GitHub often hands out no macOS runner for minutes, or at
 // all, so a change asks for one only when it can reach what the job checks: by its path here, and
 // for the files that nearly every change touches by what changed in them (refine.ts).
 //
@@ -43,6 +43,7 @@ export const CORE_JOBS = [
   "docs",
   "cli",
   "cli-macos",
+  "desktop-macos",
 ] as const;
 
 export const LIBRARY_JOBS = [
@@ -112,7 +113,7 @@ const LIBRARIES: Need[] = [
 const LIBRARY_JOB_SET = new Set<Job>(["build", ...LIBRARY_JOBS]);
 
 /** What runs on a macOS runner. */
-const MACOS: ReadonlySet<Need> = new Set(["swift", "cli-macos", "library-gpui", "library-swift"]);
+const MACOS: ReadonlySet<Need> = new Set(["swift", "cli-macos", "desktop-macos", "library-swift"]);
 
 const withoutMacos = (needs: Need[]) => needs.filter((need) => !MACOS.has(need));
 
@@ -153,7 +154,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "tools/ci/src/report-timings.ts": ["js"],
   "tools/ci/src/rerun-lost.ts": ["js"],
   ".github/workflows/ci.yml": ALL,
-  "mise.lock": [...CORE_JOBS].filter((job) => job !== "cli-macos"),
+  "mise.lock": [...CORE_JOBS].filter((job) => !job.endsWith("-macos")),
   // The CLI's tests run in the rust job; its commands (create, eject, export-theme) make what the
   // libraries' checks compare, and it runs on macOS and Windows as well.
   cli: ["cli", ...LIBRARIES],
@@ -165,7 +166,10 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
     CLI_SHARED.map((path): [string, Need[]] => [path, withoutMacos(["cli", ...LIBRARIES])]),
   ),
   // On macOS when the crates that the CLI, or the desktop app, is built from change (`refined`).
-  "Cargo.lock": ["cli", "desktop", "nsh", "nsh-ts", "desktop-tauri", "cli-macos", "library-gpui"],
+  "Cargo.lock": ["cli", "desktop", "nsh", "nsh-ts", "desktop-tauri", "cli-macos", "desktop-macos"],
+  // The macOS-only code of the GPUI library (`cfg(target_os = "macos")`), and its dependency.
+  "crates/acme-ui/Cargo.toml": ["desktop", "desktop-macos"],
+  "crates/acme-ui/src/theme.rs": ["desktop", "desktop-macos"],
   // The CLI job installs the binary it built with each installer.
   "install.sh": ["cli-macos"],
   "install.ps1": ["cli"],
@@ -227,8 +231,8 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The SwiftUI client reads nothing else of design/: what the token compiler writes for it is
   // under swift/, and the generated job fails while that is stale.
   design: [...CORE_JOBS].filter((job) => !MACOS.has(job)),
-  "design/components.json": [...CORE_JOBS].filter((job) => job !== "cli-macos"),
-  "mise.toml": [...CORE_JOBS].filter((job) => job !== "cli-macos"),
+  "design/components.json": [...CORE_JOBS].filter((job) => !job.endsWith("-macos")),
+  "mise.toml": [...CORE_JOBS].filter((job) => !job.endsWith("-macos")),
   ".gitignore": ["js", "cli"],
   ".editorconfig": [],
   ".gitattributes": [],
@@ -361,7 +365,8 @@ const WORKFLOW_JOBS: Record<string, Need[]> = {
   generated: [],
   rust: [],
   ci: [],
-  macos: ["cli-macos", "library-gpui"],
+  desktop: ["desktop", "library-gpui"],
+  macos: ["cli-macos", "desktop-macos"],
   swift: ["swift", "library-swift"],
   "library-web": LIBRARIES.filter((need) => need.startsWith("library-web:")),
 };
@@ -403,7 +408,7 @@ function refined(
     const same = (name: string) => lockedFor(name, before) === lockedFor(name, after);
     return needs.filter(
       (need) =>
-        !(need === "library-gpui" && same("acme-desktop")) &&
+        !(need === "desktop-macos" && same("acme-desktop")) &&
         !(need === "cli-macos" && same("xds")),
     );
   }

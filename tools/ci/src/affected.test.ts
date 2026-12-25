@@ -66,7 +66,7 @@ test("client and token changes run only in-repo jobs on PRs, without external li
 
   // The installers are checked on macOS when they change, and SwiftUI reads nothing of the tokens
   // but what the compiler writes under swift/, which a change to them changes as well.
-  const core = CORE_JOBS.filter((job) => job !== "cli-macos");
+  const core = CORE_JOBS.filter((job) => !job.endsWith("-macos"));
   for (const file of ["design/components.json", "mise.toml"]) {
     assert.deepEqual(jobsFor(file), core, file);
   }
@@ -100,7 +100,7 @@ test("packaging, CLI, and design-build changes run their library consumer checks
 });
 
 test("what cannot change what a macOS job compares asks for no macOS runner", () => {
-  const macos = ["swift", "cli-macos", "library-gpui", "library-swift"];
+  const macos = ["swift", "cli-macos", "desktop-macos", "library-swift"];
   for (const file of [
     "tools/design-build/src/contrast.ts",
     "tools/design-build/src/locales.test.ts",
@@ -126,6 +126,7 @@ test("what cannot change what a macOS job compares asks for no macOS runner", ()
     assert.ok(jobsFor(file).includes("library-gpui"), file);
   }
   assert.deepEqual(jobsFor("install.sh"), ["rust", "cli-macos"]);
+  assert.deepEqual(jobsFor("crates/acme-ui/src/theme.rs"), ["rust", "desktop", "desktop-macos"]);
   assert.deepEqual(jobsFor("cli/src/self_update.rs"), ["rust", "cli", "cli-macos"]);
 });
 

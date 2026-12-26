@@ -51,6 +51,30 @@ export const fromTheApp = (name: string) =>
     page.getByRole("button", { name, exact: true, includeHidden: true }).element() as HTMLElement
   ).click();
 
+/**
+ * Lets no animation frame come before what it returns is called, which runs those that were asked
+ * for: a key may be pressed before the next one does.
+ */
+export function holdFrames(): () => void {
+  const ask = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  const held = new Map<number, FrameRequestCallback>();
+  let last = 0;
+  window.requestAnimationFrame = (callback) => {
+    held.set(--last, callback);
+    return last;
+  };
+  window.cancelAnimationFrame = (id) => {
+    if (!held.delete(id)) cancel(id);
+  };
+  return () => {
+    window.requestAnimationFrame = ask;
+    window.cancelAnimationFrame = cancel;
+    // At once, so that what asked for them can still take them back.
+    for (const callback of held.values()) callback(performance.now());
+  };
+}
+
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);
 

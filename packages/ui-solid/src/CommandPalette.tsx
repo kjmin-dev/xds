@@ -9,6 +9,7 @@ import {
   commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
+  focusPaletteField,
   groupCommands,
   keepComposedEscape,
   rootPart,
@@ -123,6 +124,9 @@ export function CommandPalette(props: CommandPaletteProps) {
   }));
   const api = createMemo(() => dialog.connect(service, normalizeProps));
   const isOpen = createMemo(() => api().open);
+  createEffect(isOpen, (open) =>
+    open && inputEl ? focusPaletteField(inputEl, () => opener) : undefined,
+  );
 
   const choose = (id: string) => {
     props.onSelect?.(id);

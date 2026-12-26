@@ -3998,6 +3998,12 @@
             "dart-flutter"
           ],
           "note": "Escape closes the open list alone. The next one is for what is around the field, such as a Dialog."
+        },
+        "leavesKeysToInputMethod": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "While an input method composes, Enter and Escape are its own, and so are the arrow keys: no option is chosen and the list stays as it is. Once the composition is over they are the field's again."
         }
       }
     },
@@ -9288,6 +9294,14 @@
         },
         "value": "value",
         "checks": "error"
+      },
+      "behaviors": {
+        "leavesKeysToInputMethod": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "While an input method composes, Enter and Escape are its own, and so are the arrow keys: the number is neither committed nor stepped. Once the composition is over they are the field's again."
+        }
       }
     },
     {
@@ -11149,6 +11163,14 @@
           }
         },
         "value": "value"
+      },
+      "behaviors": {
+        "leavesKeysToInputMethod": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "While an input method composes, Enter and Escape are its own: the query is neither submitted nor cleared. Once the composition is over they are the field's again."
+        }
       },
       "differences": [
         {
@@ -15737,6 +15759,14 @@
         },
         "value": "value",
         "checks": "error"
+      },
+      "behaviors": {
+        "leavesKeysToInputMethod": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "While an input method composes, Enter and Escape are its own: nothing is submitted, and Escape does not reach what is around the field. Once the composition is over they are the field's again."
+        }
       }
     },
     {

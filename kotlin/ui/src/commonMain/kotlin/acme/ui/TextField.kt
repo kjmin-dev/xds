@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -197,11 +198,17 @@ fun FieldFrame(
                     else -> Unit
                 }
             },
-            modifier = inputModifier.fillMaxWidth().semantics {
-                desktopAccessibleDescription(label, state = accessibleState, error = error)
-                if (error != null) error(error)
-                if (maxLength != null) maxTextLength = maxLength
-            },
+            modifier = Modifier
+                // Before the field's own keys. In a text area Enter is no action of the field: it
+                // starts a line, also while a phone's keyboard still composes the word before it.
+                .onPreviewKeyEvent { !(multiline && it.key in EnterKeys) && edit.composes(it) }
+                .then(inputModifier)
+                .fillMaxWidth()
+                .semantics {
+                    desktopAccessibleDescription(label, state = accessibleState, error = error)
+                    if (error != null) error(error)
+                    if (maxLength != null) maxTextLength = maxLength
+                },
             enabled = enabled,
             singleLine = !multiline,
             // Both, so the area is `rows` lines tall whatever it holds and scrolls beyond that.
@@ -251,6 +258,9 @@ fun FieldFrame(
 /** The keys that are Enter. */
 val EnterKeys = setOf(Key.Enter, Key.NumPadEnter)
 
+/** The keys that go through a field's list, or step its number. */
+val StepKeys = setOf(Key.DirectionUp, Key.DirectionDown)
+
 /**
  * What a field keeps of a text that the app keeps: the caret, which starts at [caret], and what an
  * input method is composing. A text the app gives back leaves both where they are.
@@ -264,6 +274,10 @@ class FieldEdit(text: String, caret: Int = 0) {
     private var given = text
     private var last = text
 
+    // Whether the app gave another text than the one being composed, as for an option pressed or a
+    // field cleared: the range is kept with the caret, and nothing is composed in it any more.
+    private var replaced = false
+
     /** What the field shows for the app's [text]. */
     @Composable
     fun shown(text: String): TextFieldValue {
@@ -271,6 +285,7 @@ class FieldEdit(text: String, caret: Int = 0) {
         SideEffect {
             if (shown.selection != value.selection || shown.composition != value.composition) value = shown
             if (given != text) {
+                replaced = text != last
                 given = text
                 last = text
             }
@@ -281,6 +296,7 @@ class FieldEdit(text: String, caret: Int = 0) {
     /** Keeps what the person did, and says whether it changed the text and not the caret alone. */
     fun take(change: TextFieldValue): Boolean {
         value = change
+        replaced = false
         return (change.text != last).also { last = change.text }
     }
 
@@ -288,9 +304,12 @@ class FieldEdit(text: String, caret: Int = 0) {
      * Whether [event] is an Enter or an Escape that ends what an input method is composing. It is
      * the input method's, and the field takes it without doing anything: passed on, it would be the
      * field's own action, or close what is around it.
+     *
+     * @param others Keys the field acts on besides, which are the input method's as well.
      */
-    fun composes(event: KeyEvent): Boolean =
-        value.composition != null && (event.key in EnterKeys || event.key == Key.Escape)
+    fun composes(event: KeyEvent, others: Set<Key> = emptySet()): Boolean =
+        value.composition != null && !replaced &&
+            (event.key in EnterKeys || event.key == Key.Escape || event.key in others)
 }
 
 /** The label above a field, which [Select] and [RadioGroup] put above theirs as well. */

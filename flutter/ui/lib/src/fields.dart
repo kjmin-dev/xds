@@ -248,6 +248,7 @@ class FieldInput extends w.StatefulWidget {
     this.onEdited,
     this.onEnter,
     this.onEscape,
+    this.keepsFocus = false,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -285,6 +286,10 @@ class FieldInput extends w.StatefulWidget {
   /// Called for Escape. Not while an input method is composing, which drops what it composes
   /// with it: that one goes to nothing around the field either.
   final w.VoidCallback? onEscape;
+
+  /// Whether the input keeps the focus after [onSubmit], which a field of one line otherwise
+  /// gives up with it.
+  final bool keepsFocus;
   @override
   w.State<FieldInput> createState() => _InputState();
 }
@@ -493,6 +498,9 @@ class _InputState extends w.State<FieldInput>
                 LengthLimitingTextInputFormatter(max),
             ],
             onChanged: _edited,
+            onEditingComplete: widget.keepsFocus
+                ? controller.clearComposing
+                : null,
             onSubmitted: widget.onSubmit,
           ),
         ],

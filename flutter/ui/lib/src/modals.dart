@@ -605,75 +605,107 @@ class Dialog extends StatelessWidget {
       entry: PanelEntry.dialog,
       dismissible: dismissible,
       closeLabel: closeLabel ?? Labels.of(context).close,
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(theme.space.s4),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: theme.sizes.dialog),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.dialogBackground,
-                  borderRadius: BorderRadius.circular(theme.radius.xl),
-                  border: Border.all(
-                    color: c.dialogBorder,
-                    width: theme.border.widthThin,
-                  ),
-                  boxShadow: [theme.shadow.overlay.toBoxShadow()],
-                ),
-                child: Semantics(
-                  scopesRoute: true,
-                  explicitChildNodes: true,
-                  role: SemanticsRole.dialog,
-                  child: Padding(
-                    padding: EdgeInsets.all(theme.space.s6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: theme.space.s4,
-                      children: [
-                        Semantics(
-                          namesRoute: true,
-                          header: true,
-                          child: Text(
-                            title,
-                            style: theme.text(
-                              theme.typography.title,
-                              c.dialogTitle,
-                            ),
-                          ),
-                        ),
-                        if (description != null || child != null)
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: theme.space.s3,
-                                children: [
-                                  if (description case final text?)
-                                    Text(
-                                      text,
-                                      style: theme.text(
-                                        theme.typography.body,
-                                        c.dialogText,
-                                      ),
-                                    ),
-                                  ?child,
-                                ],
-                              ),
-                            ),
-                          ),
-                        if (actions.isNotEmpty)
-                          Wrap(
-                            alignment: WrapAlignment.end,
-                            spacing: theme.space.s2,
-                            runSpacing: theme.space.s2,
-                            children: actions,
-                          ),
-                      ],
+      // In the route, whose room is the screen's: the page may have none left for a keyboard.
+      child: _DialogRoom(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.dialogBackground,
+            borderRadius: BorderRadius.circular(theme.radius.xl),
+            border: Border.all(
+              color: c.dialogBorder,
+              width: theme.border.widthThin,
+            ),
+            boxShadow: [theme.shadow.overlay.toBoxShadow()],
+          ),
+          child: Semantics(
+            scopesRoute: true,
+            explicitChildNodes: true,
+            role: SemanticsRole.dialog,
+            child: Padding(
+              padding: EdgeInsets.all(theme.space.s6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: theme.space.s4,
+                children: [
+                  Semantics(
+                    namesRoute: true,
+                    header: true,
+                    child: Text(
+                      title,
+                      style: theme.text(theme.typography.title, c.dialogTitle),
                     ),
                   ),
+                  if (description != null || child != null)
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: theme.space.s3,
+                          children: [
+                            if (description case final text?)
+                              Text(
+                                text,
+                                style: theme.text(
+                                  theme.typography.body,
+                                  c.dialogText,
+                                ),
+                              ),
+                            ?child,
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (actions.isNotEmpty)
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: theme.space.s2,
+                      runSpacing: theme.space.s2,
+                      children: actions,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Holds a dialog in the middle of what the screen and an on-screen keyboard leave it.
+class _DialogRoom extends StatelessWidget {
+  const _DialogRoom({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context), edge = theme.space.s4;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          edge,
+          edge,
+          edge,
+          MediaQuery.viewInsetsOf(context).bottom + edge,
+        ),
+        child: Center(
+          child: LayoutBuilder(
+            // The dialog's body gives way first. Beside a keyboard on a phone on its side it would
+            // give way entirely, so from there on all of the dialog scrolls.
+            builder: (_, constraints) => SingleChildScrollView(
+              primary: false,
+              // Its shadow reaches past it.
+              clipBehavior: Clip.none,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: theme.sizes.dialog,
+                  maxHeight: math.max(
+                    constraints.maxHeight,
+                    theme.space.s16 * 4,
+                  ),
                 ),
+                child: child,
               ),
             ),
           ),
@@ -709,12 +741,36 @@ class Toast extends StatefulWidget {
   State<Toast> createState() => _ToastState();
 }
 
-class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
+class _ToastState extends State<Toast>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _overlay = OverlayPortalController();
   late final _animation = AnimationController(vsync: this);
   Timer? _timer;
   Duration? _motion;
   Duration _stays = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // A keyboard that comes or goes, which a page that makes room for it does not tell its content.
+  @override
+  void didChangeMetrics() {
+    if (_overlay.isShowing) setState(() {});
+  }
+
+  /// How much of the overlay's bottom a keyboard covers. The toast is drawn in the overlay and not
+  /// in the page, whose own MediaQuery may count the keyboard no more.
+  double get _keyboard =>
+      Overlay.maybeOf(context)?.context
+          .getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .viewInsets
+          .bottom ??
+      0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -763,6 +819,7 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _animation.dispose();
     super.dispose();
@@ -829,7 +886,9 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
-            padding: EdgeInsets.all(theme.space.s4),
+            padding:
+                EdgeInsets.all(theme.space.s4) +
+                EdgeInsets.only(bottom: _keyboard),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: theme.sizes.toast),
               child: FadeTransition(

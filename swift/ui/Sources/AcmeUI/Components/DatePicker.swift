@@ -12,6 +12,9 @@ public struct AcmeCalendarMonthGrid: View {
     private let maxDate: CalendarDate?
     private let showMonthTitle: Bool
     private let onSelect: (CalendarDate) -> Void
+    /// Whether a day between the bounds cannot be chosen either, as the end of a range that would
+    /// be too long.
+    var refuses: (CalendarDate) -> Bool = { _ in false }
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.locale) private var locale
@@ -48,7 +51,7 @@ public struct AcmeCalendarMonthGrid: View {
     private func isDisabled(_ date: CalendarDate) -> Bool {
         if let minDate, date < minDate { return true }
         if let maxDate, date > maxDate { return true }
-        return false
+        return refuses(date)
     }
 
     public var body: some View {

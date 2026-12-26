@@ -1,0 +1,3 @@
+- **DateRangePicker** — On SwiftUI every month from `min` to `max` can be reached: the sheet listed six months from today, or no more than two years from `min`. Without bounds it lists a year before and two after, as the other touch clients do, and it opens on the chosen start or on today.
+  - `minLength` and `maxLength` count the days the end is after the start, as on every other client: `minLength: 1` no longer takes the same day twice, and `maxLength: 7` takes seven nights. An app that gave SwiftUI one day more to make up for it takes it back.
+  - A day before the start starts again from there, and a day the length rules out is dimmed and cannot be pressed.

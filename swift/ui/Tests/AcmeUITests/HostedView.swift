@@ -44,12 +44,28 @@ final class HostedView {
         unsafeBitCast(symbol, to: Switch.self)(1)
     }()
 
-    init<Content: View>(_ content: Content, width: CGFloat = 390, height: CGFloat = 844) {
+    convenience init<Content: View>(
+        _ content: Content, width: CGFloat = 390, height: CGFloat = 844
+    ) {
+        self.init(controller: UIHostingController(rootView: content), width: width, height: height)
+    }
+
+    private init(controller: UIViewController, width: CGFloat, height: CGFloat) {
         _ = Self.readsAccessibility
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
-        window.rootViewController = UIHostingController(rootView: content)
+        window.rootViewController = controller
         window.show()
         settle()
+    }
+
+    /// The overlay this view has opened, in a window of its own. UIKit takes an overlay from a
+    /// process without an app and never comes to show it.
+    func overlay(file: StaticString = #filePath, line: UInt = #line) throws -> HostedView {
+        let presented = try XCTUnwrap(
+            window.rootViewController?.presentedViewController, "nothing is open",
+            file: file, line: line)
+        return HostedView(
+            controller: presented, width: window.bounds.width, height: window.bounds.height)
     }
 
     func settle(_ seconds: TimeInterval = 0.3) {
@@ -179,6 +195,23 @@ struct Pixels {
     subscript(x: Int, y: Int) -> SIMD3<Double> {
         let first = 4 * (y * width + x)
         return SIMD3(Double(data[first]), Double(data[first + 1]), Double(data[first + 2])) / 255
+    }
+
+    /// How many points are plainly another color in `other`, which may lie up to a point higher or
+    /// lower: at the end of a long scroll the same text is a fraction of one off.
+    func apart(from other: Pixels) -> Int {
+        guard width == other.width, height == other.height else { return .max }
+        return data.withUnsafeBufferPointer { own in
+            other.data.withUnsafeBufferPointer { others in
+                (-1...1).map { shift in
+                    // The green of each point says enough, and all three take a second.
+                    stride(from: 4 * width + 1, to: 4 * width * (height - 1), by: 4).reduce(into: 0) {
+                        if abs(Int(own[$1]) - Int(others[$1 + 4 * width * shift])) > 128 { $0 += 1 }
+                    }
+                }
+                .min() ?? .max
+            }
+        }
     }
 
     func columns(

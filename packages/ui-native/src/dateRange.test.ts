@@ -29,6 +29,8 @@ import {
 // | 2026-03-28 | 2026-04-03 | 2..14 | end, across months | check 10 |
 // | 2026-02-27 | 2026-03-01 | 1..none | end (2 nights over February's end) | not checked |
 // | 2024-12-30 | 2025-01-02 | 0..none | end (across a year) | not checked |
+// behavior: DateRangePicker.countsDaysFromTheStart
+// behavior: DateRangePicker.restartsBeforeTheStart
 test("a press starts, ends or does nothing as the table says", () => {
   const rows: [RangeDraft, string, number, number | undefined, string][] = [
     [[], "2026-03-20", 2, 14, "start"],
@@ -152,6 +154,7 @@ test("the ends are named after their labels", () => {
   assert.equal(named(false, false), name);
 });
 
+// behavior: DateRangePicker.reachesEveryMonth
 test("the sheet's list runs from the month of min to the month of max", () => {
   assert.deepEqual(monthsBetween("2026-03-05", "2026-04-20", "2026-03"), ["2026-03", "2026-04"]);
   assert.deepEqual(monthsBetween("9999-11-01", undefined, "9999-12"), ["9999-11", "9999-12"]);

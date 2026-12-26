@@ -53,6 +53,7 @@ async function wide(check: () => Promise<void>) {
 
 export function describeDateRangePicker(mount: Mount) {
   describe("DateRangePicker", () => {
+    // behavior: DateRangePicker.opensOnTheStart
     test("a press opens the start's month and shows the range, its ends named", async () => {
       await mount("date-range-picker");
       const stay = dateField("Stay");
@@ -113,6 +114,7 @@ export function describeDateRangePicker(mount: Mount) {
       await expect.element(stay).toHaveFocus();
     });
 
+    // behavior: DateRangePicker.restartsBeforeTheStart
     test("a press before the start starts again from there", async () => {
       await mount("date-range-picker");
       const stay = dateField("Stay");
@@ -127,6 +129,7 @@ export function describeDateRangePicker(mount: Mount) {
       await expect.element(stay).toHaveTextContent("Mar 15 – 18, 2026");
     });
 
+    // behavior: DateRangePicker.countsDaysFromTheStart
     test("an end shorter than minLength or longer than maxLength cannot be chosen", async () => {
       await mount("date-range-picker");
       const stay = dateField("Stay");

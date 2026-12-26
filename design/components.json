@@ -5152,6 +5152,46 @@
         },
         "value": "value",
         "checks": "error"
+      },
+      "behaviors": {
+        "reachesEveryMonth": {
+          "note": "The sheet lists every month from `min` to `max`. Without `min` it starts a year before the month it opens on, and without `max` it ends two years after it.",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "ios-swiftui"
+          ]
+        },
+        "opensOnTheStart": {
+          "note": "The calendar opens on the start's month, however far it is.",
+          "clients": [
+            "web",
+            "dart-flutter",
+            "ios-swiftui"
+          ]
+        },
+        "countsDaysFromTheStart": {
+          "note": "`minLength` and `maxLength` count the days the end is after the start, which are the nights of a stay. A day they rule out cannot be chosen as the end.",
+          "clients": [
+            "web",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ]
+        },
+        "restartsBeforeTheStart": {
+          "note": "With a start chosen, a day before it is the new start.",
+          "clients": [
+            "web",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ]
+        }
       }
     },
     {

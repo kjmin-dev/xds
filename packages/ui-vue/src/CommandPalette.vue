@@ -11,6 +11,7 @@ import {
   commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
+  focusPaletteField,
   groupCommands,
   keepComposedEscape,
   rootPart,
@@ -108,6 +109,14 @@ watch(
     if (isOpen) onCleanup(keepComposedEscape());
   },
   // Once it is drawn, which no server does.
+  { flush: "post" },
+);
+// The portal draws the field a step after the palette opens, so this waits for the field.
+watch(
+  inputEl,
+  (field, _, onCleanup) => {
+    if (field) onCleanup(focusPaletteField(field, () => opener));
+  },
   { flush: "post" },
 );
 

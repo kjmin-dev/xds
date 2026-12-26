@@ -9,6 +9,7 @@ import {
   commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
+  focusPaletteField,
   groupCommands,
   keepComposedEscape,
   rootAttributes,
@@ -91,6 +92,10 @@ export function CommandPalette(props: CommandPaletteProps) {
     finalFocusEl: () => (openerRef.current?.isConnected ? openerRef.current : null),
   });
   const api = dialog.connect(service, normalizeProps);
+  useLayoutEffect(() => {
+    if (!api.open || !inputRef.current) return;
+    return focusPaletteField(inputRef.current, () => openerRef.current);
+  }, [api.open]);
 
   if (!api.open) return null;
 

@@ -4,6 +4,7 @@ import type { Mount } from "../behavior.ts";
 import {
   fromTheApp,
   hiddenFromAssistiveTechnology,
+  holdFrames,
   holdsFocus,
   pressInComposition,
   tab,
@@ -131,6 +132,28 @@ export function describeCommandPalette(mount: Mount) {
       await expect.element(input).toHaveFocus();
       await userEvent.click(document.documentElement, { position: { x: 4, y: 4 }, force: true });
       await expect.element(palette).not.toBeInTheDocument();
+      await expect.element(opener).toHaveFocus();
+    });
+
+    // behavior: CommandPalette.holdsFocus
+    test("its field has the focus before the next frame, so that no key is lost", async () => {
+      await mount("command-palette");
+      const opener = page.getByRole("button", { name: "Open palette" });
+      (opener.element() as HTMLElement).focus();
+      const field = page.getByRole("combobox", { name: "Command palette" });
+      const release = holdFrames();
+      try {
+        fromTheApp("Open palette");
+        await expect.poll(() => field.query()).not.toBeNull();
+        await wait(50);
+        expect(document.activeElement).toBe(field.element());
+        await userEvent.keyboard("{Enter}");
+        await expect.poll(() => field.query()).toBeNull();
+      } finally {
+        release();
+      }
+      // Closed as soon as that, it gives the focus back too.
+      await expect.element(page.getByText("Picked: create")).toBeVisible();
       await expect.element(opener).toHaveFocus();
     });
 

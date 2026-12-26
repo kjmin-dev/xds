@@ -195,3 +195,24 @@ export function keepComposedEscape(): () => void {
   window.addEventListener("keydown", keep, true);
   return () => window.removeEventListener("keydown", keep, true);
 }
+
+/**
+ * For the field of a palette as it is drawn: takes the focus at once. Zag does a frame later, and
+ * a key pressed before that would be lost to the page: a person types on as soon as the shortcut
+ * is pressed. Returns what to call as the palette closes. Zag gives the focus back only once it
+ * has taken it, so a palette closed within that frame gives it back to `opener` here.
+ */
+export function focusPaletteField(
+  field: HTMLElement,
+  opener: () => HTMLElement | null,
+): () => void {
+  field.focus({ preventScroll: true });
+  return () => {
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active !== null && active !== document.body) return;
+      const target = opener();
+      if (target?.isConnected) target.focus({ preventScroll: true });
+    });
+  };
+}

@@ -254,6 +254,7 @@ export {
   commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
+  focusPaletteField,
   groupCommands,
   keepComposedEscape,
   lastEnabledCommandIndex,

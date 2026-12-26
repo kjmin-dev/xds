@@ -27,6 +27,7 @@
     commandPaletteOptions,
     filterCommands,
     firstEnabledCommandIndex,
+    focusPaletteField,
     groupCommands,
     keepComposedEscape,
     rootAttributes,
@@ -106,6 +107,7 @@
     finalFocusEl: () => (opener?.isConnected ? opener : null),
   }));
   const api = $derived(dialog.connect(service, normalizeProps));
+  $effect(() => (inputEl ? focusPaletteField(inputEl, () => opener) : undefined));
 
   function choose(id: string) {
     onSelect?.(id);

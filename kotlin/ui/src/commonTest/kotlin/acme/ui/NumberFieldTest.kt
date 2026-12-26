@@ -15,6 +15,7 @@ class NumberFieldTest {
         assertEquals("1,5", formatFieldNumber(1.5, "de-DE"))
     }
 
+    // behavior: NumberField.readsSeparators
     @Test
     fun localeMinusSpaceGroupingAndMisplacedSeparators() {
         // sv-SE uses U+2212 minus and non-breaking space grouping.
@@ -27,6 +28,8 @@ class NumberFieldTest {
         assertNull(parseFieldNumber("1.5", "de-DE"))
         assertNull(parseFieldNumber("1,2.3", "de-DE"))
         assertEquals(1000.5, parseFieldNumber("1.000,5", "de-DE"))
+        assertNull(parseFieldNumber("1,5", "en-US"))
+        assertEquals(1500.0, parseFieldNumber("1,500", "en-US"))
         // Directional marks and Unicode decimal digits (e.g. Arabic-Indic).
         assertEquals(123.5, parseFieldNumber("\u200E١٢٣.٥\u200F", "en-US"))
         // Negative zero normalizes to positive zero.

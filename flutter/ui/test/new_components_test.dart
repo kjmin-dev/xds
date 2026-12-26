@@ -132,6 +132,44 @@ void main() {
       expect(value!.isNegative, isFalse);
     },
   );
+  // behavior: NumberField.readsSeparators
+  testWidgets('a separator of thousands counts only where it groups them', (
+    tester,
+  ) async {
+    double? value;
+    Future<double?> typed(String text, String locale) async {
+      value = 1;
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            key: UniqueKey(),
+            builder: (_, setState) => ui.NumberField(
+              label: 'Amount',
+              value: value,
+              onChanged: (next) => setState(() => value = next),
+              locale: locale,
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText), text);
+      await tester.pump();
+      return value;
+    }
+
+    // What cannot be read leaves the value as it was.
+    for (final text in ['1,5', '3,14', '1,2345', '1234,567', '1,,000']) {
+      expect(await typed(text, 'en-US'), 1, reason: text);
+    }
+    expect(await typed('2.5', 'de-DE'), 1);
+    expect(await typed('2,2.3', 'de-DE'), 1);
+    expect(await typed('2 5', 'fr-FR'), 1);
+    expect(await typed('1,500', 'en-US'), 1500);
+    expect(await typed('-12,345,678.25', 'en-US'), -12345678.25);
+    expect(await typed('1.234,5', 'de-DE'), 1234.5);
+    // India groups by two above the thousands.
+    expect(await typed('12,34,567', 'en-IN'), 1234567);
+  });
   testWidgets('a controlled number owner can reject a change', (tester) async {
     await tester.pumpWidget(
       screen(ui.NumberField(label: 'Fixed', value: 2, onChanged: (_) {})),

@@ -1,5 +1,8 @@
 /*
- * AlertDialog: modal confirmation dialog blocking scrim dismissal.
+ * AlertDialog: Zag's dialog machine, rendered into the body only while open. A press on the scrim
+ * does not dismiss it.
+ *
+ * The backdrop and the positioner stack by `--acme-layer-overlay` and Zag's `--layer-index`.
  */
 @layer components {
   .acme-alert-dialog__backdrop {
@@ -7,6 +10,8 @@
     inset: 0;
     z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     background-color: var(--acme-color-scrim);
+    /* Zag turns pointer events off on the body, and the backdrop would inherit that. */
+    pointer-events: auto;
   }
 
   .acme-alert-dialog__positioner {
@@ -17,6 +22,8 @@
     align-items: center;
     justify-content: center;
     padding: var(--acme-space-4);
+    /* A press beside the dialog reaches the backdrop, which is outside it. */
+    pointer-events: none;
   }
 
   .acme-alert-dialog__surface {
@@ -32,6 +39,7 @@
     color: var(--acme-color-text-primary);
     box-shadow: var(--acme-shadow-overlay);
     outline: none;
+    pointer-events: auto;
   }
 
   .acme-alert-dialog__header {

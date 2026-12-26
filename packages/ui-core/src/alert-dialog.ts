@@ -1,3 +1,5 @@
+import { leaveEscapeToFields } from "./escape.ts";
+
 export type AlertDialogTone = "default" | "danger";
 
 export type AlertDialogBaseProps = {
@@ -20,3 +22,27 @@ export const ALERT_DIALOG_PARTS = {
   description: "acme-alert-dialog__description",
   actions: "acme-alert-dialog__actions",
 } as const;
+
+/**
+ * What every library gives Zag's dialog machine for an AlertDialog, beside its id and the elements
+ * the focus goes to: the cancel button first, and as it closes what had the focus before.
+ *
+ * Escape cancels, and a press on the scrim does not. While it loads nothing answers, and Zag still
+ * keeps Escape from the dialog it is over. `cancel` is what the cancel button does.
+ */
+export function alertDialogOptions({
+  open,
+  loading = false,
+  cancel,
+}: Pick<AlertDialogBaseProps, "open" | "loading"> & { cancel: () => void }) {
+  return {
+    role: "alertdialog" as const,
+    open,
+    onOpenChange: (details: { open: boolean }) => {
+      if (!details.open) cancel();
+    },
+    closeOnEscape: !loading,
+    closeOnInteractOutside: false,
+    onEscapeKeyDown: leaveEscapeToFields,
+  };
+}

@@ -36,6 +36,21 @@ export function pressInComposition(element: Element, key: string): boolean {
   );
 }
 
+/** Whether a press in the middle of the element reaches it, with nothing drawn over it. */
+export const takesPress = (element: Element) => {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+};
+
+/**
+ * Clicks a button of the page behind a modal, as the app would act by itself while it is open: the
+ * modal covers the page, and hides it from the queries by role too.
+ */
+export const fromTheApp = (name: string) =>
+  (
+    page.getByRole("button", { name, exact: true, includeHidden: true }).element() as HTMLElement
+  ).click();
+
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);
 

@@ -1,3 +1,9 @@
+<!--
+  @component
+  Modal confirmation dialog for important or destructive actions. Blocks accidental scrim dismissal
+  and moves initial focus to the safe cancel button. The focus stays inside, and returns to where it
+  was when it closes.
+-->
 <script module lang="ts">
   import type { AlertDialogBaseProps } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
@@ -13,9 +19,19 @@
 </script>
 
 <script lang="ts">
-  import { ALERT_DIALOG_PARTS, classes, rootAttributes, rootPart } from "@acme/ui-core";
-  import { tick } from "svelte";
-  import Button from "./Button.svelte";
+  import {
+    ALERT_DIALOG_PARTS,
+    alertDialogOptions,
+    buttonClass,
+    captureFocusOrigin,
+    classes,
+    rootAttributes,
+    rootPart,
+    trackPointerFocus,
+  } from "@acme/ui-core";
+  import * as dialog from "@zag-js/dialog";
+  import { normalizeProps, useMachine } from "@zag-js/svelte";
+  import { untrack } from "svelte";
   import { useDefaults } from "./defaults.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
   import Portal from "./Portal.svelte";
@@ -38,28 +54,29 @@
 
   const defaults = useDefaults("AlertDialog");
   const labels = useLabels();
-  const baseId = $props.id();
-  const titleId = `${baseId}-title`;
-  const descriptionId = `${baseId}-desc`;
-  let cancelWrap = $state<HTMLDivElement | null>(null);
+  const id = $props.id();
+  let surface = $state<HTMLDivElement>();
+  let cancelButton = $state<HTMLButtonElement>();
+  let opener: HTMLElement | null = null;
+  let wasOpen = false;
 
   const effectiveTone = $derived(tone ?? defaults().tone ?? "default");
   const effectiveConfirm = $derived(confirmLabel ?? labels().confirm);
   const effectiveCancel = $derived(cancelLabel ?? labels().cancel);
 
-  $effect(() => {
-    if (!open) return;
-    void tick().then(() => cancelWrap?.querySelector("button")?.focus());
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loading) {
-        event.preventDefault();
-        onCancel?.();
-        onOpenChange?.(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+  $effect.pre(() => {
+    trackPointerFocus();
+    if (open && !wasOpen) opener = untrack(() => captureFocusOrigin(surface));
+    wasOpen = open;
   });
+  const service = useMachine(dialog.machine, () => ({
+    id,
+    ...alertDialogOptions({ open, loading, cancel: handleCancel }),
+    initialFocusEl: () => cancelButton ?? null,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  }));
+  const api = $derived(dialog.connect(service, normalizeProps));
 
   function handleCancel() {
     if (loading) return;
@@ -73,38 +90,50 @@
   }
 </script>
 
-{#if open}
+{#if api.open}
   <Portal>
     <div {...rootAttributes(rest)} class={classes(rootPart("AlertDialog"), className)} {style}>
-      <div class={ALERT_DIALOG_PARTS.backdrop} aria-hidden="true"></div>
-      <div class={ALERT_DIALOG_PARTS.positioner}>
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          aria-describedby={description ? descriptionId : undefined}
-          class={ALERT_DIALOG_PARTS.surface}
-        >
+      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open. -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        {...api.getBackdropProps()}
+        onmousedown={(event) => event.preventDefault()}
+        class={ALERT_DIALOG_PARTS.backdrop}
+      ></div>
+      <div {...api.getPositionerProps()} class={ALERT_DIALOG_PARTS.positioner}>
+        <div {...api.getContentProps()} bind:this={surface} class={ALERT_DIALOG_PARTS.surface}>
           <div class={ALERT_DIALOG_PARTS.header}>
-            <h2 id={titleId} class={ALERT_DIALOG_PARTS.title}>{title}</h2>
+            <h2 {...api.getTitleProps()} class={ALERT_DIALOG_PARTS.title}>{title}</h2>
             {#if description}
-              <p id={descriptionId} class={ALERT_DIALOG_PARTS.description}>{description}</p>
+              <p {...api.getDescriptionProps()} class={ALERT_DIALOG_PARTS.description}>
+                {description}
+              </p>
             {/if}
           </div>
           <div class={ALERT_DIALOG_PARTS.actions}>
-            <div bind:this={cancelWrap}>
-              <Button variant="secondary" size="md" disabled={loading} onPress={handleCancel}>
-                {effectiveCancel}
-              </Button>
-            </div>
-            <Button
-              variant={effectiveTone === "danger" ? "danger" : "primary"}
-              size="md"
-              disabled={loading}
-              onPress={handleConfirm}
+            <!-- While it loads the buttons only say that they are disabled: the native attribute,
+                 which is all a Button has, would drop the focus of the person who has just pressed
+                 one. -->
+            <button
+              bind:this={cancelButton}
+              type="button"
+              class={buttonClass({ variant: "secondary", size: "md" })}
+              aria-disabled={loading || undefined}
+              onclick={handleCancel}
+            >
+              {effectiveCancel}
+            </button>
+            <button
+              type="button"
+              class={buttonClass({
+                variant: effectiveTone === "danger" ? "danger" : "primary",
+                size: "md",
+              })}
+              aria-disabled={loading || undefined}
+              onclick={handleConfirm}
             >
               {effectiveConfirm}
-            </Button>
+            </button>
           </div>
         </div>
       </div>

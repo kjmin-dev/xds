@@ -145,7 +145,12 @@ export {
   isCustomButtonVariant,
   isHeld,
 } from "./button.ts";
-export { CALENDAR_PARTS, type CalendarBaseProps } from "./calendar.ts";
+export {
+  CALENDAR_PARTS,
+  type CalendarBaseProps,
+  createCalendarFocus,
+  showCalendarValue,
+} from "./calendar.ts";
 export {
   CARD_PARTS,
   type CardAppearanceSpec,

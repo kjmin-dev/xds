@@ -2105,6 +2105,20 @@
           "symbol": "AcmeCalendar"
         }
       },
+      "behaviors": {
+        "followsValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A `value` the app sets is shown in its month and takes the tab stop. The focus goes with it only when it was on a day."
+        },
+        "movesFocusWithKeys": {
+          "clients": [
+            "web"
+          ],
+          "note": "The arrow keys, Page Up, Page Down, Home and End move the focus itself, with its ring, into another month too, and never past `min` or `max`. Enter and Space choose the day it is on, which keeps it."
+        }
+      },
       "differences": [
         {
           "option": "locale",

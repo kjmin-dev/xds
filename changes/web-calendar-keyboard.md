@@ -1,0 +1,1 @@
+- **Calendar** — On the web the arrow keys, Page Up, Page Down, Home and End move the focus itself to the day they reach, so its ring is drawn there, a screen reader says the day, and Enter or Space chooses it. Before, only the day the Tab key would reach moved. In Solid the focus also stays on a day that is chosen. A `value` the app sets in another month now shows that month.

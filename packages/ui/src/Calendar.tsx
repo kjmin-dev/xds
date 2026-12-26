@@ -3,16 +3,18 @@ import {
   CALENDAR_PARTS,
   type CalendarBaseProps,
   classes,
+  createCalendarFocus,
   DATE_PICKER_NAV_CLASS,
   datePickerLocale,
   datePickerMachineProps,
   type IsoDate,
   rootAttributes,
   rootPart,
+  showCalendarValue,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -22,7 +24,10 @@ export type CalendarProps = CalendarBaseProps &
     onChange?: (value: IsoDate) => void;
   };
 
-/** Inline calendar grid for choosing a single day without a popup or sheet. */
+/**
+ * Inline calendar grid for choosing a single day without a popup or sheet. The keys are
+ * DatePicker's, and a `value` the app sets is shown in its month.
+ */
 export function Calendar(props: CalendarProps) {
   const { label, disabled, onChange, className, style } = props;
   const id = useId();
@@ -41,10 +46,22 @@ export function Calendar(props: CalendarProps) {
     closeOnSelect: false,
   });
   const api = datePicker.connect(service, normalizeProps);
+  const root = useRef<HTMLDivElement>(null);
+  const [focus] = useState(createCalendarFocus);
+  useEffect(() => (root.current ? focus.follow(root.current) : undefined), [focus]);
+  // oxlint-disable-next-line react/exhaustive-deps -- only once the app has set another day
+  useEffect(() => showCalendarValue(api, props), [props.value]);
+  const focused = api.focusedValue.toString();
+  const month = api.visibleRange.start.toString();
+  useEffect(() => focus.keep(root.current), [focus, focused, month]);
 
   return (
+    // Zag's content, where the machine looks for the day a key moves the focus to.
     <div
+      {...api.getContentProps()}
       {...rootAttributes(props)}
+      ref={root}
+      tabIndex={undefined}
       role="group"
       aria-label={label}
       data-disabled={disabled ? "" : undefined}

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Inline calendar grid for choosing a single day without a popup or sheet. The keys are DatePicker's,
+  and a `value` the app sets is shown in its month.
+-->
 <script module lang="ts">
   import type { CalendarBaseProps, IsoDate } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
@@ -13,14 +18,17 @@
   import {
     CALENDAR_PARTS,
     classes,
+    createCalendarFocus,
     DATE_PICKER_NAV_CLASS,
     datePickerLocale,
     datePickerMachineProps,
     rootAttributes,
     rootPart,
+    showCalendarValue,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
+  import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
 
@@ -42,10 +50,32 @@
     closeOnSelect: false,
   }));
   const api = $derived(datePicker.connect(service, normalizeProps));
+  let root = $state<HTMLDivElement>();
+  const focus = createCalendarFocus();
+  $effect(() => (root ? focus.follow(root) : undefined));
+  const value = $derived(props.value);
+  $effect(() => {
+    void value;
+    untrack(() => showCalendarValue(api, props));
+  });
+  // Derived, so that the effect runs only when the focused day or the month changes, not on every
+  // change of the machine.
+  const focused = $derived(api.focusedValue.toString());
+  const month = $derived(api.visibleRange.start.toString());
+  $effect(() => {
+    void focused;
+    void month;
+    untrack(() => focus.keep(root));
+  });
 </script>
 
+<!-- Zag's content, where the machine looks for the day a key moves the focus to. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -- it takes away the one the content has -->
 <div
+  {...api.getContentProps()}
   {...rootAttributes(props)}
+  bind:this={root}
+  tabindex={undefined}
   role="group"
   aria-label={props.label}
   data-disabled={props.disabled ? "" : undefined}

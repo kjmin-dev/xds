@@ -879,6 +879,51 @@ fn check_composer(harness: &mut Harness) {
     harness.close(window);
 }
 
+/// Whether the send button can be pressed.
+fn can_send(harness: &Harness, window: AnyWindowHandle) -> bool {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .find(|node| node.role() == Role::Button && node.label().as_deref() == Some("Send"))
+        .is_some_and(|node| !node.is_disabled())
+}
+
+fn check_composer_sends_composition(harness: &mut Harness) {
+    // behavior: PromptInput.sendsComposition
+    let (window, view) = composer(harness);
+    let (changes, sent) = harness.cx.update(|cx| {
+        let view = view.read(cx);
+        (view.changes.clone(), view.sent.clone())
+    });
+    assert!(!can_send(harness, window), "there is nothing to send");
+    for (typed, composed, whole) in [
+        ("안녕하세", "요", "안녕하세요"),
+        // The first syllable, of which the app has heard nothing.
+        ("", "네", "네"),
+    ] {
+        type_text(harness, window, typed);
+        harness.with_input(window, |field| {
+            field.replace_and_mark_text_in_range(None, composed, None);
+        });
+        harness.settle(window, 2);
+        assert_eq!(field_text(harness, window), whole);
+        assert!(can_send(harness, window), "{whole}");
+        let send = middle_of(harness, window, Role::Button, "Send");
+        harness.click(window, send, 1);
+        harness.settle(window, 2);
+        assert_eq!(std::mem::take(&mut *sent.borrow_mut()), [whole]);
+        assert_eq!(changes.borrow().last().map(AsRef::as_ref), Some(whole));
+        assert_eq!(field_text(harness, window), "", "the app took it away");
+        assert!(!can_send(harness, window));
+        assert_eq!(focused_label(harness, window).as_deref(), Some("Ask"));
+        type_text(harness, window, "ok");
+        assert_eq!(field_text(harness, window), "ok", "it takes the next one");
+        harness.dispatch_key(window, "enter");
+        assert_eq!(std::mem::take(&mut *sent.borrow_mut()), ["ok"]);
+    }
+    harness.close(window);
+}
+
 fn check_composer_height(harness: &mut Harness) {
     // behavior: PromptInput.growsWithText
     let (window, view) = composer(harness);
@@ -965,6 +1010,7 @@ pub fn check(harness: &mut Harness) {
     check_cursor(harness);
     check_citation(harness);
     check_composer(harness);
+    check_composer_sends_composition(harness);
     check_composer_height(harness);
     check_composer_controls(harness);
     check_vote(harness);

@@ -1352,10 +1352,209 @@ fn list_scroll(
     })
 }
 
+/// How wide the box of the field `id` was last drawn, which is how wide its list is.
+pub fn field_width(id: &ElementId, window: &mut Window, cx: &mut App) -> Rc<Cell<Pixels>> {
+    window
+        .use_keyed_state((id.clone(), "width"), cx, |_, _| {
+            Rc::new(Cell::new(Pixels::ZERO))
+        })
+        .read(cx)
+        .clone()
+}
+
+/// The options of a [`Select`] or a [`NativeSelect`](crate::NativeSelect), in a popover under the
+/// box that opens them.
+pub struct OptionList {
+    pub id: ElementId,
+    pub label: SharedString,
+    pub options: Vec<SelectOption>,
+    /// The places of those that cannot be chosen, in order.
+    pub disabled: Vec<usize>,
+    /// The places of the chosen ones.
+    pub picked: Vec<usize>,
+    pub values: Vec<SharedString>,
+    pub multiple: bool,
+    pub on_change: Option<ValueHandler>,
+    pub on_values_change: Option<ValuesHandler>,
+    pub default_open: bool,
+    /// From [`field_width`]: the box says it as it is drawn.
+    pub width: Rc<Cell<Pixels>>,
+}
+
+impl OptionList {
+    /// `field` opens the list. It has the focus while the list is closed, and is told whether
+    /// the list is open through `Selectable`.
+    pub fn under(
+        self,
+        field: impl Selectable + IntoElement + 'static,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let t = theme(cx);
+        let dir = direction(cx);
+        // The rows' focus handles are made here, outside the list, so the popover can
+        // give the focus to the chosen row as the list opens. A long list draws only the
+        // rows in view (`virtual_rows`), so its handles are kept together, not each under
+        // the id of a row that may not be drawn.
+        let count = self.options.len();
+        let long = count >= VIRTUAL_ROWS_FROM;
+        let handles: Rc<[FocusHandle]> = if long {
+            focus_handles((self.id.clone(), "rows"), count, window, cx)
+        } else {
+            (0..count)
+                .map(|index| {
+                    let id: ElementId = (self.id.clone(), index.to_string()).into();
+                    focus_handle(&id, window, cx)
+                })
+                .collect()
+        };
+        // The options that can be chosen, by their places: the keys pass over the others.
+        let stops: Rc<[usize]> = (0..count)
+            .filter(|index| self.disabled.binary_search(index).is_err())
+            .collect();
+        let chosen = self.picked.first().copied();
+        let opening = chosen
+            .filter(|index| stops.contains(index))
+            .or_else(|| stops.first().copied())
+            .map(|index| handles[index].clone());
+        let (id, label, on_change) = (self.id.clone(), self.label.clone(), self.on_change);
+        let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
+        let options = Rc::new(self.options);
+        let picked = Rc::new(self.picked);
+        let (disabled, multiple, width) = (Rc::new(self.disabled), self.multiple, self.width);
+        AnchoredPopover::new(self.id.clone())
+            .anchor(match dir {
+                Direction::Ltr => Anchor::TopLeft,
+                Direction::Rtl => Anchor::TopRight,
+            })
+            .offset(px(t.space.s1))
+            .default_open(self.default_open)
+            // The box fills the width of the field, and the list is anchored to it.
+            .trigger_style(StyleRefinement::default().w_full())
+            .when_some(opening, |popover, focus| popover.track_focus(&focus))
+            .trigger(field)
+            .content(move |_, window, cx| {
+                let popover = cx.entity();
+                let inset = t.space.s1 + t.border.width_thin;
+                let rows = long.then(|| virtual_list((id.clone(), "virtual"), window, cx));
+                let scroll = list_scroll(&id, chosen, rows.as_ref(), px(inset), window, cx);
+                let row = {
+                    let (id, options, handles) = (id.clone(), options.clone(), handles.clone());
+                    let (values, picked) = (values.clone(), picked.clone());
+                    let disabled = disabled.clone();
+                    let (on_change, on_values_change) =
+                        (on_change.clone(), on_values_change.clone());
+                    move |index: usize, window: &mut Window, cx: &mut App| {
+                        let option = &options[index];
+                        let on_change = on_change.clone();
+                        let on_values_change = on_values_change.clone();
+                        let (options, values) = (options.clone(), values.clone());
+                        let value = option.option_value().clone();
+                        let item = MenuItem::new(option.option_label().clone())
+                            .with_description(option.option_description().cloned())
+                            .selected(picked.contains(&index))
+                            .disabled(disabled.binary_search(&index).is_ok())
+                            .on_select(move |_, window, cx| {
+                                if multiple {
+                                    if let Some(on_values_change) = &on_values_change {
+                                        let next = toggled_values(&options, &values, &value);
+                                        on_values_change(&next, window, cx);
+                                    }
+                                } else if let Some(on_change) = &on_change {
+                                    on_change(&value, window, cx);
+                                }
+                            });
+                        // A row that is not drawn cannot be counted: each says its place.
+                        let item = if long {
+                            item.with_place(index + 1, count)
+                        } else {
+                            item
+                        };
+                        menu_row(
+                            (id.clone(), index.to_string()).into(),
+                            &item,
+                            Role::ListBoxOption,
+                            handles[index].clone(),
+                            // Several are chosen one after another, so the list stays open.
+                            (!multiple).then(|| popover.clone()),
+                            window,
+                            cx,
+                        )
+                    }
+                };
+                let (list, stops) = if let Some(rows) = rows {
+                    let described = t.pointer.list_row_compact.max(
+                        t.typography.detail.line_height_px()
+                            + t.typography.footnote.line_height_px()
+                            + t.space.s1 * 2.0,
+                    );
+                    let kinds = options.clone();
+                    let labels = options.clone();
+                    // The row with the focus takes the keys, wherever the list is scrolled.
+                    let focused = handles.iter().position(|focus| focus.is_focused(window));
+                    let list = VirtualRows::new(&rows, count, px(t.pointer.list_row_compact), row)
+                        // A row is one line or, with a description, two.
+                        .kinds(move |index| match kinds[index].option_description() {
+                            None => (0, t.pointer.list_row_compact),
+                            Some(_) => (1, described),
+                        })
+                        .pinned(focused);
+                    let (places, named) = (stops.clone(), stops.clone());
+                    let stops = Stops::Virtual {
+                        row: Rc::new(move |stop| places[stop]),
+                        focus: stops.iter().map(|&index| handles[index].clone()).collect(),
+                        labels: Rc::new(move |stop| labels[named[stop]].option_label().clone()),
+                        list: rows,
+                        inset: px(inset),
+                    };
+                    (vec![list.into_any_element()], stops)
+                } else {
+                    let list = (0..count).map(|index| row(index, window, cx)).collect();
+                    let stops = stops
+                        .iter()
+                        .map(|&index| {
+                            let label = options[index].option_label().clone();
+                            (index, handles[index].clone(), label)
+                        })
+                        .collect();
+                    (list, Stops::Drawn(stops))
+                };
+                let width = width.get();
+                let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
+                let list = menu_surface(
+                    (id.clone(), "list").into(),
+                    Role::ListBox,
+                    label.clone(),
+                    list,
+                    stops,
+                    Some(scroll.clone()),
+                    window,
+                    cx,
+                )
+                .max_h(list_height(t))
+                // As wide as the field, once the field has been laid out.
+                .when(width > Pixels::ZERO, |list| list.min_w(width).w(width))
+                .focus_trap((id, "trap"), &trap);
+                // The list shows only so many rows, and a row cut off at its edge is the one
+                // hint that there are more. The scrollbar says how many and where it is.
+                div()
+                    .relative()
+                    .child(a11y_flags(
+                        list,
+                        NodeFlags {
+                            multiselectable: multiple,
+                            ..NodeFlags::default()
+                        },
+                    ))
+                    .vertical_scrollbar(&scroll)
+            })
+            .into_any_element()
+    }
+}
+
 impl Select {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
-        let dir = direction(cx);
         let c = palette(cx);
         let multiple = self.multiple;
         // Every chosen option, by its place in the list.
@@ -1372,7 +1571,6 @@ impl Select {
             })
             .map(|(index, _)| index)
             .collect();
-        let chosen = picked.first().copied();
         // In the options' order, as the web's field shows them.
         let shown = (!picked.is_empty()).then(|| {
             SharedString::from(
@@ -1383,12 +1581,7 @@ impl Select {
                     .join(", "),
             )
         });
-        let width = window
-            .use_keyed_state((self.id.clone(), "width"), cx, |_, _| {
-                Rc::new(Cell::new(Pixels::ZERO))
-            })
-            .read(cx)
-            .clone();
+        let width = field_width(&self.id, window, cx);
         let note_id: ElementId = (self.id.clone(), "note").into();
         let field = SelectField {
             id: (self.id.clone(), "field").into(),
@@ -1406,154 +1599,20 @@ impl Select {
         let control = if self.disabled {
             field.into_any_element()
         } else {
-            // The rows' focus handles are made here, outside the list, so the popover can
-            // give the focus to the chosen row as the list opens. A long list draws only the
-            // rows in view (`virtual_rows`), so its handles are kept together, not each under
-            // the id of a row that may not be drawn.
-            let count = self.options.len();
-            let long = count >= VIRTUAL_ROWS_FROM;
-            let handles: Rc<[FocusHandle]> = if long {
-                focus_handles((self.id.clone(), "rows"), count, window, cx)
-            } else {
-                (0..count)
-                    .map(|index| {
-                        let id: ElementId = (self.id.clone(), index.to_string()).into();
-                        focus_handle(&id, window, cx)
-                    })
-                    .collect()
-            };
-            let opening = handles.get(chosen.unwrap_or(0)).cloned();
-            let (id, label, on_change) = (self.id.clone(), self.label.clone(), self.on_change);
-            let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
-            let options = Rc::new(self.options);
-            let picked = Rc::new(picked);
-            AnchoredPopover::new(self.id.clone())
-                .anchor(match dir {
-                    Direction::Ltr => Anchor::TopLeft,
-                    Direction::Rtl => Anchor::TopRight,
-                })
-                .offset(px(t.space.s1))
-                .default_open(self.default_open)
-                // The box fills the width of the field, and the list is anchored to it.
-                .trigger_style(StyleRefinement::default().w_full())
-                .when_some(opening, |popover, focus| popover.track_focus(&focus))
-                .trigger(field)
-                .content(move |_, window, cx| {
-                    let popover = cx.entity();
-                    let inset = t.space.s1 + t.border.width_thin;
-                    let rows = long.then(|| virtual_list((id.clone(), "virtual"), window, cx));
-                    let scroll = list_scroll(&id, chosen, rows.as_ref(), px(inset), window, cx);
-                    let row = {
-                        let (id, options, handles) = (id.clone(), options.clone(), handles.clone());
-                        let (values, picked) = (values.clone(), picked.clone());
-                        let (on_change, on_values_change) =
-                            (on_change.clone(), on_values_change.clone());
-                        move |index: usize, window: &mut Window, cx: &mut App| {
-                            let option = &options[index];
-                            let on_change = on_change.clone();
-                            let on_values_change = on_values_change.clone();
-                            let (options, values) = (options.clone(), values.clone());
-                            let value = option.option_value().clone();
-                            let item = MenuItem::new(option.option_label().clone())
-                                .with_description(option.option_description().cloned())
-                                .selected(picked.contains(&index))
-                                .on_select(move |_, window, cx| {
-                                    if multiple {
-                                        if let Some(on_values_change) = &on_values_change {
-                                            let next = toggled_values(&options, &values, &value);
-                                            on_values_change(&next, window, cx);
-                                        }
-                                    } else if let Some(on_change) = &on_change {
-                                        on_change(&value, window, cx);
-                                    }
-                                });
-                            // A row that is not drawn cannot be counted: each says its place.
-                            let item = if long {
-                                item.with_place(index + 1, count)
-                            } else {
-                                item
-                            };
-                            menu_row(
-                                (id.clone(), index.to_string()).into(),
-                                &item,
-                                Role::ListBoxOption,
-                                handles[index].clone(),
-                                // Several are chosen one after another, so the list stays open.
-                                (!multiple).then(|| popover.clone()),
-                                window,
-                                cx,
-                            )
-                        }
-                    };
-                    let (list, stops) = if let Some(rows) = rows {
-                        let described = t.pointer.list_row_compact.max(
-                            t.typography.detail.line_height_px()
-                                + t.typography.footnote.line_height_px()
-                                + t.space.s1 * 2.0,
-                        );
-                        let kinds = options.clone();
-                        let labels = options.clone();
-                        // The row with the focus takes the keys, wherever the list is scrolled.
-                        let focused = handles.iter().position(|focus| focus.is_focused(window));
-                        let list =
-                            VirtualRows::new(&rows, count, px(t.pointer.list_row_compact), row)
-                                // A row is one line or, with a description, two.
-                                .kinds(move |index| match kinds[index].option_description() {
-                                    None => (0, t.pointer.list_row_compact),
-                                    Some(_) => (1, described),
-                                })
-                                .pinned(focused);
-                        let stops = Stops::Virtual {
-                            // Every option can be chosen.
-                            row: Rc::new(|stop| stop),
-                            focus: handles.clone(),
-                            labels: Rc::new(move |index| labels[index].option_label().clone()),
-                            list: rows,
-                            inset: px(inset),
-                        };
-                        (vec![list.into_any_element()], stops)
-                    } else {
-                        let list = (0..count).map(|index| row(index, window, cx)).collect();
-                        let stops = options
-                            .iter()
-                            .zip(handles.iter())
-                            .enumerate()
-                            .map(|(index, (option, focus))| {
-                                (index, focus.clone(), option.option_label().clone())
-                            })
-                            .collect();
-                        (list, Stops::Drawn(stops))
-                    };
-                    let width = width.get();
-                    let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
-                    let list = menu_surface(
-                        (id.clone(), "list").into(),
-                        Role::ListBox,
-                        label.clone(),
-                        list,
-                        stops,
-                        Some(scroll.clone()),
-                        window,
-                        cx,
-                    )
-                    .max_h(list_height(t))
-                    // As wide as the field, once the field has been laid out.
-                    .when(width > Pixels::ZERO, |list| list.min_w(width).w(width))
-                    .focus_trap((id, "trap"), &trap);
-                    // The list shows only so many rows, and a row cut off at its edge is the one
-                    // hint that there are more. The scrollbar says how many and where it is.
-                    div()
-                        .relative()
-                        .child(a11y_flags(
-                            list,
-                            NodeFlags {
-                                multiselectable: multiple,
-                                ..NodeFlags::default()
-                            },
-                        ))
-                        .vertical_scrollbar(&scroll)
-                })
-                .into_any_element()
+            OptionList {
+                id: self.id,
+                label: self.label.clone(),
+                options: self.options,
+                disabled: Vec::new(),
+                picked,
+                values: self.values,
+                multiple,
+                on_change: self.on_change,
+                on_values_change: self.on_values_change,
+                default_open: self.default_open,
+                width,
+            }
+            .under(field, window, cx)
         };
         div()
             .flex()

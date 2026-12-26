@@ -50,7 +50,8 @@ pub use crate::disclosure::{Heading, OpenChangeHandler, Opening, disclosure_row,
 pub use crate::hover_card::{ahead, seek};
 pub use crate::modal::{ModalLayer, modal_focus};
 pub use crate::overlays::{
-    CloseHandler, MenuEntry, ShortMenu, entrance, fading_shadow, short_menu,
+    CloseHandler, MenuEntry, OptionList, ShortMenu, entrance, fading_shadow, field_width,
+    short_menu,
 };
 pub use crate::pagination::{Entry, clamp_page, entries};
 pub use crate::pinned::{PinEdge, Pinned, pinned};

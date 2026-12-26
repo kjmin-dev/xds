@@ -9090,7 +9090,15 @@
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen."
         }
-      ]
+      ],
+      "behaviors": {
+        "choosesFromList": {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "note": "The Tab key reaches the field, and Space, Enter or a press opens the options over what is under them. The arrow keys pass over an option that is disabled, typing goes to an option by its label, and Enter chooses. Escape or a press outside closes the list alone, and the focus returns to the field."
+        }
+      }
     },
     {
       "name": "NavigationRail",
@@ -10480,6 +10488,12 @@
         },
         "reportsTriggers": {
           "note": "`@` or `/` at the start of a word before the caret reports the trigger and the text typed after it."
+        },
+        "sendsComposition": {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "note": "The send button sends the whole text the field shows, with a word an input method still composes in it, which `onChange` reports first. The button can be pressed when there is only such a word."
         },
         "submitsOnEnter": {
           "clients": [

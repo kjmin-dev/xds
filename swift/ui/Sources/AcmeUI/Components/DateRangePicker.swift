@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Date-range picker. On touch clients, opens a bottom sheet with scrolling months, start/end
 /// summary pills at top, and a Done button at bottom; closing drops an incomplete single start.
+/// The months go from `min` to `max`, or from a year before the one it opens on to two years after
+/// it. `minLength` and `maxLength` count the days the end is after the start: 1 for a stay of a
+/// night at least.
 public struct AcmeDateRangePicker: View {
     private let label: String?
     @Binding private var value: CalendarDateRange?
@@ -21,8 +24,10 @@ public struct AcmeDateRangePicker: View {
     private let referenceToday: CalendarDate
 
     @State private var isOpen = false
-    @State private var draftStart: CalendarDate?
-    @State private var draftEnd: CalendarDate?
+    @State private var draft = DateRangeDraft()
+    /// The day the sheet opened on. The months are listed around it and not around the value, or
+    /// they would move under the finger as a range is chosen.
+    @State private var opening: CalendarDate?
     @Environment(\.acmeTheme) private var theme
     @Environment(\.locale) private var locale
     @Environment(\.acmeLabels) private var labels
@@ -64,42 +69,34 @@ public struct AcmeDateRangePicker: View {
     }
 
     private func handleTap(_ day: CalendarDate) {
-        if let start = draftStart, draftEnd == nil {
-            let candidate = CalendarDateRange(start: start, end: day)
-            if let minLength, candidate.dayCount < minLength {
-                draftStart = day
-                draftEnd = nil
-                return
-            }
-            if let maxLength, candidate.dayCount > maxLength {
-                draftStart = day
-                draftEnd = nil
-                return
-            }
-            draftStart = candidate.start
-            draftEnd = candidate.end
-            value = candidate
-        } else {
-            draftStart = day
-            draftEnd = nil
+        if let range = draft.press(day, minLength: minLength, maxLength: maxLength) {
+            value = range
         }
     }
 
-    private var months: [CalendarDate] {
-        let anchor = value?.start ?? referenceToday
-        let first = minDate.map { CalendarDate(year: $0.year, month: $0.month, day: 1) }
-            ?? CalendarDate(year: anchor.year, month: anchor.month, day: 1)
-        let last = maxDate.map { CalendarDate(year: $0.year, month: $0.month, day: 1) }
-            ?? first.addingMonths(5)
-        var result: [CalendarDate] = []
-        var cursor = first
-        var guardCount = 0
-        while cursor <= last && guardCount < 24 {
-            result.append(cursor)
-            cursor = cursor.addingMonths(1)
-            guardCount += 1
-        }
-        return result.isEmpty ? [first] : result
+    /// The day whose month the sheet opens on: the start, or today while none is chosen.
+    private var openingDay: CalendarDate {
+        (value?.start ?? referenceToday).clamped(min: minDate, max: maxDate)
+    }
+
+    private var calendar: some View {
+        let opening = self.opening ?? openingDay
+        var content = AcmeDateRangeCalendarContent(
+            months: DateRangeDraft.months(min: minDate, max: maxDate, opening: opening),
+            start: draft.start,
+            end: draft.end,
+            today: referenceToday,
+            min: minDate,
+            max: maxDate,
+            startLabel: startLabel ?? labels.start,
+            endLabel: endLabel ?? labels.end,
+            doneLabel: doneLabel ?? labels.done,
+            onSelectDay: handleTap,
+            onDone: { isOpen = false }
+        )
+        content.opening = opening
+        content.refuses = { draft.refuses($0, minLength: minLength, maxLength: maxLength) }
+        return content
     }
 
     public var body: some View {
@@ -113,8 +110,8 @@ public struct AcmeDateRangePicker: View {
             disabled: disabled,
             trailingIcon: .calendar
         ) {
-            draftStart = value?.start
-            draftEnd = value?.end
+            draft = DateRangeDraft(value)
+            opening = openingDay
             isOpen = true
         }
         .background(
@@ -122,25 +119,10 @@ public struct AcmeDateRangePicker: View {
                 open: $isOpen,
                 title: label ?? placeholder,
                 onClose: {
-                    if draftEnd == nil {
-                        draftStart = value?.start
-                        draftEnd = value?.end
-                    }
+                    if draft.isOpen { draft = DateRangeDraft(value) }
                 }
             ) {
-                AcmeDateRangeCalendarContent(
-                    months: months,
-                    start: draftStart,
-                    end: draftEnd,
-                    today: referenceToday,
-                    min: minDate,
-                    max: maxDate,
-                    startLabel: startLabel ?? labels.start,
-                    endLabel: endLabel ?? labels.end,
-                    doneLabel: doneLabel ?? labels.done,
-                    onSelectDay: handleTap,
-                    onDone: { isOpen = false }
-                )
+                calendar
             }
         )
     }
@@ -159,6 +141,10 @@ public struct AcmeDateRangeCalendarContent: View {
     private let doneLabel: String?
     private let onSelectDay: (CalendarDate) -> Void
     private let onDone: () -> Void
+    /// The day whose month is at the top as the list appears. The first month without one.
+    var opening: CalendarDate?
+    /// Whether a day between the bounds cannot be chosen now.
+    var refuses: (CalendarDate) -> Bool = { _ in false }
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
@@ -215,29 +201,27 @@ public struct AcmeDateRangeCalendarContent: View {
             }
             .padding(.horizontal, theme.space.s4)
 
-            ScrollView(.vertical) {
-                LazyVStack(spacing: theme.space.s5) {
-                    ForEach(months) { month in
-                        AcmeCalendarMonthGrid(
-                            year: month.year,
-                            month: month.month,
-                            today: today,
-                            rangeStart: start,
-                            rangeEnd: end,
-                            min: minDate,
-                            max: maxDate,
-                            showMonthTitle: true,
-                            onSelect: onSelectDay
-                        )
-                    }
-                }
-                .padding(.horizontal, theme.space.s4)
-            }
-            .frame(maxHeight: 360)
+            MonthList(months: months, opening: opening, month: grid)
+                .frame(maxHeight: 360)
 
             AcmeButton(doneLabel ?? labels.done, variant: .primary, size: .md, fullWidth: true, action: onDone)
                 .padding(.horizontal, theme.space.s4)
         }
+    }
+
+    private func grid(of month: CalendarDate) -> some View {
+        PickerMonthGrid(
+            year: month.year,
+            month: month.month,
+            today: today,
+            rangeStart: start,
+            rangeEnd: end,
+            minDate: minDate,
+            maxDate: maxDate,
+            showMonthTitle: true,
+            refuses: refuses,
+            onSelect: onSelectDay
+        )
     }
 
     private func endpointSummary(title: String, value: String, active: Bool) -> some View {
@@ -257,5 +241,138 @@ public struct AcmeDateRangeCalendarContent: View {
                 lineWidth: active ? theme.border.widthThick : theme.border.widthThin
             )
         )
+    }
+}
+
+/// The months one under the other, each drawn as it comes into sight.
+private struct MonthList<Month: View>: View {
+    let months: [CalendarDate]
+    let opening: CalendarDate?
+    let month: (CalendarDate) -> Month
+
+    /// Where the opening month is in the list, once it is drawn, and where the months end. Held
+    /// aside: as a state it would draw the months again with every step of a scroll.
+    private final class Place {
+        var top: CGFloat?
+        var end: CGFloat = .infinity
+        var height: CGFloat = 0
+
+        /// The last months cannot come to the top, and stand at the end of the list.
+        var isReached: Bool {
+            guard let top else { return false }
+            return abs(top) < 1 || (top > 0 && end < height + 1)
+        }
+    }
+
+    @State private var place = Place()
+    @State private var isPlaced = false
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(spacing: theme.space.s5) {
+                    ForEach(months, id: \.monthNumber) { each in
+                        month(each)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.frame(in: .named(MonthSpace())).minY
+                            } action: {
+                                if each.monthNumber == opening?.monthNumber { place.top = $0 }
+                            }
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .named(MonthSpace())).maxY
+                } action: {
+                    place.end = $0
+                }
+                .padding(.horizontal, theme.space.s4)
+            }
+            .coordinateSpace(.named(MonthSpace()))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { place.height = $0 }
+            // Not shown at the months it passes on its way.
+            .opacity(isPlaced || opening == nil ? 1 : 0)
+            .task {
+                if let opening { await scroll(proxy, to: opening) }
+                isPlaced = true
+            }
+        }
+    }
+
+    /// Scrolls to a month that may be years away. The list only guesses how tall the months are
+    /// that it has not drawn, so it comes closer each time, and is there after two or three frames.
+    private func scroll(_ proxy: ScrollViewProxy, to opening: CalendarDate) async {
+        for _ in 0..<30 where !Task.isCancelled {
+            proxy.scrollTo(opening.monthNumber, anchor: .top)
+            try? await Task.sleep(for: .milliseconds(16))
+            if place.isReached { return }
+        }
+    }
+}
+
+private struct MonthSpace: Hashable {}
+
+/// The days a DateRangePicker's sheet shows chosen: none, a start until its end is chosen, or both.
+/// A press on a day means the same as on the other clients.
+struct DateRangeDraft: Equatable {
+    private(set) var start: CalendarDate?
+    private(set) var end: CalendarDate?
+
+    init(_ range: CalendarDateRange? = nil) {
+        start = range?.start
+        end = range?.end
+    }
+
+    private init(startingOn day: CalendarDate) {
+        start = day
+    }
+
+    /// Whether the end of the range is still to be chosen.
+    var isOpen: Bool { start != nil && end == nil }
+
+    /// Whether `day` can neither end the range nor start another. The length counts the days from
+    /// the start to the end, which are the nights of a stay.
+    func refuses(_ day: CalendarDate, minLength: Int?, maxLength: Int?) -> Bool {
+        guard let start, isOpen, day >= start else { return false }
+        let length = start.days(until: day)
+        return length < minLength ?? 0 || length > maxLength ?? .max
+    }
+
+    /// Takes a press on `day`, and returns the range if the day ends it. Over a whole range the day
+    /// starts another, and before the start it starts again from there.
+    mutating func press(
+        _ day: CalendarDate, minLength: Int?, maxLength: Int?
+    ) -> CalendarDateRange? {
+        guard !refuses(day, minLength: minLength, maxLength: maxLength) else { return nil }
+        guard let start, isOpen, day >= start else {
+            self = DateRangeDraft(startingOn: day)
+            return nil
+        }
+        end = day
+        return CalendarDateRange(start: start, end: day)
+    }
+
+    /// The months the sheet lists: from the one of `min` to the one of `max`. Without `min` they
+    /// start a year before `opening`, and without `max` they end two years after it.
+    static func months(
+        min: CalendarDate?, max: CalendarDate?, opening: CalendarDate
+    ) -> [CalendarDate] {
+        let first = min?.monthNumber ?? opening.monthNumber - 12
+        let last = max?.monthNumber ?? opening.monthNumber + 24
+        // Bounds the wrong way round have no month between them, and an empty list says nothing.
+        guard first <= last else { return [opening] }
+        return (first...last).map { opening.addingMonths($0 - opening.monthNumber) }
+    }
+}
+
+private extension CalendarDate {
+    /// Counts the months, so that they can be compared and told apart without their names.
+    var monthNumber: Int { year * 12 + month }
+
+    /// The day held between two bounds, which may each be missing.
+    func clamped(min: CalendarDate?, max: CalendarDate?) -> CalendarDate {
+        if let min, self < min { return min }
+        if let max, self > max { return max }
+        return self
     }
 }

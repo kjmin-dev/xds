@@ -254,6 +254,8 @@ void main() {
     },
   );
 
+  // behavior: DateRangePicker.countsDaysFromTheStart
+  // behavior: DateRangePicker.restartsBeforeTheStart
   testWidgets(
     'range restarts, length bounds, commit, discard draft and re-open',
     (tester) async {
@@ -316,6 +318,7 @@ void main() {
     },
   );
 
+  // behavior: DateRangePicker.opensOnTheStart
   testWidgets('a far date opens without laying out a century of months', (
     tester,
   ) async {

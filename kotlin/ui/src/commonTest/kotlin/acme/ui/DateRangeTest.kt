@@ -33,6 +33,8 @@ class DateRangeTest {
     // | 2026-03-28 | 2026-04-03 | 2..14 | end, across months | check 10 |
     // | 2026-02-27 | 2026-03-01 | 1..none | end (2 nights over February's end) | not checked |
     // | 2024-12-30 | 2025-01-02 | 0..none | end (across a year) | not checked |
+    // behavior: DateRangePicker.countsDaysFromTheStart
+    // behavior: DateRangePicker.restartsBeforeTheStart
     @Test
     fun aPressStartsEndsOrDoesNothingAsTheTableSays() {
         assertEquals(RangeChoice.Start, choice(days(), "2026-03-20", 2, 14))
@@ -141,6 +143,7 @@ class DateRangeTest {
         assertEquals(2, monthsForWidth(640.dp))
     }
 
+    // behavior: DateRangePicker.reachesEveryMonth
     @Test
     fun theTouchListRunsFromTheMonthOfMinToTheMonthOfMax() {
         assertEquals(

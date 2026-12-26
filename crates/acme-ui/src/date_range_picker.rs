@@ -537,6 +537,8 @@ mod tests {
     /// A draft, a day, the length's bounds and what a press on the day does.
     type Row<'a> = (&'a [&'a str], &'a str, (u32, Option<u32>), RangeChoice);
 
+    // behavior: DateRangePicker.countsDaysFromTheStart
+    // behavior: DateRangePicker.restartsBeforeTheStart
     #[test]
     fn a_press_starts_ends_or_does_nothing_as_the_table_says() {
         let stay = (2, Some(14));

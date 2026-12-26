@@ -316,6 +316,27 @@ impl Composer {
         }
     }
 
+    /// Sends what the field shows, as the send button is pressed. A word an input method still
+    /// composes is part of it, and the app has not heard of it: it does first, as when the word
+    /// is chosen.
+    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (text, composed) = self.field.update(cx, |field, cx| {
+            let composed = field.marked_text_range(window, cx).is_some();
+            if composed {
+                field.unmark_text(window, cx);
+            }
+            (field.value(), composed)
+        });
+        if composed && let Some(on_change) = &self.on_change {
+            on_change(&text, window, cx);
+        }
+        if can_submit(&text, self.disabled, self.streaming)
+            && let Some(on_submit) = &self.on_submit
+        {
+            on_submit(&text, window, cx);
+        }
+    }
+
     /// Shows the app's text, and leaves the caret alone when that is what the field has.
     fn show(
         &mut self,
@@ -358,7 +379,7 @@ impl RenderOnce for PromptInput {
             composer.disabled = disabled;
             composer.streaming = self.streaming;
             composer.on_change = self.on_change;
-            composer.on_submit = self.on_submit.clone();
+            composer.on_submit = self.on_submit;
             composer.on_trigger = self.on_trigger;
             composer.show(
                 &self.value,
@@ -475,7 +496,8 @@ impl RenderOnce for PromptInput {
                     stop.on_click(move |_, window, cx| on_stop(window, cx))
                 })
         } else {
-            let value = self.value;
+            // What the field shows, which is ahead of the app's text while a word is composed.
+            let text = field.read(cx).value();
             button(
                 (id.clone(), "submit"),
                 self.submit_label.unwrap_or(lbl.send),
@@ -483,9 +505,9 @@ impl RenderOnce for PromptInput {
             .variant(ButtonVariant::Primary)
             .control_size(ControlSize::Sm)
             .icon_start(tokens::Icon::Send)
-            .disabled(!can_submit(&value, disabled, false))
-            .when_some(self.on_submit, |submit, on_submit| {
-                submit.on_click(move |_, window, cx| on_submit(&value, window, cx))
+            .disabled(!can_submit(&text, disabled, false))
+            .on_click(move |_, window, cx| {
+                composer.update(cx, |composer, cx| composer.send(window, cx));
             })
         };
         // The field keeps `space.2` of its own around the text, and the frame lines what is

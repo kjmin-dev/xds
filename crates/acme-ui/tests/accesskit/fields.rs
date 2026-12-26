@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use acme_ui::{
     Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DatePicker,
-    DateTimePicker, Dialog, Labels, NativeSelect, SearchField, Select, SelectOption, StatCard,
-    TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels, text,
+    DateTimePicker, Dialog, Labels, NativeSelect, NativeSelectOption, SearchField, Select,
+    SelectOption, StatCard, TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels,
+    text,
 };
 use gpui_kit::accesskit::Role;
 use gpui_kit::component::input::InputState;
@@ -504,6 +505,11 @@ fn check_dialog_escape(harness: &mut Harness) {
                                     SelectOption::new("pro", "Pro"),
                                 ],
                             ))
+                            .child(NativeSelect::new(
+                                "dlg-region",
+                                "Region",
+                                [NativeSelectOption::new("us", "US West")],
+                            ))
                             .child(DatePicker::new("dlg-date", "Due date")),
                     ),
             )
@@ -586,6 +592,37 @@ fn check_dialog_escape(harness: &mut Harness) {
         "second Escape closes Dialog after Select"
     );
 
+    // NativeSelect: Escape and a press outside each close the list, and only it.
+    // behavior: NativeSelect.choosesFromList
+    reopen(harness);
+    press(harness, window, Role::ComboBox, "Region");
+    assert_eq!(named(harness, window, Role::ListBoxOption), ["US West"]);
+    walk(harness, window, &["escape"]);
+    assert!(dialog_open.get(), "NativeSelect Escape keeps Dialog open");
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        Vec::<String>::new()
+    );
+    press(harness, window, Role::ComboBox, "Region");
+    let label = drawn(harness, window, Role::TextInput, "Tags");
+    harness.click(
+        window,
+        gpui_kit::point(px(label.left as f32), px(label.top as f32 - 12.0)),
+        1,
+    );
+    harness.settle(window, 3);
+    assert_eq!(
+        named(harness, window, Role::ListBoxOption),
+        Vec::<String>::new()
+    );
+    assert!(dialog_open.get(), "a press outside the list keeps it open");
+    press(harness, window, Role::ComboBox, "Region");
+    walk(harness, window, &["escape", "escape"]);
+    assert!(
+        !dialog_open.get(),
+        "second Escape closes Dialog after NativeSelect"
+    );
+
     // DatePicker: first Escape closes calendar, second closes Dialog.
     reopen(harness);
     let date_field = named(harness, window, Role::Button)
@@ -616,7 +653,117 @@ fn check_dialog_escape(harness: &mut Harness) {
     harness.close(window);
 }
 
+/// Whether the select called `label` says its list is open.
+fn expanded(harness: &Harness, window: AnyWindowHandle, label: &str) -> Option<bool> {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .find(|node| node.role() == Role::ComboBox && node.label().as_deref() == Some(label))?
+        .data()
+        .is_expanded()
+}
+
+fn check_native_select(harness: &mut Harness) {
+    // behavior: NativeSelect.choosesFromList
+    let chosen = Log::<String>::default();
+    let window = {
+        let chosen = chosen.clone();
+        stage(harness, move |_, _| {
+            let chosen = chosen.clone();
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(
+                    NativeSelect::new(
+                        "size",
+                        "Size",
+                        [
+                            NativeSelectOption::new("s", "Small"),
+                            NativeSelectOption::new("m", "Medium").disabled(true),
+                            NativeSelectOption::new("l", "Large"),
+                            NativeSelectOption::new("xl", "Extra large"),
+                        ],
+                    )
+                    .value("s")
+                    .on_change(move |size, _, _| chosen.borrow_mut().push(size.to_string())),
+                )
+                .child(button("after", "After"))
+                .child(NativeSelect::new("off", "Off", []).disabled(true))
+                .child(div().flex_1())
+                .child(NativeSelect::new(
+                    "low",
+                    "Low",
+                    (0..6).map(|n| NativeSelectOption::new(n.to_string(), format!("Low {n}"))),
+                ))
+        })
+    };
+    let options = |harness: &Harness| named(harness, window, Role::ListBoxOption);
+    let none = Vec::<String>::new();
+    enter(harness, window);
+    assert_eq!(focused(harness, window), "Size", "the Tab key reaches it");
+    assert_eq!(walk(harness, window, &["tab"]), ["After"]);
+    assert_eq!(walk(harness, window, &["tab"]), ["Low"], "not one disabled");
+    assert_eq!(
+        walk(harness, window, &["shift-tab", "shift-tab"])[1],
+        "Size"
+    );
+    assert_eq!(expanded(harness, window, "Size"), Some(false));
+
+    let after = top_of(harness, window, Role::Button, "After");
+    for open in ["space", "enter"] {
+        assert_eq!(walk(harness, window, &[open]), ["Small"], "{open}");
+        assert_eq!(
+            options(harness),
+            ["Small", "Medium", "Large", "Extra large"],
+            "{open}"
+        );
+        assert_eq!(expanded(harness, window, "Size"), Some(true));
+        assert_eq!(
+            walk(harness, window, &["down", "down", "up", "up"]),
+            ["Large", "Extra large", "Large", "Small"],
+            "past the disabled one"
+        );
+        assert_eq!(
+            top_of(harness, window, Role::Button, "After"),
+            after,
+            "the list lies over what is under it"
+        );
+        assert_eq!(walk(harness, window, &["escape"]), ["Size"]);
+        assert_eq!(options(harness), none);
+    }
+    assert!(chosen.borrow().is_empty());
+
+    walk(harness, window, &["enter"]);
+    assert_eq!(walk(harness, window, &["l"]), ["Large"], "typed");
+    assert_eq!(walk(harness, window, &["enter"]), ["Size"]);
+    assert_eq!(std::mem::take(&mut *chosen.borrow_mut()), ["l"]);
+    assert_eq!(options(harness), none);
+
+    press(harness, window, Role::ComboBox, "Size");
+    press(harness, window, Role::ListBoxOption, "Medium");
+    assert!(chosen.borrow().is_empty(), "it cannot be chosen");
+    press(harness, window, Role::ListBoxOption, "Extra large");
+    assert_eq!(std::mem::take(&mut *chosen.borrow_mut()), ["xl"]);
+    assert_eq!(focused(harness, window), "Size");
+
+    press(harness, window, Role::ComboBox, "Size");
+    harness.click(window, gpui_kit::point(px(500.0), px(500.0)), 1);
+    harness.settle(window, 2);
+    assert_eq!(options(harness), none, "a press outside closes it");
+    assert!(chosen.borrow().is_empty());
+
+    // At the end of the window the list opens where it has room.
+    let low = drawn(harness, window, Role::ComboBox, "Low");
+    press(harness, window, Role::ComboBox, "Low");
+    let last = drawn(harness, window, Role::ListBoxOption, "Low 5");
+    assert!(last.bottom <= low.bottom, "{last:?} is in the window");
+    press(harness, window, Role::ComboBox, "Off");
+    harness.close(window);
+}
+
 pub fn check(harness: &mut Harness) {
+    check_native_select(harness);
     check_command_palette(harness);
     check_copy_button(harness);
     check_collapsible(harness);

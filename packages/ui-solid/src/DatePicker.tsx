@@ -130,7 +130,12 @@ export function DatePicker(props: DatePickerProps) {
       </div>
       {/* What a form submits. Zag gives the name to its text input, which is not drawn. */}
       <Show when={props.name !== undefined}>
-        <input type="hidden" name={props.name} value={props.value ?? ""} />
+        <input
+          type="hidden"
+          name={props.name}
+          value={props.value ?? ""}
+          disabled={props.disabled}
+        />
       </Show>
       <Show when={present()}>
         <Portal>

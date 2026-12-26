@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { pressInComposition, wait } from "./helpers.ts";
+import { HAS_INPUT_METHOD, inputMethod, pressInComposition, wait } from "./helpers.ts";
 
 export function describeTagInput(mount: Mount) {
   describe("TagInput", () => {
@@ -91,5 +91,73 @@ export function describeTagInput(mount: Mount) {
       await expect.element(input).toHaveFocus();
       await expect.element(list).not.toBeInTheDocument();
     });
+
+    // behavior: TagInput.takesComposedComma
+    test.skipIf(!HAS_INPUT_METHOD)(
+      "a comma that ends a composition makes one tag of the text, and none before it ends",
+      async () => {
+        await mount("tag-input");
+        const input = page.getByRole("combobox", { name: "Tags" });
+        const count = (tags: number) => page.getByText(`Count: ${tags}`);
+        await input.click();
+        // The syllable is taken first, and the comma typed after it.
+        await inputMethod.compose("서울");
+        await inputMethod.key(",");
+        await wait(50);
+        await expect.element(count(1)).toBeVisible();
+        await inputMethod.commit("서울");
+        await inputMethod.commit(",");
+        await expect.element(count(2)).toBeVisible();
+        await expect.element(page.getByRole("button", { name: "서울", exact: true })).toBeVisible();
+        await expect.element(input).toHaveValue("");
+
+        // Both at once, as the input methods of macOS do, and the comma shown before it is taken.
+        await inputMethod.compose("부산");
+        await inputMethod.key(",");
+        await inputMethod.compose("부산,");
+        await wait(50);
+        await expect.element(count(2)).toBeVisible();
+        await inputMethod.commit("부산,");
+        await expect.element(count(3)).toBeVisible();
+        await expect.element(page.getByRole("button", { name: "부산", exact: true })).toBeVisible();
+        await wait(50);
+        await expect.element(count(3)).toBeVisible();
+        await expect.element(input).toHaveValue("");
+        await expect.element(input).toHaveFocus();
+
+        // What is typed next is a text of its own.
+        await inputMethod.compose("대");
+        await inputMethod.commit("대구");
+        await expect.element(input).toHaveValue("대구");
+      },
+    );
+
+    // behavior: TagInput.takesComposedComma
+    test.skipIf(!HAS_INPUT_METHOD)(
+      "text that is refused stays without its comma, and commas inside a text stay in it",
+      async () => {
+        await mount("tag-input");
+        const input = page.getByRole("combobox", { name: "Tags" });
+        await input.click();
+        for (const both of [true, false]) {
+          await inputMethod.compose("서울");
+          await inputMethod.key(",");
+          if (both) await inputMethod.commit("서울,");
+          else {
+            await inputMethod.commit("서울");
+            await inputMethod.commit(",");
+          }
+          await expect.element(page.getByText("Count: 2")).toBeVisible();
+          // The second time it is there already.
+          await expect.element(input).toHaveValue(both ? "" : "서울");
+        }
+        await input.fill("");
+        await inputMethod.compose("서울,부산");
+        await inputMethod.commit("서울,부산");
+        await wait(50);
+        await expect.element(input).toHaveValue("서울,부산");
+        await expect.element(page.getByText("Count: 2")).toBeVisible();
+      },
+    );
   });
 }

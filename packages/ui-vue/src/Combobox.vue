@@ -276,9 +276,16 @@ function removeTag(itemValue: Value) {
     <!-- What a form submits: the option's value(s), where the field holds labels. -->
     <template v-if="name !== undefined">
       <template v-if="multiple">
-        <input v-for="item in ordered" :key="item" type="hidden" :name="name" :value="item" />
+        <input
+          v-for="item in ordered"
+          :key="item"
+          type="hidden"
+          :name="name"
+          :value="item"
+          :disabled="disabled"
+        />
       </template>
-      <input v-else type="hidden" :name="name" :value="value ?? ''" />
+      <input v-else type="hidden" :name="name" :value="value ?? ''" :disabled="disabled" />
     </template>
     <Portal>
       <div v-bind="api.getPositionerProps()" :class="PARTS.positioner">

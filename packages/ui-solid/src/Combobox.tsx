@@ -257,10 +257,19 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       <Show when={props.name !== undefined}>
         <Show
           when={multiple()}
-          fallback={<input type="hidden" name={props.name} value={value.value() ?? ""} />}
+          fallback={
+            <input
+              type="hidden"
+              name={props.name}
+              value={value.value() ?? ""}
+              disabled={props.disabled}
+            />
+          }
         >
           <For each={ordered()}>
-            {(item) => <input type="hidden" name={props.name} value={item} />}
+            {(item) => (
+              <input type="hidden" name={props.name} value={item} disabled={props.disabled} />
+            )}
           </For>
         </Show>
       </Show>

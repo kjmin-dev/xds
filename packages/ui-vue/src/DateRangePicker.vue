@@ -236,8 +236,15 @@ watch(
       type="hidden"
       :name="startName"
       :value="value?.start ?? ''"
+      :disabled="disabled"
     />
-    <input v-if="endName !== undefined" type="hidden" :name="endName" :value="value?.end ?? ''" />
+    <input
+      v-if="endName !== undefined"
+      type="hidden"
+      :name="endName"
+      :value="value?.end ?? ''"
+      :disabled="disabled"
+    />
     <Portal v-if="present">
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
            calendar until it hands it back to the field. -->

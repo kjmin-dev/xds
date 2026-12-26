@@ -289,9 +289,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       {/* What a form submits: the option's value(s), where the field holds labels. */}
       {name !== undefined &&
         (multiple ? (
-          ordered.map((item) => <input key={item} type="hidden" name={name} value={item} />)
+          ordered.map((item) => (
+            <input key={item} type="hidden" name={name} value={item} disabled={disabled} />
+          ))
         ) : (
-          <input type="hidden" name={name} value={value ?? ""} />
+          <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />
         ))}
       <Portal>
         <div {...api.getPositionerProps()} className={PARTS.positioner}>

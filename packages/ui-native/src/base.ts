@@ -57,7 +57,7 @@ export {
   x,
 } from "@acme/tokens/icons";
 export { avatarSize, avatarText } from "./Avatar.tsx";
-export { TallSheet, useSheetPan } from "./BottomSheet.tsx";
+export { DepartingSheet, TallSheet, useSheetPan } from "./BottomSheet.tsx";
 export {
   type BadgeAppearanceSpec,
   type BadgeTone,

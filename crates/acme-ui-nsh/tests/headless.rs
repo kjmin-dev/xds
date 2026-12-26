@@ -31,6 +31,9 @@ mod ai;
 /// The charts: what they place where, and what they say.
 #[path = "headless/charts.rs"]
 mod charts;
+/// What a person enters in a field of a set form: a code, a number.
+#[path = "headless/entry.rs"]
+mod entry;
 /// The shell, the bars, the overlays and what a finger moves.
 #[path = "headless/layout.rs"]
 mod layout;

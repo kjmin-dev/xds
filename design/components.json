@@ -9423,6 +9423,12 @@
         "checks": "error"
       },
       "behaviors": {
+        "keepsTyped": {
+          "clients": [
+            "rust-nsh"
+          ],
+          "note": "What is typed stays as it is typed, and each number in it is reported as it is. Enter, or leaving the field, brings the number between `min` and `max`, and takes away what is no number."
+        },
         "leavesKeysToInputMethod": {
           "clients": [
             "kotlin-compose"
@@ -9432,12 +9438,19 @@
         "readsSeparators": {
           "clients": [
             "desktop-gpui",
+            "rust-nsh",
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
             "ios-swiftui"
           ],
           "note": "A separator of thousands of the field's `locale` counts only where it groups them: in `en-US`, `1,500` is fifteen hundred and `1,5` is no number, not fifteen. A text that is no number leaves the value as it was, and leaving the field shows that value again."
+        },
+        "stepsInDecimals": {
+          "clients": [
+            "rust-nsh"
+          ],
+          "note": "The buttons step in decimal digits, so a `step` of 0.1 goes from 0.2 to 0.3, and stop at `min` and `max`."
         }
       }
     },
@@ -9807,6 +9820,14 @@
         },
         "value": "value",
         "checks": "error"
+      },
+      "behaviors": {
+        "entersCode": {
+          "clients": [
+            "rust-nsh"
+          ],
+          "note": "A code is typed straight through, pasted, and corrected with Backspace. The field takes only the characters of its `type`, at most `length` of them, and `onComplete` is called once for each code that fills it."
+        }
       }
     },
     {

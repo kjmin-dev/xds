@@ -48,6 +48,7 @@ fun NumberField(
     var draft by remember {
         mutableStateOf(value?.let { formatFieldNumber(normalizeZero(it), locale) } ?: "")
     }
+    val edit = remember { FieldEdit(draft) }
     var source by remember { mutableStateOf(value) }
     var lastLocale by remember { mutableStateOf(locale) }
     var committed by remember { mutableStateOf(value) }
@@ -141,6 +142,7 @@ fun NumberField(
         multiline = false,
         rows = 1,
         maxLength = null,
+        edit = edit,
         inputModifier =
             Modifier
                 .onFocusChanged {
@@ -148,6 +150,7 @@ fun NumberField(
                     focused = it.isFocused
                 }
                 .onPreviewKeyEvent { event ->
+                    if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                     if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
                         Key.DirectionUp -> {

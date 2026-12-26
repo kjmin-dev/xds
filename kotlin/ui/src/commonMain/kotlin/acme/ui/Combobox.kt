@@ -247,6 +247,7 @@ private fun <T> TypedCombobox(
     val chosenLabel = options.firstOrNull { it.value == value }?.label.orEmpty()
     // What the field holds: the chosen label, until the person types. Typing narrows the list.
     var text by remember(chosenLabel) { mutableStateOf(initialQuery ?: chosenLabel) }
+    val edit = remember { FieldEdit(text) }
     var typing by remember { mutableStateOf(initialQuery != null) }
     var open by remember { mutableStateOf(initialQuery != null) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
@@ -319,6 +320,7 @@ private fun <T> TypedCombobox(
                 }
             }
             .onPreviewKeyEvent { event ->
+                if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val enabledRows = shown.map { it.enabled }
                 when (event.key) {
@@ -356,6 +358,7 @@ private fun <T> TypedCombobox(
                     expand { open = true; true }
                 }
             },
+        edit = edit,
         anchored = {
             if (open) {
                 val gap = with(density) { Space.s1.roundToPx() }
@@ -574,6 +577,7 @@ private fun <T> TypedMultiCombobox(
     val chosenOptions = options.filter { it.value in values }
     val chosenLabels = chosenOptions.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
     var query by remember { mutableStateOf(initialQuery.orEmpty()) }
+    val edit = remember { FieldEdit(query) }
     var open by remember { mutableStateOf(initialQuery != null) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
     var hadFocus by remember { mutableStateOf(false) }
@@ -646,6 +650,7 @@ private fun <T> TypedMultiCombobox(
                     }
                 }
                 .onPreviewKeyEvent { event ->
+                    if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val enabledRows = shown.map { it.enabled }
                     when (event.key) {
@@ -683,6 +688,7 @@ private fun <T> TypedMultiCombobox(
                         expand { open = true; true }
                     }
                 },
+            edit = edit,
             anchored = {
                 if (open) {
                     val gap = with(density) { Space.s1.roundToPx() }

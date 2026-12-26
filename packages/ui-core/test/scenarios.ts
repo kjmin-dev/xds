@@ -7,7 +7,7 @@ import { appShell } from "./scenarios/app-shell.ts";
 import { barList } from "./scenarios/bar-list.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { buttonGroup } from "./scenarios/button-group.ts";
-import { calendar } from "./scenarios/calendar.ts";
+import { calendar, calendarMonths } from "./scenarios/calendar.ts";
 import { carousel } from "./scenarios/carousel.ts";
 import { chart } from "./scenarios/chart.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
@@ -105,6 +105,7 @@ export const SCREENS = {
   breadcrumb: breadcrumb(),
   "button-group": buttonGroup(),
   calendar: calendar(),
+  "calendar-months": calendarMonths(),
   carousel: carousel(),
   chart: chart(),
   "checkbox-group": checkboxGroup(),

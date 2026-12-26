@@ -1,17 +1,21 @@
 <script setup lang="ts">
+// Inline calendar grid for choosing a single day without a popup or sheet. The keys are
+// DatePicker's, and a `value` the app sets is shown in its month.
 import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   CALENDAR_PARTS,
   type CalendarBaseProps,
+  createCalendarFocus,
   DATE_PICKER_NAV_CLASS,
   datePickerLocale,
   datePickerMachineProps,
   type IsoDate,
   rootPart,
+  showCalendarValue,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId } from "vue";
+import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 
@@ -39,10 +43,32 @@ const service = useMachine(
   })),
 );
 const api = computed(() => datePicker.connect(service, normalizeProps));
+const root = useTemplateRef<HTMLDivElement>("root");
+const focus = createCalendarFocus();
+let unfollow: (() => void) | undefined;
+onMounted(() => {
+  if (root.value) unfollow = focus.follow(root.value);
+});
+onBeforeUnmount(() => unfollow?.());
+// Once the machine has the value too.
+watch(
+  () => props.value,
+  () => showCalendarValue(api.value, props),
+  { flush: "post" },
+);
+watch(
+  [() => api.value.focusedValue.toString(), () => api.value.visibleRange.start.toString()],
+  () => focus.keep(root.value),
+  { flush: "post" },
+);
 </script>
 
 <template>
+  <!-- Zag's content, where the machine looks for the day a key moves the focus to. -->
   <div
+    v-bind="api.getContentProps()"
+    ref="root"
+    :tabindex="undefined"
     role="group"
     :aria-label="label"
     :data-disabled="disabled ? '' : undefined"

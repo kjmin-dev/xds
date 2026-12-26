@@ -498,12 +498,14 @@ mod tests {
         let clamped_zero = step_value(Some(-1.0), 1.0, 1.0, None, Some(-0.0));
         assert_eq!(clamped_zero.to_bits(), 0.0_f64.to_bits());
     }
+    // behavior: NumberField.readsSeparators
     #[test]
     fn parse_handles_separators_minus_and_negative_zero() {
         assert_eq!(parse("1,2.3", "de-DE"), NumberEdit::Invalid);
         assert_eq!(parse("1.5", "de-DE"), NumberEdit::Invalid);
         assert_eq!(parse("1..000", "de-DE"), NumberEdit::Invalid);
         assert_eq!(parse("1.234,5", "de-DE"), NumberEdit::Value(1234.5));
+        assert_eq!(parse("1,5", "en-US"), NumberEdit::Invalid);
         assert_eq!(parse("1,234.5", "en-US"), NumberEdit::Value(1234.5));
         assert_eq!(parse("1,23.5", "en-US"), NumberEdit::Invalid);
         assert_eq!(parse("1 234,5", "fr-FR"), NumberEdit::Value(1234.5));

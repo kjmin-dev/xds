@@ -9358,6 +9358,16 @@
             "kotlin-compose"
           ],
           "note": "While an input method composes, Enter and Escape are its own, and so are the arrow keys: the number is neither committed nor stepped. Once the composition is over they are the field's again."
+        },
+        "readsSeparators": {
+          "clients": [
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "note": "A separator of thousands of the field's `locale` counts only where it groups them: in `en-US`, `1,500` is fifteen hundred and `1,5` is no number, not fifteen. A text that is no number leaves the value as it was, and leaving the field shows that value again."
         }
       }
     },

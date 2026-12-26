@@ -56,17 +56,28 @@ public struct AcmeNumberField: View {
         guard let value else { return "" }
         return formatter(locale).string(from: NSNumber(value: value)) ?? String(value)
     }
+    /// The digits of the whole part, or nil where a separator does not stand between thousands.
+    ///
+    /// The key of the decimal pad is the decimal separator of the phone's region, not of the
+    /// field's locale, so to drop the comma of "1,5" would make fifteen of one and a half.
+    private static func ungroup(_ whole: String, by separator: String?) -> String? {
+        guard let separator, !separator.isEmpty else { return whole }
+        let spaces: Set<Character> = [" ", "\u{202F}", "\u{00A0}"]
+        let groups =
+            separator.allSatisfy(spaces.contains)
+            ? whole.split(omittingEmptySubsequences: false, whereSeparator: spaces.contains)
+                .map(String.init)
+            : whole.components(separatedBy: separator)
+        guard groups.count > 1 else { return whole }
+        // India groups by two above the thousands.
+        guard (1...3).contains(groups[0].count), groups[groups.count - 1].count == 3,
+            groups.dropFirst().dropLast().allSatisfy({ (2...3).contains($0.count) })
+        else { return nil }
+        return groups.joined()
+    }
     static func parse(_ text: String, locale: String) -> Double? {
         let formatter = formatter(locale)
         var normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let group = formatter.groupingSeparator, !group.isEmpty {
-            normalized = normalized.replacingOccurrences(of: group, with: "")
-            if group == "\u{202F}" || group == "\u{00A0}" {
-                normalized = normalized.replacingOccurrences(of: " ", with: "")
-            }
-        }
-        normalized = normalized
-            .replacingOccurrences(of: formatter.decimalSeparator, with: ".")
             .replacingOccurrences(of: formatter.minusSign, with: "-")
         let zeroText = formatter.zeroSymbol ?? formatter.string(from: 0)
         if let zeroScalar = zeroText?.unicodeScalars.first, zeroScalar != "0" {
@@ -77,6 +88,15 @@ public struct AcmeNumberField: View {
                 }
             }
         }
+        var sign = ""
+        if let first = normalized.first, first == "-" || first == "+" {
+            sign = String(normalized.removeFirst())
+        }
+        var parts = normalized.components(separatedBy: formatter.decimalSeparator)
+        guard parts.count <= 2, let whole = ungroup(parts[0], by: formatter.groupingSeparator)
+        else { return nil }
+        parts[0] = whole
+        normalized = sign + parts.joined(separator: ".")
         guard
             normalized.range(
                 of: "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$", options: .regularExpression)

@@ -1,0 +1,1 @@
+- **Menu** — On React Native an item can open a Dialog, an AlertDialog or a BottomSheet: on iOS it never came up, because the menu's own sheet was still leaving. An item's `onSelect` is now called once the sheet is gone, about 0.4 s after the press (at once with reduced motion), on iOS and Android, and only once however often a row is pressed. SplitButton's `onSelect` too.

@@ -1,0 +1,1 @@
+- **DiffView** — On React Native a line of a type it does not know is drawn as one that did not change, as on the web, instead of ending the screen (`unified`) or hanging the app (`split`).

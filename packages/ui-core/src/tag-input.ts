@@ -128,6 +128,47 @@ export function tagInputKey(
   }
 }
 
+/** What an `input` and a `compositionend` event say of the text that was typed. */
+type TypedText = {
+  readonly type: string;
+  readonly data?: string | null;
+  readonly inputType?: string;
+  readonly isComposing?: boolean;
+};
+
+/**
+ * For the `input` and the `compositionend` of the field: makes a tag of the text once a comma was
+ * typed that `tagInputKey` left to an input method, which had the key while it composed a
+ * syllable. Some input methods take the syllable and then type the comma, and some take both at
+ * once, which only the end of the composition tells. A comma in a composition that is still open,
+ * in the middle of what one ends with, or in text that is pasted makes no tag.
+ *
+ * `add` is given the text without the comma, and says whether it became a tag. The field is set
+ * here to what is left, since the event of the one may follow that of the other. Returns whether
+ * there was such a comma.
+ */
+export function takeTypedComma(
+  { type, data, inputType, isComposing }: TypedText,
+  field: HTMLInputElement,
+  add: (text: string) => boolean,
+): boolean {
+  const typed =
+    type === "compositionend"
+      ? Boolean(data) && data?.indexOf(",") === (data?.length ?? 0) - 1
+      : !isComposing && inputType === "insertText" && data === ",";
+  const caret = field.selectionStart ?? field.value.length;
+  if (!typed || field.value[caret - 1] !== ",") return false;
+  const text = field.value.slice(0, caret - 1) + field.value.slice(caret);
+  if (!text.trim()) return false;
+  if (add(text)) {
+    field.value = "";
+  } else {
+    field.value = text;
+    field.setSelectionRange(caret - 1, caret - 1);
+  }
+  return true;
+}
+
 /** The id of a suggestion, for the field to point at. */
 export const tagSuggestionId = (listId: string, index: number) => `${listId}-${index}`;
 

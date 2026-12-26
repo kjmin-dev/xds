@@ -4036,6 +4036,12 @@
             "kotlin-compose"
           ],
           "note": "While an input method composes, Enter and Escape are its own, and so are the arrow keys: no option is chosen and the list stays as it is. Once the composition is over they are the field's again."
+        },
+        "omitsDisabledValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
         }
       }
     },
@@ -4780,6 +4786,14 @@
           "symbol": "AcmeDatePicker"
         }
       },
+      "behaviors": {
+        "omitsDisabledValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
+        }
+      },
       "differences": [
         {
           "clients": [
@@ -5204,13 +5218,22 @@
         "checks": "error"
       },
       "behaviors": {
-        "reachesEveryMonth": {
-          "note": "The sheet lists every month from `min` to `max`. Without `min` it starts a year before the month it opens on, and without `max` it ends two years after it.",
+        "countsDaysFromTheStart": {
+          "note": "`minLength` and `maxLength` count the days the end is after the start, which are the nights of a stay. A day they rule out cannot be chosen as the end.",
           "clients": [
+            "web",
+            "desktop-gpui",
             "mobile-react-native",
             "kotlin-compose",
+            "dart-flutter",
             "ios-swiftui"
           ]
+        },
+        "omitsDisabledValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
         },
         "opensOnTheStart": {
           "note": "The calendar opens on the start's month, however far it is.",
@@ -5220,14 +5243,11 @@
             "ios-swiftui"
           ]
         },
-        "countsDaysFromTheStart": {
-          "note": "`minLength` and `maxLength` count the days the end is after the start, which are the nights of a stay. A day they rule out cannot be chosen as the end.",
+        "reachesEveryMonth": {
+          "note": "The sheet lists every month from `min` to `max`. Without `min` it starts a year before the month it opens on, and without `max` it ends two years after it.",
           "clients": [
-            "web",
-            "desktop-gpui",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter",
             "ios-swiftui"
           ]
         },
@@ -15194,6 +15214,12 @@
         },
         "suggests": {
           "note": "While the field has the focus, the `suggestions` that hold what was typed are listed without those chosen already. Choosing one adds it, empties the field and keeps the focus."
+        },
+        "takesComposedComma": {
+          "clients": [
+            "web"
+          ],
+          "note": "A comma typed while an input method composes a syllable makes one tag, with that syllable, once the composition ends. A comma inside what it ends with stays in the text."
         }
       },
       "differences": [
@@ -16230,6 +16256,14 @@
           "symbol": "AcmeTimePicker"
         }
       },
+      "behaviors": {
+        "omitsDisabledValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
+        }
+      },
       "differences": [
         {
           "input": "touch",
@@ -16688,6 +16722,14 @@
         "ios-swiftui": {
           "source": "swift/ui/Sources/AcmeUI/Components/ToggleGroup.swift",
           "symbol": "AcmeToggleGroup"
+        }
+      },
+      "behaviors": {
+        "omitsDisabledValue": {
+          "clients": [
+            "web"
+          ],
+          "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
         }
       },
       "differences": [

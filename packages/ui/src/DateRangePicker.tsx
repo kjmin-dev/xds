@@ -84,7 +84,7 @@ const RangeDayCell = memo(
  * two ends are named by `startLabel` and `endLabel` before the day.
  */
 export function DateRangePicker({ onChange, className, style, ...props }: DateRangePickerProps) {
-  const { label, value, placeholder, description, error, startName, endName } = props;
+  const { label, value, placeholder, description, error, startName, endName, disabled } = props;
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
@@ -194,9 +194,11 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
       </div>
       {/* What a form submits. Zag gives the names to its text inputs, which are not drawn. */}
       {startName !== undefined && (
-        <input type="hidden" name={startName} value={value?.start ?? ""} />
+        <input type="hidden" name={startName} value={value?.start ?? ""} disabled={disabled} />
       )}
-      {endName !== undefined && <input type="hidden" name={endName} value={value?.end ?? ""} />}
+      {endName !== undefined && (
+        <input type="hidden" name={endName} value={value?.end ?? ""} disabled={disabled} />
+      )}
       {present && (
         <Portal>
           {api.open && (

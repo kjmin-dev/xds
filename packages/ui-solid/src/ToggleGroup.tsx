@@ -109,7 +109,7 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
       </For>
       <Show when={props.name !== undefined}>
         <For each={active()}>
-          {(value) => <input type="hidden" name={props.name} value={value} />}
+          {(value) => <input type="hidden" name={props.name} value={value} disabled={disabled()} />}
         </For>
       </Show>
     </div>

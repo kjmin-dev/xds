@@ -106,7 +106,14 @@ const onItemKeyDown = (event: KeyboardEvent, optionDisabled?: boolean) => {
       <span v-if="!(option.iconOnly && option.icon)" :class="PARTS.label">{{ option.label }}</span>
     </button>
     <template v-if="name !== undefined">
-      <input v-for="value in active" :key="value" type="hidden" :name="name" :value="value" />
+      <input
+        v-for="value in active"
+        :key="value"
+        type="hidden"
+        :name="name"
+        :value="value"
+        :disabled="disabled"
+      />
     </template>
   </div>
 </template>

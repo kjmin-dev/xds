@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addTagValue, filterTagSuggestions, tagInputKey } from "./tag-input.ts";
+import { addTagValue, filterTagSuggestions, tagInputKey, takeTypedComma } from "./tag-input.ts";
 
 const closed = { open: false, active: -1 };
 const open = (active = -1) => ({ open: true, active });
@@ -52,4 +52,57 @@ test("Escape closes the list, and is the page's once it is closed", () => {
 test("Backspace removes the last tag only in an empty field", () => {
   assert.deepEqual(press("Backspace"), { type: "remove-last" });
   assert.equal(press("Backspace", open(), "a"), undefined);
+});
+
+/** A field of the DOM as far as `takeTypedComma` reads and writes one. */
+const field = (value: string, caret = value.length) => {
+  const element = {
+    value,
+    selectionStart: caret,
+    setSelectionRange: (start: number) => {
+      element.selectionStart = start;
+    },
+  };
+  return element as unknown as HTMLInputElement;
+};
+const typed = { type: "input", inputType: "insertText", data: ",", isComposing: false };
+const ended = (data: string) => ({ type: "compositionend", data });
+const refuse = () => false;
+
+/** The text that became a tag, and what is left in the field. */
+function take(event: Parameters<typeof takeTypedComma>[0], input: HTMLInputElement) {
+  const tags: string[] = [];
+  const taken = takeTypedComma(event, input, (text) => tags.push(text) > 0);
+  return { taken, tags, left: input.value };
+}
+
+// behavior: TagInput.takesComposedComma
+test("a comma an input method typed makes a tag of the text without it", () => {
+  const made = { taken: true, tags: ["서울"], left: "" };
+  // After the syllable was taken, and together with it.
+  assert.deepEqual(take(typed, field("서울,")), made);
+  assert.deepEqual(take(ended("울,"), field("서울,")), made);
+  assert.deepEqual(take(typed, field("서,울", 2)), made);
+});
+
+test("no other comma makes a tag", () => {
+  const kept = (event: Parameters<typeof takeTypedComma>[0], value: string) =>
+    assert.deepEqual(take(event, field(value)), { taken: false, tags: [], left: value });
+  // The composition is still open.
+  kept({ ...typed, inputType: "insertCompositionText", data: "울,", isComposing: true }, "서울,");
+  // Pasted, or inside what a composition ends with.
+  kept({ ...typed, inputType: "insertFromPaste", data: null }, "a,b,");
+  kept(ended("서울,부산"), "서울,부산");
+  kept(ended("서,울,"), "서,울,");
+  kept(ended("울"), "서울");
+  kept(ended(""), "a,");
+  // Nothing to make a tag of.
+  kept(typed, ",");
+});
+
+test("text that is refused stays, without the comma and with the caret where it was", () => {
+  const input = field("서,울", 2);
+  assert.equal(takeTypedComma(typed, input, refuse), true);
+  assert.equal(input.value, "서울");
+  assert.equal(input.selectionStart, 1);
 });

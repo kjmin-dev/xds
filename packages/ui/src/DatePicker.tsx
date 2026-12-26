@@ -49,7 +49,7 @@ export type DatePickerProps = DatePickerBaseProps &
  * and today is the current date.
  */
 export function DatePicker({ onChange, className, style, ...props }: DatePickerProps) {
-  const { label, value, placeholder, description, error, name } = props;
+  const { label, value, placeholder, description, error, name, disabled } = props;
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
@@ -118,7 +118,9 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
         </span>
       </div>
       {/* What a form submits. Zag gives the name to its text input, which is not drawn. */}
-      {name !== undefined && <input type="hidden" name={name} value={value ?? ""} />}
+      {name !== undefined && (
+        <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />
+      )}
       {present && (
         <Portal>
           {api.open && (

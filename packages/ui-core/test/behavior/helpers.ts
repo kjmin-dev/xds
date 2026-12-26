@@ -1,7 +1,7 @@
 // What the checks of more than one component use.
 
 import { vi } from "vitest";
-import { type Locator, page, userEvent } from "vitest/browser";
+import { cdp, type Locator, page, userEvent } from "vitest/browser";
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -35,6 +35,33 @@ export function pressInComposition(element: Element, key: string): boolean {
     ),
   );
 }
+
+/** Whether the browser takes the commands of an input method (`inputMethod`): Chrome alone does. */
+export const HAS_INPUT_METHOD =
+  typeof navigator !== "undefined" && /Chrome/.test(navigator.userAgent);
+
+/** What an input method does in the focused field, by the browser's own commands for one. */
+export const inputMethod = {
+  /** Shows `text` as what is being composed, in place of what was. */
+  compose: (text: string) =>
+    send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    }),
+  /** Ends the composition with `text`, or types it where none is open. */
+  commit: (text: string) => send("Input.insertText", { text }),
+  /** The key the person pressed, as the page is told of it: the input method has it. */
+  key: (key: string) =>
+    send("Input.dispatchKeyEvent", { type: "rawKeyDown", windowsVirtualKeyCode: 229, key }),
+};
+
+// The session's type comes with the provider of the browser, which this package does not name.
+const send = (method: string, params: object) =>
+  (cdp() as unknown as { send(method: string, params: object): Promise<unknown> }).send(
+    method,
+    params,
+  );
 
 /** Whether a press in the middle of the element reaches it, with nothing drawn over it. */
 export const takesPress = (element: Element) => {

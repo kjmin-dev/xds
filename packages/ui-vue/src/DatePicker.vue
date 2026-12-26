@@ -134,7 +134,13 @@ watch(
       <span :id="ids.error" class="acme-date-picker__error" aria-live="polite">{{ error }}</span>
     </div>
     <!-- What a form submits. Zag gives the name to its text input, which is not drawn. -->
-    <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
+    <input
+      v-if="name !== undefined"
+      type="hidden"
+      :name="name"
+      :value="value ?? ''"
+      :disabled="disabled"
+    />
     <Portal v-if="present">
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
            calendar until it hands it back to the field. -->

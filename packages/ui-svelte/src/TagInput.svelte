@@ -25,6 +25,7 @@
     tagInputAttributes,
     tagInputKey,
     tagSuggestionId,
+    takeTypedComma,
     type TagSuggestionState,
   } from "@acme/ui-core";
   import { untrack } from "svelte";
@@ -75,11 +76,18 @@
 
   function commit(raw: string) {
     const next = addTagValue(current, raw, { maxTags, allowDuplicates });
-    if (!next) return;
+    if (!next) return false;
     if (values === undefined) uncontrolled = next;
     onValuesChange?.(next);
     draft = "";
     list = OPEN;
+    return true;
+  }
+
+  function addTyped(text: string) {
+    draft = text;
+    list = OPEN;
+    return commit(text);
   }
 
   function remove(index: number) {
@@ -145,9 +153,11 @@
       onfocus={() => (list = OPEN)}
       onblur={() => (list = CLOSED)}
       oninput={(event) => {
+        if (takeTypedComma(event as unknown as InputEvent, event.currentTarget, addTyped)) return;
         draft = event.currentTarget.value;
         list = OPEN;
       }}
+      oncompositionend={(event) => takeTypedComma(event, event.currentTarget, addTyped)}
       onkeydown={onKeyDown}
     />
   </div>

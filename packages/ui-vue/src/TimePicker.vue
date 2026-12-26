@@ -205,7 +205,13 @@ const content = computed(() => {
       <span :id="ids.error" class="acme-time-picker__error" aria-live="polite">{{ error }}</span>
     </div>
     <!-- What a form submits: the time as HH:MM, where the field shows it on the locale's clock. -->
-    <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
+    <input
+      v-if="name !== undefined"
+      type="hidden"
+      :name="name"
+      :value="value ?? ''"
+      :disabled="disabled"
+    />
     <Portal v-if="present">
       <div
         v-if="api.open"

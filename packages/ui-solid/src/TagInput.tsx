@@ -11,6 +11,7 @@ import {
   tagInputKey,
   tagSuggestionId,
   type TagSuggestionState,
+  takeTypedComma,
   rootPart,
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
@@ -56,11 +57,18 @@ export function TagInput(props: TagInputProps) {
       maxTags: props.maxTags,
       allowDuplicates: props.allowDuplicates,
     });
-    if (!next) return;
+    if (!next) return false;
     if (!isControlled(props, "values")) setUncontrolled(next);
     props.onValuesChange?.(next);
     setDraft("");
     setList(OPEN);
+    return true;
+  };
+
+  const addTyped = (text: string) => {
+    setDraft(text);
+    setList(OPEN);
+    return commit(text);
   };
 
   const remove = (index: number) => {
@@ -132,8 +140,12 @@ export function TagInput(props: TagInputProps) {
           onFocus={() => setList(OPEN)}
           onBlur={() => setList(CLOSED)}
           onInput={(event) => {
+            if (takeTypedComma(event, event.currentTarget, addTyped)) return;
             setDraft(event.currentTarget.value);
             setList(OPEN);
+          }}
+          onCompositionEnd={(event) => {
+            takeTypedComma(event, event.currentTarget, addTyped);
           }}
           onKeyDown={onKeyDown}
         />

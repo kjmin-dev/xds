@@ -771,6 +771,7 @@ export {
   type TagInputBaseProps,
   tagInputKey,
   type TagInputSize,
+  takeTypedComma,
   tagSuggestionId,
   type TagSuggestionState,
 } from "./tag-input.ts";

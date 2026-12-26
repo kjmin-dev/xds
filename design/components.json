@@ -8363,6 +8363,14 @@
             "message": "A press on a Menu's trigger opens the menu, so the trigger sends no action of its own: leave `onPress` out of it."
           }
         ]
+      },
+      "behaviors": {
+        "itemsOpenOverlays": {
+          "note": "An item's `onSelect` can open a Dialog, an AlertDialog or a BottomSheet. It is called once for a choice; on a phone, where the menu is a sheet, after that sheet is gone, since iOS shows one window over the screen at a time.",
+          "clients": [
+            "mobile-react-native"
+          ]
+        }
       }
     },
     {

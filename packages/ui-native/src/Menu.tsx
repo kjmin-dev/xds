@@ -6,6 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -19,7 +20,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { FlatList, ScrollView } from "react-native-gesture-handler";
-import { BottomSheet, useSheetList } from "./BottomSheet.tsx";
+import { DepartingSheet, useSheetList } from "./BottomSheet.tsx";
 import { Icon, type IconGlyph } from "./Icon.tsx";
 import { type MenuRowKind, menuRowOffsets } from "./menuRows.ts";
 import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menuTrigger.ts";
@@ -39,7 +40,10 @@ export type MenuItem =
       /** An icon before the label. */
       icon?: IconGlyph;
       shortcut?: string;
-      /** Called when the person chooses the item. The menu closes itself. */
+      /**
+       * Called when the person chooses the item, once the menu has closed itself and is gone, so
+       * that it can open a dialog or another sheet.
+       */
       onSelect: () => void;
       /** An item that destroys something. */
       danger?: boolean;
@@ -77,8 +81,8 @@ export type MenuProps = {
 
 /**
  * A list of actions that opens from a control. On a touch screen the items are rows of a
- * bottom sheet: choosing one calls its `onSelect` and closes the sheet; a tap outside, a drag
- * down or the back button closes it without choosing.
+ * bottom sheet: choosing one closes the sheet and then calls its `onSelect`; a tap outside, a
+ * drag down or the back button closes it without choosing.
  */
 export function Menu({
   trigger,
@@ -92,6 +96,25 @@ export function Menu({
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen);
   const pressKey = triggerMode === "context" ? "onLongPress" : "onPress";
+  // The item that was chosen, until the sheet is gone.
+  const chosen = useRef<{ onSelect: () => void } | null>(null);
+  const handOver = useCallback(() => {
+    const item = chosen.current;
+    chosen.current = null;
+    item?.onSelect();
+  }, []);
+  useEffect(
+    () => () => {
+      // A menu taken away while it closes still owes the app the choice. A frame later its window
+      // is away with it.
+      if (chosen.current) requestAnimationFrame(handOver);
+    },
+    [handOver],
+  );
+  useEffect(() => {
+    // Opened again before the sheet was gone.
+    if (open) handOver();
+  }, [open, handOver]);
   const activate = () => {
     trigger.props[pressKey]?.();
     setOpen(true);
@@ -102,8 +125,9 @@ export function Menu({
   const select = useCallback(
     (index: number) => {
       const item = latestRef.current[index];
-      if (!item || item.type === "separator") return;
-      item.onSelect();
+      // The rows can still be pressed while the sheet is on its way out.
+      if (!item || item.type === "separator" || chosen.current) return;
+      chosen.current = item;
       setOpen(false);
     },
     [latestRef],
@@ -132,7 +156,13 @@ export function Menu({
           )}
         </MenuLongPress>
       </MenuOpen>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={label} style={style}>
+      <DepartingSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        onGone={handOver}
+        title={label}
+        style={style}
+      >
         <MenuList
           role="menu"
           label={label}
@@ -155,7 +185,7 @@ export function Menu({
             )
           }
         />
-      </BottomSheet>
+      </DepartingSheet>
     </>
   );
 }

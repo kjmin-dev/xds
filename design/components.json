@@ -3977,6 +3977,20 @@
           "values"
         ],
         "checks": "error"
+      },
+      "behaviors": {
+        "choosesOption": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "A press on an option, or Enter, chooses it and leaves the focus in the field. With several to choose the list stays open. A press outside closes it, and the field has the chosen label back."
+        },
+        "closesListFirst": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "Escape closes the open list alone. The next one is for what is around the field, such as a Dialog."
+        }
       }
     },
     {

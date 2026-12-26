@@ -1588,32 +1588,36 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                           showWhenUnlinked: false,
                           child: Align(
                             alignment: AlignmentDirectional.topStart,
-                            child: OverlayRegion(
-                              outer: around,
-                              group: _tapGroup,
-                              child: Container(
-                                width: _width,
-                                constraints: BoxConstraints(
-                                  maxHeight: maxHeight,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: c.menuBackground,
-                                  border: Border.all(
-                                    color: c.menuBorder,
-                                    width: theme.border.widthThin,
+                            // A press here is one in the field, which would otherwise lose the
+                            // focus as a mouse goes down and close the list before it comes up.
+                            child: TextFieldTapRegion(
+                              child: OverlayRegion(
+                                outer: around,
+                                group: _tapGroup,
+                                child: Container(
+                                  width: _width,
+                                  constraints: BoxConstraints(
+                                    maxHeight: maxHeight,
                                   ),
-                                  borderRadius: BorderRadius.circular(
-                                    theme.radius.md,
+                                  decoration: BoxDecoration(
+                                    color: c.menuBackground,
+                                    border: Border.all(
+                                      color: c.menuBorder,
+                                      width: theme.border.widthThin,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      theme.radius.md,
+                                    ),
+                                    boxShadow: [
+                                      theme.shadow.overlay.toBoxShadow(),
+                                    ],
                                   ),
-                                  boxShadow: [
-                                    theme.shadow.overlay.toBoxShadow(),
-                                  ],
-                                ),
-                                padding: EdgeInsets.all(theme.space.s1),
-                                child: _list(
-                                  context,
-                                  highlighted: _active,
-                                  maxHeight: maxHeight,
+                                  padding: EdgeInsets.all(theme.space.s1),
+                                  child: _list(
+                                    context,
+                                    highlighted: _active,
+                                    maxHeight: maxHeight,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1627,9 +1631,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                             _move(1),
                         const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
                             _move(-1),
-                        const SingleActivator(LogicalKeyboardKey.escape): () {
-                          if (_overlay.isShowing) _close();
-                        },
+                        // With the list closed it is for what is around the field, as a Dialog.
+                        if (showing)
+                          const SingleActivator(LogicalKeyboardKey.escape):
+                              _close,
                       },
                       child: Semantics(
                         expanded: showing,
@@ -1643,6 +1648,8 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                               _choose(_shown[index]);
                             }
                           },
+                          // Losing it would close the list of several.
+                          keepsFocus: true,
                           onFocusChanged: (focused) {
                             if (!focused) _restore();
                           },

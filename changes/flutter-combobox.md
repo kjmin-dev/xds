@@ -1,0 +1,1 @@
+- **Combobox** — In Flutter with a mouse, a click on an option chooses it: the field gave up the focus as the button went down, which closed the list before it came up. Enter chooses an option and leaves the focus in the field, so the list of `Combobox.multiple` stays open, and Escape with the list closed reaches a Dialog around the field.

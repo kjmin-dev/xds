@@ -2,17 +2,29 @@ import { search } from "@acme/tokens/icons";
 import {
   COMMAND_PALETTE_PARTS,
   type CommandPaletteBaseProps,
+  captureFocusOrigin,
   classes,
   commandIndexMap,
+  commandPaletteKey,
+  commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
-  isCompositionKey,
-  lastEnabledCommandIndex,
-  nextEnabledCommandIndex,
+  keepComposedEscape,
   rootPart,
+  trackPointerFocus,
 } from "@acme/ui-core";
-import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import * as dialog from "@zag-js/dialog";
+import { normalizeProps, useMachine } from "@zag-js/solid";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onSettled,
+  Show,
+} from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -29,12 +41,19 @@ export type CommandPaletteProps = CommandPaletteBaseProps &
 
 const ROOT = rootPart("CommandPalette");
 
+/**
+ * Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus
+ * goes to its field and stays inside, and returns to where it was when it closes.
+ */
 export function CommandPalette(props: CommandPaletteProps) {
   const labels = useLabels();
   const [query, setQuery] = createSignal("");
   const [activeIndex, setActiveIndex] = createSignal(0);
   const listId = createUniqueId();
+  const id = createUniqueId();
   let inputEl: HTMLInputElement | undefined;
+  let surface: HTMLDivElement | undefined;
+  let opener: HTMLElement | null = null;
 
   const emptyText = () => props.empty ?? labels().noMatches;
   const filtered = createMemo(() => (props.open ? filterCommands(props.commands, query()) : []));
@@ -78,63 +97,62 @@ export function CommandPalette(props: CommandPaletteProps) {
     },
   );
 
+  onSettled(() => {
+    trackPointerFocus();
+  });
   createEffect(
     () => props.open,
     (isOpen) => {
       if (!isOpen) return;
+      opener = captureFocusOrigin(surface);
       setQuery("");
       setActiveIndex(firstEnabledCommandIndex(props.commands));
-      queueMicrotask(() => inputEl?.focus());
+      return keepComposedEscape();
     },
   );
+  const service = useMachine(dialog.machine, () => ({
+    id,
+    ...commandPaletteOptions({
+      open: props.open,
+      label: props.label,
+      onOpenChange: (open) => props.onOpenChange?.(open),
+    }),
+    initialFocusEl: () => inputEl ?? null,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  }));
+  const api = createMemo(() => dialog.connect(service, normalizeProps));
+  const isOpen = createMemo(() => api().open);
 
   const choose = (id: string) => {
     props.onSelect?.(id);
     props.onOpenChange?.(false);
   };
 
-  const onInputKeyDown = (event: KeyboardEvent) => {
-    if (isCompositionKey(event)) return;
-    const items = filtered();
-    const current = clampedActive();
-    if (event.key === "Escape") {
-      event.preventDefault();
-      props.onOpenChange?.(false);
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex(nextEnabledCommandIndex(items, current, 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex(nextEnabledCommandIndex(items, current, -1));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setActiveIndex(firstEnabledCommandIndex(items));
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setActiveIndex(lastEnabledCommandIndex(items));
-    } else if (event.key === "Enter" && current >= 0) {
-      const target = items[current];
-      if (target && !target.disabled) {
-        event.preventDefault();
-        choose(target.id);
-      }
+  const onKeyDown = (event: KeyboardEvent) => {
+    const action = commandPaletteKey(event, filtered(), clampedActive());
+    if (!action) return;
+    event.preventDefault();
+    if (action.type === "choose") {
+      choose(action.id);
+      return;
     }
+    setActiveIndex(action.index);
+    // The field names the highlighted command to assistive technology.
+    inputEl?.focus();
   };
 
   return (
-    <Show when={props.open}>
+    <Show when={isOpen()}>
       <Portal>
         <div {...rootAttributes(props)} class={classes(ROOT, props.class)} style={props.style}>
-          <div
-            class={COMMAND_PALETTE_PARTS.backdrop}
-            aria-hidden="true"
-            onClick={() => props.onOpenChange?.(false)}
-          />
-          <div class={COMMAND_PALETTE_PARTS.positioner}>
+          <div {...api().getBackdropProps()} class={COMMAND_PALETTE_PARTS.backdrop} />
+          <div {...api().getPositionerProps()} class={COMMAND_PALETTE_PARTS.positioner}>
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog, by the role among Zag's props */}
             <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={props.label}
+              {...api().getContentProps()}
+              ref={(element) => (surface = element)}
+              onKeyDown={onKeyDown}
               class={COMMAND_PALETTE_PARTS.surface}
             >
               <div class={COMMAND_PALETTE_PARTS.search}>
@@ -156,7 +174,6 @@ export function CommandPalette(props: CommandPaletteProps) {
                     setQuery(event.currentTarget.value);
                     setActiveIndex(0);
                   }}
-                  onKeyDown={onInputKeyDown}
                 />
               </div>
               <div
@@ -191,6 +208,8 @@ export function CommandPalette(props: CommandPaletteProps) {
                                   id={`${listId}-${item.id}`}
                                   type="button"
                                   role="option"
+                                  // The arrow keys reach it, from the field.
+                                  tabindex={-1}
                                   aria-selected={isActive() ? "true" : "false"}
                                   aria-disabled={item.disabled ? "true" : undefined}
                                   data-active={isActive() ? "true" : undefined}

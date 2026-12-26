@@ -1,7 +1,19 @@
 <script setup lang="ts">
-import { ALERT_DIALOG_PARTS, type AlertDialogBaseProps, rootPart } from "@acme/ui-core";
-import { computed, nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
-import Button from "./Button.vue";
+// Modal confirmation dialog for important or destructive actions. Blocks accidental scrim
+// dismissal and moves initial focus to the safe cancel button. The focus stays inside, and returns
+// to where it was when it closes.
+import {
+  ALERT_DIALOG_PARTS,
+  type AlertDialogBaseProps,
+  alertDialogOptions,
+  buttonClass,
+  captureFocusOrigin,
+  rootPart,
+  trackPointerFocus,
+} from "@acme/ui-core";
+import * as dialog from "@zag-js/dialog";
+import { normalizeProps, useMachine } from "@zag-js/vue";
+import { computed, onMounted, useId, useTemplateRef, watch } from "vue";
 import { useDefaults } from "./defaults.ts";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
@@ -22,39 +34,14 @@ const emit = defineEmits<{
 
 const defaults = useDefaults("AlertDialog", () => ({ tone: props.tone }));
 const labels = useLabels();
-const titleId = useId();
-const descriptionId = useId();
-const cancelWrap = useTemplateRef<HTMLDivElement>("cancelWrap");
+const id = useId();
+const surface = useTemplateRef<HTMLDivElement>("surface");
+const cancelButton = useTemplateRef<HTMLButtonElement>("cancelButton");
+let opener: HTMLElement | null = null;
 
 const resolvedTone = computed(() => defaults.value.tone ?? "default");
 const resolvedConfirm = computed(() => props.confirmLabel ?? labels.value.confirm);
 const resolvedCancel = computed(() => props.cancelLabel ?? labels.value.cancel);
-
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === "Escape" && !props.loading) {
-    event.preventDefault();
-    emit("cancel");
-    emit("openChange", false);
-  }
-};
-
-watch(
-  () => props.open,
-  async (isOpen) => {
-    if (isOpen) {
-      window.addEventListener("keydown", onKeyDown);
-      await nextTick();
-      cancelWrap.value?.querySelector("button")?.focus();
-    } else {
-      window.removeEventListener("keydown", onKeyDown);
-    }
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onKeyDown);
-});
 
 const handleCancel = () => {
   if (props.loading) return;
@@ -66,40 +53,75 @@ const handleConfirm = () => {
   if (props.loading) return;
   emit("confirm");
 };
+
+onMounted(() => trackPointerFocus());
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) opener = captureFocusOrigin(surface.value);
+  },
+  { flush: "sync" },
+);
+const service = useMachine(
+  dialog.machine,
+  computed(() => ({
+    id,
+    ...alertDialogOptions({ open: props.open, loading: props.loading, cancel: handleCancel }),
+    initialFocusEl: () => cancelButton.value,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  })),
+);
+const api = computed(() => dialog.connect(service, normalizeProps));
 </script>
 
 <template>
-  <Portal v-if="open">
+  <Portal v-if="api.open">
     <div v-bind="$attrs" :class="rootPart('AlertDialog')">
-      <div :class="ALERT_DIALOG_PARTS.backdrop" aria-hidden="true" />
-      <div :class="ALERT_DIALOG_PARTS.positioner">
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          :aria-labelledby="titleId"
-          :aria-describedby="description ? descriptionId : undefined"
-          :class="ALERT_DIALOG_PARTS.surface"
-        >
+      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open. -->
+      <div
+        v-bind="api.getBackdropProps()"
+        :class="ALERT_DIALOG_PARTS.backdrop"
+        @mousedown.prevent
+      />
+      <div v-bind="api.getPositionerProps()" :class="ALERT_DIALOG_PARTS.positioner">
+        <div v-bind="api.getContentProps()" ref="surface" :class="ALERT_DIALOG_PARTS.surface">
           <div :class="ALERT_DIALOG_PARTS.header">
-            <h2 :id="titleId" :class="ALERT_DIALOG_PARTS.title">{{ title }}</h2>
-            <p v-if="description" :id="descriptionId" :class="ALERT_DIALOG_PARTS.description">
+            <h2 v-bind="api.getTitleProps()" :class="ALERT_DIALOG_PARTS.title">{{ title }}</h2>
+            <p
+              v-if="description"
+              v-bind="api.getDescriptionProps()"
+              :class="ALERT_DIALOG_PARTS.description"
+            >
               {{ description }}
             </p>
           </div>
           <div :class="ALERT_DIALOG_PARTS.actions">
-            <div ref="cancelWrap">
-              <Button variant="secondary" size="md" :disabled="loading" @press="handleCancel">
-                {{ resolvedCancel }}
-              </Button>
-            </div>
-            <Button
-              :variant="resolvedTone === 'danger' ? 'danger' : 'primary'"
-              size="md"
-              :disabled="loading"
-              @press="handleConfirm"
+            <!-- While it loads the buttons only say that they are disabled: the native attribute,
+                 which is all a Button has, would drop the focus of the person who has just
+                 pressed one. -->
+            <button
+              ref="cancelButton"
+              type="button"
+              :class="buttonClass({ variant: 'secondary', size: 'md' })"
+              :aria-disabled="loading || undefined"
+              @click="handleCancel"
+            >
+              {{ resolvedCancel }}
+            </button>
+            <button
+              type="button"
+              :class="
+                buttonClass({
+                  variant: resolvedTone === 'danger' ? 'danger' : 'primary',
+                  size: 'md',
+                })
+              "
+              :aria-disabled="loading || undefined"
+              @click="handleConfirm"
             >
               {{ resolvedConfirm }}
-            </Button>
+            </button>
           </div>
         </div>
       </div>

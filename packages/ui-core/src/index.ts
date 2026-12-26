@@ -27,6 +27,7 @@ export {
   ALERT_DIALOG_PARTS,
   type AlertDialogBaseProps,
   type AlertDialogTone,
+  alertDialogOptions,
 } from "./alert-dialog.ts";
 export { afterAnimations } from "./animation.ts";
 export {
@@ -244,13 +245,17 @@ export {
 } from "./combobox.ts";
 export {
   COMMAND_PALETTE_PARTS,
+  type CommandPaletteAction,
   type CommandPaletteBaseProps,
   type CommandPaletteGroup,
   type CommandPaletteItem,
   commandIndexMap,
+  commandPaletteKey,
+  commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
+  keepComposedEscape,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
 } from "./command-palette.ts";

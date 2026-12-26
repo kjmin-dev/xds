@@ -5,6 +5,9 @@ type State = {
   picked: string;
   loaded: "some" | "more" | "one" | "mixed";
   summoned: boolean;
+  editing: boolean;
+  inserting: boolean;
+  asking: boolean;
 };
 const { ui, el, screen } = builder<State>();
 
@@ -25,7 +28,15 @@ const LOADED = {
 
 export function commandPalette() {
   return screen(
-    { open: false, picked: "None", loaded: "some", summoned: false },
+    {
+      open: false,
+      picked: "None",
+      loaded: "some",
+      summoned: false,
+      editing: false,
+      inserting: false,
+      asking: false,
+    },
     el(
       "div",
       {},
@@ -48,7 +59,37 @@ export function commandPalette() {
         label: "Summoned",
         commands: COMMANDS,
         onOpenChange: (_, summoned) => ({ summoned }),
+        onSelect: () => ({ asking: true }),
+      }),
+      // What a command often does: it asks for more.
+      ui.Dialog({ open: (s) => s.asking, title: "Run it?", onClose: () => ({ asking: false }) }),
+      ui.Button({ onPress: () => ({ editing: true }) }, "Edit note"),
+      ui.Dialog(
+        { open: (s) => s.editing, title: "Note", onClose: () => ({ editing: false }) },
+        ui.Button({ onPress: () => ({ inserting: true }) }, "Insert"),
+      ),
+      ui.CommandPalette({
+        open: (s) => s.inserting,
+        label: "Insert into the note",
+        shortcut: false,
+        commands: COMMANDS,
+        onOpenChange: (_, inserting) => ({ inserting }),
+        onSelect: (_, id) => ({ picked: `Inserted: ${id}` }),
       }),
     ),
+  );
+}
+
+/** A palette an app draws only while it is open, so that it is open from its first draw. */
+export function openCommandPalette() {
+  const { ui, screen } = builder<{ open: boolean }>();
+  return screen(
+    { open: true },
+    ui.CommandPalette({
+      open: (s) => s.open,
+      label: "Open from the start",
+      commands: COMMANDS,
+      onOpenChange: (_, open) => ({ open }),
+    }),
   );
 }

@@ -487,11 +487,29 @@
         "view": true
       },
       "behaviors": {
+        "answersOverDialog": {
+          "clients": [
+            "web"
+          ],
+          "note": "Over an open Dialog it is drawn on top and takes the focus. Escape and its buttons answer for it alone, and the dialog stays open."
+        },
+        "holdsFocus": {
+          "clients": [
+            "web"
+          ],
+          "note": "Tab stays inside, an app that draws again does not move the focus, and as it closes the focus returns to where it was."
+        },
         "staysAboveKeyboard": {
           "clients": [
             "dart-flutter"
           ],
           "note": "An on-screen keyboard does not cover the dialog: it is in the room that is left, where its text scrolls and its actions stay in sight."
+        },
+        "waitsWhileLoading": {
+          "clients": [
+            "web"
+          ],
+          "note": "With `loading` neither button nor Escape answers, and the focus stays on the button that was pressed."
         }
       }
     },
@@ -4160,8 +4178,26 @@
         ]
       },
       "behaviors": {
+        "answersOverDialog": {
+          "clients": [
+            "web"
+          ],
+          "note": "Over an open Dialog it is drawn on top and takes the focus. Escape, a press beside it and a choice close it alone, and the dialog stays open."
+        },
         "groupsCommands": {
           "note": "The commands of a group are listed together under its name, the groups in the order they were first given, and the arrow keys go through them in the order of the list."
+        },
+        "hearsKeysInside": {
+          "clients": [
+            "web"
+          ],
+          "note": "Escape, Enter and the arrow keys work wherever the focus is in it, not in its field alone."
+        },
+        "holdsFocus": {
+          "clients": [
+            "web"
+          ],
+          "note": "Its field takes the focus as it opens, also when it is open from the start. Tab stays inside, and as it closes the focus returns to where it was."
         },
         "searchesCommands": {
           "note": "What is typed narrows the commands. The arrow keys go through those that can be chosen, and Enter chooses one and asks to close the palette."

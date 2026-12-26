@@ -263,8 +263,8 @@ pub struct PinInputProps {
     pub label: Prop<Option<SharedString>>,
     /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
     pub value: Prop<Option<SharedString>>,
-    /// How many characters the code has.
-    #[prop(default)]
+    /// How many characters the code has: 6 unless set.
+    #[prop(default = 6)]
     pub length: Prop<usize>,
     /// The characters it takes.
     #[prop(rename = "type")]

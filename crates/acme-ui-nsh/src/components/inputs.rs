@@ -11,7 +11,7 @@ use nsh_core::keymap::When;
 use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
-use crate::a11y::{Said, apply_style, format_pin_digit_label, format_remove_label, styled_root};
+use crate::a11y::{Said, apply_style, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::pickers::fold_search;
@@ -439,7 +439,17 @@ impl IntoElement for SearchField {
     }
 }
 
-/// Numeric input with decrement/increment step buttons.
+/// The number a step of `by` from `from`, or 0 from an empty field, in the digits an `f64` holds:
+/// 0.1 and 0.2 make 0.3, not 0.30000000000000004.
+fn stepped(from: Option<f64>, by: f64) -> f64 {
+    let raw = from.map_or(0.0, |from| from + by);
+    let scale = 10_f64.powf((14.0 - raw.abs().max(1.0).log10().floor()).clamp(0.0, 15.0));
+    (raw * scale).round() / scale
+}
+
+/// Numeric input with decrement/increment step buttons. `on_change` hears each number typed as
+/// it is; leaving the field or Return brings it between `min` and `max`, and `on_commit` hears
+/// that one.
 pub struct NumberField {
     label: Option<SharedString>,
     value: f64,
@@ -546,23 +556,66 @@ impl IntoElement for NumberField {
         let t = theme();
         let s = sizes();
         let l = labels();
-        let val = signal(self.value);
-        let min = self.min;
-        let max = self.max;
         let step = self.step;
         let disabled = self.disabled;
         let on_change = self.on_change;
         let on_commit = self.on_commit;
+        let (min, max) = (self.min, self.max);
         let tag = locale_tag(self.locale.as_ref());
-        let (shown_tag, typed_tag, submitted_tag) = (tag.clone(), tag.clone(), tag);
 
-        let clamp = move |v: f64| {
-            let v = min.map_or(v, |lo| v.max(lo));
-            max.map_or(v, |hi| v.min(hi))
+        // The text is the person's until they are done with it: `2` is on the way to `25` where
+        // the least is 10, and `1.` to `1.5`. What the app heard last is kept beside it.
+        let draft = signal(number(self.value, &tag));
+        let told = signal(Some(self.value));
+        let committed = signal(Some(self.value));
+        let tell: Rc<dyn Fn(f64)> = Rc::new(move |next| {
+            if told.get_untracked() != Some(next) {
+                told.set(Some(next));
+                if let Some(cb) = &on_change {
+                    cb(next);
+                }
+            }
+        });
+        let typed_tag = tag.clone();
+        // `None` while the field is empty. What is no number stands for the last one.
+        let entered = move || {
+            let text = draft.get_untracked();
+            if text.trim().is_empty() {
+                return None;
+            }
+            parse_number(&text, &typed_tag).or_else(|| told.get_untracked())
         };
+        let shown_tag = tag.clone();
+        let told_done = tell.clone();
+        let done: Rc<dyn Fn(f64)> = Rc::new(move |value| {
+            let value = min.map_or(value, |min| value.max(min));
+            let value = max.map_or(value, |max| value.min(max));
+            // Not a zero with a sign.
+            let value = if value == 0.0 { 0.0 } else { value };
+            draft.set(number(value, &shown_tag));
+            told_done(value);
+            if committed.get_untracked() != Some(value) {
+                committed.set(Some(value));
+                if let Some(cb) = &on_commit {
+                    cb(value);
+                }
+            }
+        });
+        let finish: Rc<dyn Fn()> = {
+            let (entered, done) = (entered.clone(), done.clone());
+            Rc::new(move || {
+                if !disabled && let Some(value) = entered() {
+                    done(value);
+                }
+            })
+        };
+        let move_by: Rc<dyn Fn(f64)> = Rc::new(move |by| {
+            if !disabled {
+                done(stepped(entered(), by));
+            }
+        });
 
-        let on_dec = on_change.clone();
-        let on_dec_commit = on_commit.clone();
+        let decrease = move_by.clone();
         let dec_btn = nsh_base::button()
             .disabled(disabled)
             .accessibility_label(Some(self.decrement_label.unwrap_or(l.decrement)))
@@ -570,22 +623,9 @@ impl IntoElement for NumberField {
             .items_center()
             .justify_center()
             .hover(|st| st.bg(token_color(|c| c.control_hover)))
-            .on_press(move |(): &()| {
-                if !disabled {
-                    let next = clamp(val.get_untracked() - step);
-                    val.set(next);
-                    if let Some(cb) = &on_dec {
-                        cb(next);
-                    }
-                    if let Some(cb) = &on_dec_commit {
-                        cb(next);
-                    }
-                }
-            })
+            .on_press(move |(): &()| decrease(-step))
             .child(icon(tokens::Icon::Minus).icon_size(IconSize::Sm));
 
-        let on_inc = on_change.clone();
-        let on_inc_commit = on_commit.clone();
         let inc_btn = nsh_base::button()
             .disabled(disabled)
             .accessibility_label(Some(self.increment_label.unwrap_or(l.increment)))
@@ -593,18 +633,7 @@ impl IntoElement for NumberField {
             .items_center()
             .justify_center()
             .hover(|st| st.bg(token_color(|c| c.control_hover)))
-            .on_press(move |(): &()| {
-                if !disabled {
-                    let next = clamp(val.get_untracked() + step);
-                    val.set(next);
-                    if let Some(cb) = &on_inc {
-                        cb(next);
-                    }
-                    if let Some(cb) = &on_inc_commit {
-                        cb(next);
-                    }
-                }
-            })
+            .on_press(move |(): &()| move_by(step))
             .child(icon(tokens::Icon::Plus).icon_size(IconSize::Sm));
 
         let said = Said::of(
@@ -612,32 +641,23 @@ impl IntoElement for NumberField {
             self.description.as_ref(),
             self.error.as_ref(),
         );
+        let submit = finish.clone();
         let input_el = said
             .on(nsh_base::input())
-            .value(move || number(val.get(), &shown_tag))
+            .value(move || draft.get())
             .readonly(disabled)
             .flex_1()
             .px(px(t.space.s2))
             .typography(t.typography.body)
             .text_color(token_color(|c| c.text_primary))
             .on_change(move |raw: &str| {
-                if let Some(parsed) = parse_number(raw, &typed_tag) {
-                    let next = clamp(parsed);
-                    val.set(next);
-                    if let Some(cb) = &on_change {
-                        cb(next);
-                    }
+                draft.set(raw.to_owned());
+                if let Some(value) = parse_number(raw, &tag) {
+                    tell(value);
                 }
             })
-            .on_submit(move |raw: &str| {
-                if let Some(parsed) = parse_number(raw, &submitted_tag) {
-                    let next = clamp(parsed);
-                    val.set(next);
-                    if let Some(cb) = &on_commit {
-                        cb(next);
-                    }
-                }
-            });
+            .on_submit(move |_: &str| submit())
+            .on_blur(move || finish());
 
         let frame = view()
             .flex_row()
@@ -695,7 +715,20 @@ pub enum PinInputType {
     Alphanumeric,
 }
 
-/// Fixed-length one-time-code / PIN input.
+/// The characters of `text` a code of `length` takes: what separates the groups of a pasted one
+/// is passed over.
+fn code_of(text: &str, length: usize, input_type: PinInputType) -> String {
+    text.chars()
+        .filter(|c| match input_type {
+            PinInputType::Numeric => c.is_ascii_digit(),
+            PinInputType::Alphanumeric => c.is_ascii_alphanumeric(),
+        })
+        .take(length)
+        .collect()
+}
+
+/// Fixed-length one-time-code / PIN input: one text field, so a code is typed, pasted, selected
+/// and corrected as any text is.
 pub struct PinInput {
     label: Option<SharedString>,
     value: SharedString,
@@ -779,90 +812,66 @@ impl IntoElement for PinInput {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let s = sizes();
-        let l = labels();
-        let len = self.length;
-        let code = signal(self.value);
-        let input_type = self.input_type;
+        let (length, input_type) = (self.length, self.input_type);
+        let code = signal(code_of(&self.value, length, input_type));
+        // What the field holds: the code, or for a moment what was typed.
+        let held = signal(code.get_untracked());
         let on_change = self.on_change;
         let on_complete = self.on_complete;
         let disabled = self.disabled;
 
-        let said = Said::of(
+        let field = Said::of(
             self.label.as_ref(),
             self.description.as_ref(),
             self.error.as_ref(),
-        );
-        let mut cells = said
-            .clone()
-            .on(view().role(AccessibilityRole::Group))
-            .flex_row()
-            .items_center()
-            .gap(px(t.space.s2));
-        for idx in 0..len {
-            let digit_label = format_pin_digit_label(l.pin_digit.as_str(), idx + 1, len);
-            let on_c = on_change.clone();
-            let on_done = on_complete.clone();
-            let cell = Said {
-                name: Some(SharedString::from(digit_label)),
-                message: None,
-                ..said
+        )
+        .on(nsh_base::input())
+        // No `max_length`, which would cut a pasted code before what separates its groups is out.
+        .value(move || held.get())
+        .masked(self.mask)
+        .readonly(disabled)
+        .w_full()
+        .h(px(s.control_md))
+        .px(px(t.space.s3))
+        .rounded(px(t.radius.md))
+        .bg(if disabled {
+            token_color(|c| c.background_disabled)
+        } else {
+            token_color(|c| c.field_background)
+        })
+        .border_1()
+        .border_color(if self.error.is_some() {
+            token_color(|c| c.status_danger)
+        } else {
+            token_color(|c| c.field_border)
+        })
+        .typography(t.typography.body)
+        .text_color(token_color(|c| c.text_primary))
+        .on_change(move |raw: &str| {
+            let next = code_of(raw, length, input_type);
+            if next == raw || next != held.get_untracked() {
+                held.set(next.clone());
+            } else {
+                // The field was told this code last, and is told only what differs: what was
+                // typed first, then the code in a run of its own.
+                held.set(raw.to_owned());
+                spawn(async move { held.set(code.get_untracked()) });
             }
-            .on(nsh_base::input())
-            .value(move || code.with(|s| s.chars().nth(idx).map_or_default(|ch| ch.to_string())))
-            .max_length(1)
-            .masked(self.mask)
-            .readonly(disabled)
-            .size(px(s.control_md))
-            .rounded(px(t.radius.md))
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.field_background)
-            })
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.field_border)
-            })
-            .typography(t.typography.heading)
-            .text_color(token_color(|c| c.text_primary))
-            .on_change(move |raw: &str| {
-                let ch = raw.chars().next().filter(|c| match input_type {
-                    PinInputType::Numeric => c.is_ascii_digit(),
-                    PinInputType::Alphanumeric => c.is_ascii_alphanumeric(),
-                });
-                let next_str = code.with_untracked(|cur| {
-                    let mut chars: Vec<char> = cur.chars().collect();
-                    if chars.len() <= idx {
-                        chars.resize(idx + 1, ' ');
-                    }
-                    if let Some(c) = ch {
-                        chars[idx] = c;
-                    } else if idx < chars.len() {
-                        chars.remove(idx);
-                    }
-                    let trimmed: String = chars
-                        .into_iter()
-                        .filter(|c| !c.is_whitespace())
-                        .take(len)
-                        .collect();
-                    SharedString::from(trimmed)
-                });
-                code.set(next_str.clone());
-                if let Some(cb) = &on_c {
-                    cb(next_str.clone());
-                }
-                if next_str.chars().count() == len
-                    && let Some(cb) = &on_done
-                {
-                    cb(next_str);
-                }
-            });
-            cells = cells.child(cell);
-        }
+            if next == code.get_untracked() {
+                return;
+            }
+            code.set(next.clone());
+            let complete = next.len() == length;
+            let next = SharedString::from(next);
+            if let Some(cb) = &on_change {
+                cb(next.clone());
+            }
+            if complete && let Some(cb) = &on_complete {
+                cb(next);
+            }
+        });
 
-        let mut col = view().flex_col().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -870,7 +879,7 @@ impl IntoElement for PinInput {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        col = col.child(cells);
+        col = col.child(field);
         if let Some(err) = self.error {
             col = col.child(
                 text(err)

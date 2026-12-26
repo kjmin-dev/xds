@@ -114,10 +114,7 @@ fn a_field_is_named_by_its_label_and_described_by_the_message_under_it() {
                             .error("Required")
                             .into_element()
                     },
-                    vec![
-                        heard("Fruit", None, Some("Required")),
-                        heard("Digit 1 of 2", None, None),
-                    ],
+                    refused(None),
                 ),
                 (
                     "TagInput",

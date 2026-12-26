@@ -1,0 +1,1 @@
+- **Compose library** — While an input method composes, as for Korean or Japanese, its keys no longer act on a Combobox, SearchField, TextField or NumberField: Enter that ends a composition neither chooses an option nor submits, Escape does not clear a search, and the arrow keys leave a Combobox's list and a number as they are.

@@ -1,5 +1,8 @@
 /*
- * CommandPalette: keyboard-first modal command search palette (pointer clients).
+ * CommandPalette: keyboard-first modal command search palette (pointer clients). Zag's dialog
+ * machine, rendered into the body only while open.
+ *
+ * The backdrop and the positioner stack by `--acme-layer-overlay` and Zag's `--layer-index`.
  */
 @layer components {
   .acme-command-palette__backdrop {
@@ -7,6 +10,8 @@
     inset: 0;
     z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
     background-color: var(--acme-color-scrim);
+    /* Zag turns pointer events off on the body, and the backdrop would inherit that. */
+    pointer-events: auto;
   }
 
   .acme-command-palette__positioner {
@@ -17,6 +22,8 @@
     align-items: flex-start;
     justify-content: center;
     padding: 12vh var(--acme-space-4) var(--acme-space-4);
+    /* A press beside the palette reaches the backdrop, which is outside it. */
+    pointer-events: none;
   }
 
   .acme-command-palette__surface {
@@ -30,6 +37,8 @@
     color: var(--acme-color-text-primary);
     box-shadow: var(--acme-shadow-overlay);
     overflow: hidden;
+    outline: none;
+    pointer-events: auto;
   }
 
   .acme-command-palette__search {

@@ -1,27 +1,25 @@
 <script setup lang="ts">
+// Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus
+// goes to its field and stays inside, and returns to where it was when it closes.
 import { search } from "@acme/tokens/icons";
 import {
   COMMAND_PALETTE_PARTS,
   type CommandPaletteBaseProps,
+  captureFocusOrigin,
   commandIndexMap,
+  commandPaletteKey,
+  commandPaletteOptions,
   filterCommands,
   firstEnabledCommandIndex,
+  focusPaletteField,
   groupCommands,
-  isCompositionKey,
-  lastEnabledCommandIndex,
-  nextEnabledCommandIndex,
+  keepComposedEscape,
   rootPart,
+  trackPointerFocus,
 } from "@acme/ui-core";
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from "vue";
+import * as dialog from "@zag-js/dialog";
+import { normalizeProps, useMachine } from "@zag-js/vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import Kbd from "./Kbd.vue";
 import { useLabels } from "./labels.ts";
@@ -44,7 +42,10 @@ const labels = useLabels();
 const query = ref("");
 const activeIndex = ref(0);
 const listId = useId();
+const id = useId();
 const inputEl = useTemplateRef<HTMLInputElement>("inputEl");
+const surface = useTemplateRef<HTMLDivElement>("surface");
+let opener: HTMLElement | null = null;
 
 const emptyText = computed(() => props.empty ?? labels.value.noMatches);
 const filtered = computed(() => (props.open ? filterCommands(props.commands, query.value) : []));
@@ -76,15 +77,47 @@ const onGlobalKey = (event: KeyboardEvent) => {
 onMounted(() => window.addEventListener("keydown", onGlobalKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onGlobalKey));
 
+onMounted(() => trackPointerFocus());
 watch(
   () => props.open,
-  async (isOpen) => {
+  (isOpen) => {
     if (!isOpen) return;
+    opener = captureFocusOrigin(surface.value);
     query.value = "";
     activeIndex.value = firstEnabledCommandIndex(props.commands);
-    await nextTick();
-    inputEl.value?.focus();
   },
+  { flush: "sync" },
+);
+const service = useMachine(
+  dialog.machine,
+  computed(() => ({
+    id,
+    ...commandPaletteOptions({
+      open: props.open,
+      label: props.label,
+      onOpenChange: (open) => emit("openChange", open),
+    }),
+    initialFocusEl: () => inputEl.value,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  })),
+);
+const api = computed(() => dialog.connect(service, normalizeProps));
+watch(
+  () => api.value.open,
+  (isOpen, _, onCleanup) => {
+    if (isOpen) onCleanup(keepComposedEscape());
+  },
+  // Once it is drawn, which no server does.
+  { flush: "post" },
+);
+// The portal draws the field a step after the palette opens, so this waits for the field.
+watch(
+  inputEl,
+  (field, _, onCleanup) => {
+    if (field) onCleanup(focusPaletteField(field, () => opener));
+  },
+  { flush: "post" },
 );
 
 const choose = (id: string) => {
@@ -92,49 +125,30 @@ const choose = (id: string) => {
   emit("openChange", false);
 };
 
-const onInputKeyDown = (event: KeyboardEvent) => {
-  if (isCompositionKey(event)) return;
-  const items = filtered.value;
-  const current = clampedActive.value;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    emit("openChange", false);
-  } else if (event.key === "ArrowDown") {
-    event.preventDefault();
-    activeIndex.value = nextEnabledCommandIndex(items, current, 1);
-  } else if (event.key === "ArrowUp") {
-    event.preventDefault();
-    activeIndex.value = nextEnabledCommandIndex(items, current, -1);
-  } else if (event.key === "Home") {
-    event.preventDefault();
-    activeIndex.value = firstEnabledCommandIndex(items);
-  } else if (event.key === "End") {
-    event.preventDefault();
-    activeIndex.value = lastEnabledCommandIndex(items);
-  } else if (event.key === "Enter" && current >= 0) {
-    const target = items[current];
-    if (target && !target.disabled) {
-      event.preventDefault();
-      choose(target.id);
-    }
+const onKeyDown = (event: KeyboardEvent) => {
+  const action = commandPaletteKey(event, filtered.value, clampedActive.value);
+  if (!action) return;
+  event.preventDefault();
+  if (action.type === "choose") {
+    choose(action.id);
+    return;
   }
+  activeIndex.value = action.index;
+  // The field names the highlighted command to assistive technology.
+  inputEl.value?.focus();
 };
 </script>
 
 <template>
-  <Portal v-if="open">
+  <Portal v-if="api.open">
     <div v-bind="$attrs" :class="rootPart('CommandPalette')">
-      <div
-        :class="COMMAND_PALETTE_PARTS.backdrop"
-        aria-hidden="true"
-        @click="emit('openChange', false)"
-      />
-      <div :class="COMMAND_PALETTE_PARTS.positioner">
+      <div v-bind="api.getBackdropProps()" :class="COMMAND_PALETTE_PARTS.backdrop" />
+      <div v-bind="api.getPositionerProps()" :class="COMMAND_PALETTE_PARTS.positioner">
         <div
-          role="dialog"
-          aria-modal="true"
-          :aria-label="label"
+          v-bind="api.getContentProps()"
+          ref="surface"
           :class="COMMAND_PALETTE_PARTS.surface"
+          @keydown="onKeyDown"
         >
           <div :class="COMMAND_PALETTE_PARTS.search">
             <Icon :icon="search" size="sm" />
@@ -153,7 +167,6 @@ const onInputKeyDown = (event: KeyboardEvent) => {
                 query = ($event.target as HTMLInputElement).value;
                 activeIndex = 0;
               "
-              @keydown="onInputKeyDown"
             />
           </div>
           <div :id="listId" role="listbox" :aria-label="label" :class="COMMAND_PALETTE_PARTS.list">
@@ -171,12 +184,14 @@ const onInputKeyDown = (event: KeyboardEvent) => {
                 <div v-if="group.label" :class="COMMAND_PALETTE_PARTS.groupLabel">
                   {{ group.label }}
                 </div>
+                <!-- No tab stop: the arrow keys reach it, from the field. -->
                 <button
                   v-for="item in group.items"
                   :key="item.id"
                   :id="`${listId}-${item.id}`"
                   type="button"
                   role="option"
+                  tabindex="-1"
                   :aria-selected="indexByItem.get(item) === clampedActive"
                   :aria-disabled="item.disabled || undefined"
                   :data-active="indexByItem.get(item) === clampedActive ? 'true' : undefined"

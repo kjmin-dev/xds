@@ -1,3 +1,6 @@
+import { type CompositionKey, isCompositionKey } from "./composition.ts";
+import { leaveEscapeToFields } from "./escape.ts";
+
 export type CommandPaletteItem = {
   id: string;
   label: string;
@@ -124,4 +127,92 @@ export function lastEnabledCommandIndex(commands: readonly CommandPaletteItem[])
     if (!commands[i]?.disabled) return i;
   }
   return -1;
+}
+
+/**
+ * What every library gives Zag's dialog machine for a CommandPalette, beside its id and the
+ * elements the focus goes to: the field, and as it closes what had the focus before. Escape and a
+ * press beside it ask to close it.
+ */
+export function commandPaletteOptions({
+  open,
+  label,
+  onOpenChange,
+}: Pick<CommandPaletteBaseProps, "open" | "label"> & {
+  onOpenChange: ((open: boolean) => void) | undefined;
+}) {
+  return {
+    open,
+    "aria-label": label,
+    onOpenChange: (details: { open: boolean }) => {
+      if (!details.open) onOpenChange?.(false);
+    },
+    onEscapeKeyDown: leaveEscapeToFields,
+  };
+}
+
+/** What a key does in a palette: moves the highlight to a place in the list, or chooses. */
+export type CommandPaletteAction = { type: "move"; index: number } | { type: "choose"; id: string };
+
+/**
+ * For a key pressed anywhere in a palette, or `undefined` where the key is the field's own or the
+ * input method's. `commands` are those listed, and `active` is the place of the highlight.
+ */
+export function commandPaletteKey(
+  event: CompositionKey & { readonly key: string },
+  commands: readonly CommandPaletteItem[],
+  active: number,
+): CommandPaletteAction | undefined {
+  if (isCompositionKey(event)) return undefined;
+  switch (event.key) {
+    case "ArrowDown":
+      return { type: "move", index: nextEnabledCommandIndex(commands, active, 1) };
+    case "ArrowUp":
+      return { type: "move", index: nextEnabledCommandIndex(commands, active, -1) };
+    case "Home":
+      return { type: "move", index: firstEnabledCommandIndex(commands) };
+    case "End":
+      return { type: "move", index: lastEnabledCommandIndex(commands) };
+    case "Enter": {
+      const target = commands[active];
+      return target && !target.disabled ? { type: "choose", id: target.id } : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * While a palette is open: keeps from Zag the Escape that drops a word an input method is
+ * composing. Zag knows it where the event says that a composition is open, and Safari marks it with
+ * a code alone (composition.ts). It listens on the window, which hears a key before the document,
+ * where Zag does, and leaves the key to the input method. Returns what stops it.
+ */
+export function keepComposedEscape(): () => void {
+  const keep = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && isCompositionKey(event)) event.stopPropagation();
+  };
+  window.addEventListener("keydown", keep, true);
+  return () => window.removeEventListener("keydown", keep, true);
+}
+
+/**
+ * For the field of a palette as it is drawn: takes the focus at once. Zag does a frame later, and
+ * a key pressed before that would be lost to the page: a person types on as soon as the shortcut
+ * is pressed. Returns what to call as the palette closes. Zag gives the focus back only once it
+ * has taken it, so a palette closed within that frame gives it back to `opener` here.
+ */
+export function focusPaletteField(
+  field: HTMLElement,
+  opener: () => HTMLElement | null,
+): () => void {
+  field.focus({ preventScroll: true });
+  return () => {
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active !== null && active !== document.body) return;
+      const target = opener();
+      if (target?.isConnected) target.focus({ preventScroll: true });
+    });
+  };
 }

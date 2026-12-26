@@ -1,3 +1,8 @@
+<!--
+  @component
+  Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus goes
+  to its field and stays inside, and returns to where it was when it closes.
+-->
 <script module lang="ts">
   import type { CommandPaletteBaseProps } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
@@ -15,18 +20,23 @@
   import { search } from "@acme/tokens/icons";
   import {
     COMMAND_PALETTE_PARTS,
+    captureFocusOrigin,
     classes,
     commandIndexMap,
+    commandPaletteKey,
+    commandPaletteOptions,
     filterCommands,
     firstEnabledCommandIndex,
+    focusPaletteField,
     groupCommands,
-    isCompositionKey,
-    lastEnabledCommandIndex,
-    nextEnabledCommandIndex,
+    keepComposedEscape,
     rootAttributes,
     rootPart,
+    trackPointerFocus,
   } from "@acme/ui-core";
-  import { tick, untrack } from "svelte";
+  import * as dialog from "@zag-js/dialog";
+  import { normalizeProps, useMachine } from "@zag-js/svelte";
+  import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
   import Kbd from "./Kbd.svelte";
   import { useLabels } from "./labels.svelte.ts";
@@ -51,7 +61,9 @@
   const listId = `${baseId}-list`;
   let query = $state("");
   let activeIndex = $state(0);
-  let inputEl = $state<HTMLInputElement | null>(null);
+  let inputEl = $state<HTMLInputElement>();
+  let surface = $state<HTMLDivElement>();
+  let opener: HTMLElement | null = null;
 
   const emptyText = $derived(empty ?? labels().noMatches);
   const filtered = $derived(open ? filterCommands(commands, query) : []);
@@ -79,59 +91,52 @@
   // Only as it opens: commands that arrive while it is open leave what was typed. Derived,
   // since `open` may be read from an object that changes with the commands.
   const isOpen = $derived(open);
-  $effect(() => {
+  $effect.pre(() => {
+    trackPointerFocus();
     if (!isOpen) return;
+    opener = untrack(() => captureFocusOrigin(surface));
     query = "";
     activeIndex = firstEnabledCommandIndex(untrack(() => commands));
-    void tick().then(() => inputEl?.focus());
+    return keepComposedEscape();
   });
+  const service = useMachine(dialog.machine, () => ({
+    id: baseId,
+    ...commandPaletteOptions({ open, label, onOpenChange: (next) => onOpenChange?.(next) }),
+    initialFocusEl: () => inputEl ?? null,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
+  }));
+  const api = $derived(dialog.connect(service, normalizeProps));
+  $effect(() => (inputEl ? focusPaletteField(inputEl, () => opener) : undefined));
 
   function choose(id: string) {
     onSelect?.(id);
     onOpenChange?.(false);
   }
 
-  function onInputKeyDown(event: KeyboardEvent) {
-    if (isCompositionKey(event)) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onOpenChange?.(false);
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      activeIndex = nextEnabledCommandIndex(filtered, clampedActive, 1);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      activeIndex = nextEnabledCommandIndex(filtered, clampedActive, -1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      activeIndex = firstEnabledCommandIndex(filtered);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      activeIndex = lastEnabledCommandIndex(filtered);
-    } else if (event.key === "Enter" && clampedActive >= 0) {
-      const target = filtered[clampedActive];
-      if (target && !target.disabled) {
-        event.preventDefault();
-        choose(target.id);
-      }
+  function onKeyDown(event: KeyboardEvent) {
+    const action = commandPaletteKey(event, filtered, clampedActive);
+    if (!action) return;
+    event.preventDefault();
+    if (action.type === "choose") {
+      choose(action.id);
+      return;
     }
+    activeIndex = action.index;
+    // The field names the highlighted command to assistive technology.
+    inputEl?.focus();
   }
 </script>
 
-{#if open}
+{#if api.open}
   <Portal>
     <div {...rootAttributes(rest)} class={classes(rootPart("CommandPalette"), className)} {style}>
-      <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-      <div
-        class={COMMAND_PALETTE_PARTS.backdrop}
-        aria-hidden="true"
-        onclick={() => onOpenChange?.(false)}
-      ></div>
-      <div class={COMMAND_PALETTE_PARTS.positioner}>
+      <div {...api.getBackdropProps()} class={COMMAND_PALETTE_PARTS.backdrop}></div>
+      <div {...api.getPositionerProps()} class={COMMAND_PALETTE_PARTS.positioner}>
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={label}
+          {...api.getContentProps()}
+          bind:this={surface}
+          onkeydown={onKeyDown}
           class={COMMAND_PALETTE_PARTS.surface}
         >
           <div class={COMMAND_PALETTE_PARTS.search}>
@@ -151,7 +156,6 @@
                 query = event.currentTarget.value;
                 activeIndex = 0;
               }}
-              onkeydown={onInputKeyDown}
             />
           </div>
           <div id={listId} role="listbox" aria-label={label} class={COMMAND_PALETTE_PARTS.list}>
@@ -170,10 +174,12 @@
                   {#each group.items as item (item.id)}
                     {@const flatIndex = indexByItem.get(item) ?? -1}
                     {@const isActive = flatIndex === clampedActive}
+                    <!-- No tab stop: the arrow keys reach it, from the field. -->
                     <button
                       id={`${listId}-${item.id}`}
                       type="button"
                       role="option"
+                      tabindex={-1}
                       aria-selected={isActive}
                       aria-disabled={item.disabled || undefined}
                       data-active={isActive ? "true" : undefined}

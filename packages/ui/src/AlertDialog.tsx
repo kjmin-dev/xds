@@ -1,12 +1,17 @@
 import {
   ALERT_DIALOG_PARTS,
   type AlertDialogBaseProps,
+  alertDialogOptions,
+  buttonClass,
+  captureFocusOrigin,
   classes,
   rootAttributes,
   rootPart,
+  trackPointerFocus,
 } from "@acme/ui-core";
-import { useEffect, useId, useRef } from "react";
-import { Button } from "./Button.tsx";
+import * as dialog from "@zag-js/dialog";
+import { normalizeProps, useMachine } from "@zag-js/react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
@@ -23,7 +28,8 @@ export type AlertDialogProps = AlertDialogBaseProps &
 
 /**
  * Modal confirmation dialog for important or destructive actions. Blocks accidental scrim
- * dismissal and moves initial focus to the safe cancel button.
+ * dismissal and moves initial focus to the safe cancel button. The focus stays inside, and returns
+ * to where it was when it closes.
  */
 export function AlertDialog(props: AlertDialogProps) {
   const defaults = useDefaults("AlertDialog");
@@ -43,26 +49,10 @@ export function AlertDialog(props: AlertDialogProps) {
   const confirmLabel = props.confirmLabel ?? labels.confirm;
   const cancelLabel = props.cancelLabel ?? labels.cancel;
 
-  const titleId = useId();
-  const descriptionId = useId();
-  const cancelWrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const cancelButton = cancelWrapRef.current?.querySelector("button");
-    cancelButton?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loading) {
-        event.preventDefault();
-        onCancel?.();
-        onOpenChange?.(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, loading, onCancel, onOpenChange]);
-
-  if (!open) return null;
+  const surface = useRef<HTMLDivElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
 
   const handleCancel = () => {
     if (loading) return;
@@ -75,6 +65,23 @@ export function AlertDialog(props: AlertDialogProps) {
     onConfirm?.();
   };
 
+  useEffect(() => {
+    trackPointerFocus();
+  }, []);
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) opener.current = captureFocusOrigin(surface.current);
+    wasOpen.current = open;
+  }, [open]);
+  const service = useMachine(dialog.machine, {
+    id: useId(),
+    ...alertDialogOptions({ open, loading, cancel: handleCancel }),
+    initialFocusEl: () => cancelButton.current,
+    // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
+    finalFocusEl: () => (opener.current?.isConnected ? opener.current : null),
+  });
+  const api = dialog.connect(service, normalizeProps);
+  if (!api.open) return null;
+
   return (
     <Portal>
       <div
@@ -82,39 +89,49 @@ export function AlertDialog(props: AlertDialogProps) {
         className={classes(rootPart("AlertDialog"), className)}
         style={style}
       >
-        <div className={ALERT_DIALOG_PARTS.backdrop} aria-hidden="true" />
-        <div className={ALERT_DIALOG_PARTS.positioner}>
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={description ? descriptionId : undefined}
-            className={ALERT_DIALOG_PARTS.surface}
-          >
+        {/* A press on the scrim keeps the focus in the dialog, which it leaves open. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+        <div
+          {...api.getBackdropProps()}
+          onMouseDown={(event) => event.preventDefault()}
+          className={ALERT_DIALOG_PARTS.backdrop}
+        />
+        <div {...api.getPositionerProps()} className={ALERT_DIALOG_PARTS.positioner}>
+          <div {...api.getContentProps()} ref={surface} className={ALERT_DIALOG_PARTS.surface}>
             <div className={ALERT_DIALOG_PARTS.header}>
-              <h2 id={titleId} className={ALERT_DIALOG_PARTS.title}>
+              <h2 {...api.getTitleProps()} className={ALERT_DIALOG_PARTS.title}>
                 {title}
               </h2>
               {description && (
-                <p id={descriptionId} className={ALERT_DIALOG_PARTS.description}>
+                <p {...api.getDescriptionProps()} className={ALERT_DIALOG_PARTS.description}>
                   {description}
                 </p>
               )}
             </div>
             <div className={ALERT_DIALOG_PARTS.actions}>
-              <div ref={cancelWrapRef}>
-                <Button variant="secondary" size="md" disabled={loading} onPress={handleCancel}>
-                  {cancelLabel}
-                </Button>
-              </div>
-              <Button
-                variant={tone === "danger" ? "danger" : "primary"}
-                size="md"
-                disabled={loading}
-                onPress={handleConfirm}
+              {/* While it loads the buttons only say that they are disabled: the native attribute,
+                  which is all a Button has, would drop the focus of the person who has just pressed
+                  one. */}
+              <button
+                ref={cancelButton}
+                type="button"
+                className={buttonClass({ variant: "secondary", size: "md" })}
+                aria-disabled={loading || undefined}
+                onClick={handleCancel}
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="button"
+                className={buttonClass({
+                  variant: tone === "danger" ? "danger" : "primary",
+                  size: "md",
+                })}
+                aria-disabled={loading || undefined}
+                onClick={handleConfirm}
               >
                 {confirmLabel}
-              </Button>
+              </button>
             </div>
           </div>
         </div>

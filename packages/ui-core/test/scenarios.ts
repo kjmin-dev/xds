@@ -18,7 +18,7 @@ import { colorPicker } from "./scenarios/color-picker.ts";
 // options with the renderer of its design preview, and runs behavior.ts against them. They
 // follow the design preview of the web apps.
 import { comboboxScreen } from "./scenarios/combobox.ts";
-import { commandPalette } from "./scenarios/command-palette.ts";
+import { commandPalette, openCommandPalette } from "./scenarios/command-palette.ts";
 import { controlled } from "./scenarios/controlled.ts";
 import {
   conversation,
@@ -112,6 +112,7 @@ export const SCREENS = {
   "color-picker": colorPicker(),
   combobox: comboboxScreen(),
   "command-palette": commandPalette(),
+  "command-palette-open": openCommandPalette(),
   controlled: controlled(),
   conversation: conversation(),
   "conversation-controlled": conversationControlled(),

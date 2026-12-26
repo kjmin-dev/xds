@@ -48,21 +48,41 @@ class _NumberFieldState extends w.State<NumberField> {
         ..turnOffGrouping();
 
   String format(double? value) => value == null ? '' : _formatter.format(value);
+
+  static final _space = RegExp('[ \u00A0\u202F]');
+
+  /// The digits of the whole part, or null where a separator does not stand between thousands.
+  ///
+  /// The key of a phone's number pad is the decimal separator of the phone's region, not of the
+  /// field's locale, so to drop the comma of "1,5" would make fifteen of one and a half.
+  static String? _ungroup(String whole, String separator) {
+    if (separator.isEmpty) return whole;
+    final groups = whole.split(_space.hasMatch(separator) ? _space : separator);
+    if (groups.length == 1) return whole;
+    // India groups by two above the thousands.
+    final between = groups.sublist(1, groups.length - 1);
+    final grouped =
+        groups.first.isNotEmpty &&
+        groups.first.length <= 3 &&
+        groups.last.length == 3 &&
+        between.every((group) => group.length == 2 || group.length == 3);
+    return grouped ? groups.join() : null;
+  }
+
   double? parse(String text) {
     final symbols = _formatter.symbols;
-    var normalized = text.trim().replaceAll(symbols.GROUP_SEP, '');
-    if (symbols.GROUP_SEP == '\u202F' || symbols.GROUP_SEP == '\u00A0') {
-      normalized = normalized.replaceAll(' ', '');
-    }
-    normalized = normalized
-        .replaceAll(symbols.DECIMAL_SEP, '.')
-        .replaceAll(symbols.MINUS_SIGN, '-');
+    var normalized = text.trim().replaceAll(symbols.MINUS_SIGN, '-');
     for (var digit = 0; digit < 10; digit++) {
       normalized = normalized.replaceAll(
         String.fromCharCode(symbols.ZERO_DIGIT.runes.first + digit),
         '$digit',
       );
     }
+    final sign = normalized.startsWith(RegExp('[+-]')) ? normalized[0] : '';
+    final parts = normalized.substring(sign.length).split(symbols.DECIMAL_SEP);
+    final whole = _ungroup(parts.first, symbols.GROUP_SEP);
+    if (whole == null) return null;
+    normalized = sign + [whole, ...parts.skip(1)].join('.');
     if (!RegExp(r'^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$')
         .hasMatch(normalized)) {
       return null;

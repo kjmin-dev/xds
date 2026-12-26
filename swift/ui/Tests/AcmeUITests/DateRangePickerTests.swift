@@ -154,13 +154,17 @@ final class DateRangePickerTests: XCTestCase {
         @State private var draft = DateRangeDraft()
 
         var body: some View {
-            var grid = AcmeCalendarMonthGrid(
-                year: 2026, month: 12, rangeStart: draft.start, rangeEnd: draft.end
-            ) {
-                draft.press($0, minLength: minLength, maxLength: maxLength).map(onChange)
+            AcmeTheme {
+                PickerMonthGrid(
+                    year: 2026, month: 12, today: .today,
+                    rangeStart: draft.start, rangeEnd: draft.end,
+                    minDate: nil, maxDate: nil, showMonthTitle: false,
+                    refuses: { draft.refuses($0, minLength: minLength, maxLength: maxLength) }
+                ) {
+                    draft.press($0, minLength: minLength, maxLength: maxLength).map(onChange)
+                }
             }
-            grid.refuses = { draft.refuses($0, minLength: minLength, maxLength: maxLength) }
-            return AcmeTheme { grid }.environment(\.locale, Locale(identifier: "en_US"))
+            .environment(\.locale, Locale(identifier: "en_US"))
         }
     }
 
@@ -218,6 +222,6 @@ final class DateRangePickerTests: XCTestCase {
     func testBoundsTheWrongWayRoundStillShowAMonth() {
         let opening = date(2027, 5, 20)
         XCTAssertEqual(
-            CalendarDate.months(min: opening, max: date(2025, 5, 20), opening: opening), [opening])
+            DateRangeDraft.months(min: opening, max: date(2025, 5, 20), opening: opening), [opening])
     }
 }

@@ -82,7 +82,7 @@ public struct AcmeDateRangePicker: View {
     private var calendar: some View {
         let opening = self.opening ?? openingDay
         var content = AcmeDateRangeCalendarContent(
-            months: CalendarDate.months(min: minDate, max: maxDate, opening: opening),
+            months: DateRangeDraft.months(min: minDate, max: maxDate, opening: opening),
             start: draft.start,
             end: draft.end,
             today: referenceToday,
@@ -210,19 +210,18 @@ public struct AcmeDateRangeCalendarContent: View {
     }
 
     private func grid(of month: CalendarDate) -> some View {
-        var grid = AcmeCalendarMonthGrid(
+        PickerMonthGrid(
             year: month.year,
             month: month.month,
             today: today,
             rangeStart: start,
             rangeEnd: end,
-            min: minDate,
-            max: maxDate,
+            minDate: minDate,
+            maxDate: maxDate,
             showMonthTitle: true,
+            refuses: refuses,
             onSelect: onSelectDay
         )
-        grid.refuses = refuses
-        return grid
     }
 
     private func endpointSummary(title: String, value: String, active: Bool) -> some View {
@@ -312,3 +311,68 @@ private struct MonthList<Month: View>: View {
 }
 
 private struct MonthSpace: Hashable {}
+
+/// The days a DateRangePicker's sheet shows chosen: none, a start until its end is chosen, or both.
+/// A press on a day means the same as on the other clients.
+struct DateRangeDraft: Equatable {
+    private(set) var start: CalendarDate?
+    private(set) var end: CalendarDate?
+
+    init(_ range: CalendarDateRange? = nil) {
+        start = range?.start
+        end = range?.end
+    }
+
+    private init(startingOn day: CalendarDate) {
+        start = day
+    }
+
+    /// Whether the end of the range is still to be chosen.
+    var isOpen: Bool { start != nil && end == nil }
+
+    /// Whether `day` can neither end the range nor start another. The length counts the days from
+    /// the start to the end, which are the nights of a stay.
+    func refuses(_ day: CalendarDate, minLength: Int?, maxLength: Int?) -> Bool {
+        guard let start, isOpen, day >= start else { return false }
+        let length = start.days(until: day)
+        return length < minLength ?? 0 || length > maxLength ?? .max
+    }
+
+    /// Takes a press on `day`, and returns the range if the day ends it. Over a whole range the day
+    /// starts another, and before the start it starts again from there.
+    mutating func press(
+        _ day: CalendarDate, minLength: Int?, maxLength: Int?
+    ) -> CalendarDateRange? {
+        guard !refuses(day, minLength: minLength, maxLength: maxLength) else { return nil }
+        guard let start, isOpen, day >= start else {
+            self = DateRangeDraft(startingOn: day)
+            return nil
+        }
+        end = day
+        return CalendarDateRange(start: start, end: day)
+    }
+
+    /// The months the sheet lists: from the one of `min` to the one of `max`. Without `min` they
+    /// start a year before `opening`, and without `max` they end two years after it.
+    static func months(
+        min: CalendarDate?, max: CalendarDate?, opening: CalendarDate
+    ) -> [CalendarDate] {
+        let first = min?.monthNumber ?? opening.monthNumber - 12
+        let last = max?.monthNumber ?? opening.monthNumber + 24
+        // Bounds the wrong way round have no month between them, and an empty list says nothing.
+        guard first <= last else { return [opening] }
+        return (first...last).map { opening.addingMonths($0 - opening.monthNumber) }
+    }
+}
+
+private extension CalendarDate {
+    /// Counts the months, so that they can be compared and told apart without their names.
+    var monthNumber: Int { year * 12 + month }
+
+    /// The day held between two bounds, which may each be missing.
+    func clamped(min: CalendarDate?, max: CalendarDate?) -> CalendarDate {
+        if let min, self < min { return min }
+        if let max, self > max { return max }
+        return self
+    }
+}

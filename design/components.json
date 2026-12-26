@@ -485,6 +485,14 @@
         },
         "value": "open",
         "view": true
+      },
+      "behaviors": {
+        "staysAboveKeyboard": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "An on-screen keyboard does not cover the dialog: it is in the room that is left, where its text scrolls and its actions stay in sight."
+        }
       }
     },
     {
@@ -5603,6 +5611,14 @@
         },
         "value": "open",
         "view": true
+      },
+      "behaviors": {
+        "staysAboveKeyboard": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "An on-screen keyboard does not cover the dialog: it moves into the room that is left, where its body scrolls to the focused field and its actions stay in sight."
+        }
       }
     },
     {
@@ -16291,6 +16307,14 @@
       },
       "a2ui": {
         "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
+      },
+      "behaviors": {
+        "staysAboveKeyboard": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "While an on-screen keyboard is up the toast is above it, and it goes down with it."
+        }
       },
       "differences": [
         {

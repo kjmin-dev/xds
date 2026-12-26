@@ -1,0 +1,1 @@
+- **Dialog** — In Flutter an on-screen keyboard no longer covers a Dialog, an AlertDialog or a Toast: a dialog moves into the room above it and scrolls its body to the focused field, and a toast is shown above it.

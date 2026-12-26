@@ -211,7 +211,7 @@
   </div>
   <!-- What a form submits: the time as HH:MM, where the field shows it on the locale's clock. -->
   {#if name !== undefined}
-    <input type="hidden" {name} value={value ?? ""} />
+    <input type="hidden" {name} value={value ?? ""} {disabled} />
   {/if}
   {#if present()}
     <Portal>

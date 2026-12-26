@@ -202,7 +202,12 @@ export function TimePicker(props: TimePickerProps) {
         </span>
       </div>
       {/* What a form submits: the time as HH:MM, where the field shows it on the locale's clock. */}
-      <input type="hidden" name={props.name} value={value.value() ?? ""} />
+      <input
+        type="hidden"
+        name={props.name}
+        value={value.value() ?? ""}
+        disabled={props.disabled}
+      />
       <Show when={present()}>
         <Portal>
           <Show when={api().open}>

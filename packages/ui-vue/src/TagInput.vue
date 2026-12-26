@@ -10,6 +10,7 @@ import {
   tagInputKey,
   tagSuggestionId,
   type TagSuggestionState,
+  takeTypedComma,
   rootPart,
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
@@ -62,11 +63,18 @@ const commit = (raw: string) => {
     maxTags: props.maxTags,
     allowDuplicates: props.allowDuplicates,
   });
-  if (!next) return;
+  if (!next) return false;
   if (props.values === undefined) uncontrolled.value = next;
   emit("valuesChange", next);
   draft.value = "";
   list.value = OPEN;
+  return true;
+};
+
+const addTyped = (text: string) => {
+  draft.value = text;
+  list.value = OPEN;
+  return commit(text);
 };
 
 const remove = (index: number) => {
@@ -80,7 +88,13 @@ const shown = computed(() =>
   list.value.open && !props.disabled && !atLimit.value ? filteredSuggestions.value : [],
 );
 
+const onCompositionEnd = (event: CompositionEvent) => {
+  takeTypedComma(event, event.currentTarget as HTMLInputElement, addTyped);
+};
+
 const onInput = (event: Event) => {
+  if (takeTypedComma(event as InputEvent, event.currentTarget as HTMLInputElement, addTyped))
+    return;
   draft.value = (event.target as HTMLInputElement).value;
   list.value = OPEN;
 };
@@ -140,6 +154,7 @@ const onKeyDown = (event: KeyboardEvent) => {
         @focus="list = OPEN"
         @blur="list = CLOSED"
         @input="onInput"
+        @compositionend="onCompositionEnd"
         @keydown="onKeyDown"
       />
     </div>

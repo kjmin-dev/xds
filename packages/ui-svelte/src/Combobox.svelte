@@ -268,10 +268,10 @@
   {#if name !== undefined}
     {#if multiple}
       {#each ordered as item (item)}
-        <input type="hidden" {name} value={item} />
+        <input type="hidden" {name} value={item} {disabled} />
       {/each}
     {:else}
-      <input type="hidden" {name} value={value ?? ""} />
+      <input type="hidden" {name} value={value ?? ""} {disabled} />
     {/if}
   {/if}
   <Portal>

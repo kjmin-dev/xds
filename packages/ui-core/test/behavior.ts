@@ -32,6 +32,7 @@ import { describeDefaults } from "./behavior/defaults.ts";
 import { describeDescriptionList } from "./behavior/description-list.ts";
 import { describeDialog } from "./behavior/dialog.ts";
 import { describeDiffView } from "./behavior/diff-view.ts";
+import { describeDisabledFields } from "./behavior/disabled-fields.ts";
 import { describeDrawer } from "./behavior/drawer.ts";
 import { describeFileUpload } from "./behavior/file-upload.ts";
 import { describeFocusAndReadOnly } from "./behavior/focus-and-read-only.ts";
@@ -125,6 +126,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeDescriptionList,
   describeDialog,
   describeDiffView,
+  describeDisabledFields,
   describeDrawer,
   describeFileUpload,
   describeFocusAndReadOnly,

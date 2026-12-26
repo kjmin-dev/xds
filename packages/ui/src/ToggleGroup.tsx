@@ -108,7 +108,9 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
         );
       })}
       {name !== undefined &&
-        active.map((value) => <input key={value} type="hidden" name={name} value={value} />)}
+        active.map((value) => (
+          <input key={value} type="hidden" name={name} value={value} disabled={disabled} />
+        ))}
     </div>
   );
 }

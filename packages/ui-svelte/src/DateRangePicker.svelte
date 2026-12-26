@@ -172,10 +172,20 @@
   </div>
   <!-- What a form submits. Zag gives the names to its text inputs, which are not drawn. -->
   {#if props.startName !== undefined}
-    <input type="hidden" name={props.startName} value={props.value?.start ?? ""} />
+    <input
+      type="hidden"
+      name={props.startName}
+      value={props.value?.start ?? ""}
+      disabled={props.disabled}
+    />
   {/if}
   {#if props.endName !== undefined}
-    <input type="hidden" name={props.endName} value={props.value?.end ?? ""} />
+    <input
+      type="hidden"
+      name={props.endName}
+      value={props.value?.end ?? ""}
+      disabled={props.disabled}
+    />
   {/if}
   {#if present()}
     <Portal>

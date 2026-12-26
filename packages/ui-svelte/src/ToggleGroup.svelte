@@ -112,7 +112,7 @@
   {/each}
   {#if name !== undefined}
     {#each active as value (value)}
-      <input type="hidden" {name} {value} />
+      <input type="hidden" {name} {value} {disabled} />
     {/each}
   {/if}
 </div>

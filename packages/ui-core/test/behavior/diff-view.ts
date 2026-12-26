@@ -26,6 +26,7 @@ export function describeDiffView(mount: Mount) {
       ]);
     });
 
+    // behavior: DiffView.drawsUnknownTypes
     test("a line of a type it does not know is drawn as one that did not change", async () => {
       await mount("diff-view");
       const types = (region: Element, part: string) =>

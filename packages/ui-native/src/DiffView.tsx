@@ -1,16 +1,10 @@
 import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useDefaults } from "./defaults.ts";
+import { type DiffLine, type DiffLineType, diffLineType, splitDiffRows } from "./diffLines.ts";
 import { PartText as Text } from "./Text.tsx";
 import { type Colors, themed, useColors } from "./theme.ts";
 
-export type DiffLineType = "context" | "added" | "removed";
-
-export type DiffLine = {
-  type: DiffLineType;
-  content: string;
-  oldLine?: number;
-  newLine?: number;
-};
+export type { DiffLine, DiffLineType };
 
 export type DiffViewLayout = "unified" | "split";
 
@@ -23,49 +17,11 @@ export type DiffViewProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-type SplitRow = {
-  left?: DiffLine;
-  right?: DiffLine;
-};
-
-function buildSplitRows(lines: readonly DiffLine[]): SplitRow[] {
-  const rows: SplitRow[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line) break;
-    if (line.type === "context") {
-      rows.push({ left: line, right: line });
-      i++;
-      continue;
-    }
-    const removed: DiffLine[] = [];
-    const added: DiffLine[] = [];
-    while (i < lines.length) {
-      const current = lines[i];
-      if (!current || current.type !== "removed") break;
-      removed.push(current);
-      i++;
-    }
-    while (i < lines.length) {
-      const current = lines[i];
-      if (!current || current.type !== "added") break;
-      added.push(current);
-      i++;
-    }
-    const count = Math.max(removed.length, added.length);
-    for (let j = 0; j < count; j++) {
-      rows.push({ left: removed[j], right: added[j] });
-    }
-  }
-  return rows;
-}
-
 function lineColors(
   colors: Colors,
-  type: DiffLineType,
+  type: DiffLineType | undefined,
 ): { bg: string; fg: string; prefix: string } {
-  switch (type) {
+  switch (diffLineType(type)) {
     case "added":
       return { bg: colors.diffAddedBg, fg: colors.diffAddedText, prefix: "+" };
     case "removed":
@@ -149,7 +105,7 @@ export function DiffView({
     else if (line.type === "removed") removedCount++;
   }
 
-  const splitRows = layout === "split" ? buildSplitRows(lines) : [];
+  const splitRows = layout === "split" ? splitDiffRows(lines) : [];
 
   return (
     <View

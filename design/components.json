@@ -5817,6 +5817,15 @@
             }
           }
         }
+      },
+      "behaviors": {
+        "drawsUnknownTypes": {
+          "note": "A line whose type is none of the three, as data may have it, is drawn as one that did not change, in both layouts.",
+          "clients": [
+            "web",
+            "mobile-react-native"
+          ]
+        }
       }
     },
     {

@@ -254,3 +254,22 @@ test("a message and a prompt show only the actions asked for", async () => {
   await app.press("text:Add context");
   expect(app.shows("Attached 1")).toBe(true);
 });
+
+test("a code and a number are typed straight through while the app hands each key back", async () => {
+  const app = await open("./test/Parts.tsx", { ...DESKTOP, height: TALL });
+  // Six characters where the app names no `length`, and no letters.
+  await app.type("label:Code", "12a34567");
+  expect(app.value("label:Code")).toBe("123456");
+  expect(app.shows("Code 123456, completed 1")).toBe(true);
+
+  await app.clear("label:Age");
+  await app.type("label:Age", "2");
+  expect(app.value("label:Age")).toBe("2");
+  await app.type("label:Age", "5");
+  expect(app.value("label:Age")).toBe("25");
+  expect(app.shows("Age 25")).toBe(true);
+  await app.type("label:Age", "0");
+  await app.keyboard.press("Tab");
+  expect(app.value("label:Age")).toBe("99");
+  expect(app.shows("Age 99")).toBe(true);
+});

@@ -168,3 +168,4 @@ export {
   useThemeAppearance,
 } from "./theme.ts";
 export { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";
+export { useWindow } from "./windows.ts";

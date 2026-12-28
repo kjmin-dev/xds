@@ -19,6 +19,7 @@ import { itemStep } from "./lightboxItems.ts";
 import { useReducedMotion } from "./motion.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
+import { useWindow } from "./windows.ts";
 
 export type LightboxItem = {
   id: string;
@@ -77,7 +78,8 @@ export function Lightbox({
   const reduced = useReducedMotion();
   const rtl = I18nManager.isRTL;
 
-  if (!open || items.length === 0) return null;
+  const window = useWindow(open && items.length > 0);
+  if (!window.drawn) return null;
 
   const safeIndex = clampIndex(index, items.length);
   const current = items[safeIndex];
@@ -102,6 +104,7 @@ export function Lightbox({
 
   return (
     <Modal
+      {...window.modal}
       transparent
       statusBarTranslucent
       animationType={reduced ? "none" : "fade"}

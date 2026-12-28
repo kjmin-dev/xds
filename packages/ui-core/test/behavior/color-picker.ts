@@ -17,7 +17,8 @@ async function open(label: string) {
   await trigger(label).click();
   const panel = page.getByRole("dialog", { name: label });
   const area = panel.getByRole("slider", { name: "Color area" });
-  // The popup moves focus on its first frame. Start from that keyboard stop.
+  // The popup moves focus on its first frame. Start from that keyboard stop: what a test types
+  // into the field before it goes to the area instead.
   await expect.element(area).toHaveFocus();
   return { panel, area, field: panel.getByRole("textbox", { name: "Hex color" }) };
 }
@@ -134,7 +135,7 @@ export function describeColorPicker(mount: Mount) {
       await expect.element(panel).not.toBeInTheDocument();
       await expectCalls([]);
       expect(value()).toBe("#AABBCC");
-      await trigger("Accent").click();
+      await open("Accent");
       await expect.element(field).toHaveValue("#AABBCC");
       await field.fill("#0f0");
       await page.getByText("Accent", { exact: true }).click();

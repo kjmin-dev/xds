@@ -14,6 +14,7 @@ import { settledSpring, useAnimated, useKeyboardHeight, useReducedMotion } from 
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
+import { useWindow } from "./windows.ts";
 
 export type DialogProps = {
   /** The dialog does not close itself: this decides. */
@@ -63,8 +64,8 @@ export function Dialog({
   // 0 is hidden, 1 shown. The modal stays mounted until the way out has played.
   const progress = useAnimated(0);
   const [mounted, setMounted] = useState(open);
-  const [shown, setShown] = useState(false);
-  const ready = mounted && shown;
+  const window = useWindow(mounted, !open);
+  const ready = mounted && window.shown;
   const keyboard = useKeyboardHeight(mounted);
 
   useEffect(() => {
@@ -91,7 +92,6 @@ export function Dialog({
     if (reduced || !ready) {
       progress.setValue(0);
       setMounted(false);
-      setShown(false);
       return;
     }
     const animation = Animated.spring(progress, {
@@ -99,9 +99,7 @@ export function Dialog({
       ...settledSpring(motion.duration.normal),
     });
     animation.start(({ finished }) => {
-      if (!finished) return;
-      setMounted(false);
-      setShown(false);
+      if (finished) setMounted(false);
     });
     return () => animation.stop();
   }, [motion, mounted, open, progress, ready, reduced]);
@@ -110,14 +108,14 @@ export function Dialog({
     if (dismissible) onClose();
   };
 
-  if (!mounted) return null;
+  if (!window.drawn) return null;
   return (
     <Modal
+      {...window.modal}
       transparent
       statusBarTranslucent
       animationType="none"
       onRequestClose={dismiss}
-      onShow={() => setShown(true)}
     >
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: progress }]}

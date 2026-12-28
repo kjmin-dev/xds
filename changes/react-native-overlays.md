@@ -1,0 +1,1 @@
+- **Dialog, BottomSheet, Lightbox, Tour and AppShell's drawer** — On React Native, one that an app opens as another closes comes up on iOS once the first is gone. iOS shows one window over the screen at a time and dropped the second, so it never showed, and `open` had to be set again. Nothing changes on Android, or where one overlay opens over another that stays.

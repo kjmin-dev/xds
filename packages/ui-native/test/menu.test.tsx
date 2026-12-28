@@ -2,10 +2,10 @@
 // React Native's own Modal is drawn here, and not its preset's, since when it leaves the screen is
 // what counts.
 
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, screen, userEvent } from "@testing-library/react-native";
+import { describe, expect, jest, test } from "@jest/globals";
+import { act, screen } from "@testing-library/react-native";
 import { type ReactNode, useState } from "react";
-import { Platform, Text } from "react-native";
+import { Text } from "react-native";
 import {
   AcmeTheme,
   AlertDialog,
@@ -16,101 +16,22 @@ import {
   SplitButton,
 } from "../src/index.ts";
 import { DEFAULT_LABELS } from "../src/labels.ts";
+import {
+  call,
+  finger,
+  frame,
+  frames,
+  type Host,
+  isOnScreen,
+  phone,
+  press,
+  windows,
+} from "./phone.tsx";
 import { show } from "./said.tsx";
 
 jest.mock("react-native/Libraries/Modal/Modal", () =>
   jest.requireActual("react-native/Libraries/Modal/Modal"),
 );
-
-type Host = {
-  type: string;
-  props: Record<string, unknown>;
-  children: readonly (Host | string)[] | null;
-};
-
-/** The windows over the screen, by the name React Native gives them, from the outermost in. */
-function windows() {
-  const found: { id: unknown; host: Host; inside: unknown[] }[] = [];
-  const visit = (node: Host | string, inside: unknown[]) => {
-    if (typeof node === "string") return;
-    const id = node.type.includes("ModalHostView") ? node.props.identifier : undefined;
-    if (id !== undefined) found.push({ id, host: node, inside });
-    for (const child of node.children ?? [])
-      visit(child, id === undefined ? inside : [...inside, id]);
-  };
-  const drawn = screen.toJSON() as Host | Host[] | null;
-  for (const root of drawn === null ? [] : [drawn].flat()) visit(root, []);
-  return found;
-}
-
-/**
- * What the phone does with the windows. `RCTModalHostViewComponentView` presents each from the
- * view controller it is in, which UIKit refuses while that one presents another; it does not try
- * again, and tells of neither. A window that goes tells React Native once it is gone, and only one
- * whose view is still there. On Android a window opens over whatever is open, and goes with its
- * view.
- */
-const phone = { presented: [] as unknown[], refused: [] as unknown[] };
-
-async function frame() {
-  const now = windows();
-  const gone = now.filter(({ id, host }) => host.props.visible === false && isUp(id));
-  phone.presented = phone.presented.filter(
-    (id) => now.some((window) => window.id === id) && !gone.some((window) => window.id === id),
-  );
-  const ios = Platform.OS === "ios";
-  await act(async () => {
-    if (ios) for (const { host } of gone) call(host, "onDismiss");
-    for (const { id, host, inside } of now) {
-      if (host.props.visible === false || isUp(id) || phone.refused.includes(id)) continue;
-      const beside = phone.presented.filter((other) => !inside.includes(other));
-      if (ios && beside.length > 0) {
-        phone.refused.push(id);
-        continue;
-      }
-      phone.presented.push(id);
-      call(host, "onShow");
-      layOut(host);
-    }
-    jest.advanceTimersByTime(16);
-  });
-}
-
-const isUp = (id: unknown) => phone.presented.includes(id);
-
-function call(host: Host, event: string) {
-  (host.props[event] as ((event: object) => void) | undefined)?.({ nativeEvent: {} });
-}
-
-/** Gives every view of a window that asks for it a size, as the first layout does. */
-function layOut(host: Host) {
-  const layout = { x: 0, y: 0, width: 374, height: 300 };
-  (host.props.onLayout as ((event: object) => void) | undefined)?.({ nativeEvent: { layout } });
-  for (const child of host.children ?? []) if (typeof child !== "string") layOut(child);
-}
-
-async function frames(count = 90) {
-  for (let i = 0; i < count; i++) await frame();
-}
-
-const finger = () => userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) });
-
-/** Presses as a finger does, down and then up, and lets a few frames pass. */
-async function press(name: string) {
-  await finger().press(screen.getByText(name));
-}
-
-/** Whether the window that holds `text` is on the screen. */
-function isOnScreen(text: string): boolean {
-  const holds = (node: Host | string): boolean =>
-    typeof node === "string" ? node === text : (node.children ?? []).some(holds);
-  return windows().some(({ id, host }) => isUp(id) && holds(host));
-}
-
-beforeEach(() => {
-  phone.presented = [];
-  phone.refused = [];
-});
 
 const trigger = <Button label="More" />;
 

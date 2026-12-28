@@ -10,6 +10,7 @@ import acme.tokens.Typography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,19 +22,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.flow.first
 
 /**
  * A field for choosing one option from a long list by typing part of its name. What is typed
@@ -476,18 +481,20 @@ private fun <T> TypedCombobox(
                 if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val enabledRows = shown.map { it.enabled }
+                // Read here and not as it was drawn: more than one key may come between two frames.
+                val reached = activeOption(shown, highlighted, typing)
                 when (event.key) {
                     Key.DirectionDown, Key.DirectionUp -> {
                         if (!open) {
                             open = true
                         } else {
                             val step = if (event.key == Key.DirectionDown) FocusStep.Next else FocusStep.Previous
-                            highlighted = (moveEnabledIndex(active, enabledRows, step) ?: active)?.let(shown::get)
+                            highlighted = (moveEnabledIndex(reached, enabledRows, step) ?: reached)?.let(shown::get)
                         }
                         true
                     }
                     Key.Enter, Key.NumPadEnter -> {
-                        val index = active ?: return@onPreviewKeyEvent false
+                        val index = reached ?: return@onPreviewKeyEvent false
                         if (!open) return@onPreviewKeyEvent false
                         choose(shown[index])
                         true
@@ -567,7 +574,28 @@ private fun FieldEnd(label: String, clear: (() -> Unit)?, onPress: () -> Unit) {
     }
 }
 
-/** The rows of the matches, or what says there are none, on a menu's surface. */
+/**
+ * Scrolls no further than it takes to show [line] whole. The first option of a group brings the
+ * group's name into view with it.
+ */
+private suspend fun LazyListState.reveal(line: Int, lines: List<ListLine>) {
+    // Until its first layout no line is in view, which does not mean that it has to scroll.
+    val before = snapshotFlow { layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+    val fromBelow = before.last().index < line
+    if (before.none { it.index == line }) scrollToItem(line)
+    val row = layoutInfo.visibleItemsInfo.find { it.index == line } ?: return
+    val under = row.offset + row.size - layoutInfo.viewportEndOffset
+    // Now that the row is laid out its height is known: one from below stands at the bottom.
+    if (under > 0 || fromBelow) scrollBy(under.toFloat())
+    val top = if (lines.getOrNull(line - 1) is ListLine.Group) line - 1 else line
+    val above = layoutInfo.visibleItemsInfo.find { it.index == top }
+    if (above == null && top != line || above != null && above.offset < 0) scrollToItem(top)
+}
+
+/**
+ * The rows of the matches, or what says there are none, on a menu's surface. Only those in view are
+ * composed, and it scrolls with the highlight, which the keys move while the field has the focus.
+ */
 @Composable
 private fun <T> ComboboxList(
     label: String,
@@ -591,7 +619,14 @@ private fun <T> ComboboxList(
     } else {
         Modifier
     }
-    Column(
+    val lines = remember(shown) { listLines(shown) }
+    val list = rememberLazyListState()
+    // Without a highlight it is at the top, also once another search has changed what it lists.
+    LaunchedEffect(lines, highlighted) {
+        val line = highlighted?.let { lines.indexOf(ListLine.Option(it)) } ?: 0
+        if (lines.isNotEmpty()) list.reveal(line, lines)
+    }
+    LazyColumn(
         modifier
             .then(surface)
             .semantics {
@@ -599,21 +634,23 @@ private fun <T> ComboboxList(
                 collectionInfo = CollectionInfo(rowCount = shown.size, columnCount = 1)
             }
             .heightIn(max = LocalSizes.current.listRowCompact * 8 + Space.s2)
-            .verticalScroll(rememberScrollState())
             .then(if (multiple) Modifier else Modifier.selectableGroup()),
+        state = list,
     ) {
         if (shown.isEmpty()) {
-            BasicText(
-                text = emptyLabel,
-                modifier = Modifier
-                    .padding(horizontal = if (compact) Space.s2 else Space.s3, vertical = Space.s2)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                style = Typography.detail.resolved(colors.textSecondary),
-            )
+            item {
+                BasicText(
+                    text = emptyLabel,
+                    modifier = Modifier
+                        .padding(horizontal = if (compact) Space.s2 else Space.s3, vertical = Space.s2)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = Typography.detail.resolved(colors.textSecondary),
+                )
+            }
         }
-        listLines(shown).forEachIndexed { line, at ->
+        itemsIndexed(lines, contentType = { _, line -> line is ListLine.Option }) { line, at ->
             if (at is ListLine.Group) GroupLine(at.name, first = line == 0, compact)
-            if (at !is ListLine.Option) return@forEachIndexed
+            if (at !is ListLine.Option) return@itemsIndexed
             val index = at.place
             val option = shown[index]
             MenuRow(
@@ -878,18 +915,20 @@ private fun <T> TypedMultiCombobox(
                     if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val enabledRows = shown.map { it.enabled }
+                    // Read here and not as it was drawn: more than one key may come between two frames.
+                    val reached = activeOption(shown, highlighted, typing = query.isNotEmpty())
                     when (event.key) {
                         Key.DirectionDown, Key.DirectionUp -> {
                             if (!open) {
                                 open = true
                             } else {
                                 val step = if (event.key == Key.DirectionDown) FocusStep.Next else FocusStep.Previous
-                                highlighted = (moveEnabledIndex(active, enabledRows, step) ?: active)?.let(shown::get)
+                                highlighted = (moveEnabledIndex(reached, enabledRows, step) ?: reached)?.let(shown::get)
                             }
                             true
                         }
                         Key.Enter, Key.NumPadEnter -> {
-                            val index = active ?: return@onPreviewKeyEvent false
+                            val index = reached ?: return@onPreviewKeyEvent false
                             if (!open) return@onPreviewKeyEvent false
                             toggleOption(shown[index])
                             true

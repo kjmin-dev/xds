@@ -2136,7 +2136,8 @@
         },
         "movesFocusWithKeys": {
           "clients": [
-            "web"
+            "web",
+            "rust-nsh"
           ],
           "note": "The arrow keys, Page Up, Page Down, Home and End move the focus itself, with its ring, into another month too, and never past `min` or `max`. Enter and Space choose the day it is on, which keeps it."
         },
@@ -4144,6 +4145,12 @@
         },
         "skipsDisabledOptions": {
           "note": "A disabled option is shown, is said to be disabled, cannot be chosen, and is passed over by the keys."
+        },
+        "showsHighlight": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "The list scrolls with the option the keys are on, no further than it has to, and the first of a group brings the group's name with it. Only the rows in view are drawn, and assistive technology still hears how many there are."
         }
       }
     },
@@ -4951,6 +4958,12 @@
         },
         "clears": {
           "note": "A control in the field takes the day away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
+        "returnsFocus": {
+          "clients": [
+            "rust-nsh"
+          ],
+          "note": "With a pointer, the calendar takes the focus as it opens, on the chosen day. Escape closes it without choosing, and closes nothing around it. The focus goes back to the field then, and after a choice."
         }
       },
       "differences": [
@@ -5952,6 +5965,12 @@
             "web"
           ],
           "note": "A control inside that takes the focus as it is drawn, such as a TextField with `autoFocus`, keeps it. Otherwise the focus goes to the panel, so that a screen reader reads its title first."
+        },
+        "waitsForTheLastWindow": {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "note": "Opened as a sheet, a dialog or another overlay closes, it opens once that one is gone, since iOS shows one window over the screen at a time and drops the one that asks too early. The same holds for BottomSheet, Lightbox, Tour and AppShell's drawer."
         }
       }
     },

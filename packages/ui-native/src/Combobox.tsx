@@ -1,9 +1,19 @@
 import { chevronsUpDown, x } from "@acme/tokens/icons";
-import { memo, useCallback, useMemo, useState } from "react";
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { BottomSheet } from "./BottomSheet.tsx";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  type HostInstance,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { BottomSheet } from "./BottomSheet.tsx";
+import { ClearControl, useClearStyles } from "./clear-control.tsx";
+import {
+  keptOptions,
   matchOptions,
+  rememberOptions,
   removeItemLabel,
   removeOptionValue,
   selectedOptions,
@@ -11,8 +21,9 @@ import {
 } from "./comboboxMatches.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
-import { MenuList, MenuRow } from "./Menu.tsx";
 import { useLatest } from "./motion.ts";
+import { OptionList } from "./option-list.tsx";
+import { listedOptions } from "./optionRows.ts";
 import { SearchBox } from "./SearchField.tsx";
 import type { SelectOption } from "./Select.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -31,6 +42,28 @@ export type ComboboxProps<Value extends string> = {
   /** What is wrong and how to fix it. Clear it when the value changes. */
   error?: string | undefined;
   disabled?: boolean;
+  /**
+   * Shows a control in the field that takes the choice away, while there is one. It calls
+   * `onClear`; the field shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /**
+   * Called when the person takes the choice away with the control of `clearable`, after
+   * `onValuesChange` with none where there are several.
+   */
+  onClear?: (() => void) | undefined;
+  /**
+   * False shows the options as they are given, whatever is typed: for an app that searches by
+   * itself, such as on a server, as `onQueryChange` tells it what is typed.
+   */
+  filter?: boolean;
+  /**
+   * While the app gets the options: an empty list says so, in place of saying that nothing
+   * matches. Options that are already listed stay until others come.
+   */
+  loading?: boolean;
+  /** Called with what is typed, once each time it changes, and with "" as the sheet closes. */
+  onQueryChange?: ((query: string) => void) | undefined;
   /** Said in the sheet when no option matches, in place of `noMatches` from the Labels. */
   emptyLabel?: string;
   /** Starts with the sheet open, for a preview or a screenshot. */
@@ -73,6 +106,11 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
     description,
     error,
     disabled = false,
+    clearable = false,
+    onClear,
+    filter = true,
+    loading = false,
+    onQueryChange,
     emptyLabel,
     defaultOpen = false,
     style,
@@ -83,49 +121,89 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
   const values: readonly Value[] = rawValues ?? EMPTY_VALUES;
   const selectedSet = useMemo(() => (rawValues ? new Set(rawValues) : undefined), [rawValues]);
   const styles = useStyles();
+  const clear = useClearStyles();
+  const fieldRef = useRef<HostInstance>(null);
   const colors = useColors();
   const labels = useLabels();
   const [open, setOpen] = useState(defaultOpen && !disabled);
   const [query, setQuery] = useState("");
   if (disabled && open) setOpen(false);
   const isOpen = open && !disabled;
-  const shown = matchOptions(options, query);
-  const chosen = multiple ? undefined : options.find((option) => option.value === value);
-  const selected = multiple ? selectedOptions(options, values) : [];
+  const shown = useMemo(
+    () => listedOptions(filter ? matchOptions(options, query) : options),
+    [filter, options, query],
+  );
+  // What the chosen options were, for an app that lists only the answers to a search.
+  const [known, setKnown] = useState<ReadonlyMap<Value, SelectOption<Value>>>(() => new Map());
+  const held = multiple ? values : value === undefined ? [] : [value];
+  const remembered = filter ? known : rememberOptions(known, options, held);
+  if (remembered !== known) setKnown(remembered);
+  const found = filter ? selectedOptions(options, held) : keptOptions(options, held, remembered);
+  const chosen = multiple ? undefined : found[0];
+  const selected = multiple ? found : [];
+  const clears = clearable && !disabled && held.length > 0;
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
-  const close = () => {
-    setOpen(false);
-    // The sheet opens on every option again.
-    setQuery("");
-  };
+  const close = () => setOpen(false);
   // One function for every row and every render, so that a row is drawn again only when what
   // it shows changes.
-  const latestRef = useLatest({ options, shown, props, values, disabled });
+  const latestRef = useLatest({
+    options,
+    shown,
+    selected,
+    props,
+    values,
+    disabled,
+    filter,
+    onQueryChange,
+  });
+  const toldRef = useRef("");
+  const changeQuery = useCallback(
+    (next: string) => {
+      setQuery(next);
+      if (next === toldRef.current) return;
+      toldRef.current = next;
+      latestRef.current.onQueryChange?.(next);
+    },
+    [latestRef],
+  );
+  useEffect(() => {
+    // However it closed, the sheet opens on every option again.
+    if (!isOpen) changeQuery("");
+  }, [isOpen, changeQuery]);
   const choose = useCallback(
     (index: number) => {
       const { options: all, shown: rows, props: given, values: checked } = latestRef.current;
       const option = rows[index];
       if (!option || option.disabled) return;
+      // The app may answer the choice and the emptied field at once, and list others.
+      setKnown((before) => rememberOptions(before, [option], [option.value]));
       if (given.multiple === true) {
-        given.onValuesChange(toggleOptionValues(all, checked, option.value));
+        const order = latestRef.current.filter ? all : inOrder([...checked, option.value]);
+        given.onValuesChange(toggleOptionValues(order, checked, option.value));
+        changeQuery("");
       } else {
         given.onChange(option.value);
         setOpen(false);
       }
-      setQuery("");
     },
-    [latestRef, setOpen, setQuery],
+    [latestRef, changeQuery],
   );
   const removeTagAt = useCallback(
     (index: number) => {
       const { options: all, props: given, values: checked, disabled: off } = latestRef.current;
       if (off || given.multiple !== true) return;
-      const option = selectedOptions(all, checked)[index];
+      const option = latestRef.current.selected[index];
       if (!option) return;
-      given.onValuesChange(removeOptionValue(all, checked, option.value));
+      const order = latestRef.current.filter ? all : inOrder(checked);
+      given.onValuesChange(removeOptionValue(order, checked, option.value));
     },
     [latestRef],
   );
+
+  const clearChoice = () => {
+    if (props.multiple === true) props.onValuesChange([]);
+    onClear?.();
+  };
 
   const boxStyle = {
     borderWidth: outline.width,
@@ -144,6 +222,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
           {/* Underlying trigger lets empty space open the sheet while keeping each tag button
               independently focusable and tappable for screen readers and touch. */}
           <Pressable
+            ref={fieldRef}
             role="combobox"
             aria-label={label}
             aria-valuetext={selected.map((option) => option.label).join(", ")}
@@ -167,41 +246,54 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
               />
             ))}
           </View>
+          {clears && <ClearControl label={label} fieldRef={fieldRef} onPress={clearChoice} />}
           <View pointerEvents="none">
             <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
           </View>
         </View>
       ) : (
-        <Pressable
-          role="combobox"
-          aria-label={label}
-          {...(chosen === undefined ? {} : { "aria-valuetext": chosen.label })}
-          // React Native has no ARIA prop for a hint.
-          accessibilityHint={error ?? description}
-          aria-disabled={disabled}
-          aria-expanded={isOpen}
-          disabled={disabled}
-          onPress={() => setOpen(true)}
-          style={[styles.box, boxStyle]}
-        >
-          <Text
-            tone="inherit"
-            numberOfLines={1}
-            style={[
-              styles.value,
-              {
-                color: chosen
-                  ? disabled
-                    ? colors.textDisabled
-                    : colors.fieldText
-                  : colors.fieldPlaceholder,
-              },
-            ]}
+        <View style={clear.around}>
+          <Pressable
+            ref={fieldRef}
+            role="combobox"
+            aria-label={label}
+            {...(chosen === undefined ? {} : { "aria-valuetext": chosen.label })}
+            // React Native has no ARIA prop for a hint.
+            accessibilityHint={error ?? description}
+            aria-disabled={disabled}
+            aria-expanded={isOpen}
+            disabled={disabled}
+            onPress={() => setOpen(true)}
+            style={[styles.box, boxStyle]}
           >
-            {chosen?.label ?? placeholder}
-          </Text>
-          <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
-        </Pressable>
+            <Text
+              tone="inherit"
+              numberOfLines={1}
+              style={[
+                styles.value,
+                clears && clear.value,
+                {
+                  color: chosen
+                    ? disabled
+                      ? colors.textDisabled
+                      : colors.fieldText
+                    : colors.fieldPlaceholder,
+                },
+              ]}
+            >
+              {chosen?.label ?? placeholder}
+            </Text>
+            <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
+          </Pressable>
+          {clears && (
+            <ClearControl
+              label={label}
+              fieldRef={fieldRef}
+              onPress={clearChoice}
+              style={clear.control}
+            />
+          )}
+        </View>
       )}
       <FieldMessage error={error} description={description} />
       <BottomSheet open={isOpen} onClose={close} title={label}>
@@ -209,36 +301,23 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
           label={label}
           {...(placeholder === undefined ? {} : { placeholder })}
           value={query}
-          onChange={setQuery}
-          onSubmit={() => choose(0)}
+          onChange={changeQuery}
+          onSubmit={() => choose(shown.findIndex((option) => !option.disabled))}
           autoFocus={!defaultOpen}
         />
         {shown.length === 0 ? (
           <View role="status" aria-live="polite" style={styles.empty}>
             <Text variant="detail" tone="secondary">
-              {emptyLabel ?? labels.noMatches}
+              {loading ? labels.stateLoading : (emptyLabel ?? labels.noMatches)}
             </Text>
           </View>
         ) : (
-          <MenuList
-            role="list"
+          <OptionList
             label={label}
-            rows={shown}
-            rowKey={optionKey}
-            rowKind={optionKind}
-            renderRow={(option, index) => (
-              <MenuRow
-                role={multiple ? "checkbox" : "button"}
-                label={option.label}
-                description={option.description}
-                disabled={option.disabled === true}
-                selected={
-                  multiple ? selectedSet?.has(option.value) === true : option.value === value
-                }
-                index={index}
-                onPress={choose}
-              />
-            )}
+            options={shown}
+            multiple={multiple}
+            isChosen={(option) => (multiple ? selectedSet?.has(option) === true : option === value)}
+            onChoose={choose}
           />
         )}
       </BottomSheet>
@@ -281,11 +360,9 @@ const ComboboxTag = memo(({ index, label, removeLabel, disabled, onRemove }: Com
 
 const EMPTY_VALUES: readonly never[] = [];
 
-const optionKey = (option: SelectOption<string>) => option.value;
-
-// A description wraps as the sheet's width lets it, so its row has to be measured.
-const optionKind = (option: SelectOption<string>) =>
-  option.description ? undefined : ("line" as const);
+/** The order in which the values of an app that searches by itself are reported: as chosen. */
+const inOrder = <Value extends string>(values: readonly Value[]) =>
+  values.map((value) => ({ value }));
 
 const useStyles = themed(({ radius, size, space }) => {
   const control = size.touch;

@@ -1,6 +1,7 @@
 import { clock } from "@acme/tokens/icons";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import {
+  type HostInstance,
   Platform,
   Pressable,
   type StyleProp,
@@ -9,6 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { BottomSheet } from "./BottomSheet.tsx";
+import { ClearControl, useClearStyles } from "./clear-control.tsx";
 import { Icon } from "./Icon.tsx";
 import { MenuList, MenuRow } from "./Menu.tsx";
 import { useLatest } from "./motion.ts";
@@ -40,6 +42,13 @@ export type TimePickerProps = {
   /** What is wrong and how to fix it. Clear it when the value changes. */
   error?: string | undefined;
   disabled?: boolean;
+  /**
+   * Shows a control in the field that takes the time away, while there is one. It calls
+   * `onClear`; the field shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /** Called when the person takes the time away with the control of `clearable`. */
+  onClear?: (() => void) | undefined;
   /** Shows the times in a fixed locale rather than the device's. */
   locale?: string;
   /** Starts with the sheet open, for a preview or a screenshot. */
@@ -73,11 +82,15 @@ export function TimePicker({
   description,
   error,
   disabled = false,
+  clearable = false,
+  onClear,
   locale,
   defaultOpen = false,
   style,
 }: TimePickerProps) {
   const styles = useStyles();
+  const clear = useClearStyles();
+  const fieldRef = useRef<HostInstance>(null);
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen && !disabled);
   if (disabled && open) setOpen(false);
@@ -88,6 +101,7 @@ export function TimePicker({
   );
   const chosen = options.findIndex((option) => option.value === value);
   const shown = value === undefined ? placeholder : formatTime(value, locale) || placeholder;
+  const clears = clearable && !disabled && value !== undefined;
   const hint = useContext(FieldHint);
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
   // One function for every row and every render, so that choosing draws again the two rows
@@ -109,45 +123,57 @@ export function TimePicker({
       <Text variant="label" tone={disabled ? "secondary" : "primary"}>
         {label}
       </Text>
-      <Pressable
-        {...ROLE}
-        aria-label={label}
-        {...(shown === undefined ? {} : { "aria-valuetext": shown })}
-        // React Native has no ARIA prop for a hint.
-        accessibilityHint={error ?? description ?? hint}
-        aria-disabled={disabled}
-        aria-expanded={isOpen}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        style={[
-          styles.box,
-          {
-            borderWidth: outline.width,
-            borderColor: outline.color,
-            backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
-            paddingHorizontal: outline.edge,
-          },
-        ]}
-      >
-        <Text
-          tone="inherit"
-          numberOfLines={1}
+      <View style={clear.around}>
+        <Pressable
+          ref={fieldRef}
+          {...ROLE}
+          aria-label={label}
+          {...(shown === undefined ? {} : { "aria-valuetext": shown })}
+          // React Native has no ARIA prop for a hint.
+          accessibilityHint={error ?? description ?? hint}
+          aria-disabled={disabled}
+          aria-expanded={isOpen}
+          disabled={disabled}
+          onPress={() => setOpen(true)}
           style={[
-            styles.value,
+            styles.box,
             {
-              color:
-                chosen >= 0
-                  ? disabled
-                    ? colors.textDisabled
-                    : colors.fieldText
-                  : colors.fieldPlaceholder,
+              borderWidth: outline.width,
+              borderColor: outline.color,
+              backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
+              paddingHorizontal: outline.edge,
             },
           ]}
         >
-          {shown}
-        </Text>
-        <Icon icon={clock} size="sm" color={colors.fieldPlaceholder} />
-      </Pressable>
+          <Text
+            tone="inherit"
+            numberOfLines={1}
+            style={[
+              styles.value,
+              clears && clear.value,
+              {
+                color:
+                  chosen >= 0
+                    ? disabled
+                      ? colors.textDisabled
+                      : colors.fieldText
+                    : colors.fieldPlaceholder,
+              },
+            ]}
+          >
+            {shown}
+          </Text>
+          <Icon icon={clock} size="sm" color={colors.fieldPlaceholder} />
+        </Pressable>
+        {clears && (
+          <ClearControl
+            label={label}
+            fieldRef={fieldRef}
+            onPress={() => onClear?.()}
+            style={clear.control}
+          />
+        )}
+      </View>
       <FieldMessage error={error} description={description} />
       <BottomSheet open={isOpen} onClose={() => setOpen(false)} title={label}>
         <MenuList

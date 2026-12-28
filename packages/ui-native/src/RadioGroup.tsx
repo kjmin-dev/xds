@@ -16,6 +16,8 @@ export type RadioOption<Value extends string> = {
   label: string;
   /** A line under the label that says more about the option. */
   description?: string;
+  /** Shown, and cannot be chosen. */
+  disabled?: boolean;
 };
 
 export type RadioGroupProps<Value extends string> = {
@@ -54,8 +56,6 @@ export function RadioGroup<Value extends string>({
   const { fontScale } = useWindowDimensions();
   // The circle sits on the label's first line, which grows with the system's text size.
   const lead = Math.max(0, (typography.body.lineHeight * fontScale - control.radio) / 2);
-  const labelColor = disabled ? colors.textDisabled : colors.textPrimary;
-  const descriptionColor = disabled ? colors.textDisabled : colors.textSecondary;
 
   return (
     <View role="radiogroup" aria-label={label} style={[styles.group, style]}>
@@ -65,6 +65,9 @@ export function RadioGroup<Value extends string>({
       <View style={styles.options}>
         {options.map((option) => {
           const checked = option.value === value;
+          const off = disabled || option.disabled === true;
+          const labelColor = off ? colors.textDisabled : colors.textPrimary;
+          const descriptionColor = off ? colors.textDisabled : colors.textSecondary;
           return (
             <Pressable
               key={option.value}
@@ -73,8 +76,8 @@ export function RadioGroup<Value extends string>({
                 option.description ? `${option.label}, ${option.description}` : option.label
               }
               aria-checked={checked}
-              aria-disabled={disabled}
-              disabled={disabled}
+              aria-disabled={off}
+              disabled={off}
               onPress={() => {
                 if (!checked) onChange(option.value);
               }}
@@ -89,10 +92,10 @@ export function RadioGroup<Value extends string>({
                     styles.circle,
                     {
                       marginTop: lead,
-                      backgroundColor: disabled ? colors.radioDisabledBackground : "transparent",
+                      backgroundColor: off ? colors.radioDisabledBackground : "transparent",
                       // As on a Checkbox, the fill is what shows a disabled circle. The outline
                       // is drawn inside the circle, so a thicker one does not resize it.
-                      borderWidth: disabled ? 0 : checked ? border.width.thick : border.width.thin,
+                      borderWidth: off ? 0 : checked ? border.width.thick : border.width.thin,
                       borderColor: checked ? colors.radioBorderChecked : colors.radioBorder,
                     },
                   ]}
@@ -101,7 +104,7 @@ export function RadioGroup<Value extends string>({
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: disabled ? colors.radioDisabledDot : colors.radioDot },
+                        { backgroundColor: off ? colors.radioDisabledDot : colors.radioDot },
                       ]}
                     />
                   )}

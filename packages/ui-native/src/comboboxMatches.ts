@@ -86,3 +86,38 @@ export function removeOptionValue<Value extends string>(
 export function removeItemLabel(template: string, name: string): string {
   return template.replaceAll("{name}", name);
 }
+
+/**
+ * The chosen options where the app searches by itself, in the order they were chosen: it lists
+ * only what answers a search, so one that is not listed now is what it was in `known`. One that
+ * was never listed is named by its value.
+ */
+export function keptOptions<Value extends string, Option extends { value: Value; label: string }>(
+  options: readonly Option[],
+  values: readonly Value[],
+  known: ReadonlyMap<Value, Option>,
+): (Option | { value: Value; label: string })[] {
+  const listed = new Map(options.map((option) => [option.value, option]));
+  return [...new Set(values)].map(
+    (value) => listed.get(value) ?? known.get(value) ?? { value, label: value },
+  );
+}
+
+/** `known` with those of `options` that are chosen, or `known` itself where it names them all. */
+export function rememberOptions<
+  Value extends string,
+  Option extends { value: Value; label: string },
+>(
+  known: ReadonlyMap<Value, Option>,
+  options: readonly Option[],
+  values: readonly Value[],
+): ReadonlyMap<Value, Option> {
+  const chosen = new Set(values);
+  // The app may make its options anew each time it draws: the same label is nothing new.
+  const added = options.filter(
+    (option) => chosen.has(option.value) && known.get(option.value)?.label !== option.label,
+  );
+  return added.length === 0
+    ? known
+    : new Map([...known, ...added.map((option) => [option.value, option] as const)]);
+}

@@ -1,6 +1,7 @@
 import { chevronsUpDown } from "@acme/tokens/icons";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
+  type HostInstance,
   Platform,
   Pressable,
   type StyleProp,
@@ -9,9 +10,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { BottomSheet } from "./BottomSheet.tsx";
+import { ClearControl, useClearStyles } from "./clear-control.tsx";
 import { Icon } from "./Icon.tsx";
-import { MenuList, MenuRow } from "./Menu.tsx";
 import { useLatest } from "./motion.ts";
+import { OptionList } from "./option-list.tsx";
+import { listedOptions } from "./optionRows.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
@@ -24,6 +27,11 @@ export type SelectOption<Value extends string> = {
   description?: string;
   /** Shown, and cannot be chosen. */
   disabled?: boolean;
+  /**
+   * The name of the group it is listed in. The options of a group are listed together under it,
+   * the groups in the order they are first given, and those without one under no name.
+   */
+  group?: string;
 };
 
 export type SelectProps<Value extends string> = {
@@ -37,6 +45,16 @@ export type SelectProps<Value extends string> = {
   /** What is wrong and how to fix it. Clear it when the value changes. */
   error?: string | undefined;
   disabled?: boolean;
+  /**
+   * Shows a control in the field that takes the choice away, while there is one. It calls
+   * `onClear`; the field shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /**
+   * Called when the person takes the choice away with the control of `clearable`, after
+   * `onValuesChange` with none where there are several.
+   */
+  onClear?: (() => void) | undefined;
   /** Starts with the list open, for a preview or a screenshot. */
   defaultOpen?: boolean;
   /** Put on the component's root view, after its own style. */
@@ -83,11 +101,13 @@ const ROLE =
 export function Select<Value extends string>(props: SelectProps<Value>) {
   const {
     label,
-    options,
+    options: given,
     placeholder,
     description,
     error,
     disabled = false,
+    clearable = false,
+    onClear,
     defaultOpen = false,
     style,
   } = props;
@@ -96,7 +116,10 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
   const rawValues = props.multiple === true ? props.values : undefined;
   const values: readonly Value[] = rawValues ?? EMPTY_VALUES;
   const selectedSet = useMemo(() => (rawValues ? new Set(rawValues) : undefined), [rawValues]);
+  const options = useMemo(() => listedOptions(given), [given]);
   const styles = useStyles();
+  const clear = useClearStyles();
+  const fieldRef = useRef<HostInstance>(null);
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen && !disabled);
   if (disabled && open) setOpen(false);
@@ -106,6 +129,7 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
     : options.filter((option) => option.value === value);
   // In the options' order, as the web's field shows them.
   const shown = chosen.length === 0 ? placeholder : chosen.map((option) => option.label).join(", ");
+  const clears = clearable && !disabled && (multiple ? values.length > 0 : value !== undefined);
   // While its list is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
@@ -114,17 +138,17 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
   const latestRef = useLatest({ options, props, values });
   const choose = useCallback(
     (index: number) => {
-      const { options: all, props: given, values: checked } = latestRef.current;
+      const { options: all, props: latest, values: checked } = latestRef.current;
       const option = all[index];
       if (!option || option.disabled) return;
-      if (given.multiple === true) {
+      if (latest.multiple === true) {
         const next = new Set(checked);
         if (next.has(option.value)) next.delete(option.value);
         else next.add(option.value);
-        given.onValuesChange(all.map((item) => item.value).filter((v) => next.has(v)));
+        latest.onValuesChange(all.map((item) => item.value).filter((v) => next.has(v)));
         return;
       }
-      given.onChange(option.value);
+      latest.onChange(option.value);
       setOpen(false);
     },
     [latestRef],
@@ -135,64 +159,68 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
       <Text variant="label" tone={disabled ? "secondary" : "primary"}>
         {label}
       </Text>
-      <Pressable
-        {...ROLE}
-        aria-label={label}
-        {...(shown === undefined ? {} : { "aria-valuetext": shown })}
-        // React Native has no ARIA prop for a hint.
-        accessibilityHint={error ?? description}
-        aria-disabled={disabled}
-        aria-expanded={isOpen}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        style={[
-          styles.box,
-          {
-            borderWidth: outline.width,
-            borderColor: outline.color,
-            backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
-            paddingHorizontal: outline.edge,
-          },
-        ]}
-      >
-        <Text
-          tone="inherit"
-          numberOfLines={1}
+      <View style={clear.around}>
+        <Pressable
+          ref={fieldRef}
+          {...ROLE}
+          aria-label={label}
+          {...(shown === undefined ? {} : { "aria-valuetext": shown })}
+          // React Native has no ARIA prop for a hint.
+          accessibilityHint={error ?? description}
+          aria-disabled={disabled}
+          aria-expanded={isOpen}
+          disabled={disabled}
+          onPress={() => setOpen(true)}
           style={[
-            styles.value,
+            styles.box,
             {
-              color:
-                chosen.length > 0
-                  ? disabled
-                    ? colors.textDisabled
-                    : colors.fieldText
-                  : colors.fieldPlaceholder,
+              borderWidth: outline.width,
+              borderColor: outline.color,
+              backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
+              paddingHorizontal: outline.edge,
             },
           ]}
         >
-          {shown}
-        </Text>
-        <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
-      </Pressable>
+          <Text
+            tone="inherit"
+            numberOfLines={1}
+            style={[
+              styles.value,
+              clears && clear.value,
+              {
+                color:
+                  chosen.length > 0
+                    ? disabled
+                      ? colors.textDisabled
+                      : colors.fieldText
+                    : colors.fieldPlaceholder,
+              },
+            ]}
+          >
+            {shown}
+          </Text>
+          <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
+        </Pressable>
+        {clears && (
+          <ClearControl
+            label={label}
+            fieldRef={fieldRef}
+            onPress={() => {
+              if (props.multiple === true) props.onValuesChange([]);
+              onClear?.();
+            }}
+            style={clear.control}
+          />
+        )}
+      </View>
       <FieldMessage error={error} description={description} />
       <BottomSheet open={isOpen} onClose={() => setOpen(false)} title={label}>
-        <MenuList
-          role="list"
+        <OptionList
           label={label}
-          rows={options}
-          rowKey={optionKey}
-          rowKind={optionKind}
-          renderRow={(option, index) => (
-            <MenuRow
-              role={multiple ? "checkbox" : "button"}
-              label={option.label}
-              description={option.description}
-              disabled={option.disabled === true}
-              selected={multiple ? selectedSet?.has(option.value) === true : option.value === value}
-              index={index}
-              onPress={choose}
-            />
-          )}
+          options={options}
+          multiple={multiple}
+          isChosen={(option) => (multiple ? selectedSet?.has(option) === true : option === value)}
+          onChoose={choose}
         />
       </BottomSheet>
     </View>
@@ -200,12 +228,6 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
 }
 
 const EMPTY_VALUES: readonly never[] = [];
-
-const optionKey = (option: SelectOption<string>) => option.value;
-
-// A description wraps as the sheet's width lets it, so its row has to be measured.
-const optionKind = (option: SelectOption<string>) =>
-  option.description ? undefined : ("line" as const);
 
 const useStyles = themed(({ radius, size, space }) =>
   StyleSheet.create({

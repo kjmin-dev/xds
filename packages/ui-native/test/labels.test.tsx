@@ -48,6 +48,7 @@ import {
   Table,
   TagInput,
   Text,
+  TimePicker,
   ToolCall,
   TopBar,
   Tour,
@@ -180,6 +181,17 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
       element: <Combobox label="Fruit" options={[]} onChange={nothing} />,
       press: "Fruit",
     },
+    {
+      says: ["stateLoading"],
+      element: <Combobox label="Fruit" options={[]} onChange={nothing} loading />,
+      press: "Fruit",
+    },
+    {
+      says: ["clear"],
+      element: (
+        <Combobox label="Fruit" options={fruits} value="apple" onChange={nothing} clearable />
+      ),
+    },
   ],
   Conversation: [
     {
@@ -204,8 +216,23 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
       says: ["close", "nextMonth", "previousMonth"],
       element: <DatePicker label="Day" value="2026-03-10" onChange={nothing} defaultOpen />,
     },
+    {
+      says: ["clear"],
+      element: <DatePicker label="Day" value="2026-03-10" onChange={nothing} clearable />,
+    },
   ],
   DateRangePicker: [
+    {
+      says: ["clear"],
+      element: (
+        <DateRangePicker
+          label="Stay"
+          value={{ start: "2026-03-10", end: "2026-03-12" }}
+          onChange={nothing}
+          clearable
+        />
+      ),
+    },
     {
       says: ["close", "done", "end", "start"],
       element: (
@@ -360,6 +387,10 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
       says: ["close"],
       element: <Select label="Fruit" options={fruits} onChange={nothing} defaultOpen />,
     },
+    {
+      says: ["clear"],
+      element: <Select label="Fruit" options={fruits} value="apple" onChange={nothing} clearable />,
+    },
   ],
   Slider: [
     {
@@ -470,6 +501,12 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
     },
   ],
   TagInput: [{ says: ["removeItem"], element: <TagInput label="Tags" values={["rust"]} /> }],
+  TimePicker: [
+    {
+      says: ["clear"],
+      element: <TimePicker label="Time" value="09:00" onChange={nothing} clearable />,
+    },
+  ],
   ToolCall: [
     {
       says: ["statusSuccess", "toolInput", "toolOutput"],

@@ -133,6 +133,8 @@ class DatePicker extends StatefulWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
     this.previousLabel,
     this.nextLabel,
     this.defaultOpen = false,
@@ -146,6 +148,13 @@ class DatePicker extends StatefulWidget {
   final DateTime? value, min, max;
   final ValueChanged<DateTime> onChanged;
   final bool disabled, defaultOpen;
+
+  /// Shows a control in the field that takes the day away, while there is one. It calls [onClear];
+  /// the field shows what the app then gives it.
+  final bool clearable;
+
+  /// Called when the person takes the day away with the control of [clearable].
+  final VoidCallback? onClear;
   @override
   State<DatePicker> createState() => _DatePickerState();
 }
@@ -204,6 +213,9 @@ class _DatePickerState extends State<DatePicker> {
           description: widget.description,
           error: widget.error,
           disabled: widget.disabled,
+          onClear: widget.clearable && widget.value != null
+              ? () => widget.onClear?.call()
+              : null,
           open: _open,
           icon: IconName.calendar,
           onPressed: () => setState(() {
@@ -343,6 +355,8 @@ class DateRangePicker extends StatefulWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
     this.startLabel,
     this.endLabel,
     this.doneLabel,
@@ -363,6 +377,13 @@ class DateRangePicker extends StatefulWidget {
   final int minLength;
   final int? maxLength;
   final bool disabled, defaultOpen;
+
+  /// Shows a control in the field that takes the range away, while there is one. It calls [onClear];
+  /// the field shows what the app then gives it.
+  final bool clearable;
+
+  /// Called when the person takes the range away with the control of [clearable].
+  final VoidCallback? onClear;
   @override
   State<DateRangePicker> createState() => _DateRangePickerState();
 }
@@ -554,6 +575,9 @@ class _DateRangePickerState extends State<DateRangePicker> {
           description: widget.description,
           error: widget.error,
           disabled: widget.disabled,
+          onClear: widget.clearable && widget.value != null
+              ? () => widget.onClear?.call()
+              : null,
           open: _open,
           icon: IconName.calendar,
           onPressed: () => setState(() {

@@ -2,8 +2,9 @@ import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 // What DatePicker and DateRangePicker share: the field that opens the calendar, and the parts of
 // the calendar drawn from the `date-picker` tokens (a month's heading, the weekday initials, the
 // days of a month with their circles and a range's band).
-import { memo, useCallback, useContext, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useMemo, useRef, useState } from "react";
 import {
+  type HostInstance,
   I18nManager,
   Pressable,
   type StyleProp,
@@ -27,6 +28,7 @@ import {
   monthWeeks,
   openingDay,
 } from "./calendarDays.ts";
+import { ClearControl, useClearStyles } from "./clear-control.tsx";
 import { CHOSEN, type DayMarks, isSelected, UNMARKED } from "./dateRange.ts";
 import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
@@ -98,6 +100,8 @@ export function DateField({
   description,
   error,
   disabled,
+  clearable,
+  onClear,
   open,
   onOpen,
 }: {
@@ -107,12 +111,17 @@ export function DateField({
   description: string | undefined;
   error: string | undefined;
   disabled: boolean;
+  clearable: boolean;
+  onClear: (() => void) | undefined;
   open: boolean;
   onOpen: () => void;
 }) {
   const styles = useStyles();
+  const clear = useClearStyles();
+  const fieldRef = useRef<HostInstance>(null);
   const colors = useColors();
   const text = shown ?? placeholder;
+  const clears = clearable && !disabled && shown !== undefined;
   // While its calendar is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
   const hint = useContext(FieldHint);
@@ -122,45 +131,57 @@ export function DateField({
       <Text variant="label" tone={disabled ? "secondary" : "primary"}>
         {label}
       </Text>
-      <Pressable
-        role="button"
-        // The day comes first: it is what changes, and what a person listens for.
-        aria-label={fieldName(label, text)}
-        // React Native has no ARIA prop for a hint.
-        accessibilityHint={error ?? description ?? hint}
-        aria-disabled={disabled}
-        aria-expanded={open}
-        disabled={disabled}
-        onPress={onOpen}
-        style={[
-          styles.box,
-          {
-            borderWidth: outline.width,
-            borderColor: outline.color,
-            backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
-            paddingHorizontal: outline.edge,
-          },
-        ]}
-      >
-        <Text
-          tone="inherit"
-          numberOfLines={1}
+      <View style={clear.around}>
+        <Pressable
+          ref={fieldRef}
+          role="button"
+          // The day comes first: it is what changes, and what a person listens for.
+          aria-label={fieldName(label, text)}
+          // React Native has no ARIA prop for a hint.
+          accessibilityHint={error ?? description ?? hint}
+          aria-disabled={disabled}
+          aria-expanded={open}
+          disabled={disabled}
+          onPress={onOpen}
           style={[
-            styles.value,
+            styles.box,
             {
-              color:
-                shown === undefined
-                  ? colors.fieldPlaceholder
-                  : disabled
-                    ? colors.textDisabled
-                    : colors.fieldText,
+              borderWidth: outline.width,
+              borderColor: outline.color,
+              backgroundColor: disabled ? colors.backgroundDisabled : colors.fieldBackground,
+              paddingHorizontal: outline.edge,
             },
           ]}
         >
-          {text}
-        </Text>
-        <Icon icon={calendar} size="sm" color={colors.fieldPlaceholder} />
-      </Pressable>
+          <Text
+            tone="inherit"
+            numberOfLines={1}
+            style={[
+              styles.value,
+              clears && clear.value,
+              {
+                color:
+                  shown === undefined
+                    ? colors.fieldPlaceholder
+                    : disabled
+                      ? colors.textDisabled
+                      : colors.fieldText,
+              },
+            ]}
+          >
+            {text}
+          </Text>
+          <Icon icon={calendar} size="sm" color={colors.fieldPlaceholder} />
+        </Pressable>
+        {clears && (
+          <ClearControl
+            label={label}
+            fieldRef={fieldRef}
+            onPress={() => onClear?.()}
+            style={clear.control}
+          />
+        )}
+      </View>
       <FieldMessage error={error} description={description} />
     </>
   );

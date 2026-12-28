@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultTheme } from "@acme/tokens";
-import { type MenuRowKind, menuRowOffsets } from "./menuRows.ts";
+import { groupNameHeight, type MenuRowKind, menuRowOffsets } from "./menuRows.ts";
 
 const { size, border, space, typography } = defaultTheme;
 const { listRow } = size.touch;
@@ -57,4 +57,15 @@ test("a theme's own row, text and icon sizes count", () => {
     exact: true,
   });
   assert.equal(menuRowOffsets(["line"], theme({ listRow: 20, iconMd: 64 }), 1).exact, false);
+});
+
+test("a group's name and the gap over it count, at any text size", () => {
+  for (const scale of [1, 1.3]) {
+    const name = groupNameHeight(defaultTheme, scale);
+    assert.deepEqual(menuRowOffsets(["name", "gap"], defaultTheme, scale), {
+      offsets: [0, name, name + space[1]],
+      exact: true,
+    });
+  }
+  assert.ok(groupNameHeight(defaultTheme, 1.3) > groupNameHeight(defaultTheme, 1));
 });

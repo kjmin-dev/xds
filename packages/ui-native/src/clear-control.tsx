@@ -56,7 +56,7 @@ export function ClearControl({
   );
 }
 
-/** For a field that is one press area: the control over its end, before its icon. */
+/** For a field that is one press area: the control over its end, before its icon or in its place. */
 export const useClearStyles = themed(({ border, size, space }) =>
   StyleSheet.create({
     /** Around the field and the control. */
@@ -67,9 +67,18 @@ export const useClearStyles = themed(({ border, size, space }) =>
       position: "absolute",
       end: border.width.thin + space[3] + size.touch.iconSm + space[1],
     },
+    /** Its middle is where the icon's is. */
+    controlOverIcon: {
+      position: "absolute",
+      end: border.width.thin + space[3] + (size.touch.iconSm - size.touch.targetMin) / 2,
+    },
     /** Room for it at the end of what the field shows. */
     value: {
       marginEnd: size.touch.targetMin + space[1],
+    },
+    /** The same where the field leaves its icon out. */
+    valueAlone: {
+      marginEnd: (size.touch.targetMin + size.touch.iconSm) / 2 + space[1],
     },
   }),
 );

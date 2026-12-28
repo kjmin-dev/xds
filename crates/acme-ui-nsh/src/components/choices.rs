@@ -296,6 +296,7 @@ pub(crate) struct Clear {
     /// Whether there is a choice to take away.
     shown: Rc<dyn Fn() -> bool>,
     run: Rc<dyn Fn()>,
+    over_icon: bool,
 }
 
 impl Clear {
@@ -312,12 +313,22 @@ impl Clear {
             ),
             shown: Rc::new(shown),
             run: Rc::new(run),
+            over_icon: false,
         }
+    }
+
+    /// Takes the place of the field's icon for a finger, where it is as large as the field is high:
+    /// for a field that shares its row with another.
+    pub(crate) const fn over_icon(mut self) -> Self {
+        self.over_icon = true;
+        self
     }
 
     /// Its button, while there is a choice. `field` takes the focus, which goes with the button.
     pub(crate) fn button(self, field: ElementRef) -> AnyElement {
-        let Self { name, shown, run } = self;
+        let Self {
+            name, shown, run, ..
+        } = self;
         when(
             move || shown(),
             move || {
@@ -376,14 +387,32 @@ impl ChoiceField {
         } = self;
         let invalid = said.invalid;
         let clear = self.clear.filter(|_| !disabled);
+        let over_icon =
+            input() == Input::Touch && clear.as_ref().is_some_and(|clear| clear.over_icon);
+        // From the end of the field to the middle of its icon.
+        let middle = t.space.s3 + s.icon_sm / 2.0;
         // The control is over the button and not in it, where neither the keyboard nor a screen
         // reader would find it, so the button keeps room for it.
         let room = clear.clone().map(|Clear { shown, .. }| {
-            when(
-                move || shown(),
-                move || view().w(px(s.target_min)).into_element(),
-            )
+            let room = if over_icon {
+                s.target_min.midpoint(s.icon_sm) - t.space.s1
+            } else {
+                s.target_min
+            };
+            when(move || shown(), move || view().w(px(room)).into_element())
         });
+        let glyph = {
+            let shown = clear.clone().filter(|_| over_icon).map(|clear| clear.shown);
+            when(
+                move || shown.as_ref().is_none_or(|shown| !shown()),
+                move || {
+                    icon(self.icon)
+                        .icon_size(IconSize::Sm)
+                        .text_color(token_color(|c| c.text_secondary))
+                        .into_element()
+                },
+            )
+        };
         let button = said
             .on_button(nsh_base::button(), shown.clone())
             .element_ref(&field)
@@ -422,11 +451,7 @@ impl ChoiceField {
                     .text_color(token_color(|c| c.text_primary)),
             )
             .children(room)
-            .child(
-                icon(self.icon)
-                    .icon_size(IconSize::Sm)
-                    .text_color(token_color(|c| c.text_secondary)),
-            );
+            .child(glyph);
         let Some(clear) = clear else {
             return button.into_element();
         };
@@ -438,7 +463,11 @@ impl ChoiceField {
                     .absolute()
                     .top_0()
                     .bottom_0()
-                    .end(px(t.space.s3 + s.icon_sm + t.space.s1))
+                    .end(px(if over_icon {
+                        middle - s.target_min / 2.0
+                    } else {
+                        t.space.s3 + s.icon_sm + t.space.s1
+                    }))
                     .justify_center()
                     .pointer_events(PointerEvents::BoxNone)
                     .child(clear.button(field)),

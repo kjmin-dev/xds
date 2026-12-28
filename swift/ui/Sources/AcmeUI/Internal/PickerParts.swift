@@ -14,11 +14,15 @@ struct PickerTriggerField: View {
     let action: () -> Void
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeClearOverIcon) private var clearOverIcon
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let c = theme.colors
         let inactive = disabled || !isEnabled
+        let clears = clear != nil && !inactive
+        // From the end of the field to the middle of its icon.
+        let icon = theme.space.s3 + theme.sizes.iconSm / 2
         let invalid = error != nil
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 
@@ -45,17 +49,23 @@ struct PickerTriggerField: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if clear != nil, !inactive {
-                        // Room for the control, which is over the field: in it, assistive
-                        // technology would not find it.
+                    // Room for the control, which is over the field: in it, assistive technology
+                    // would not find it.
+                    if clears, clearOverIcon {
+                        Color.clear.frame(
+                            width: (theme.sizes.targetMin + theme.sizes.iconSm) / 2 - theme.space.s1,
+                            height: 0)
+                    } else if clears {
                         Color.clear.frame(width: theme.sizes.targetMin, height: 0)
                     }
 
-                    AcmeIcon(
-                        trailingIcon,
-                        size: .sm,
-                        color: inactive ? c.textDisabled : c.textTertiary
-                    )
+                    if !(clears && clearOverIcon) {
+                        AcmeIcon(
+                            trailingIcon,
+                            size: .sm,
+                            color: inactive ? c.textDisabled : c.textTertiary
+                        )
+                    }
                 }
                 .padding(.horizontal, theme.space.s3)
                 .frame(minHeight: theme.sizes.controlMd)
@@ -75,7 +85,11 @@ struct PickerTriggerField: View {
             .overlay(alignment: .trailing) {
                 if let clear, !inactive {
                     PickerClearButton(label: label, action: clear)
-                        .padding(.trailing, theme.space.s3 + theme.sizes.iconSm + theme.space.s2)
+                        .padding(
+                            .trailing,
+                            clearOverIcon
+                                ? icon - theme.sizes.targetMin / 2
+                                : theme.space.s3 + theme.sizes.iconSm + theme.space.s2)
                 }
             }
 
@@ -88,7 +102,13 @@ struct PickerTriggerField: View {
     }
 }
 
-/// The control in a field that takes its choice away, before the field's icon.
+public extension EnvironmentValues {
+    /// Has the control that clears a field take the place of its icon: a day with its year does not
+    /// fit beside both on a phone, in a field that shares its row with another.
+    @Entry var acmeClearOverIcon: Bool = false
+}
+
+/// The control in a field that takes its choice away, before the field's icon or in its place.
 struct PickerClearButton: View {
     let label: String?
     let action: () -> Void

@@ -26,6 +26,8 @@ export type { DateTimePickerSize } from "@acme/ui-core";
 export type DateTimePickerProps = DateTimePickerBaseProps &
   RootProps & {
     onValueChange?: (value: string) => void;
+    /** Called when the person takes the day and the time away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 /** Combined date and time picker producing a local ISO datetime (`YYYY-MM-DDTHH:mm`). */
@@ -44,7 +46,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
     error,
     name,
     disabled = false,
+    clearable,
     onValueChange,
+    onClear,
     className,
     style,
   } = props;
@@ -67,6 +71,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
     const next = chooseDateTime(parts, chosen, min, max);
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
+  };
+  const clear = () => {
+    if (!controlled) setUncontrolled("");
+    onClear?.();
   };
 
   const describedBy = error ? errorId : description ? descriptionId : undefined;
@@ -96,7 +104,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
             max={(maxParts.date || undefined) as IsoDate | undefined}
             placeholder={placeholder}
             disabled={disabled}
+            clearable={clearable}
             onChange={(date) => update({ date })}
+            onClear={clear}
           />
         </div>
         <div className={DATE_TIME_PICKER_PARTS.slot}>

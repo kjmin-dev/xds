@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'calendars.dart';
+import 'clear_control.dart';
 import 'labels.dart';
 import 'menus.dart';
 import 'theme.dart';
@@ -49,8 +50,10 @@ class DateTimePicker extends StatefulWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
     this.size,
     this.onValueChanged,
+    this.onClear,
   });
 
   final String label;
@@ -72,8 +75,15 @@ class DateTimePicker extends StatefulWidget {
   final String? description;
   final String? error;
   final bool disabled;
+
+  /// Shows a control in the field of the day that takes the day and the time away, while there is
+  /// a day. It calls [onClear]; a [value] that the app keeps is what the app then gives.
+  final bool clearable;
   final DateTimePickerSize? size;
   final ValueChanged<String>? onValueChanged;
+
+  /// Called when the person takes the day and the time away with the control of [clearable].
+  final VoidCallback? onClear;
 
   @override
   State<DateTimePicker> createState() => _DateTimePickerState();
@@ -99,6 +109,13 @@ class _DateTimePickerState extends State<DateTimePicker> {
       setState(() => _uncontrolled = next);
     }
     widget.onValueChanged?.call(next);
+  }
+
+  void _clear() {
+    // Also while the app keeps the value: one that clears it to null leaves it to the picker,
+    // which may still hold what was chosen before the app gave any.
+    setState(() => _uncontrolled = '');
+    widget.onClear?.call();
   }
 
   @override
@@ -128,16 +145,20 @@ class _DateTimePickerState extends State<DateTimePicker> {
           children: [
             Expanded(
               flex: 13,
-              child: DatePicker(
-                label: labels.dateField.replaceAll('{name}', widget.label),
-                value: _parseIsoDate(datePart),
-                min: firstDate,
-                max: lastDate,
-                placeholder: widget.placeholder ?? labels.choose,
-                disabled: widget.disabled,
-                onChanged: (nextDate) => _update(
-                  _formatIsoDate(nextDate),
-                  timePart.isEmpty ? '09:00' : timePart,
+              child: ClearOverIcon(
+                child: DatePicker(
+                  label: labels.dateField.replaceAll('{name}', widget.label),
+                  value: _parseIsoDate(datePart),
+                  min: firstDate,
+                  max: lastDate,
+                  placeholder: widget.placeholder ?? labels.choose,
+                  disabled: widget.disabled,
+                  clearable: widget.clearable,
+                  onClear: _clear,
+                  onChanged: (nextDate) => _update(
+                    _formatIsoDate(nextDate),
+                    timePart.isEmpty ? '09:00' : timePart,
+                  ),
                 ),
               ),
             ),

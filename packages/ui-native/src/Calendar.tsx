@@ -37,7 +37,15 @@ import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
-import { FieldHint, type Theme, themed, useColors, useControl, useTheme } from "./theme.ts";
+import {
+  ClearOverIcon,
+  FieldHint,
+  type Theme,
+  themed,
+  useColors,
+  useControl,
+  useTheme,
+} from "./theme.ts";
 
 /**
  * The names of the device's locale, read once: the locale can only change with the app
@@ -125,6 +133,7 @@ export function DateField({
   // While its calendar is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
   const hint = useContext(FieldHint);
+  const overIcon = useContext(ClearOverIcon) && clears;
   const outline = fieldOutline(useTheme(), colors, open, error !== undefined);
   return (
     <>
@@ -158,7 +167,7 @@ export function DateField({
             numberOfLines={1}
             style={[
               styles.value,
-              clears && clear.value,
+              clears && (overIcon ? clear.valueAlone : clear.value),
               {
                 color:
                   shown === undefined
@@ -171,14 +180,14 @@ export function DateField({
           >
             {text}
           </Text>
-          <Icon icon={calendar} size="sm" color={colors.fieldPlaceholder} />
+          {!overIcon && <Icon icon={calendar} size="sm" color={colors.fieldPlaceholder} />}
         </Pressable>
         {clears && (
           <ClearControl
             label={label}
             fieldRef={fieldRef}
             onPress={() => onClear?.()}
-            style={clear.control}
+            style={overIcon ? clear.controlOverIcon : clear.control}
           />
         )}
       </View>

@@ -9,6 +9,8 @@ export const dateTimePicker = () => [
       value: (s) => s.scheduleAt,
       description: "Scheduled in your local time zone.",
       onValueChange: (_, value) => ({ scheduleAt: value }),
+      clearable: true,
+      onClear: () => ({ scheduleAt: "" }),
     }),
   ),
 ];

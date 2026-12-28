@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -121,9 +122,16 @@ fun ClearControl(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** The room a field that opens a list keeps before its icon for the control over it. */
+/**
+ * The room a field that opens a list keeps for the control over it: before its icon, or in place of
+ * the icon with [overIcon], as [ClearableField] lays the control.
+ */
 @Composable
-fun ClearRoom() = Spacer(Modifier.width(LocalSizes.current.targetMin - Space.s1))
+fun ClearRoom(overIcon: Boolean = false) {
+    val sizes = LocalSizes.current
+    val room = if (overIcon) (sizes.targetMin + sizes.iconSm) / 2 else sizes.targetMin
+    Spacer(Modifier.width(room - Space.s1))
+}
 
 /**
  * A field that opens something on a press, with the control that empties it over its end, before
@@ -131,9 +139,17 @@ fun ClearRoom() = Spacer(Modifier.width(LocalSizes.current.targetMin - Space.s1)
  * reader, which hears nothing of what is inside.
  *
  * @param onClear Takes the choice away. Null while there is none, and no control then.
+ * @param overIcon Lays the control where the icon is, which the field then leaves out.
  */
 @Composable
-fun ClearableField(label: String, onClear: (() -> Unit)?, modifier: Modifier = Modifier, field: @Composable () -> Unit) {
+fun ClearableField(
+    label: String,
+    onClear: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    overIcon: Boolean = false,
+    field: @Composable () -> Unit,
+) {
+    val sizes = LocalSizes.current
     Box(modifier) {
         field()
         if (onClear != null) {
@@ -142,7 +158,14 @@ fun ClearableField(label: String, onClear: (() -> Unit)?, modifier: Modifier = M
                 onClick = onClear,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = Space.s3 + LocalSizes.current.iconSm + Space.s1),
+                    // The middle of the icon's place is closer to the edge than half of the control.
+                    .then(
+                        if (overIcon) {
+                            Modifier.offset(x = (sizes.targetMin - sizes.iconSm) / 2 - Space.s3)
+                        } else {
+                            Modifier.padding(end = Space.s3 + sizes.iconSm + Space.s1)
+                        },
+                    ),
             )
         }
     }

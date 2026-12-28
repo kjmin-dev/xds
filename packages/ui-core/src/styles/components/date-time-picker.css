@@ -32,6 +32,32 @@
     min-height: var(--acme-size-control-sm);
   }
 
+  /* For a finger the control that clears it is as large as the field is high, and a day with its
+     year does not fit beside it and the icon on a phone. It takes the icon's place then. */
+  @media (pointer: coarse) {
+    .acme-date-time-picker
+      .acme-date-time-picker__slot
+      [aria-haspopup]:has(+ button)
+      > :last-child {
+      display: none;
+    }
+
+    .acme-date-time-picker
+      .acme-date-time-picker__slot
+      [aria-haspopup]:has(+ button)
+      > :first-child {
+      margin-inline-end: calc(
+        (var(--acme-size-target-min) + var(--acme-size-icon-sm)) / 2 + var(--acme-space-1)
+      );
+    }
+
+    .acme-date-time-picker .acme-date-time-picker__slot [aria-haspopup] + button {
+      inset-inline-end: calc(
+        var(--acme-space-3) + (var(--acme-size-icon-sm) - var(--acme-size-target-min)) / 2
+      );
+    }
+  }
+
   .acme-date-time-picker__description {
     margin: 0;
     color: var(--acme-color-text-secondary);

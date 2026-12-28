@@ -204,7 +204,10 @@ interface Own<N, At> {
     onChange: (value: DateRange) => void;
     onClear?: () => void;
   };
-  DateTimePicker: DateTimePickerBaseProps & { onValueChange?: (value: string) => void };
+  DateTimePicker: DateTimePickerBaseProps & {
+    onValueChange?: (value: string) => void;
+    onClear?: () => void;
+  };
   DescriptionList: DescriptionListBaseProps;
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
   DiffView: DiffViewBaseProps;

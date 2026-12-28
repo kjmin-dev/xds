@@ -298,6 +298,13 @@ export const MenuOpen = createContext<boolean | undefined>(undefined);
 export const FieldHint = createContext<string | undefined>(undefined);
 
 /**
+ * Has the control that clears a field take the place of its icon: a day with its year does not fit
+ * beside both on a phone. A DateTimePicker sets it around the field of its day, which shares its row
+ * with the one of its time.
+ */
+export const ClearOverIcon = createContext(false);
+
+/**
  * How the newest message of a Conversation is said to a screen reader when it is complete: its
  * text, and whether more of it is still to come. A Conversation sets it around that message
  * alone, since only the message knows its text; elsewhere there is nothing to say.

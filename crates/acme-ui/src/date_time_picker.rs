@@ -11,6 +11,7 @@ use gpui_kit::{
 };
 
 use crate::base::ext::*;
+use crate::choices::ClearHandler;
 use crate::components::ControlSize;
 use crate::components::field_label;
 use crate::components::field_note;
@@ -95,6 +96,8 @@ pub struct DateTimePicker {
     description: Option<SharedString>,
     error: Option<SharedString>,
     disabled: bool,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
     size: Option<DateTimePickerSize>,
     on_value_change: Option<ValueChangeHandler>,
     style: StyleRefinement,
@@ -115,6 +118,8 @@ impl DateTimePicker {
             description: None,
             error: None,
             disabled: false,
+            clearable: false,
+            on_clear: None,
             size: None,
             on_value_change: None,
             style: StyleRefinement::default(),
@@ -181,6 +186,21 @@ impl DateTimePicker {
         self
     }
 
+    /// Shows a control in the field of the day that takes the day and the time away, while there
+    /// is a day. It calls [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the day and the time away with the control of
+    /// `.clearable(true)`. Takes a [`gpui_kit::Context::listener`]. A picker given a `value` shows
+    /// what the app then gives it.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
     pub fn on_value_change(
         mut self,
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -216,6 +236,21 @@ impl RenderOnce for DateTimePicker {
         let min = bound(self.min.as_ref(), 0);
         let max = bound(self.max.as_ref(), 24 * 60 - 1);
 
+        let on_clear = self.on_clear;
+        let clear = {
+            let own = own.clone();
+            move |event: &(), window: &mut Window, cx: &mut App| {
+                // Also while the app keeps the value: one that gives none after this leaves it to
+                // the picker, which may still hold what was chosen before the app gave any.
+                own.update(cx, |own, cx| {
+                    *own = None;
+                    cx.notify();
+                });
+                if let Some(on_clear) = &on_clear {
+                    on_clear(event, window, cx);
+                }
+            }
+        };
         let on_value_change = self.on_value_change;
         let choose = Rc::new(move |moment: Moment, window: &mut Window, cx: &mut App| {
             let value = held(moment, min, max);
@@ -237,6 +272,8 @@ impl RenderOnce for DateTimePicker {
         )
         .field_size(size)
         .disabled(self.disabled)
+        .clearable(self.clearable)
+        .on_clear(clear)
         .on_change({
             let choose = choose.clone();
             move |day, window, cx| choose((*day, time.unwrap_or(DEFAULT_TIME)), window, cx)

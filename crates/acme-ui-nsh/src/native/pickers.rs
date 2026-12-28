@@ -397,6 +397,8 @@ pub struct DateTimePickerProps {
     pub error: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control in the field of the day that takes the day and the time away while there is a day, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
     /// How large it is.
     pub size: Prop<Option<DateTimePickerSize>>,
 }
@@ -406,6 +408,8 @@ pub struct DateTimePickerProps {
 pub enum DateTimePickerEvent {
     /// The user changed its value: the next one.
     ValueChange(SharedString),
+    /// The user took the day and the time away.
+    Clear,
 }
 
 /// Picks a calendar date and a time of day together as a single local ISO datetime value (`YYYY-MM-DDTHH:mm`).
@@ -414,12 +418,13 @@ pub fn DateTimePicker(
     props: DateTimePickerProps,
     cx: Scope<DateTimePickerEvent>,
 ) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::DateTimePicker::new();
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
         if let Some(value) = props.default_value.get() {
@@ -452,7 +457,19 @@ pub fn DateTimePicker(
         if let Some(value) = props.size.get() {
             it = it.size(value);
         }
-        it = it.on_value_change(move |value| cx.emit(DateTimePickerEvent::ValueChange(value)));
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
+        it = it.on_value_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(DateTimePickerEvent::ValueChange(value));
+        });
+        it = it.on_clear(move || {
+            // An app that keeps the value gives none back, or an empty one.
+            held_value.said(Some(SharedString::from("")));
+            held_value.said(None);
+            cx.emit(DateTimePickerEvent::Clear);
+        });
         it.into_element()
     })
 }

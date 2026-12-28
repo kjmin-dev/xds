@@ -10,6 +10,7 @@ import {
   DatePicker,
   type DateRange,
   DateRangePicker,
+  DateTimePicker,
   RadioGroup,
   Select,
   type SelectOption,
@@ -175,7 +176,7 @@ function Kept<Value>({
   onClear,
   children,
 }: {
-  start: Value;
+  start: Value | undefined;
   onClear: () => void;
   children: (
     value: Value | undefined,
@@ -252,6 +253,57 @@ const CLEARABLE: Record<string, (disabled: boolean, onClear: () => void) => Reac
     </Kept>
   ),
 };
+
+describe("the control that takes a day and its time away", () => {
+  // behavior: DateTimePicker.clears
+  for (const kept of ["the app", "the picker"]) {
+    test(`it is in the field of the day alone, where ${kept} keeps them`, async () => {
+      const onClear = jest.fn();
+      const picker = (
+        <Kept<string> start={undefined} onClear={onClear}>
+          {(value, set, clear) => (
+            <DateTimePicker
+              label="Plan"
+              placeholder="No day"
+              {...(kept === "the app" ? { value } : {})}
+              use24Hour
+              clearable
+              onValueChange={set}
+              onClear={clear}
+            />
+          )}
+        </Kept>
+      );
+      await draw(picker);
+      const field = (name: string) => {
+        const [found] = screen
+          .getAllByLabelText(new RegExp(`${name}$`))
+          .filter(({ props }) => props.accessibilityState?.expanded !== undefined);
+        if (!found) throw new Error(`no field ${name}`);
+        return found;
+      };
+      const clear = () => screen.queryByRole("button", { name: /^Clear/ });
+      const time = () => field("Plan time").props.accessibilityValue?.text;
+      expect(clear()).toBeNull();
+      await fireEvent.press(field("Plan time"));
+      await fireEvent.press(screen.getByText("0:30"));
+      expect(time()).toBe("0:30");
+      const control = screen.getByRole("button", { name: "Clear Plan date" });
+      await fireEvent.press(control);
+      await nextFrame();
+      expect(onClear).toHaveBeenCalledTimes(1);
+      expect(clear()).toBeNull();
+      expect(time()).toBeUndefined();
+      expect(screen.getByText("No day")).toBeTruthy();
+      expect(field("Plan date").props.accessibilityState.expanded).toBe(false);
+    });
+  }
+
+  test("a disabled one has none", async () => {
+    await draw(<DateTimePicker label="Plan" value="2026-03-10T09:30" disabled clearable />);
+    expect(screen.queryByRole("button", { name: /^Clear/ })).toBeNull();
+  });
+});
 
 describe("the control that takes the choice away", () => {
   const clear = () => screen.queryByRole("button", { name: "Clear Plan" });

@@ -136,15 +136,18 @@ fun DatePicker(
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
 ) {
-    DatePicker(
+    DatePickerField(
         label, value, onValueChange, modifier, min, max, placeholder, description, error, enabled,
-        previousLabel, nextLabel, initiallyOpen = false, clearable = clearable, onClear = onClear,
+        previousLabel, nextLabel, clearable = clearable, onClear = onClear,
     )
 }
 
-/** @param initiallyOpen Starts with the calendar open, for drawing it into an image. */
+/**
+ * @param initiallyOpen Starts with the calendar open, for drawing it into an image.
+ * @param clearOverIcon See [CalendarField].
+ */
 @Composable
-internal fun DatePicker(
+fun DatePickerField(
     label: String,
     value: LocalDate?,
     onValueChange: (LocalDate) -> Unit,
@@ -157,14 +160,15 @@ internal fun DatePicker(
     enabled: Boolean,
     previousLabel: String,
     nextLabel: String,
-    initiallyOpen: Boolean,
+    initiallyOpen: Boolean = false,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
+    clearOverIcon: Boolean = false,
 ) {
     val locale = remember { calendarLocale() }
     CalendarField(
         label, value?.let(locale::mediumDate), placeholder, description, error, enabled, initiallyOpen, modifier,
-        onClear = clearing(clearable, onClear),
+        onClear = clearing(clearable, onClear), clearOverIcon = clearOverIcon,
     ) { open, byKeyboard, close ->
         val calendar = @Composable { calendarModifier: Modifier ->
             CalendarMonthGrid(
@@ -200,6 +204,8 @@ internal fun DatePicker(
  * @param shown What the box shows, the chosen day or range, or null for the placeholder.
  * @param onClear Takes the choice away, from a control in the box while something is chosen. Null
  *   for a box without one.
+ * @param clearOverIcon Has that control take the place of the icon on touch, where it is as large as
+ *   the box is high: for a box that shares its row with another.
  * @param calendar Draws the calendar while [open][calendar] says so, opened by the keyboard or
  *   not, and calls `close` to close it. The focus goes back to the box once it is closed.
  */
@@ -214,6 +220,7 @@ fun CalendarField(
     initiallyOpen: Boolean,
     modifier: Modifier,
     onClear: (() -> Unit)? = null,
+    clearOverIcon: Boolean = false,
     calendar: @Composable (open: Boolean, byKeyboard: Boolean, close: () -> Unit) -> Unit,
 ) {
     val colors = LocalColors.current
@@ -242,6 +249,7 @@ fun CalendarField(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val clear = onClear?.takeIf { enabled && shown != null }
+    val overIcon = clearOverIcon && LocalInput.current == Input.Touch
     val textColor = when {
         shown == null -> colors.fieldPlaceholder
         enabled -> colors.fieldText
@@ -261,6 +269,7 @@ fun CalendarField(
                     it()
                 }
             },
+            overIcon = overIcon,
         ) {
             Row(
                 modifier = Modifier
@@ -313,8 +322,10 @@ fun CalendarField(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
-                if (clear != null) ClearRoom()
-                Icon(IconName.Calendar, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                if (clear != null) ClearRoom(overIcon)
+                if (clear == null || !overIcon) {
+                    Icon(IconName.Calendar, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                }
             }
             calendar(open, byKeyboard, close)
         }

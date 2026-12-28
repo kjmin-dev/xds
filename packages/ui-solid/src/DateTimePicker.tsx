@@ -25,6 +25,8 @@ export type { DateTimePickerSize } from "@acme/ui-core";
 export type DateTimePickerProps = DateTimePickerBaseProps &
   RootProps & {
     onValueChange?: (value: string) => void;
+    /** Called when the person takes the day and the time away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 const ROOT = rootPart("DateTimePicker");
@@ -49,6 +51,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
     const next = chooseDateTime(parts(), chosen, props.min, props.max);
     if (!isControlled(props, "value")) setUncontrolled(next);
     props.onValueChange?.(next);
+  };
+  const clear = () => {
+    if (!isControlled(props, "value")) setUncontrolled("");
+    props.onClear?.();
   };
 
   let root: HTMLDivElement | undefined;
@@ -83,7 +89,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
             max={(maxParts().date || undefined) as IsoDate | undefined}
             placeholder={props.placeholder}
             disabled={props.disabled}
+            clearable={props.clearable}
             onChange={(date) => update({ date })}
+            onClear={clear}
           />
         </div>
         <div class={DATE_TIME_PICKER_PARTS.slot}>

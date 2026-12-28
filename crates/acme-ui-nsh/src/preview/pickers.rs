@@ -48,7 +48,8 @@ pub(super) fn render() -> AnyElement {
     let time = TimePicker::new().label("Standup").value("09:30");
     let date_time = DateTimePicker::new()
         .label("Release slot")
-        .value("2026-06-15T14:00");
+        .value("2026-06-15T14:00")
+        .clearable(true);
     let color = ColorPicker::new("#4F46E5").label("Brand accent");
 
     section_card(

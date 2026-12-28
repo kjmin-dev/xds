@@ -147,6 +147,7 @@ export { SearchBox } from "./SearchField.tsx";
 export { PartText } from "./Text.tsx";
 export { FieldMessage, fieldOutline } from "./TextField.tsx";
 export {
+  ClearOverIcon,
   type Colors,
   ContentColor,
   type Control,

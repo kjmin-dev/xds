@@ -141,7 +141,7 @@ internal fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateR
         // With a range, empty with an error, and disabled. Fixed days in March 2026, so the
         // images of the open calendar do not change with the day they are drawn on.
         var due by remember { mutableStateOf<LocalDate?>(LocalDate(2026, 3, 10)) }
-        DatePicker(
+        DatePickerField(
             label = "Due date",
             value = due,
             onValueChange = { due = it },

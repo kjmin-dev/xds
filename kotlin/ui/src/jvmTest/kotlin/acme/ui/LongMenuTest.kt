@@ -17,9 +17,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -28,13 +31,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The lists of [Select] and [Menu] that are long enough to scroll. */
+/** The lists of [Select], [Menu] and [Combobox] that are long enough to scroll. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class LongMenuTest {
     private val pane = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
@@ -173,6 +177,108 @@ class LongMenuTest {
         press(Key.Enter)
         assertEquals(setOf(3, 199), values)
         assertOn("Option 199")
+    }
+
+    private fun ComposeUiTest.showCombobox(
+        options: List<SelectOption<Int>>,
+        input: Input = Input.Pointer,
+        onValueChange: (Int) -> Unit = {},
+    ) {
+        setContent {
+            AcmeTheme(Mode.Light, input) { Combobox("Row", options, value = null, onValueChange) }
+        }
+        if (input == Input.Touch) onNodeWithContentDescription("Row", substring = true).performClick()
+        waitForIdle()
+        if (input == Input.Pointer) onNode(hasSetTextAction()).performClick()
+        waitForIdle()
+    }
+
+    /** The highlight is on [row], which the field says, and all of the row is in the list's view. */
+    private fun ComposeUiTest.assertMarked(row: String) {
+        onNode(hasSetTextAction()).assert(hasStateDescription(row)).assertIsFocused()
+        assertWhole(row)
+    }
+
+    private fun ComposeUiTest.assertWhole(text: String) {
+        val list = onNode(pane).fetchSemanticsNode().boundsInRoot
+        val node = onNodeWithText(text).fetchSemanticsNode()
+        // Its own box, which what clips it does not make smaller.
+        val (top, bottom) = node.positionInRoot.y to node.positionInRoot.y + node.size.height
+        assertTrue(top >= list.top && bottom <= list.bottom, "$text at $top..$bottom of ${list.top}..${list.bottom}")
+    }
+
+    private fun ComposeUiTest.pressInField(key: Key, times: Int = 1) {
+        onNode(hasSetTextAction()).performKeyInput { repeat(times) { pressKey(key) } }
+        waitForIdle()
+    }
+
+    // behavior: Combobox.showsHighlight
+    @Test
+    fun aComboboxScrollsWithItsHighlight() = runComposeUiTest {
+        var chosen: Int? = null
+        showCombobox(described(200)) { chosen = it }
+        for (at in 0..<40) {
+            pressInField(Key.DirectionDown)
+            assertMarked("Option $at")
+        }
+        for (at in 38 downTo 20) {
+            pressInField(Key.DirectionUp)
+            assertMarked("Option $at")
+        }
+        // Around the start, as in a Select, and back.
+        pressInField(Key.DirectionUp, times = 21)
+        assertMarked("Option 199")
+        pressInField(Key.DirectionDown)
+        assertMarked("Option 0")
+        // Keys pressed faster than it scrolls.
+        onNode(hasSetTextAction()).performKeyInput {
+            repeat(120) {
+                keyDown(Key.DirectionDown)
+                keyUp(Key.DirectionDown)
+            }
+        }
+        waitForIdle()
+        assertMarked("Option 120")
+        onNode(hasSetTextAction()).performKeyInput {
+            for (key in listOf(Key.DirectionDown, Key.DirectionDown, Key.Enter)) {
+                keyDown(key)
+                keyUp(key)
+            }
+        }
+        waitForIdle()
+        assertEquals(122, chosen)
+        onNode(hasSetTextAction()).performClick()
+        // What is typed finds others, and the first of them is highlighted.
+        onNode(hasSetTextAction()).performTextReplacement("ption 1")
+        waitForIdle()
+        assertMarked("Option 1")
+    }
+
+    // behavior: Combobox.showsHighlight
+    @Test
+    fun theFirstOptionOfAGroupBringsItsNameIntoView() = runComposeUiTest {
+        showCombobox(List(40) { SelectOption(it, "Option $it", group = "Group ${it / 10}") })
+        pressInField(Key.DirectionDown, times = 25)
+        assertMarked("Option 24")
+        pressInField(Key.DirectionUp, times = 4)
+        assertMarked("Option 20")
+        assertWhole("Group 2")
+        pressInField(Key.DirectionUp, times = 20)
+        assertMarked("Option 0")
+        assertWhole("Group 0")
+    }
+
+    @Test
+    fun aLongComboboxComposesTheRowsInViewAndCountsThemAll() {
+        for (input in Input.entries) {
+            runComposeUiTest {
+                showCombobox(List(2000) { SelectOption(it, "Option $it") }, input)
+                val rows = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.CollectionItemInfo))
+                assertTrue(rows.fetchSemanticsNodes().size in 5..30, "$input")
+                val list = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.CollectionInfo)).fetchSemanticsNode()
+                assertEquals(2000, list.config[SemanticsProperties.CollectionInfo].rowCount, "$input")
+            }
+        }
     }
 
     @Test

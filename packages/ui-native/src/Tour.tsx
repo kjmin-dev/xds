@@ -26,6 +26,7 @@ import {
   scrollToShow,
 } from "./tourPlace.ts";
 import { tourTargets } from "./TourTarget.tsx";
+import { useWindow } from "./windows.ts";
 
 export type TourStep = {
   id: string;
@@ -102,8 +103,9 @@ export function Tour(props: TourProps) {
   const { open, steps, currentStep } = props;
   const index = clampStep(currentStep, steps.length);
   const step = steps[index];
-  if (!open || !step) return null;
-  return <OpenTour {...props} index={index} step={step} />;
+  const window = useWindow(open && step !== undefined);
+  if (!window.drawn || !step) return null;
+  return <OpenTour {...props} index={index} step={step} modal={window.modal} />;
 }
 
 function OpenTour({
@@ -118,7 +120,12 @@ function OpenTour({
   onOpenChange,
   onComplete,
   style,
-}: TourProps & { index: number; step: TourStep }) {
+  modal,
+}: TourProps & {
+  index: number;
+  step: TourStep;
+  modal: ReturnType<typeof useWindow>["modal"];
+}) {
   const styles = useStyles();
   const colors = useColors();
   const { border, radius, space } = useTheme();
@@ -195,6 +202,7 @@ function OpenTour({
 
   return (
     <Modal
+      {...modal}
       transparent
       statusBarTranslucent
       animationType={reduced ? "none" : "fade"}

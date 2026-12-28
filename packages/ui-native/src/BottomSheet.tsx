@@ -1,18 +1,9 @@
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -40,6 +31,7 @@ import {
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Theme, themed, useColors, useTheme } from "./theme.ts";
+import { useWindow } from "./windows.ts";
 
 export type BottomSheetProps = {
   surface?: Surface;
@@ -80,9 +72,8 @@ export function TallSheet(props: BottomSheetProps) {
 }
 
 /**
- * A BottomSheet that says when its window is gone, for a choice in it that may open another. On
- * iOS a window is presented from the screen, which presents one at a time: UIKit refuses one that
- * comes before the last is gone, and React Native neither tries again nor says so.
+ * A BottomSheet that says when its window is gone, for a choice in it that may open what is not
+ * the library's: a window of the app's own does not wait for the sheet's (`windows.ts`).
  *
  * `onGone` is called once after each closing, by the person or by the owner, when the way out has
  * played. Give it a function that stays the same. A sheet that is taken away does not call it.
@@ -116,15 +107,13 @@ function Sheet({
   const progress = useAnimated(1);
   const position = useRef(1);
   const [mounted, setMounted] = useState(open);
+  const window = useWindow(mounted, !open, onGone);
   // Reset whenever the modal unmounts so every opening waits for the new native window to show
   // and measure its real height before the entrance spring starts.
-  const [shown, setShown] = useState(false);
   const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
-  // The way out has played, and iOS is taking the window away. It tells of that only while the
-  // Modal is still there.
-  const [leaving, setLeaving] = useState(false);
+  if (!window.drawn && measuredHeight !== null) setMeasuredHeight(null);
   const height = measuredHeight ?? windowHeight;
-  const ready = mounted && shown && measuredHeight !== null;
+  const ready = mounted && window.shown && measuredHeight !== null;
   const keyboard = useKeyboardHeight(mounted);
   // Normalized downward flick velocity (in progress units/sec) carried from a drag release into
   // the closing spring, then cleared once consumed.
@@ -145,29 +134,12 @@ function Sheet({
     return () => progress.removeListener(listener);
   }, [mounted, progress]);
 
-  const remove = useCallback(() => {
-    setMounted(false);
-    setShown(false);
-    setMeasuredHeight(null);
-    setLeaving(false);
-  }, []);
   useEffect(() => {
-    if (!open) return;
-    // Opened again while its window was leaving, it starts over with another.
-    if (leaving) remove();
-    else setMounted(true);
-  }, [open, leaving, mounted, remove]);
-  // A window that never came up has nothing to take away, and iOS would not tell of it.
-  const waits = Platform.OS === "ios" && onGone !== undefined && shown;
-  const wasMounted = useRef(false);
-  useEffect(() => {
-    if (!mounted && wasMounted.current) onGone?.();
-    wasMounted.current = mounted;
-  }, [mounted, onGone]);
+    if (open) setMounted(true);
+  }, [open]);
 
   useEffect(() => {
-    if (!mounted || leaving) return;
-    const leave = () => (waits ? setLeaving(true) : remove());
+    if (!mounted) return;
     if (open) {
       // Wait for Modal's onShow and the sheet's first onLayout so Android has presented the
       // dialog window and `travel` reflects the real height before the first animated frame.
@@ -195,7 +167,7 @@ function Sheet({
     if (reduced || !ready) {
       position.current = 1;
       progress.setValue(1);
-      leave();
+      setMounted(false);
       return;
     }
     const animation = Animated.spring(progress, {
@@ -203,22 +175,10 @@ function Sheet({
       ...settledSpring(motion.duration.slow, velocity),
     });
     animation.start(({ finished }) => {
-      if (finished) leave();
+      if (finished) setMounted(false);
     });
     return () => animation.stop();
-  }, [
-    leaving,
-    motion,
-    mounted,
-    open,
-    progress,
-    ready,
-    reduced,
-    releases,
-    remove,
-    waits,
-    onSheetEvent,
-  ]);
+  }, [motion, mounted, open, progress, ready, reduced, releases, onSheetEvent]);
 
   const bottom = keyboard > 0 ? keyboard + space[2] : Math.max(insets.bottom, space[2]);
   // A tall sheet stops short of the status bar, with the margin it keeps from the other edges.
@@ -277,7 +237,7 @@ function Sheet({
     },
   });
 
-  if (!mounted) return null;
+  if (!window.drawn) return null;
   const content = (
     <>
       <View style={styles.grip}>
@@ -295,14 +255,13 @@ function Sheet({
   );
   return (
     <Modal
+      {...window.modal}
       transparent
-      visible={!leaving}
       statusBarTranslucent
       animationType="none"
       onRequestClose={onClose}
-      onDismiss={remove}
       onShow={() => {
-        setShown(true);
+        window.modal.onShow();
         onSheetEvent?.("shown");
       }}
     >

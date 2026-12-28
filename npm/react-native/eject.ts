@@ -53,6 +53,7 @@ const SHARED_MODULES = new Set([
   "scheme.ts",
   "theme.ts",
   "toast-queue.ts",
+  "windows.ts",
 ]);
 
 /** Required peers of `@xds/react-native` that every consuming app already has installed. */

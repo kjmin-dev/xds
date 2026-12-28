@@ -127,6 +127,196 @@ fn a_date_picker_opens_in_a_sheet_for_a_finger_and_closes_with_the_choice() {
     }
 }
 
+/// Presses keys on the day that has the focus, and says which day Enter then chooses.
+fn led_to(app: &mut Headless, chosen: &Arc<Mutex<Option<NaiveDate>>>, keys: &[&str]) -> NaiveDate {
+    for key in keys {
+        app.press_key(key).expect(key);
+    }
+    app.press_key("enter").expect("choose the day");
+    recorded(chosen).expect("a day was chosen")
+}
+
+#[test]
+fn the_keys_move_the_focus_through_the_days_of_a_calendar() {
+    // behavior: Calendar.movesFocusWithKeys
+    let _guard = serial();
+    let bounded = || {
+        Calendar::new("Release date")
+            .value(Some(day(2026, 6, 15)))
+            .min(day(2026, 5, 10))
+            .max(day(2027, 8, 20))
+    };
+    let (chosen, on_change) = recorder::<NaiveDate>();
+    let mut app = mount(move || bounded().on_change(on_change.clone()).into_element());
+    // The two month buttons, and then the days, which are one stop: the chosen one.
+    for _ in 0..3 {
+        app.press_key("tab").expect("into the days");
+    }
+    for (keys, to) in [
+        (&["right"][..], day(2026, 6, 16)),
+        (&["left", "left"], day(2026, 6, 14)),
+        (&["down"], day(2026, 6, 21)),
+        (&["up", "up"], day(2026, 6, 7)),
+        (&["home"], day(2026, 6, 1)),
+        (&["end"], day(2026, 6, 30)),
+        // Into the next month, whose days are made as it is shown.
+        (&["right", "right"], day(2026, 7, 2)),
+        (&["left", "left", "left"], day(2026, 6, 29)),
+        (&["pagedown"], day(2026, 7, 29)),
+        (&["shift+pagedown"], day(2027, 7, 29)),
+        // To the last day there is, and never past it.
+        (&["pagedown"], day(2027, 8, 20)),
+        (&["right"], day(2027, 8, 20)),
+        (&["down"], day(2027, 8, 20)),
+        (&["end"], day(2027, 8, 20)),
+        (&["shift+pageup", "shift+pageup"], day(2026, 5, 10)),
+        (&["left"], day(2026, 5, 10)),
+        (&["home"], day(2026, 5, 10)),
+    ] {
+        assert_eq!(led_to(&mut app, &chosen, keys), to, "{keys:?}");
+    }
+    assert!(app.screen().shows("May 2026"));
+
+    // The keys go the way the page is read.
+    let (chosen, on_change) = recorder::<NaiveDate>();
+    let mut app = mount(move || {
+        set_direction(Direction::Rtl);
+        bounded().on_change(on_change.clone()).into_element()
+    });
+    app.set_environment("right to left", |env| env.rtl = true)
+        .expect("a page read from the right");
+    for _ in 0..3 {
+        app.press_key("tab").expect("into the days");
+    }
+    assert_eq!(led_to(&mut app, &chosen, &["left"]), day(2026, 6, 16));
+}
+
+#[test]
+fn the_days_are_one_stop_of_the_tab_key_in_whatever_month_is_shown() {
+    let _guard = serial();
+    let (chosen, on_change) = recorder::<NaiveDate>();
+    let mut app = mount(move || {
+        view()
+            .child(
+                Calendar::new("Release date")
+                    .value(Some(day(2026, 1, 31)))
+                    .on_change(on_change.clone()),
+            )
+            .child(button("After"))
+            .into_element()
+    });
+    for key in ["tab", "tab", "enter"] {
+        app.press_key(key).expect("a month on");
+    }
+    assert!(app.screen().shows("February 2026"));
+    // From the button to the days: the last one, since February has no 31st.
+    app.press_key("tab").expect("into the days");
+    assert_eq!(led_to(&mut app, &chosen, &[]), day(2026, 2, 28));
+    // Out of them, and back to where they were left.
+    app.press_key("tab").expect("out of them");
+    app.press_key("shift+tab").expect("and back");
+    assert_eq!(led_to(&mut app, &chosen, &["up"]), day(2026, 2, 21));
+}
+
+#[test]
+fn a_date_picker_is_used_from_the_keyboard() {
+    // behavior: DatePicker.returnsFocus
+    let _guard = serial();
+    let (chosen, on_change) = recorder::<Option<NaiveDate>>();
+    let mut app = mount(move || {
+        DatePicker::new()
+            .label("Due")
+            .value(Some(day(2026, 6, 15)))
+            .on_change(on_change.clone())
+            .into_element()
+    });
+    let closes = |app: &mut Headless| {
+        app.wait_for_gone("label:Next month", Duration::from_secs(2))
+            .expect("it closes");
+    };
+    app.press_key("tab").expect("the field");
+    app.press_key("enter").expect("open it");
+    app.wait_for("label:Next month").expect("its calendar");
+    app.press_key("down").expect("a week on");
+    app.press_key("escape").expect("think better of it");
+    closes(&mut app);
+    assert_eq!(recorded(&chosen), None, "nothing was chosen");
+    // The field has the focus again: Enter opens it, on the day that is still chosen.
+    app.press_key("enter").expect("open it again");
+    app.wait_for("label:Next month").expect("its calendar");
+    app.press_key("right").expect("a day on");
+    app.press_key("enter").expect("choose it");
+    closes(&mut app);
+    assert_eq!(recorded(&chosen), Some(Some(day(2026, 6, 16))));
+    app.press_key("space").expect("the field once more");
+    app.wait_for("label:Next month").expect("its calendar");
+
+    // From a month button too, which keeps its own keys.
+    app.press_key("shift+tab").expect("the next month's");
+    app.press_key("enter").expect("press it");
+    assert!(app.screen().shows("July 2026"));
+    app.press_key("escape").expect("leave it");
+    closes(&mut app);
+}
+
+#[test]
+fn escape_closes_the_calendar_alone_and_not_the_dialog_around_it() {
+    let _guard = serial();
+    let (closed, on_close) = recorder::<()>();
+    let mut app = mount(move || {
+        let on_close = on_close.clone();
+        acme_ui_nsh::Dialog::new("Plan")
+            .open(true)
+            .on_close(move || on_close(()))
+            .child(DatePicker::new().label("Due").value(Some(day(2026, 6, 15))))
+            .into_element()
+    });
+    app.press("role:button[Due]").expect("open it");
+    app.wait_for("label:Next month").expect("its calendar");
+    app.press_key("escape").expect("close the calendar");
+    app.wait_for_gone("label:Next month", Duration::from_secs(2))
+        .expect("it closes");
+    assert_eq!(recorded(&closed), None);
+    app.press_key("escape").expect("close the dialog");
+    assert_eq!(recorded(&closed), Some(()));
+}
+
+#[test]
+fn the_keys_pass_over_the_days_a_range_cannot_end_on() {
+    let _guard = serial();
+    let (range, on_change) = recorder::<Option<DateRange>>();
+    let mut app = mount(move || {
+        DateRangePicker::new()
+            .value(Some(DateRange {
+                start: day(2026, 6, 10),
+                end: day(2026, 6, 13),
+            }))
+            .min_length(3)
+            .max_length(5)
+            .on_change(on_change.clone())
+            .into_element()
+    });
+    let mut ends_at = |keys: &[&str]| {
+        app.press("role:button >> nth=1")
+            .expect("open the end's calendar");
+        app.wait_for("label:Next month").expect("its calendar");
+        for key in keys {
+            app.press_key(key).expect(key);
+        }
+        app.press_key("enter").expect("choose the end");
+        app.wait_for_gone("label:Next month", Duration::from_secs(2))
+            .expect("it closes");
+        recorded(&range).flatten().expect("a range").end
+    };
+    // The end is from the 13th to the 15th.
+    assert_eq!(ends_at(&["left"]), day(2026, 6, 13));
+    assert_eq!(ends_at(&["end"]), day(2026, 6, 15));
+    assert_eq!(ends_at(&["right"]), day(2026, 6, 15));
+    assert_eq!(ends_at(&["home"]), day(2026, 6, 13));
+    // A month on there is none, so it is the last one on the way.
+    assert_eq!(ends_at(&["pagedown"]), day(2026, 6, 15));
+}
+
 #[test]
 fn a_calendar_opens_between_its_bounds_and_its_month_buttons_stop_at_them() {
     let _guard = serial();

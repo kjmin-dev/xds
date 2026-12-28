@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
-use chrono::{Datelike as _, Months, NaiveDate, Weekday};
-use nsh_core::element::StyleRefinement;
+use chrono::{Datelike as _, Months, NaiveDate, TimeDelta, Weekday};
+use nsh_core::element::{StyleRefinement, after_render};
 use nsh_core::prelude::*;
 use nsh_core::time::now;
 use unicode_normalization::UnicodeNormalization as _;
@@ -26,6 +26,7 @@ use crate::components::inputs::{from_field, tag_pill};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{Row, SheetOptions, row, sheet};
 use crate::defaults::defaults;
+use crate::direction;
 use crate::formats::{
     first_weekday, locale_tag, long_date, medium_date, month_year, parse_time, time_of_day,
     twelve_hour, weekdays,
@@ -1457,6 +1458,77 @@ fn month_from(day: NaiveDate, months: i32) -> NaiveDate {
     moved.unwrap_or(first)
 }
 
+/// Where a key leads in a month of days.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DayStep {
+    /// So many days on, or back: a day or a week.
+    Days(i64),
+    /// The same day so many months on, or back.
+    Months(i32),
+    /// The first day of the month.
+    First,
+    /// The last one.
+    Last,
+}
+
+impl DayStep {
+    /// The day the step leads to from `from`, over those that cannot be chosen. None where there
+    /// is no day that way: it never leaves `min`..`max`.
+    fn from(
+        self,
+        from: NaiveDate,
+        min: Option<NaiveDate>,
+        max: Option<NaiveDate>,
+        can: impl Fn(NaiveDate) -> bool,
+    ) -> Option<NaiveDate> {
+        // `length` caps how far a rule of the app's own may lead: past a year no month is near.
+        let walk = |start: NaiveDate, by: i64, length: i64| {
+            (0..=length / by.abs())
+                .map_while(|step| start.checked_add_signed(TimeDelta::days(step * by)))
+                .take_while(|day| *day == clamp(*day, min, max))
+                .find(|day| can(*day))
+        };
+        let first = month_from(from, 0);
+        let last = month_from(from, 1).pred_opt()?;
+        match self {
+            Self::Days(by) => walk(
+                from.checked_add_signed(TimeDelta::days(by))?,
+                by,
+                DAYS_IN_YEAR,
+            ),
+            Self::Months(by) => {
+                let months = Months::new(by.unsigned_abs());
+                let there = if by < 0 {
+                    from.checked_sub_months(months)
+                } else {
+                    from.checked_add_months(months)
+                };
+                let there = clamp(there?, min, max);
+                walk(there, 1, 31).or_else(|| walk(there, -1, 31))
+            }
+            Self::First => walk(clamp(first, min, max), 1, 31),
+            Self::Last => walk(clamp(last, min, max), -1, 31),
+        }
+        .filter(|day| *day != from)
+    }
+}
+
+const DAYS_IN_YEAR: i64 = 366;
+
+/// The keys that move through the days of a calendar, for a page read from the left.
+const DAY_STEPS: [(&str, DayStep); 10] = [
+    ("left", DayStep::Days(-1)),
+    ("right", DayStep::Days(1)),
+    ("up", DayStep::Days(-7)),
+    ("down", DayStep::Days(7)),
+    ("home", DayStep::First),
+    ("end", DayStep::Last),
+    ("pageup", DayStep::Months(-1)),
+    ("pagedown", DayStep::Months(1)),
+    ("shift+pageup", DayStep::Months(-12)),
+    ("shift+pagedown", DayStep::Months(12)),
+];
+
 /// The side of a day of a calendar in a sheet: a touch target, or a seventh of the sheet where
 /// seven of them are wider than it.
 fn sheet_day() -> f32 {
@@ -1491,6 +1563,8 @@ struct MonthCalendar {
     previous_label: SharedString,
     next_label: SharedString,
     in_sheet: bool,
+    /// Whether the day it opens on takes the keyboard focus, as it does in a popup.
+    takes_focus: bool,
     choose: Rc<dyn Fn(NaiveDate)>,
 }
 
@@ -1505,14 +1579,81 @@ impl MonthCalendar {
             disabled,
             allows,
             in_sheet,
+            takes_focus,
             choose,
             ..
         } = self;
         let today = chrono::Local::now().date_naive();
-        let opening = chosen.get_untracked().unwrap_or(self.opens_on);
+        let opening = clamp(chosen.get_untracked().unwrap_or(self.opens_on), min, max);
         // The first day of the month shown.
-        let month = signal(month_from(clamp(opening, min, max), 0));
+        let month = signal(month_from(opening, 0));
         let tag = locale_tag(None);
+        let can: Rc<dyn Fn(NaiveDate) -> bool> = Rc::new(move |day| {
+            !disabled
+                && day == clamp(day, min, max)
+                && allows.as_ref().is_none_or(|allows| allows(day))
+        });
+        // The day the keys are on, which is the days' one stop of the Tab key: never one that
+        // cannot be chosen, unless the month has no other.
+        let near = {
+            let can = can.clone();
+            move |day: NaiveDate| {
+                untracked(|| {
+                    if can(day) {
+                        return day;
+                    }
+                    let near = [DayStep::Days(1), DayStep::Days(-1)]
+                        .into_iter()
+                        .filter_map(|step| step.from(day, min, max, &*can))
+                        .find(|near| month_from(*near, 0) == month_from(day, 0));
+                    near.unwrap_or(day)
+                })
+            }
+        };
+        let at = signal(near(opening));
+        // The keyboard focus is on one of the days.
+        let within = signal(false);
+        let days: Rc<RefCell<HashMap<NaiveDate, ElementRef>>> = Rc::default();
+        let grid_ref = element_ref();
+        grid_ref.on_focus_in(move || within.set(true));
+        grid_ref.on_focus_out(move || within.set(false));
+        {
+            let (can, days) = (can.clone(), days.clone());
+            effect(move || {
+                if !within.get() {
+                    return;
+                }
+                let rtl = direction().is_rtl();
+                for (key, step) in DAY_STEPS {
+                    let step = match step {
+                        DayStep::Days(by) if rtl && by.abs() == 1 => DayStep::Days(-by),
+                        step => step,
+                    };
+                    let (can, days) = (can.clone(), days.clone());
+                    let keys = KeyOptions {
+                        repeat: true,
+                        for_focus: true,
+                        ..KeyOptions::default()
+                    };
+                    on_key_with(key, keys, move |_| {
+                        let from = at.get_untracked();
+                        let Some(to) = untracked(|| step.from(from, min, max, &*can)) else {
+                            return;
+                        };
+                        at.set(to);
+                        if month_from(to, 0) == month.get_untracked() {
+                            if let Some(day) = days.borrow().get(&to) {
+                                day.focus();
+                            }
+                        } else {
+                            // Its days are made with the month, and the one the keys are on
+                            // takes the focus.
+                            month.set(month_from(to, 0));
+                        }
+                    });
+                }
+            });
+        }
 
         let step = |label: SharedString, glyph: tokens::Icon, by: i32| {
             // Nothing in that direction can be chosen.
@@ -1533,9 +1674,18 @@ impl MonthCalendar {
                 .justify_center()
                 .rounded(px(t.radius.md))
                 .hover(|s| s.bg(token_color(|c| c.control_hover)))
-                .on_press(move |(): &()| {
-                    if !untracked(ends) {
-                        month.set(month_from(month.get_untracked(), by));
+                .on_press({
+                    let near = near.clone();
+                    move |(): &()| {
+                        if untracked(ends) {
+                            return;
+                        }
+                        let shown = month_from(month.get_untracked(), by);
+                        // The same day of that month, for the keys to go on from.
+                        let last = month_from(shown, 1).pred_opt().unwrap_or(shown);
+                        let day = shown.with_day(at.get_untracked().day()).unwrap_or(last);
+                        at.set(near(clamp(day, min, max)));
+                        month.set(shown);
                     }
                 })
                 .child(icon(glyph).icon_size(IconSize::Sm).text_color(move || {
@@ -1573,27 +1723,36 @@ impl MonthCalendar {
                 row.gap(px(t.space.s1))
             }
         };
+        let opens = stored(takes_focus);
         let grid = dynamic(move || {
             let mut col = view()
                 .flex_col()
                 .gap(px(t.space.s1))
                 .child(week_row(weekday_row(&tag, cell)));
-            for week in weeks_of(month.get(), first_weekday()) {
+            let shown = month.get();
+            // Read before the days that go take the focus with them.
+            let focuses = opens.replace(false) || within.get_untracked();
+            days.borrow_mut().clear();
+            for week in weeks_of(shown, first_weekday()) {
                 let mut row = week_row(view().flex_row());
                 for slot in week {
                     let Some(day) = slot else {
                         row = row.child(view().size(px(cell)));
                         continue;
                     };
-                    let day_disabled = disabled
-                        || day != clamp(day, min, max)
-                        || allows.as_ref().is_some_and(|allows| !allows(day));
+                    let day_disabled = !can(day);
                     let is_selected = chosen.get() == Some(day);
                     let is_today = day == today;
                     let choose = choose.clone();
+                    let day_ref = element_ref();
+                    // Also by the Tab key or a press, for the arrow keys to go on from there.
+                    day_ref.on_focus_in(move || at.set(day));
+                    days.borrow_mut().insert(day, day_ref);
 
                     let mut btn = nsh_base::button()
+                        .element_ref(&day_ref)
                         .disabled(day_disabled)
+                        .focusable(move || !day_disabled && at.get() == day)
                         .selected(is_selected)
                         .accessibility_label(Some(long_date(day, &tag)))
                         .size(px(cell))
@@ -1642,6 +1801,14 @@ impl MonthCalendar {
                 }
                 col = col.child(row);
             }
+            if focuses {
+                let days = days.clone();
+                after_render(move || {
+                    if let Some(day) = days.borrow().get(&at.get_untracked()) {
+                        day.focus();
+                    }
+                });
+            }
             col.into_element()
         });
 
@@ -1649,7 +1816,7 @@ impl MonthCalendar {
             .flex_col()
             .gap(px(t.space.s3))
             .child(header)
-            .child(grid)
+            .child(view().element_ref(&grid_ref).child(grid))
     }
 }
 
@@ -1832,6 +1999,7 @@ impl IntoElement for DatePicker {
         let placeholder = self
             .placeholder
             .unwrap_or_else(|| SharedString::from("YYYY-MM-DD"));
+        let field = element_ref();
         let disabled = self.disabled;
         let (min, max) = (self.min, self.max);
         let opens_on = self.opens_on;
@@ -1875,17 +2043,24 @@ impl IntoElement for DatePicker {
             icon: tokens::Icon::Calendar,
             open,
             clear,
-            field: element_ref(),
+            field,
         }
         .build(shown, move || open.set(!open.get_untracked()));
+        let in_sheet = input() == Input::Touch;
+        // The focus goes back to the field with the calendar. The sheet gives it back by itself.
+        let close = move || {
+            open.set(false);
+            if !in_sheet {
+                field.focus();
+            }
+        };
         let choose: Rc<dyn Fn(NaiveDate)> = Rc::new(move |day| {
             picked.set(Some(day));
-            open.set(false);
+            close();
             if let Some(cb) = &on_change {
                 cb(Some(day));
             }
         });
-        let in_sheet = input() == Input::Touch;
         // Made again each time it opens, on the month of the day that is chosen then.
         let calendar = move || {
             MonthCalendar {
@@ -1900,6 +2075,7 @@ impl IntoElement for DatePicker {
                 previous_label: prev_lbl.clone(),
                 next_label: next_lbl.clone(),
                 in_sheet,
+                takes_focus: !in_sheet,
                 choose: choose.clone(),
             }
             .build()
@@ -1918,6 +2094,11 @@ impl IntoElement for DatePicker {
             when(
                 move || open.get(),
                 move || {
+                    let keys = KeyOptions {
+                        for_focus: true,
+                        ..KeyOptions::default()
+                    };
+                    on_key_with("escape", keys, move |_| close());
                     calendar()
                         .self_start()
                         .p(px(t.space.s3))
@@ -3436,6 +3617,7 @@ impl IntoElement for Calendar {
             previous_label: self.previous_label.unwrap_or(l.previous_month),
             next_label: self.next_label.unwrap_or(l.next_month),
             in_sheet: false,
+            takes_focus: false,
             choose: Rc::new(move |day| {
                 selected.set(Some(day));
                 if let Some(cb) = &on_change {

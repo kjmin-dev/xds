@@ -22,6 +22,7 @@ import {
 } from "./shellLayout.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
+import { useWindow } from "./windows.ts";
 
 export type AppShellProps = {
   /** Optional screen title shown when no custom `topBar` is supplied. */
@@ -122,6 +123,7 @@ export function AppShell({
   const across = { paddingLeft: covered.left, paddingRight: covered.right };
   const drawerContent = parts.drawer === "drawer" ? drawer : parts.drawer && sidebar;
   const closers = drawerClosers(onDrawerOpenChange);
+  const drawerWindow = useWindow(drawerOpen && drawerContent != null);
 
   return (
     <View
@@ -202,11 +204,11 @@ export function AppShell({
         </View>
       )}
 
-      {drawerContent != null && (
+      {drawerWindow.drawn && (
         // A window of its own: the screen reader and the back button are the drawer's while it
         // is open, and go back to where they were as it closes.
         <Modal
-          visible={drawerOpen}
+          {...drawerWindow.modal}
           transparent
           statusBarTranslucent
           animationType={reduced ? "none" : "fade"}

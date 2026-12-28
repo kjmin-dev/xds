@@ -12,6 +12,7 @@ export function describeDirection(mount: Mount) {
     };
     const directionOf = (element: Element) => getComputedStyle(element).direction;
 
+    // behavior: Slider.followsDirection
     test("a slider runs from right to left, and its arrow keys go the way they point", async () => {
       await mount("direction");
       const slider = page.getByRole("slider", { name: "Volume" });
@@ -27,6 +28,7 @@ export function describeDirection(mount: Mount) {
       await expect.element(slider).toHaveAttribute("aria-valuenow", "81");
     });
 
+    // behavior: Calendar.followsDirection
     test("a calendar's arrow keys go the way they point", async () => {
       await mount("direction");
       const day = page.getByRole("button", { name: /March 10, 2026/ });

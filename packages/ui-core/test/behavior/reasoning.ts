@@ -17,6 +17,7 @@ export function describeReasoning(mount: Mount) {
       await expect.element(steps.nth(1)).toMatchTextContent(/Running\s+Plan the batches/);
     });
 
+    // behavior: Reasoning.opensFromFindInPage
     test("find in page opens a closed one", async () => {
       await mount("reasoning");
       const trigger = page.getByRole("button", { name: /Thinking/ });

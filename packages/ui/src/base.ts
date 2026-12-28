@@ -77,6 +77,7 @@ export {
   nameLabel,
   onFormReset,
   opensOnPress,
+  pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
@@ -99,6 +100,7 @@ export {
   isVirtualTable,
   pageRowValue,
   VIRTUAL_ROWS_FROM,
+  type WritingDirection,
 } from "@acme/ui-core";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";

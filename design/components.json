@@ -2139,6 +2139,12 @@
             "web"
           ],
           "note": "The arrow keys, Page Up, Page Down, Home and End move the focus itself, with its ring, into another month too, and never past `min` or `max`. Enter and Space choose the day it is on, which keeps it."
+        },
+        "followsDirection": {
+          "clients": [
+            "web"
+          ],
+          "note": "The arrow keys go to the day they point at, also in a part of the page with a direction of its own."
         }
       },
       "differences": [
@@ -4254,6 +4260,12 @@
         },
         "ranksCommands": {
           "note": "A command answers when it holds every word that was typed, in any order. One whose label starts with what was typed comes first, then those with words that start with it, those that hold it, and last those that hold it in their help, group or keywords."
+        },
+        "revealsHighlight": {
+          "clients": [
+            "web"
+          ],
+          "note": "As the arrow keys move the highlight out of view the list follows it, and a pointer at rest over the list does not take it back."
         }
       },
       "differences": [
@@ -6777,7 +6789,7 @@
         "disabled",
         "error"
       ],
-      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics. On NSH the label, the help and the error are those of the group around the control.",
+      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`, and by itself where the control has no name), describes the control with the help or the error, marks required fields visibly and semantically, and announces errors with alert semantics. On NSH the label, the help and the error are those of the group around the control.",
       "tokens": [
         "color.field",
         "color.text",
@@ -6859,6 +6871,14 @@
             "type": "children",
             "description": "The input control(s) wrapped by the field."
           }
+        }
+      },
+      "behaviors": {
+        "describesControl": {
+          "clients": [
+            "web"
+          ],
+          "note": "The help or the error describes the control beside what it says itself, `required` and an error are told on it, and the label names one that has no name of its own."
         }
       }
     },
@@ -11224,6 +11244,12 @@
       "behaviors": {
         "countsElapsed": {
           "note": "Without `durationMs`, counts up once a second while `streaming` and keeps the last value when it ends."
+        },
+        "opensFromFindInPage": {
+          "clients": [
+            "web"
+          ],
+          "note": "A closed body is on the page but hidden, and the browser's find in page opens it."
         }
       }
     },
@@ -12625,6 +12651,14 @@
           "value",
           "values"
         ]
+      },
+      "behaviors": {
+        "followsDirection": {
+          "clients": [
+            "web"
+          ],
+          "note": "It runs from the start of the direction around it, also in a part of the page with a direction of its own, and its arrow keys go the way they point."
+        }
       }
     },
     {
@@ -17243,6 +17277,14 @@
           }
         },
         "value": "open"
+      },
+      "behaviors": {
+        "opensFromFindInPage": {
+          "clients": [
+            "web"
+          ],
+          "note": "A closed body is on the page but hidden, and the browser's find in page opens it."
+        }
       }
     },
     {

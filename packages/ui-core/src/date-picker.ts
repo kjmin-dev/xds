@@ -87,12 +87,20 @@ export function openingDay(
   return clampDay(valid(props.value) ?? now, valid(props.min), valid(props.max));
 }
 
+/** The calendars whose months are those of the grid, though some count other years. */
+const GRID_CALENDARS = ["gregory", "buddhist", "japanese", "roc"];
+
 /**
  * The language of the names of the days and months, and of the field's form of a day: the
  * explicit `locale` prop if given, otherwise the page's language (falling back to English on SSR).
+ * The grid is of Gregorian months, so a locale that writes days in a calendar of other months, as
+ * Persian does, writes them in the Gregorian one here.
  */
 export function datePickerLocale(locale?: string): string {
-  return locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
+  const tag = locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
+  const { calendar } = new Intl.DateTimeFormat(tag).resolvedOptions();
+  if (GRID_CALENDARS.includes(calendar)) return tag;
+  return new Intl.Locale(tag, { calendar: "gregory" }).toString();
 }
 
 /** The ids of the parts the library names itself, under the DatePicker's own id. */

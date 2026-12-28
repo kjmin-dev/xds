@@ -96,6 +96,7 @@ export {
   nameLabel,
   onFormReset,
   opensOnPress,
+  pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
@@ -116,5 +117,6 @@ export {
   isVirtualTable,
   pageRowValue,
   VIRTUAL_ROWS_FROM,
+  type WritingDirection,
 } from "@acme/ui-core";
 // keep-sorted end

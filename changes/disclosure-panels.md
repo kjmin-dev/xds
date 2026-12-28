@@ -1,0 +1,2 @@
+- **ToolCall and Reasoning** — In the web libraries, the button controls a panel that is on the page while it is closed, so find in page opens it, and it is a group rather than a landmark.
+- **Divider** — In the web libraries, it is decoration to a screen reader, as on the other clients, and no longer a separator.

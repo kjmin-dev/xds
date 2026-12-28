@@ -5,6 +5,7 @@ import {
   clampDay,
   datePickerContentAttrs,
   datePickerIds,
+  datePickerLocale,
   datePickerTranslations,
   datePickerTriggerAttrs,
   formatDay,
@@ -71,4 +72,14 @@ test("a day is named by its long name alone, and the month buttons by the labels
   const given = datePickerTranslations({ previousLabel: "이전 달", nextLabel: "다음 달" });
   assert.equal(given.previousTrigger?.("day"), "이전 달");
   assert.equal(given.nextTrigger?.("day"), "다음 달");
+});
+
+test("a locale of another calendar's months writes days as the grid does", () => {
+  assert.equal(datePickerLocale("ko-KR"), "ko-KR");
+  // The same months, of other years.
+  assert.equal(datePickerLocale("th-TH"), "th-TH");
+  const persian = datePickerLocale("fa-IR");
+  assert.equal(persian, "fa-IR-u-ca-gregory");
+  const month = new Intl.DateTimeFormat(persian, { month: "long", timeZone: "UTC" });
+  assert.equal(month.format(new Date("2026-03-10T12:00:00Z")), "مارس");
 });

@@ -16,6 +16,7 @@ export function describeToolCall(mount: Mount) {
       await expect.element(panel).not.toBeInTheDocument(); // No assistive technology reaches it.
     });
 
+    // behavior: ToolCall.opensFromFindInPage
     test("find in page opens a closed one", async () => {
       await mount("tool-call");
       const trigger = page.getByRole("button", { name: "Success search_docs" });

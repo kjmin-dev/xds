@@ -19,11 +19,12 @@ use gpui_kit::{
     App, AppContext as _, Context, ElementId, Entity, InteractiveElement as _, IntoElement,
     Keystroke, MouseButton, ParentElement as _, Point, Refineable as _, RenderOnce, Role,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, Window, div, px,
+    Subscription, Window, accesskit, div, px,
 };
 
 use crate::a11y::NodeFlags;
 use crate::a11y::a11y_flags;
+use crate::a11y::a11y_live;
 use crate::combobox::fold_text;
 use crate::components::shadow;
 use crate::controls::IconSize;
@@ -94,10 +95,15 @@ impl CommandPaletteItem {
 
 type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 type SelectHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
+type QueryHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
 /// Commands to search and run, over the whole window. What is typed narrows them, by their labels,
 /// descriptions, groups and keywords; the arrow keys, Home and End go through those that can be
 /// chosen, and Enter chooses. The app opens and closes it: `on_open_change` asks for both.
+///
+/// An app that searches by itself, such as on a server, turns [`filter`](Self::filter) off, gives
+/// the commands that answer what [`on_query_change`](Self::on_query_change) told it, and says with
+/// [`loading`](Self::loading) that an answer is on its way.
 #[derive(IntoElement)]
 pub struct CommandPalette {
     id: ElementId,
@@ -109,6 +115,9 @@ pub struct CommandPalette {
     shortcut: bool,
     on_open_change: Option<OpenChangeHandler>,
     on_select: Option<SelectHandler>,
+    filter: bool,
+    loading: bool,
+    on_query_change: Option<QueryHandler>,
     style: StyleRefinement,
 }
 
@@ -129,6 +138,9 @@ impl CommandPalette {
             shortcut: true,
             on_open_change: None,
             on_select: None,
+            filter: true,
+            loading: false,
+            on_query_change: None,
             style: StyleRefinement::default(),
         }
     }
@@ -178,6 +190,30 @@ impl CommandPalette {
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_select = Some(Rc::new(handler));
+        self
+    }
+
+    /// `false` lists the commands as they are given, whatever is typed, for an app that searches
+    /// by itself.
+    pub const fn filter(mut self, filter: bool) -> Self {
+        self.filter = filter;
+        self
+    }
+
+    /// While the app gets the commands: an empty list says so, with `state_loading` from the
+    /// labels, in place of saying that nothing matches. Commands already listed stay.
+    pub const fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Called with what is typed, once each time it changes, and with nothing as the palette
+    /// opens again, where its field is empty.
+    pub fn on_query_change(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_query_change = Some(Rc::new(handler));
         self
     }
 }
@@ -308,6 +344,9 @@ struct PaletteState {
     shortcut: bool,
     on_open_change: Option<OpenChangeHandler>,
     on_select: Option<SelectHandler>,
+    on_query_change: Option<QueryHandler>,
+    /// What the app was last told is typed.
+    told: SharedString,
     scroll: ScrollHandle,
     rows: VirtualList,
     _changes: Subscription,
@@ -317,10 +356,11 @@ struct PaletteState {
 impl PaletteState {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
-        let changes = cx.subscribe_in(&input, window, |state: &mut Self, _, event, _, cx| {
+        let changes = cx.subscribe_in(&input, window, |state: &mut Self, _, event, window, cx| {
             if matches!(event, InputEvent::Change) {
                 state.reached = None;
                 state.scroll.set_offset(Point::default());
+                state.tell(window, cx);
                 cx.notify();
             }
         });
@@ -354,10 +394,26 @@ impl PaletteState {
             shortcut: false,
             on_open_change: None,
             on_select: None,
+            on_query_change: None,
+            told: SharedString::default(),
             scroll: ScrollHandle::new(),
             rows: VirtualList::default(),
             _changes: changes,
             _keys: keys,
+        }
+    }
+
+    /// Tells the app what is typed, once each time it changes. After what is going on has ended,
+    /// so that the app may read and change anything, also when this is called while the palette
+    /// is drawn.
+    fn tell(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let query = self.input.read(cx).value();
+        if query == self.told {
+            return;
+        }
+        self.told = query.clone();
+        if let Some(handler) = self.on_query_change.clone() {
+            window.defer(cx, move |window, cx| handler(&query, window, cx));
         }
     }
 
@@ -456,6 +512,7 @@ impl RenderOnce for CommandPalette {
             state.shortcut = self.shortcut;
             state.on_open_change = self.on_open_change;
             state.on_select = self.on_select;
+            state.on_query_change = self.on_query_change;
             state.commands = self.commands.into();
             let input = state.input.clone();
             if opening {
@@ -465,6 +522,7 @@ impl RenderOnce for CommandPalette {
                     input.set_value("", window, cx);
                     input.focus(window, cx);
                 });
+                state.tell(window, cx);
             }
             if state.placeholder != placeholder {
                 state.placeholder = placeholder.clone();
@@ -472,10 +530,22 @@ impl RenderOnce for CommandPalette {
                     input.set_placeholder(placeholder, window, cx);
                 });
             }
-            let typed = input.read(cx).value();
+            let typed = if self.filter {
+                input.read(cx).value()
+            } else {
+                SharedString::default()
+            };
             let found = state.matching(&typed);
             let groups = group_commands(&state.commands, &found);
             state.shown = groups.into_iter().flat_map(|(_, items)| items).collect();
+            let commands = state.commands.clone();
+            let gone = |id: &SharedString| !state.shown.iter().any(|&at| commands[at].id == *id);
+            // Another answer of the app's search may not list the command the keys had reached:
+            // they start again from the first, in view.
+            if state.reached.as_ref().is_some_and(gone) {
+                state.reached = None;
+                state.scroll.set_offset(Point::default());
+            }
         });
         if !self.open {
             return div().into_any_element();
@@ -605,15 +675,25 @@ impl RenderOnce for CommandPalette {
             .overflow_y_scroll()
             .track_scroll(&scroll);
         let list = if count == 0 {
-            list.child(
+            let empty = if self.loading {
+                labels(cx).state_loading
+            } else {
+                self.empty.unwrap_or_else(|| labels(cx).no_matches)
+            };
+            list.child(a11y_live(
                 div()
+                    .id((id.clone(), "empty"))
+                    .role(Role::Status)
+                    .aria_label(empty.clone())
+                    .aria_value(empty.clone())
                     .px(px(t.space.s3))
                     .py(px(t.space.s5))
                     .text_center()
                     .typography(t.typography.body)
                     .text_color(color(c.text_secondary))
-                    .child(self.empty.unwrap_or_else(|| labels(cx).no_matches)),
-            )
+                    .child(empty),
+                accesskit::Live::Polite,
+            ))
         } else {
             // Where each command is among those shown, by its line.
             let mut next = 0;
@@ -654,6 +734,13 @@ impl RenderOnce for CommandPalette {
                 list.children((0..lines.len()).map(draw))
             }
         };
+        let list = a11y_flags(
+            list,
+            NodeFlags {
+                busy: self.loading,
+                ..NodeFlags::default()
+            },
+        );
 
         let control = Input::new(&input)
             .text_start_in(dir)

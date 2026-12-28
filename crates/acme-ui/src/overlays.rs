@@ -38,6 +38,10 @@ use gpui_kit::{
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
 use crate::base::ext::*;
 use crate::base::replace_tooltip_description;
+use crate::choices::{
+    ClearHandler, ListLine, ListLines, clear_room, field_clear, group_line, sort_by_group,
+    with_clear,
+};
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
@@ -422,13 +426,14 @@ fn menu_row(
         .when(item.is_selected(), |row| {
             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
         })
+        // A press leaves the focus on the row the keys go on from, also one on a disabled row.
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .when(!item.is_disabled(), |row| {
             row.track_focus(&focus.tab_index(0).tab_stop(true))
                 // The keyboard's place in the menu looks like the pointer's.
                 .when(focused, |row| row.bg(color(hover)))
                 .hover(|row| row.bg(color(hover)))
                 .active(|row| row.bg(color(pressed)))
-                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                 .on_click(move |event, window, cx| {
                     if let Some(on_select) = &on_select {
                         on_select(event, window, cx);
@@ -998,10 +1003,13 @@ fn menu_surface(
 // ---------------------------------------------------------------- select
 
 /// One choice of a [`Select`]: the value it stands for, and what it shows.
+#[derive(Debug, Clone)]
 pub struct SelectOption {
     pub(crate) value: SharedString,
     pub(crate) label: SharedString,
     pub(crate) description: Option<SharedString>,
+    pub(crate) disabled: bool,
+    pub(crate) group: Option<SharedString>,
 }
 
 impl SelectOption {
@@ -1010,12 +1018,28 @@ impl SelectOption {
             value: value.into(),
             label: label.into(),
             description: None,
+            disabled: false,
+            group: None,
         }
     }
 
     /// A line under the label, in the list.
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    /// Shows the option without letting it be chosen: a press does nothing, and the keys pass
+    /// over it.
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// The name this option and those of the same group are listed under, together, where the
+    /// first of them is given.
+    pub fn group(mut self, group: impl Into<SharedString>) -> Self {
+        self.group = Some(group.into());
         self
     }
 }
@@ -1031,6 +1055,14 @@ impl crate::base::SelectOptionBaseExt for SelectOption {
 
     fn option_description(&self) -> Option<&SharedString> {
         self.description.as_ref()
+    }
+
+    fn option_group(&self) -> Option<&SharedString> {
+        self.group.as_ref()
+    }
+
+    fn option_disabled(&self) -> bool {
+        self.disabled
     }
 }
 
@@ -1053,6 +1085,10 @@ fn list_height(t: &tokens::Theme) -> Pixels {
 /// and leaves the list open. The list says that several can be chosen, and the field shows the
 /// chosen labels joined by commas.
 ///
+/// Options with the same [`group`](SelectOption::group) are listed together under its name, and
+/// a [`disabled`](SelectOption::disabled) one is shown and cannot be chosen. With
+/// `.clearable(true)` a control in the field takes the choice away.
+///
 /// GPUI Component's popover holds the list, as it holds a menu: it places it, moves the focus
 /// into it, closes it and gives the focus back.
 #[derive(IntoElement)]
@@ -1070,6 +1106,8 @@ pub struct Select {
     multiple: bool,
     values: Vec<SharedString>,
     on_values_change: Option<ValuesHandler>,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
     default_open: bool,
     /// The icon at the end of the field: a time picker's is a clock.
     field_icon: tokens::Icon,
@@ -1121,6 +1159,8 @@ impl Select {
             multiple: false,
             values: Vec::new(),
             on_values_change: None,
+            clearable: false,
+            on_clear: None,
             default_open: false,
             field_icon: tokens::Icon::ChevronsUpDown,
             field_size: ControlSize::Md,
@@ -1189,6 +1229,21 @@ impl Select {
         self
     }
 
+    /// Shows a control in the field that takes the choice away, while there is one. It calls
+    /// [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the choice away with the control of `.clearable(true)`,
+    /// after `on_values_change` with no values in a select of several. The handler decides, so
+    /// it is the one that stops giving a value. Takes a reference, so `cx.listener` fits.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
     /// Whether the list is open when the select first appears, for a screenshot of the
     /// design preview. After that it opens and closes itself.
     pub(crate) const fn default_open(mut self, open: bool) -> Self {
@@ -1214,6 +1269,7 @@ impl crate::base::SelectBaseExt for Select {
 #[derive(IntoElement)]
 struct SelectField {
     id: ElementId,
+    focus: FocusHandle,
     label: SharedString,
     shown: Option<SharedString>,
     placeholder: Option<SharedString>,
@@ -1225,6 +1281,8 @@ struct SelectField {
     width: Rc<Cell<Pixels>>,
     icon: tokens::Icon,
     size: ControlSize,
+    /// Whether the control that takes the choice away is over its end.
+    clearable: bool,
 }
 
 impl Selectable for SelectField {
@@ -1243,7 +1301,7 @@ impl RenderOnce for SelectField {
         let t = theme(cx);
         let c = palette(cx);
         let radius = px(t.radius.md);
-        let focus = focus_handle(&self.id, window, cx);
+        let focus = self.focus;
         let focused = !self.disabled && focus.is_focused(window);
         let placeholder = self.placeholder;
         let (text, text_color) = match self.shown.clone() {
@@ -1280,6 +1338,7 @@ impl RenderOnce for SelectField {
                     .text_color(color(text_color))
                     .child(text),
             )
+            .when(self.clearable, |frame| frame.child(clear_room(t)))
             .child(
                 icon(self.icon)
                     .icon_size(IconSize::Sm)
@@ -1367,9 +1426,8 @@ pub fn field_width(id: &ElementId, window: &mut Window, cx: &mut App) -> Rc<Cell
 pub struct OptionList {
     pub id: ElementId,
     pub label: SharedString,
+    /// In the order they are listed: those of a group together.
     pub options: Vec<SelectOption>,
-    /// The places of those that cannot be chosen, in order.
-    pub disabled: Vec<usize>,
     /// The places of the chosen ones.
     pub picked: Vec<usize>,
     pub values: Vec<SharedString>,
@@ -1410,7 +1468,7 @@ impl OptionList {
         };
         // The options that can be chosen, by their places: the keys pass over the others.
         let stops: Rc<[usize]> = (0..count)
-            .filter(|index| self.disabled.binary_search(index).is_err())
+            .filter(|&index| !self.options[index].option_disabled())
             .collect();
         let chosen = self.picked.first().copied();
         let opening = chosen
@@ -1421,7 +1479,7 @@ impl OptionList {
         let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
         let options = Rc::new(self.options);
         let picked = Rc::new(self.picked);
-        let (disabled, multiple, width) = (Rc::new(self.disabled), self.multiple, self.width);
+        let (multiple, width) = (self.multiple, self.width);
         AnchoredPopover::new(self.id.clone())
             .anchor(match dir {
                 Direction::Ltr => Anchor::TopLeft,
@@ -1437,14 +1495,22 @@ impl OptionList {
                 let popover = cx.entity();
                 let inset = t.space.s1 + t.border.width_thin;
                 let rows = long.then(|| virtual_list((id.clone(), "virtual"), window, cx));
-                let scroll = list_scroll(&id, chosen, rows.as_ref(), px(inset), window, cx);
+                let lines = ListLines::new(options.iter().map(|option| option.option_group()));
+                let opening = chosen.map(|index| lines.line_of(index));
+                let scroll = list_scroll(&id, opening, rows.as_ref(), px(inset), window, cx);
                 let row = {
                     let (id, options, handles) = (id.clone(), options.clone(), handles.clone());
                     let (values, picked) = (values.clone(), picked.clone());
-                    let disabled = disabled.clone();
+                    let lines = lines.clone();
                     let (on_change, on_values_change) =
                         (on_change.clone(), on_values_change.clone());
-                    move |index: usize, window: &mut Window, cx: &mut App| {
+                    move |line: usize, window: &mut Window, cx: &mut App| {
+                        let index = match lines.get(line) {
+                            ListLine::Option(index) => *index,
+                            ListLine::Group(name) => {
+                                return group_line(&id, line, name.as_ref(), t, palette(cx), dir);
+                            }
+                        };
                         let option = &options[index];
                         let on_change = on_change.clone();
                         let on_values_change = on_values_change.clone();
@@ -1453,7 +1519,7 @@ impl OptionList {
                         let item = MenuItem::new(option.option_label().clone())
                             .with_description(option.option_description().cloned())
                             .selected(picked.contains(&index))
-                            .disabled(disabled.binary_search(&index).is_ok())
+                            .disabled(option.option_disabled())
                             .on_select(move |_, window, cx| {
                                 if multiple {
                                     if let Some(on_values_change) = &on_values_change {
@@ -1483,25 +1549,25 @@ impl OptionList {
                     }
                 };
                 let (list, stops) = if let Some(rows) = rows {
-                    let described = t.pointer.list_row_compact.max(
-                        t.typography.detail.line_height_px()
-                            + t.typography.footnote.line_height_px()
-                            + t.space.s1 * 2.0,
-                    );
-                    let kinds = options.clone();
+                    let (kinds, kind_lines) = (options.clone(), lines.clone());
                     let labels = options.clone();
                     // The row with the focus takes the keys, wherever the list is scrolled.
-                    let focused = handles.iter().position(|focus| focus.is_focused(window));
-                    let list = VirtualRows::new(&rows, count, px(t.pointer.list_row_compact), row)
-                        // A row is one line or, with a description, two.
-                        .kinds(move |index| match kinds[index].option_description() {
-                            None => (0, t.pointer.list_row_compact),
-                            Some(_) => (1, described),
+                    let focused = handles
+                        .iter()
+                        .position(|focus| focus.is_focused(window))
+                        .map(|index| lines.line_of(index));
+                    let estimate = px(t.pointer.list_row_compact);
+                    let list = VirtualRows::new(&rows, lines.count(), estimate, row)
+                        // A row is one line or, with a description, two, or a group's name.
+                        .kinds(move |line| {
+                            let described =
+                                |index: usize| kinds[index].option_description().is_some();
+                            kind_lines.kind(line, described, t)
                         })
                         .pinned(focused);
                     let (places, named) = (stops.clone(), stops.clone());
                     let stops = Stops::Virtual {
-                        row: Rc::new(move |stop| places[stop]),
+                        row: Rc::new(move |stop| lines.line_of(places[stop])),
                         focus: stops.iter().map(|&index| handles[index].clone()).collect(),
                         labels: Rc::new(move |stop| labels[named[stop]].option_label().clone()),
                         list: rows,
@@ -1509,12 +1575,14 @@ impl OptionList {
                     };
                     (vec![list.into_any_element()], stops)
                 } else {
-                    let list = (0..count).map(|index| row(index, window, cx)).collect();
+                    let list = (0..lines.count())
+                        .map(|line| row(line, window, cx))
+                        .collect();
                     let stops = stops
                         .iter()
                         .map(|&index| {
                             let label = options[index].option_label().clone();
-                            (index, handles[index].clone(), label)
+                            (lines.line_of(index), handles[index].clone(), label)
                         })
                         .collect();
                     (list, Stops::Drawn(stops))
@@ -1553,10 +1621,11 @@ impl OptionList {
 }
 
 impl Select {
-    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
         let multiple = self.multiple;
+        sort_by_group(&mut self.options, |option| option.option_group().cloned());
         // Every chosen option, by its place in the list.
         let picked: Vec<usize> = self
             .options
@@ -1583,8 +1652,26 @@ impl Select {
         });
         let width = field_width(&self.id, window, cx);
         let note_id: ElementId = (self.id.clone(), "note").into();
+        let field_id: ElementId = (self.id.clone(), "field").into();
+        // Kept here, where the control over the field can give it the focus too.
+        let focus = focus_handle(&field_id, window, cx);
+        // A value that names none of the options is a choice too, which can be taken away.
+        let has_choice = !picked.is_empty() || (!multiple && self.value.is_some());
+        let clear = (self.clearable && !self.disabled && has_choice).then(|| {
+            let (on_values_change, on_clear) = (self.on_values_change.clone(), self.on_clear);
+            let empty = move |window: &mut Window, cx: &mut App| {
+                if multiple && let Some(on_values_change) = &on_values_change {
+                    on_values_change(&Vec::new(), window, cx);
+                }
+                if let Some(on_clear) = &on_clear {
+                    on_clear(&(), window, cx);
+                }
+            };
+            field_clear(&self.id, &self.label, &focus, empty, window, cx)
+        });
         let field = SelectField {
-            id: (self.id.clone(), "field").into(),
+            id: field_id,
+            focus,
             label: self.label.clone(),
             shown,
             placeholder: self.placeholder,
@@ -1595,6 +1682,7 @@ impl Select {
             width: width.clone(),
             icon: self.field_icon,
             size: self.field_size,
+            clearable: clear.is_some(),
         };
         let control = if self.disabled {
             field.into_any_element()
@@ -1603,7 +1691,6 @@ impl Select {
                 id: self.id,
                 label: self.label.clone(),
                 options: self.options,
-                disabled: Vec::new(),
                 picked,
                 values: self.values,
                 multiple,
@@ -1620,7 +1707,7 @@ impl Select {
             .gap(px(t.space.s1))
             .w_full()
             .child(field_label(self.label, self.disabled, t, c))
-            .child(control)
+            .child(with_clear(control, clear, t, direction(cx)))
             .children(field_note(note_id, self.error, self.description, t, c))
     }
 }

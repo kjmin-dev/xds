@@ -100,6 +100,7 @@ pub struct RadioOption {
     value: SharedString,
     label: SharedString,
     description: Option<SharedString>,
+    disabled: bool,
 }
 
 impl RadioOption {
@@ -108,12 +109,20 @@ impl RadioOption {
             value: value.into(),
             label: label.into(),
             description: None,
+            disabled: false,
         }
     }
 
     /// A line under the label.
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    /// Shows the option without letting it be chosen: a press does nothing, and the keys pass
+    /// over it.
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 }
@@ -208,23 +217,29 @@ impl RadioGroup {
                 .map(|option| option.value.clone())
                 .collect(),
         );
+        // The options that can be chosen, which are those the keys move between.
+        let stops: Vec<usize> = (0..count)
+            .filter(|&index| !self.options[index].disabled)
+            .collect();
         // Tab reaches the group once, at its choice, and the arrow keys move inside it.
-        let stop = chosen.unwrap_or(0);
+        let stop = chosen
+            .filter(|index| stops.contains(index))
+            .or_else(|| stops.first().copied());
         let side = px(t.pointer.radio);
         // The circle sits on the middle of the label's first line.
         let line = px(t.typography.body.line_height_px());
-        let (label_color, description_color) = if disabled {
-            (c.text_disabled, c.text_disabled)
-        } else {
-            (c.text_primary, c.text_secondary)
-        };
-
         let radios = self
             .options
             .into_iter()
             .enumerate()
             .map(|(index, option)| {
                 let checked = chosen == Some(index);
+                let disabled = disabled || option.disabled;
+                let (label_color, description_color) = if disabled {
+                    (c.text_disabled, c.text_disabled)
+                } else {
+                    (c.text_primary, c.text_secondary)
+                };
                 let focused = !disabled && handles[index].is_focused(window);
                 let (border_width, border, dot) = if disabled {
                     // Filled, without an outline, as a disabled checkbox is.
@@ -262,7 +277,7 @@ impl RadioGroup {
                     .checked(checked)
                     .disabled(disabled)
                     .track_focus(&handles[index])
-                    .tab_stop(index == stop)
+                    .tab_stop(Some(index) == stop)
                     .set_position(index + 1, count)
                     .accessibility_label(option.label.clone())
                     .when_some(option.description.clone(), |radio, description| {
@@ -324,10 +339,13 @@ impl RadioGroup {
                         "end" => Step::Last,
                         _ => return,
                     };
-                    let current = handles.iter().position(|handle| handle.is_focused(window));
-                    let Some(next) = move_index(current, handles.len(), step) else {
+                    let current = stops
+                        .iter()
+                        .position(|&index| handles[index].is_focused(window));
+                    let Some(next) = move_index(current, stops.len(), step) else {
                         return;
                     };
+                    let next = stops[next];
                     cx.stop_propagation();
                     handles[next].focus(window, cx);
                     if let Some(on_change) = &on_change {

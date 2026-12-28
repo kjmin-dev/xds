@@ -23,6 +23,7 @@ mod calendar_locale;
 mod carousel;
 mod chart;
 mod checkbox_group;
+mod choices;
 mod code_block;
 mod collapsible;
 mod color_picker;

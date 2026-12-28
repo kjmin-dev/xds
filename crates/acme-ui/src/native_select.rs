@@ -285,16 +285,12 @@ impl RenderOnce for NativeSelect {
             OptionList {
                 id: (self.id.clone(), "options").into(),
                 label: self.label.clone(),
-                disabled: self
-                    .options
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, option)| option.disabled.then_some(index))
-                    .collect(),
                 options: self
                     .options
                     .into_iter()
-                    .map(|option| SelectOption::new(option.value, option.label))
+                    .map(|option| {
+                        SelectOption::new(option.value, option.label).disabled(option.disabled)
+                    })
                     .collect(),
                 picked: chosen.into_iter().collect(),
                 values: Vec::new(),

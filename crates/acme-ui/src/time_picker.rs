@@ -10,6 +10,7 @@ use gpui_kit::{
 
 use crate::base::ext::*;
 use crate::calendar_locale::CalendarLocale;
+use crate::choices::ClearHandler;
 use crate::components::ControlSize;
 use crate::overlays::{Select, SelectOption};
 
@@ -82,6 +83,8 @@ pub struct TimePicker {
     error: Option<SharedString>,
     disabled: bool,
     on_change: Option<TimeHandler>,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
     locale: Option<CalendarLocale>,
     size: ControlSize,
 }
@@ -102,6 +105,8 @@ impl TimePicker {
             error: None,
             disabled: false,
             on_change: None,
+            clearable: false,
+            on_clear: None,
             locale: None,
             size: ControlSize::Md,
         }
@@ -163,6 +168,20 @@ impl TimePicker {
         self
     }
 
+    /// Shows a control in the field that takes the time away, while there is one. It calls
+    /// [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the time away with the control of `.clearable(true)`. Takes
+    /// a reference, so `cx.listener` fits.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
     /// Shows the times on the clock of a locale (`en-US`, `ko-KR`) rather than the system's.
     pub fn locale(mut self, tag: &str) -> Self {
         self.locale = Some(CalendarLocale::from_tag(tag));
@@ -197,6 +216,7 @@ impl RenderOnce for TimePicker {
         let mut select = Select::new(self.id, self.label, options)
             .field_icon(tokens::Icon::Clock)
             .field_size(self.size)
+            .clearable(self.clearable)
             .disabled(self.disabled)
             .error(self.error);
         if let Some(value) = self.value {
@@ -210,6 +230,9 @@ impl RenderOnce for TimePicker {
         }
         if let Some(on_change) = self.on_change {
             select = select.on_change(move |value, window, cx| on_change(value, window, cx));
+        }
+        if let Some(on_clear) = self.on_clear {
+            select = select.on_clear(move |event, window, cx| on_clear(event, window, cx));
         }
         // The app's style, after the select's own.
         select.style().refine(&self.style);

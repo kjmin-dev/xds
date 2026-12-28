@@ -84,6 +84,8 @@ data class DateRange(val start: LocalDate, val end: LocalDate) {
  * @param doneLabel Names the button at the bottom of the touch sheet that closes it. Each label is
  *   the one of the same name in [Labels] unless set (`previousMonth` and `nextMonth` for the month
  *   buttons).
+ * @param clearable Shows a control in the field that takes the range away, while there is one.
+ * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
 @Composable
 fun DateRangePicker(
@@ -104,10 +106,13 @@ fun DateRangePicker(
     previousLabel: String = LocalLabels.current.previousMonth,
     nextLabel: String = LocalLabels.current.nextMonth,
     doneLabel: String = LocalLabels.current.done,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     DateRangePicker(
         label, value, onValueChange, modifier, min, max, minLength, maxLength, placeholder, description, error,
         enabled, startLabel, endLabel, previousLabel, nextLabel, doneLabel, initiallyOpen = false,
+        clearable = clearable, onClear = onClear,
     )
 }
 
@@ -132,10 +137,15 @@ internal fun DateRangePicker(
     nextLabel: String,
     doneLabel: String,
     initiallyOpen: Boolean,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     val locale = remember { calendarLocale() }
     val shown = value?.let { locale.formatRange(it.start, it.end) }
-    CalendarField(label, shown, placeholder, description, error, enabled, initiallyOpen, modifier) { open, byKeyboard, close ->
+    CalendarField(
+        label, shown, placeholder, description, error, enabled, initiallyOpen, modifier,
+        onClear = clearing(clearable, onClear),
+    ) { open, byKeyboard, close ->
         val labels = RangeLabels(startLabel, endLabel, previousLabel, nextLabel)
         if (LocalInput.current == Input.Pointer) {
             // Counted as the calendar opens, so that resizing the window does not rearrange it.

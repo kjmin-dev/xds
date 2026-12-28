@@ -116,6 +116,8 @@ import kotlinx.datetime.yearMonth
  * @param previousLabel Names the button that shows the month before, for a screen reader:
  *   `previousMonth` of [Labels] unless set, as the other labels take theirs.
  * @param nextLabel Names the button that shows the month after.
+ * @param clearable Shows a control in the field that takes the day away, while there is one.
+ * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
 @Composable
 fun DatePicker(
@@ -131,10 +133,12 @@ fun DatePicker(
     enabled: Boolean = true,
     previousLabel: String = LocalLabels.current.previousMonth,
     nextLabel: String = LocalLabels.current.nextMonth,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     DatePicker(
         label, value, onValueChange, modifier, min, max, placeholder, description, error, enabled,
-        previousLabel, nextLabel, initiallyOpen = false,
+        previousLabel, nextLabel, initiallyOpen = false, clearable = clearable, onClear = onClear,
     )
 }
 
@@ -154,10 +158,13 @@ internal fun DatePicker(
     previousLabel: String,
     nextLabel: String,
     initiallyOpen: Boolean,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     val locale = remember { calendarLocale() }
     CalendarField(
         label, value?.let(locale::mediumDate), placeholder, description, error, enabled, initiallyOpen, modifier,
+        onClear = clearing(clearable, onClear),
     ) { open, byKeyboard, close ->
         val calendar = @Composable { calendarModifier: Modifier ->
             CalendarMonthGrid(
@@ -191,6 +198,8 @@ internal fun DatePicker(
  * calendar on a press, Enter or Space, and the description or the error under it.
  *
  * @param shown What the box shows, the chosen day or range, or null for the placeholder.
+ * @param onClear Takes the choice away, from a control in the box while something is chosen. Null
+ *   for a box without one.
  * @param calendar Draws the calendar while [open][calendar] says so, opened by the keyboard or
  *   not, and calls `close` to close it. The focus goes back to the box once it is closed.
  */
@@ -204,6 +213,7 @@ fun CalendarField(
     enabled: Boolean,
     initiallyOpen: Boolean,
     modifier: Modifier,
+    onClear: (() -> Unit)? = null,
     calendar: @Composable (open: Boolean, byKeyboard: Boolean, close: () -> Unit) -> Unit,
 ) {
     val colors = LocalColors.current
@@ -231,6 +241,7 @@ fun CalendarField(
     }
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
+    val clear = onClear?.takeIf { enabled && shown != null }
     val textColor = when {
         shown == null -> colors.fieldPlaceholder
         enabled -> colors.fieldText
@@ -241,7 +252,16 @@ fun CalendarField(
         // The field carries the label for a screen reader, which would otherwise hear it twice.
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
         // The calendar's popup lines up with this box, so it holds the field and nothing else.
-        Box {
+        ClearableField(
+            label = label,
+            onClear = clear?.let {
+                {
+                    // The control goes with the choice, and the focus with it.
+                    field.requestFocus()
+                    it()
+                }
+            },
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,6 +313,7 @@ fun CalendarField(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
+                if (clear != null) ClearRoom()
                 Icon(IconName.Calendar, size = IconSize.Sm, color = colors.fieldPlaceholder)
             }
             calendar(open, byKeyboard, close)

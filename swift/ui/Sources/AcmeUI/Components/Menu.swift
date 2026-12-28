@@ -22,6 +22,8 @@ public struct MenuItem: Identifiable {
     public let icon: IconName?
     public let role: MenuItemRole
     public let disabled: Bool
+    /// The current choice among its neighbours, marked with a check at the end of its row.
+    public let selected: Bool
     public let action: () -> Void
 
     public init(
@@ -31,6 +33,7 @@ public struct MenuItem: Identifiable {
         shortcut: String? = nil,
         role: MenuItemRole = .standard,
         disabled: Bool = false,
+        selected: Bool = false,
         action: @escaping () -> Void
     ) {
         self.id = id ?? label
@@ -39,6 +42,7 @@ public struct MenuItem: Identifiable {
         self.icon = icon
         self.role = role
         self.disabled = disabled
+        self.selected = selected
         self.action = action
     }
 }
@@ -94,53 +98,62 @@ public struct AcmeMenuList: View {
     private let items: [MenuItem]
     private let onSelect: () -> Void
 
-    @Environment(\.acmeTheme) private var theme
-
     public init(items: [MenuItem], onSelect: @escaping () -> Void) {
         self.items = items
         self.onSelect = onSelect
     }
 
     public var body: some View {
-        let c = theme.colors
         ScrollView(.vertical) {
             FittedRows(count: items.count) {
-                menuRows(colors: c)
+                ForEach(items) { item in
+                    MenuRow(item: item, onSelect: onSelect)
+                }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
         .fittedHeight(max: 360)
     }
+}
 
-    @ViewBuilder
-    private func menuRows(colors c: ColorTokens) -> some View {
-        ForEach(items) { item in
-            let isDanger = item.role == .danger
-            let textColor: Color = item.disabled
-                ? c.menuTextDisabled
-                : (isDanger ? c.menuDangerText : c.menuText)
-            let iconColor: Color = item.disabled
-                ? c.menuTextDisabled
-                : (isDanger ? c.menuDangerText : c.menuIcon)
+/// One item of an `AcmeMenuList`, as wide as the sheet.
+struct MenuRow: View {
+    let item: MenuItem
+    let onSelect: () -> Void
 
-            SwiftUI.Button {
-                onSelect()
-                item.action()
-            } label: {
-                HStack(spacing: theme.space.s3) {
-                    if let icon = item.icon {
-                        AcmeIcon(icon, size: .md, color: iconColor)
-                    }
-                    AcmeText.styled(item.label, variant: .body, tone: .inherit, color: textColor)
-                    Spacer(minLength: 0)
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        let c = theme.colors
+        let isDanger = item.role == .danger
+        let textColor: Color = item.disabled
+            ? c.menuTextDisabled
+            : (isDanger ? c.menuDangerText : c.menuText)
+        let iconColor: Color = item.disabled
+            ? c.menuTextDisabled
+            : (isDanger ? c.menuDangerText : c.menuIcon)
+
+        SwiftUI.Button {
+            onSelect()
+            item.action()
+        } label: {
+            HStack(spacing: theme.space.s3) {
+                if let icon = item.icon {
+                    AcmeIcon(icon, size: .md, color: iconColor)
                 }
-                .padding(.horizontal, theme.space.s4)
-                .frame(minHeight: theme.sizes.listRow)
-                .contentShape(Rectangle())
+                AcmeText.styled(item.label, variant: .body, tone: .inherit, color: textColor)
+                Spacer(minLength: 0)
+                if item.selected {
+                    AcmeIcon(.check, size: .md, color: iconColor)
+                }
             }
-            .buttonStyle(MenuItemButtonStyle(theme: theme, disabled: item.disabled))
-            .disabled(item.disabled)
+            .padding(.horizontal, theme.space.s4)
+            .frame(minHeight: theme.sizes.listRow)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MenuItemButtonStyle(theme: theme, disabled: item.disabled))
+        .disabled(item.disabled)
+        .accessibilityAddTraits(item.selected ? .isSelected : [])
     }
 }
 

@@ -345,6 +345,9 @@ pub struct MenuItem {
     /// It cannot be chosen.
     #[prop(default)]
     pub disabled: bool,
+    /// The current choice among its neighbours, marked with a check.
+    #[prop(default)]
+    pub selected: bool,
     /// A line between two groups of rows, in place of a row: nothing else of it is read.
     #[prop(default)]
     pub separator: bool,
@@ -389,6 +392,7 @@ pub fn Menu(props: MenuProps, cx: Scope<MenuEvent>) -> impl IntoElement {
             let mut row = c::MenuItem::new(item.label)
                 .danger(item.danger)
                 .disabled(item.disabled)
+                .selected(item.selected)
                 .on_select(move || cx.emit(MenuEvent::Select(value.clone())));
             if let Some(icon) = item.icon {
                 row = row.icon(icon.0);

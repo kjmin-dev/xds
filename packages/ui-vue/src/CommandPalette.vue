@@ -14,6 +14,8 @@ import {
   focusPaletteField,
   groupCommands,
   keepComposedEscape,
+  pointerMoved,
+  revealCommand,
   rootPart,
   trackPointerFocus,
 } from "@acme/ui-core";
@@ -134,6 +136,7 @@ const onKeyDown = (event: KeyboardEvent) => {
     return;
   }
   activeIndex.value = action.index;
+  revealCommand(listId, filtered.value[action.index]?.id);
   // The field names the highlighted command to assistive technology.
   inputEl.value?.focus();
 };
@@ -166,6 +169,7 @@ const onKeyDown = (event: KeyboardEvent) => {
               @input="
                 query = ($event.target as HTMLInputElement).value;
                 activeIndex = 0;
+                revealCommand(listId);
               "
             />
           </div>
@@ -196,7 +200,11 @@ const onKeyDown = (event: KeyboardEvent) => {
                   :aria-disabled="item.disabled || undefined"
                   :data-active="indexByItem.get(item) === clampedActive ? 'true' : undefined"
                   :class="COMMAND_PALETTE_PARTS.item"
-                  @mouseenter="!item.disabled && (activeIndex = indexByItem.get(item) ?? -1)"
+                  @mousemove="
+                    !item.disabled &&
+                    pointerMoved($event) &&
+                    (activeIndex = indexByItem.get(item) ?? -1)
+                  "
                   @click="!item.disabled && choose(item.id)"
                 >
                   <span :class="COMMAND_PALETTE_PARTS.itemText">

@@ -3,7 +3,8 @@ import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { type CarouselBaseProps, carouselOptions, carouselMachine } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, getCurrentInstance, useId, type VNodeChild } from "vue";
+import { computed, getCurrentInstance, useId, type VNodeChild, useTemplateRef } from "vue";
+import { useDirection } from "./direction.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 export type { CarouselItem } from "@acme/ui-core";
@@ -17,11 +18,14 @@ const id = useId();
 const instance = getCurrentInstance();
 const labels = useLabels();
 const Slide = (p: { content: VNodeChild }) => p.content;
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   carouselMachine,
   computed(() => ({
     id,
     ...carouselOptions(props, labels.value, instance?.vnode.props ?? {}),
+    dir: direction.value,
     onPageChange: (details: machine.PageChangeDetails) => {
       emit("update:index", details.page);
       emit("indexChange", details.page);
@@ -32,6 +36,7 @@ const api = computed(() => machine.connect(service, normalizeProps));
 </script>
 <template>
   <div
+    ref="root"
     v-bind="api.getRootProps()"
     class="acme-carousel"
     role="region"

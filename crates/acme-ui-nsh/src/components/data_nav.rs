@@ -27,6 +27,7 @@ use crate::theme::{Input, TypographyExt as _, input, sizes, theme, token_color};
 pub struct TabItem {
     pub value: SharedString,
     pub label: SharedString,
+    pub icon: Option<tokens::Icon>,
     pub disabled: bool,
     pub content: AnyElement,
 }
@@ -40,9 +41,16 @@ impl TabItem {
         Self {
             value: value.into(),
             label: label.into(),
+            icon: None,
             disabled: false,
             content: content.into_element(),
         }
+    }
+
+    /// Drawn before the label.
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
     }
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
@@ -130,9 +138,25 @@ impl IntoElement for Tabs {
             let disabled = item.disabled;
             let ever_active = signal(active.with_untracked(|cur| cur == &val_panel));
 
+            let color = move || {
+                if disabled {
+                    token_color(|c| c.text_disabled)
+                } else if active.get() == val_fg {
+                    token_color(|c| c.text_accent)
+                } else {
+                    token_color(|c| c.text_secondary)
+                }
+            };
+            let glyph = item.icon.map(|glyph| {
+                icon(glyph)
+                    .icon_size(IconSize::Sm)
+                    .text_color(color.clone())
+            });
             let mut tab_el = nsh_base::tab()
                 .selected(move || active.get() == val_sel)
                 .disabled(disabled)
+                .flex_row()
+                .gap(px(t.space.s2))
                 .h(px(s.control_md))
                 .px(px(t.space.s3))
                 .items_center()
@@ -157,18 +181,11 @@ impl IntoElement for Tabs {
                         }
                     }
                 })
+                .children(glyph)
                 .child(
                     text(item.label)
                         .typography(t.typography.label)
-                        .text_color(move || {
-                            if disabled {
-                                token_color(|c| c.text_disabled)
-                            } else if active.get() == val_fg {
-                                token_color(|c| c.text_accent)
-                            } else {
-                                token_color(|c| c.text_secondary)
-                            }
-                        }),
+                        .text_color(color),
                 );
             if full_width {
                 tab_el = tab_el.flex_1();

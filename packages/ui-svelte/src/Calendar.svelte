@@ -29,6 +29,7 @@
   import * as datePicker from "@zag-js/date-picker";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
+  import { createDirection } from "./direction.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
 
@@ -37,6 +38,7 @@
   const id = $props.id();
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
+  const direction = createDirection();
   const service = useMachine(datePicker.machine, () => ({
     ...datePickerMachineProps(props, {
       id,
@@ -44,6 +46,7 @@
       onChange: (value) => onChange?.(value),
       gutter: 0,
       labels: labels(),
+      dir: direction.current,
     }),
     inline: true,
     open: true,
@@ -75,6 +78,7 @@
   {...api.getContentProps()}
   {...rootAttributes(props)}
   bind:this={root}
+  {@attach direction.track}
   tabindex={undefined}
   role="group"
   aria-label={props.label}

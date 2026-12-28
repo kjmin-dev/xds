@@ -827,6 +827,8 @@ pub struct MenuItem {
     pub shortcut: Option<SharedString>,
     pub danger: bool,
     pub disabled: bool,
+    /// The current choice among its neighbours, marked with a check at the end of its row.
+    pub selected: bool,
     pub on_select: Option<Rc<dyn Fn()>>,
 }
 
@@ -838,6 +840,7 @@ impl MenuItem {
             shortcut: None,
             danger: false,
             disabled: false,
+            selected: false,
             on_select: None,
         }
     }
@@ -859,6 +862,12 @@ impl MenuItem {
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Marks the current choice among its neighbours, as in a menu of ways to sort.
+    pub const fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
         self
     }
 
@@ -962,12 +971,13 @@ impl Menu {
                             let on_select = item.on_select.clone();
                             rows.child(row(
                                 Row {
-                                    label: item.label.clone(),
                                     icon: item.icon,
                                     danger: item.danger,
                                     disabled: item.disabled,
+                                    ..Row::new(item.label.clone())
                                 },
-                                None,
+                                item.selected
+                                    .then(|| -> Rc<dyn Fn() -> bool> { Rc::new(|| true) }),
                                 move || {
                                     open.set(false);
                                     if let Some(on_select) = &on_select {
@@ -1036,6 +1046,7 @@ impl IntoElement for Menu {
                             };
                             let mut row = nsh_base::button()
                                 .disabled(item.disabled)
+                                .selected(item.selected)
                                 .role(Some(AccessibilityRole::Menuitem))
                                 .flex_row()
                                 .items_center()
@@ -1059,6 +1070,13 @@ impl IntoElement for Menu {
                             row = row.child(left);
                             if let Some(sc) = item.shortcut.clone() {
                                 row = row.child(Kbd::new(sc));
+                            }
+                            if item.selected {
+                                row = row.child(
+                                    icon(tokens::Icon::Check)
+                                        .icon_size(IconSize::Sm)
+                                        .text_color(fg),
+                                );
                             }
                             if let Some(cb) = item.on_select.clone() {
                                 let disabled = item.disabled;
@@ -1535,7 +1553,7 @@ impl IntoElement for CommandPalette {
                 if let CommandLine::Command(at) = &lines[line] {
                     reached.set(Some(cmds[*at].id.clone()));
                     let line = u32::try_from(line).unwrap_or(u32::MAX);
-                    results.scroll_to_index(line, percentage(50.0), px(0.0), false);
+                    results.scroll_to_index(line, percentage(0.5), px(0.0), false);
                 }
             });
         }

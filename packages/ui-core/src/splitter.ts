@@ -65,7 +65,6 @@ export function splitterOptions(
     return next;
   }
   return {
-    dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
     orientation: props.orientation ?? "horizontal",
     panels,
     size: isControlled(supplied, "sizes") ? sizes(props.sizes) : undefined,

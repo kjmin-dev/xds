@@ -28,7 +28,6 @@ export function carouselOptions(
     count,
     loop: count > 1 && (props.loop ?? false),
     allowMouseDrag: true,
-    dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
     page: isControlled(supplied, "index") ? carouselIndex(props.index, count) : undefined,
     defaultPage: carouselIndex(props.defaultIndex, count),
     translations: {

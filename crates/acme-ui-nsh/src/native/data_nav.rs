@@ -1,9 +1,9 @@
 use nsh_core::prelude::*;
 
 use super::{
-    DescriptionItem, DescriptionListLayout, SidebarSection, SplitterOrientation, StepItem,
-    StepsLayout, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort, TimelineItem,
-    TreeNode, controlled, rendered,
+    DescriptionItem, DescriptionListLayout, IconName, SidebarSection, SplitterOrientation,
+    StepItem, StepsLayout, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort,
+    TimelineItem, TreeNode, controlled, rendered,
 };
 use crate::components::data_nav as c;
 
@@ -481,6 +481,8 @@ pub struct TabItem {
     pub value: SharedString,
     /// What it is called.
     pub label: SharedString,
+    /// Its icon, before the label.
+    pub icon: Option<IconName>,
     /// It cannot be chosen.
     #[prop(default)]
     pub disabled: bool,
@@ -517,7 +519,11 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         let render = props.render_item.get();
         let items = props.items.get().into_iter().map(|item| {
             let content = rendered(render.as_ref(), item.value.clone(), item.value.clone());
-            c::TabItem::new(item.value, item.label, content).disabled(item.disabled)
+            let mut tab = c::TabItem::new(item.value, item.label, content).disabled(item.disabled);
+            if let Some(icon) = item.icon {
+                tab = tab.icon(icon.0);
+            }
+            tab
         });
         let mut it = c::Tabs::new(items);
         if let Some(value) = held_value.get() {

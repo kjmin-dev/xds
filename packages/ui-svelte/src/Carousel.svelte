@@ -12,20 +12,24 @@
   import { classes, rootAttributes, carouselOptions, carouselMachine } from "@acme/ui-core";
   import * as machine from "@zag-js/carousel";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import { createDirection } from "./direction.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   let props: CarouselProps = $props();
   const id = $props.id();
   const labels = useLabels();
+  const direction = createDirection();
   const service = useMachine(carouselMachine, () => ({
     id,
     ...carouselOptions(props, labels()),
+    dir: direction.current,
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
   }));
   const api = $derived(machine.connect(service, normalizeProps));
 </script>
 
 <div
+  {@attach direction.track}
   {...mergeProps(api.getRootProps(), { style: props.style })}
   {...rootAttributes(props)}
   class={classes("acme-carousel", props.class)}

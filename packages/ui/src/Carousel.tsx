@@ -8,7 +8,8 @@ import {
 } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, useRef } from "react";
+import { useDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps } from "./root.ts";
@@ -18,15 +19,19 @@ export type CarouselProps = CarouselBaseProps<ReactNode> &
 export function Carousel(props: CarouselProps) {
   const labels = useLabels();
   const id = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dir = useDirection(rootRef);
   const service = useMachine(carouselMachine, {
     id,
     ...carouselOptions(props, labels),
+    dir,
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
   });
   const api = machine.connect(service, normalizeProps);
   return (
     <div
       {...mergeProps(api.getRootProps(), { style: props.style })}
+      ref={rootRef}
       {...rootAttributes(props)}
       className={classes("acme-carousel", props.className)}
       role="region"

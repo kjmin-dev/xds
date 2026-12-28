@@ -68,6 +68,8 @@ public struct AcmeDatePicker: View {
     private let referenceToday: CalendarDate
 
     @State private var isOpen = false
+    /// Any day of the month shown: it opens on the chosen day's, or on today's while none is chosen,
+    /// held between `min` and `max`.
     @State private var displayedMonth: CalendarDate
     @Environment(\.acmeTheme) private var theme
     @Environment(\.locale) private var locale
@@ -97,9 +99,8 @@ public struct AcmeDatePicker: View {
         self.nextLabel = nextLabel
         self.disabled = disabled
         self.referenceToday = today
-        let initial = value.wrappedValue ?? today
         self._displayedMonth = State(
-            initialValue: CalendarDate(year: initial.year, month: initial.month, day: 1)
+            initialValue: (value.wrappedValue ?? today).clamped(min: min, max: max)
         )
     }
 
@@ -114,8 +115,7 @@ public struct AcmeDatePicker: View {
             disabled: disabled,
             trailingIcon: .calendar
         ) {
-            let anchor = value ?? referenceToday
-            displayedMonth = CalendarDate(year: anchor.year, month: anchor.month, day: 1)
+            displayedMonth = (value ?? referenceToday).clamped(min: minDate, max: maxDate)
             isOpen = true
         }
         .background(
@@ -137,7 +137,8 @@ public struct AcmeDatePicker: View {
     }
 }
 
-/// Reusable single-month calendar body with header navigation and weekday row.
+/// Reusable single-month calendar body with header navigation and weekday row. A month button is
+/// disabled where every day before or after the month shown is outside `min` and `max`.
 public struct AcmeDatePickerCalendarContent: View {
     @Binding private var displayedMonth: CalendarDate
     private let selected: CalendarDate?
@@ -172,6 +173,17 @@ public struct AcmeDatePickerCalendarContent: View {
         self.onSelect = onSelect
     }
 
+    /// Whether a day can be chosen before (`months` -1) or after (+1) the month shown.
+    private func reaches(_ months: Int) -> Bool {
+        let (year, month) = (displayedMonth.year, displayedMonth.month)
+        if months < 0 {
+            return minDate.map { $0 < CalendarDate(year: year, month: month, day: 1) } ?? true
+        }
+        let last = CalendarDate(
+            year: year, month: month, day: CalendarDate.daysInMonth(year: year, month: month))
+        return maxDate.map { last < $0 } ?? true
+    }
+
     public var body: some View {
         let c = theme.colors
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -182,7 +194,8 @@ public struct AcmeDatePickerCalendarContent: View {
                     icon: .chevronLeft,
                     label: previousLabel ?? labels.previousMonth,
                     variant: .ghost,
-                    size: .sm
+                    size: .sm,
+                    disabled: !reaches(-1)
                 ) {
                     displayedMonth = displayedMonth.addingMonths(-1)
                 }
@@ -206,7 +219,8 @@ public struct AcmeDatePickerCalendarContent: View {
                     icon: .chevronRight,
                     label: nextLabel ?? labels.nextMonth,
                     variant: .ghost,
-                    size: .sm
+                    size: .sm,
+                    disabled: !reaches(1)
                 ) {
                     displayedMonth = displayedMonth.addingMonths(1)
                 }

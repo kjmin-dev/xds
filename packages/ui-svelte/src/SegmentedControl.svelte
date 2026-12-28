@@ -66,6 +66,7 @@
       <input
         type="radio"
         {name}
+        form=""
         value={option.value}
         class="peer sr-only"
         checked={option.value === control.current}

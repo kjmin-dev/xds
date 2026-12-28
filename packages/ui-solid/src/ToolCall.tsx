@@ -11,6 +11,7 @@ import {
 import { createSignal, createUniqueId, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { createPanel } from "./panel.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
@@ -34,6 +35,9 @@ export function ToolCall(props: ToolCallProps) {
     if (!isControlled(props, "open")) setUncontrolledOpen(next);
     props.onOpenChange?.(next);
   };
+  const panel = createPanel(open, () => {
+    if (!open()) toggle();
+  });
 
   return (
     <div
@@ -67,26 +71,32 @@ export function ToolCall(props: ToolCallProps) {
           </span>
         </span>
       </button>
-      <Show when={open()}>
-        <div id={panelId} role="region" aria-labelledby={triggerId} class={TOOL_CALL_PARTS.panel}>
-          <Show when={props.input}>
-            {(input) => (
-              <div class={TOOL_CALL_PARTS.section}>
-                <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
-                <pre class={TOOL_CALL_PARTS.code}>{input()}</pre>
-              </div>
-            )}
-          </Show>
-          <Show when={props.output}>
-            {(output) => (
-              <div class={TOOL_CALL_PARTS.section}>
-                <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
-                <pre class={TOOL_CALL_PARTS.code}>{output()}</pre>
-              </div>
-            )}
-          </Show>
-        </div>
-      </Show>
+      <div
+        id={panelId}
+        ref={panel.ref}
+        hidden={panel.hidden}
+        role="group"
+        aria-labelledby={triggerId}
+        aria-hidden={open() ? undefined : "true"}
+        class={TOOL_CALL_PARTS.panel}
+      >
+        <Show when={props.input}>
+          {(input) => (
+            <div class={TOOL_CALL_PARTS.section}>
+              <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
+              <pre class={TOOL_CALL_PARTS.code}>{input()}</pre>
+            </div>
+          )}
+        </Show>
+        <Show when={props.output}>
+          {(output) => (
+            <div class={TOOL_CALL_PARTS.section}>
+              <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
+              <pre class={TOOL_CALL_PARTS.code}>{output()}</pre>
+            </div>
+          )}
+        </Show>
+      </div>
     </div>
   );
 }

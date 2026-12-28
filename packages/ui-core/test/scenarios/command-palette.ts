@@ -3,7 +3,7 @@ import { builder } from "../../src/preview/model.ts";
 type State = {
   open: boolean;
   picked: string;
-  loaded: "some" | "more" | "one" | "mixed" | "described";
+  loaded: "some" | "more" | "one" | "mixed" | "described" | "many";
   summoned: boolean;
   editing: boolean;
   inserting: boolean;
@@ -29,7 +29,9 @@ const LOADED = {
     { id: "log", label: "Open the log", description: "What each deploy did", group: "Files" },
     ...COMMANDS,
   ],
-} as const;
+  // More than fit the list.
+  many: Array.from({ length: 40 }, (_, at) => ({ id: `go-${at}`, label: `Go to ${at}` })),
+};
 
 export function commandPalette() {
   return screen(
@@ -50,6 +52,7 @@ export function commandPalette() {
       ui.Button({ onPress: () => ({ loaded: "one" }) }, "Keep one"),
       ui.Button({ onPress: () => ({ loaded: "mixed" }) }, "Mix groups"),
       ui.Button({ onPress: () => ({ loaded: "described" }) }, "Describe"),
+      ui.Button({ onPress: () => ({ loaded: "many" }) }, "Load many"),
       ui.Text({}, (s) => s.picked),
       ui.CommandPalette({
         open: (s) => s.open,

@@ -12,6 +12,8 @@ import {
   focusPaletteField,
   groupCommands,
   keepComposedEscape,
+  pointerMoved,
+  revealCommand,
   rootAttributes,
   rootPart,
   trackPointerFocus,
@@ -121,6 +123,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       return;
     }
     setActiveIndex(action.index);
+    revealCommand(listId, filtered[action.index]?.id);
     // The field names the highlighted command to assistive technology.
     inputRef.current?.focus();
   };
@@ -159,6 +162,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                 onChange={(event) => {
                   setQuery(event.currentTarget.value);
                   setActiveIndex(0);
+                  revealCommand(listId);
                 }}
               />
             </div>
@@ -196,8 +200,8 @@ export function CommandPalette(props: CommandPaletteProps) {
                           aria-disabled={item.disabled || undefined}
                           data-active={isActive ? "true" : undefined}
                           className={COMMAND_PALETTE_PARTS.item}
-                          onMouseEnter={() => {
-                            if (!item.disabled) setActiveIndex(flatIndex);
+                          onMouseMove={(event) => {
+                            if (!item.disabled && pointerMoved(event)) setActiveIndex(flatIndex);
                           }}
                           onClick={() => {
                             if (!item.disabled) choose(item.id);

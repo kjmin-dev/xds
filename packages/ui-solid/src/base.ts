@@ -19,6 +19,7 @@ export { TooltipBeside } from "./Tooltip.tsx";
 export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
 export { keepChecked, keepValue } from "./controlled.ts";
 export { createConversationFeed } from "./conversation-feed.ts";
+export { createDirection } from "./direction.ts";
 export { modalPopover } from "./modal-popover.ts";
 export { createPanel } from "./panel.ts";
 export { createPicture } from "./picture.ts";
@@ -95,6 +96,7 @@ export {
   nameLabel,
   onFormReset,
   opensOnPress,
+  pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
@@ -115,5 +117,6 @@ export {
   isVirtualTable,
   pageRowValue,
   VIRTUAL_ROWS_FROM,
+  type WritingDirection,
 } from "@acme/ui-core";
 // keep-sorted end

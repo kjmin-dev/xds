@@ -5,12 +5,15 @@
 //! `Select` and `Combobox` virtualize long option lists with `nsh_core::prelude::list`
 //! so 10,000+ options mount only the visible viewport rows (`O(viewport)`).
 
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use acme_tokens as tokens;
-use chrono::{Datelike as _, NaiveDate};
+use chrono::{Datelike as _, Months, NaiveDate, Weekday};
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
+use nsh_core::time::{Instant, now};
 use unicode_normalization::UnicodeNormalization as _;
 
 use crate::a11y::{Said, apply_style, styled_root};
@@ -18,7 +21,10 @@ use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
 use crate::defaults::defaults;
-use crate::formats::{locale_tag, parse_time, time_of_day, twelve_hour, weekdays};
+use crate::formats::{
+    first_weekday, locale_tag, long_date, medium_date, month_year, parse_time, time_of_day,
+    twelve_hour, weekdays,
+};
 use crate::labels::labels;
 use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
@@ -38,6 +44,8 @@ pub(crate) fn fold_search(input: &str) -> String {
 pub struct SelectOption {
     pub value: SharedString,
     pub label: SharedString,
+    /// A line of help under the label, in the list only.
+    pub description: Option<SharedString>,
     #[prop(default)]
     pub disabled: bool,
 }
@@ -47,13 +55,140 @@ impl SelectOption {
         Self {
             value: value.into(),
             label: label.into(),
+            description: None,
             disabled: false,
         }
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
     }
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
+    }
+}
+
+/// The height of an option in the popup of a [`Select`] or a [`Combobox`].
+fn option_height(option: &SelectOption) -> f32 {
+    let help = &theme().typography.detail;
+    let help = option
+        .description
+        .as_ref()
+        .map_or(0.0, |_| help.line_height_px());
+    sizes().control_sm + help
+}
+
+/// The height of that popup: all of `options`, up to a height past which they scroll.
+fn popup_height<'a>(options: impl Iterator<Item = &'a SelectOption>) -> f32 {
+    let options: f32 = options.map(option_height).sum();
+    options.min(240.0).max(sizes().control_sm)
+}
+
+/// A row of that popup, with a check while `chosen` holds.
+fn option_row(
+    option: &SelectOption,
+    chosen: impl Fn() -> bool + 'static,
+    on_press: impl Fn() + 'static,
+) -> nsh_base::ButtonElement {
+    let t = theme();
+    let disabled = option.disabled;
+    let color = move |enabled: AdaptiveColor| {
+        if disabled {
+            token_color(|c| c.text_disabled)
+        } else {
+            enabled
+        }
+    };
+    let mut words = view().flex_col().flex_1().child(
+        text(option.label.clone())
+            .typography(t.typography.body)
+            .text_color(color(token_color(|c| c.text_primary))),
+    );
+    if let Some(description) = option.description.clone() {
+        words = words.child(
+            text(description)
+                .typography(t.typography.detail)
+                .text_color(color(token_color(|c| c.text_secondary))),
+        );
+    }
+    let chosen = Rc::new(chosen);
+    let checked = Rc::clone(&chosen);
+    nsh_base::button()
+        .disabled(disabled)
+        .selected(move || chosen())
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .w_full()
+        .h(px(option_height(option)))
+        .px(px(t.space.s3))
+        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+        .on_press(move |(): &()| {
+            if !disabled {
+                on_press();
+            }
+        })
+        .child(words)
+        .child(when(
+            move || checked(),
+            || {
+                icon(tokens::Icon::Check)
+                    .icon_size(IconSize::Sm)
+                    .text_color(token_color(|c| c.accent_default))
+                    .into_element()
+            },
+        ))
+}
+
+/// How long what was typed is kept before a search starts again.
+const TYPING_PAUSE: Duration = Duration::from_millis(500);
+
+/// What a person types to jump to an option: the characters that came one soon after another.
+#[derive(Default)]
+struct Typed {
+    text: String,
+    at: Option<Instant>,
+}
+
+impl Typed {
+    /// The option that `key`, typed at `at`, leads to from `current`: the next one
+    /// that starts with it, or with what was typed just before it as well, the first that starts
+    /// with all of it.
+    fn jump(
+        &mut self,
+        key: &str,
+        at: Instant,
+        labels: &[String],
+        current: Option<usize>,
+    ) -> Option<usize> {
+        let typed = fold_search(key);
+        if typed.trim().is_empty() {
+            return None;
+        }
+        if self
+            .at
+            .is_none_or(|last| at.duration_since(last) > TYPING_PAUSE)
+        {
+            self.text.clear();
+        }
+        self.at = Some(at);
+        self.text.push_str(&typed);
+        let find = |text: &str, from: usize| {
+            (0..labels.len())
+                .map(|step| (from + step) % labels.len())
+                .find(|&at| labels[at].starts_with(text))
+        };
+        let after = current.map_or(0, |at| at + 1);
+        if self.text == typed {
+            return find(&typed, after);
+        }
+        find(&self.text, 0).or_else(|| {
+            self.text = typed;
+            find(&self.text, after)
+        })
     }
 }
 
@@ -179,6 +314,8 @@ impl IntoElement for Select {
         let placeholder = self.placeholder.unwrap_or_else(|| labels().choose);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
+        // The option that typing led to, which Enter chooses.
+        let reached = signal(None::<usize>);
 
         let opts_for_label = options.clone();
         let trigger_text = move || {
@@ -243,6 +380,7 @@ impl IntoElement for Select {
             })
             .on_press(move |(): &()| {
                 if !disabled {
+                    reached.set(None);
                     open.set(!open.get_untracked());
                 }
             })
@@ -291,6 +429,17 @@ impl IntoElement for Select {
             }
         };
 
+        let labels: Rc<[String]> = options
+            .iter()
+            .map(|option| {
+                if option.disabled {
+                    String::new()
+                } else {
+                    fold_search(&option.label)
+                }
+            })
+            .collect();
+
         let opts_for_list = options;
         let dropdown = if input() == Input::Touch {
             // Full list rows in a sheet titled with the label, instead of a popup as wide as
@@ -308,6 +457,7 @@ impl IntoElement for Select {
                     let choose = choose.clone();
                     row(
                         Row {
+                            description: opt.description.clone(),
                             disabled: opt.disabled,
                             ..Row::new(opt.label.clone())
                         },
@@ -359,8 +509,46 @@ impl IntoElement for Select {
                     let opts = opts_for_list.clone();
                     let count = opts.len();
                     let choose = choose.clone();
-                    let list_h = ((count as f32) * s.control_sm).min(240.0).max(s.control_sm);
+                    let height = popup_height(opts.iter());
+                    let list = element_ref();
+                    // Typing the start of an option moves to it, as the hour does in a list of
+                    // times, and Enter then chooses it.
+                    {
+                        let (opts, labels) = (opts.clone(), labels.clone());
+                        let typed = RefCell::new(Typed::default());
+                        on_key_char(KeyOptions::default(), move |text| {
+                            let from = reached.get_untracked();
+                            let to = typed.borrow_mut().jump(text, now(), &labels, from);
+                            if let Some(at) = to {
+                                reached.set(Some(at));
+                                list.scroll_to_index(at as u32, percentage(0.5), px(0.0), false);
+                                announce_for_accessibility(opts[at].label.to_string());
+                            }
+                        });
+                        let (opts, choose) = (opts_for_list.clone(), choose.clone());
+                        effect(move || {
+                            let Some(at) = reached.get() else {
+                                return;
+                            };
+                            let (opts, choose) = (opts.clone(), choose.clone());
+                            let from_field = KeyOptions {
+                                for_focus: true,
+                                ..KeyOptions::default()
+                            };
+                            on_key_with("enter", from_field, move |_| choose(&opts[at].value));
+                        });
+                    }
+                    // A long list opens with the chosen option in view.
+                    let at = selected_single
+                        .with_untracked(|val| {
+                            opts.iter().position(|opt| Some(&opt.value) == val.as_ref())
+                        })
+                        .unwrap_or(0);
+                    let popup = element_ref();
+                    // A row with the focus takes Enter itself.
+                    popup.on_focus_in(move || reached.set(None));
                     view()
+                        .element_ref(&popup)
                         .w_full()
                         .rounded(px(t.radius.md))
                         .bg(token_color(|c| c.background_raised))
@@ -369,46 +557,22 @@ impl IntoElement for Select {
                         .overflow_hidden()
                         .child(
                             rows_of(count, move |pos: Position| {
-                                let opt = &opts[pos.index()];
+                                let index = pos.index();
+                                let opt = &opts[index];
                                 let val = opt.value.clone();
                                 let val_check = opt.value.clone();
-                                let lbl = opt.label.clone();
-                                let opt_disabled = opt.disabled;
                                 let choose = choose.clone();
-                                nsh_base::button()
-                                    .disabled(opt_disabled)
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
-                                    .w_full()
-                                    .h(px(s.control_sm))
-                                    .px(px(t.space.s3))
-                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                    .on_press(move |(): &()| {
-                                        if !opt_disabled {
-                                            choose(&val);
-                                        }
-                                    })
-                                    .child(text(lbl).typography(t.typography.body).text_color(
-                                        if opt_disabled {
-                                            token_color(|c| c.text_disabled)
-                                        } else {
-                                            token_color(|c| c.text_primary)
-                                        },
-                                    ))
-                                    .child(when(
-                                        move || chosen(&val_check),
-                                        move || {
-                                            icon(tokens::Icon::Check)
-                                                .icon_size(IconSize::Sm)
-                                                .text_color(token_color(|c| c.accent_default))
-                                                .into_element()
-                                        },
-                                    ))
+                                option_row(opt, move || chosen(&val_check), move || choose(&val))
+                                    .style_when(
+                                        move || reached.get() == Some(index),
+                                        |st| st.bg(token_color(|c| c.control_hover)),
+                                    )
                             })
+                            .element_ref(&list)
                             .estimated_item_size(px(s.control_sm))
+                            .initial_scroll_index(at)
                             .w_full()
-                            .h(px(list_h)),
+                            .h(px(height)),
                         )
                         .into_element()
                 },
@@ -669,11 +833,11 @@ impl IntoElement for Combobox {
         }
 
         // The options that match what was typed, made again as it changes: `row` draws one,
-        // `height` is the list's for a number of rows, each `row_height` tall.
+        // `height` is the list's for the options it shows, each about `row_height` tall.
         let matches = {
             let opts = Rc::clone(&folded_options);
             move |row_height: f32,
-                  height: Rc<dyn Fn(usize) -> f32>,
+                  height: fn(&[&SelectOption]) -> f32,
                   row: Rc<dyn Fn(&SelectOption) -> AnyElement>| {
                 let opts = opts.clone();
                 let empty_lbl = empty_lbl.clone();
@@ -682,7 +846,6 @@ impl IntoElement for Combobox {
                     move || {
                         let opts = opts.clone();
                         let empty_lbl = empty_lbl.clone();
-                        let height = height.clone();
                         let row = row.clone();
                         dynamic(move || {
                             let idxs = filtered.get();
@@ -700,10 +863,13 @@ impl IntoElement for Combobox {
                             let count = idxs.len();
                             let opts = opts.clone();
                             let row = row.clone();
+                            let shown: Vec<&SelectOption> =
+                                idxs.iter().map(|&idx| &opts[idx].0).collect();
+                            let height = height(&shown);
                             rows_of(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
                                 .estimated_item_size(px(row_height))
                                 .w_full()
-                                .h(px(height(count)))
+                                .h(px(height))
                                 .into_element()
                         })
                     },
@@ -795,13 +961,14 @@ impl IntoElement for Combobox {
             let pick = choose;
             let rows = matches(
                 s.list_row,
-                Rc::new(list_height),
+                |shown| list_height(shown.len()),
                 Rc::new(move |opt: &SelectOption| {
                     let val = opt.value.clone();
                     let picked = opt.clone();
                     let pick = pick.clone();
                     row(
                         Row {
+                            description: opt.description.clone(),
                             disabled: opt.disabled,
                             ..Row::new(opt.label.clone())
                         },
@@ -867,42 +1034,12 @@ impl IntoElement for Combobox {
                         .overflow_hidden()
                         .child(matches.clone()(
                             row_height,
-                            Rc::new(move |count| {
-                                ((count as f32) * row_height).min(240.0).max(row_height)
-                            }),
+                            |shown| popup_height(shown.iter().copied()),
                             Rc::new(move |opt: &SelectOption| {
                                 let val = opt.value.clone();
                                 let picked = opt.clone();
                                 let pick = pick.clone();
-                                let opt_disabled = opt.disabled;
-                                nsh_base::button()
-                                    .disabled(opt_disabled)
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
-                                    .w_full()
-                                    .h(px(row_height))
-                                    .px(px(t.space.s3))
-                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                    .on_press(move |(): &()| pick(&picked))
-                                    .child(
-                                        text(opt.label.clone())
-                                            .typography(t.typography.body)
-                                            .text_color(if opt_disabled {
-                                                token_color(|c| c.text_disabled)
-                                            } else {
-                                                token_color(|c| c.text_primary)
-                                            }),
-                                    )
-                                    .child(when(
-                                        move || chosen(&val),
-                                        move || {
-                                            icon(tokens::Icon::Check)
-                                                .icon_size(IconSize::Sm)
-                                                .text_color(token_color(|c| c.accent_default))
-                                                .into_element()
-                                        },
-                                    ))
+                                option_row(opt, move || chosen(&val), move || pick(&picked))
                                     .into_element()
                             }),
                         ))
@@ -939,7 +1076,222 @@ impl IntoElement for Combobox {
     }
 }
 
-/// Date picker with calendar grid popover.
+/// `day` held inside `min`..`max`, where they are given.
+fn clamp(day: NaiveDate, min: Option<NaiveDate>, max: Option<NaiveDate>) -> NaiveDate {
+    let day = min.map_or(day, |min| day.max(min));
+    max.map_or(day, |max| day.min(max))
+}
+
+/// The first day of the month `months` after that of `day`, or before it.
+fn month_from(day: NaiveDate, months: i32) -> NaiveDate {
+    let first = day.with_day(1).unwrap_or(day);
+    let by = Months::new(months.unsigned_abs());
+    let moved = if months < 0 {
+        first.checked_sub_months(by)
+    } else {
+        first.checked_add_months(by)
+    };
+    moved.unwrap_or(first)
+}
+
+/// The side of a day of a calendar in a sheet: a touch target, or a seventh of the sheet where
+/// seven of them are wider than it.
+fn sheet_day() -> f32 {
+    let room = window().width.0 - 2.0 * theme().space.s4;
+    sizes().calendar_day.min(room / 7.0)
+}
+
+/// The names of the days of the week, over the columns of a calendar whose days are `cell` wide.
+fn weekday_row(tag: &str, cell: f32) -> View {
+    let t = theme();
+    let names = weekdays(tag, first_weekday()).map(|name| {
+        view().size(px(cell)).items_center().justify_center().child(
+            text(name)
+                .typography(t.typography.detail)
+                .text_color(token_color(|c| c.date_picker_weekday)),
+        )
+    });
+    view().flex_row().children(names)
+}
+
+/// One month of days and the buttons that step to the others: what [`Calendar`] shows in the
+/// page, and [`DatePicker`] in its popup and its sheet.
+struct MonthCalendar {
+    chosen: Signal<Option<NaiveDate>>,
+    /// The day whose month it opens on while none is chosen.
+    opens_on: NaiveDate,
+    min: Option<NaiveDate>,
+    max: Option<NaiveDate>,
+    disabled: bool,
+    /// Whether a day between `min` and `max` can be chosen. What it reads is followed.
+    allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
+    previous_label: SharedString,
+    next_label: SharedString,
+    in_sheet: bool,
+    choose: Rc<dyn Fn(NaiveDate)>,
+}
+
+impl MonthCalendar {
+    fn build(self) -> View {
+        let t = theme();
+        let sz = sizes();
+        let Self {
+            chosen,
+            min,
+            max,
+            disabled,
+            allows,
+            in_sheet,
+            choose,
+            ..
+        } = self;
+        let today = chrono::Local::now().date_naive();
+        let opening = chosen.get_untracked().unwrap_or(self.opens_on);
+        // The first day of the month shown.
+        let month = signal(month_from(clamp(opening, min, max), 0));
+        let tag = locale_tag(None);
+
+        let step = |label: SharedString, glyph: tokens::Icon, by: i32| {
+            // Nothing in that direction can be chosen.
+            let ends = move || {
+                let next = month_from(month.get(), 1);
+                disabled
+                    || if by < 0 {
+                        min.is_some_and(|min| month.get() <= min)
+                    } else {
+                        max.is_some_and(|max| next > max)
+                    }
+            };
+            nsh_base::button()
+                .disabled(ends)
+                .accessibility_label(Some(label))
+                .size(px(sz.control_sm))
+                .items_center()
+                .justify_center()
+                .rounded(px(t.radius.md))
+                .hover(|s| s.bg(token_color(|c| c.control_hover)))
+                .on_press(move |(): &()| {
+                    if !untracked(ends) {
+                        month.set(month_from(month.get_untracked(), by));
+                    }
+                })
+                .child(icon(glyph).icon_size(IconSize::Sm).text_color(move || {
+                    if ends() {
+                        token_color(|c| c.text_disabled)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    }
+                }))
+        };
+        let heading = tag.clone();
+        let header = view()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s2))
+            .child(step(self.previous_label, tokens::Icon::ChevronLeft, -1))
+            .child(
+                text(move || month_year(month.get(), &heading))
+                    .typography(t.typography.body_strong)
+                    .text_color(token_color(|c| c.date_picker_heading)),
+            )
+            .child(step(self.next_label, tokens::Icon::ChevronRight, 1));
+
+        let cell = if in_sheet {
+            sheet_day()
+        } else {
+            sz.calendar_day
+        };
+        // In a sheet the seven columns share its width.
+        let week_row = move |row: View| {
+            if in_sheet {
+                row.justify_between().w_full()
+            } else {
+                row.gap(px(t.space.s1))
+            }
+        };
+        let grid = dynamic(move || {
+            let mut col = view()
+                .flex_col()
+                .gap(px(t.space.s1))
+                .child(week_row(weekday_row(&tag, cell)));
+            for week in weeks_of(month.get(), first_weekday()) {
+                let mut row = week_row(view().flex_row());
+                for slot in week {
+                    let Some(day) = slot else {
+                        row = row.child(view().size(px(cell)));
+                        continue;
+                    };
+                    let day_disabled = disabled
+                        || day != clamp(day, min, max)
+                        || allows.as_ref().is_some_and(|allows| !allows(day));
+                    let is_selected = chosen.get() == Some(day);
+                    let is_today = day == today;
+                    let choose = choose.clone();
+
+                    let mut btn = nsh_base::button()
+                        .disabled(day_disabled)
+                        .selected(is_selected)
+                        .accessibility_label(Some(long_date(day, &tag)))
+                        .size(px(cell))
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(t.radius.md))
+                        .on_press(move |(): &()| {
+                            if !day_disabled {
+                                choose(day);
+                            }
+                        });
+
+                    if is_selected {
+                        btn = btn.bg(token_color(|c| c.date_picker_selected_background));
+                    } else if is_today {
+                        btn = btn
+                            .border_1()
+                            .border_color(token_color(|c| c.date_picker_today_border));
+                    }
+                    if !day_disabled && !is_selected {
+                        btn = btn
+                            .hover(|s| s.bg(token_color(|c| c.date_picker_day_background_hover)));
+                    }
+
+                    let fg = if is_selected {
+                        token_color(|c| c.date_picker_selected_text)
+                    } else if day_disabled {
+                        token_color(|c| c.date_picker_disabled_text)
+                    } else if is_today {
+                        token_color(|c| c.date_picker_today_text)
+                    } else {
+                        token_color(|c| c.date_picker_day_text)
+                    };
+
+                    row = row.child(
+                        btn.child(
+                            text(SharedString::from(day.day().to_string()))
+                                .typography(if in_sheet {
+                                    t.typography.body
+                                } else {
+                                    t.typography.detail
+                                })
+                                .text_color(fg),
+                        ),
+                    );
+                }
+                col = col.child(row);
+            }
+            col.into_element()
+        });
+
+        view()
+            .flex_col()
+            .gap(px(t.space.s3))
+            .child(header)
+            .child(grid)
+    }
+}
+
+/// A field for choosing one day from a calendar that opens under it. Where a finger presses it,
+/// the calendar opens in a [`BottomSheet`](crate::BottomSheet) titled with `label`.
 pub struct DatePicker {
     label: Option<SharedString>,
     value: Option<NaiveDate>,
@@ -955,6 +1307,7 @@ pub struct DatePicker {
     control_height: Option<f32>,
     said: Option<Said>,
     chosen: Option<Signal<Option<NaiveDate>>>,
+    opens_on: Option<Signal<Option<NaiveDate>>>,
     allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
     style: StyleRefinement,
 }
@@ -976,6 +1329,7 @@ impl DatePicker {
             control_height: None,
             said: None,
             chosen: None,
+            opens_on: None,
             allows: None,
             style: StyleRefinement::default(),
         }
@@ -1065,6 +1419,13 @@ impl DatePicker {
         self
     }
 
+    /// While no day is chosen it opens on the month of the day `opens_on` holds, in place of
+    /// today's.
+    const fn opens_on(mut self, opens_on: Signal<Option<NaiveDate>>) -> Self {
+        self.opens_on = Some(opens_on);
+        self
+    }
+
     /// Whether a day between `min` and `max` can be chosen. What it reads is followed.
     fn allows(mut self, allows: impl Fn(NaiveDate) -> bool + 'static) -> Self {
         self.allows = Some(Rc::new(allows));
@@ -1082,25 +1443,21 @@ impl IntoElement for DatePicker {
         let picked = self.chosen.unwrap_or_else(|| signal(self.value));
         let allows = self.allows;
         let open = signal(false);
-        let fallback_today = self
-            .value
-            .unwrap_or_else(|| chrono::Local::now().date_naive());
-        let cursor_month = signal((fallback_today.year(), fallback_today.month()));
         let placeholder = self
             .placeholder
             .unwrap_or_else(|| SharedString::from("YYYY-MM-DD"));
         let disabled = self.disabled;
-        let min = self.min;
-        let max = self.max;
+        let (min, max) = (self.min, self.max);
+        let opens_on = self.opens_on;
         let on_change = self.on_change;
         let prev_lbl = self.previous_label.unwrap_or(lbls.previous_month);
         let next_lbl = self.next_label.unwrap_or(lbls.next_month);
 
+        let tag = locale_tag(None);
         let shown = move || {
-            picked.get().map_or_else(
-                || placeholder.clone(),
-                |d| SharedString::from(d.to_string()),
-            )
+            picked
+                .get()
+                .map_or_else(|| placeholder.clone(), |day| medium_date(day, &tag))
         };
         let said = self.said.unwrap_or_else(|| {
             Said::of(
@@ -1109,10 +1466,12 @@ impl IntoElement for DatePicker {
                 self.error.as_ref(),
             )
         });
+        let title = self.label.clone().or_else(|| said.name.clone());
         let trigger = said
             .on_button(nsh_base::button(), shown.clone())
             .disabled(disabled)
             .expanded(move || Some(open.get()))
+            .has_popup(true)
             .flex_row()
             .items_center()
             .justify_between()
@@ -1148,124 +1507,58 @@ impl IntoElement for DatePicker {
             );
         let t = tok;
 
-        let cal = when(
-            move || open.get(),
-            move || {
-                let (yr, mo) = cursor_month.get();
-                let first = NaiveDate::from_ymd_opt(yr, mo, 1).unwrap_or(fallback_today);
-                let next_first = if mo == 12 {
-                    NaiveDate::from_ymd_opt(yr + 1, 1, 1)
-                } else {
-                    NaiveDate::from_ymd_opt(yr, mo + 1, 1)
-                }
-                .unwrap_or(first);
-                let days_in_month = (next_first - first).num_days().max(28) as u32;
-                let mut grid = view().flex_row().flex_wrap().gap(px(4.0)).w(px(236.0));
-                for day in 1..=days_in_month {
-                    let Some(date) = NaiveDate::from_ymd_opt(yr, mo, day) else {
-                        continue;
-                    };
-                    let out_of_range = min.is_some_and(|lo| date < lo)
-                        || max.is_some_and(|hi| date > hi)
-                        || allows.as_ref().is_some_and(|allows| !allows(date));
-                    let on_c = on_change.clone();
-                    grid = grid.child(
-                        nsh_base::button()
-                            .disabled(out_of_range)
-                            .size(px(30.0))
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(t.radius.sm))
-                            .bg(move || {
-                                if picked.get() == Some(date) {
-                                    token_color(|c| c.accent_default)
-                                } else {
-                                    AdaptiveColor::TRANSPARENT
-                                }
-                            })
-                            .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                            .on_press(move |(): &()| {
-                                if !out_of_range {
-                                    picked.set(Some(date));
-                                    open.set(false);
-                                    if let Some(cb) = &on_c {
-                                        cb(Some(date));
-                                    }
-                                }
-                            })
-                            .child(
-                                text(SharedString::from(day.to_string()))
-                                    .typography(t.typography.detail)
-                                    .text_color(move || {
-                                        if out_of_range {
-                                            token_color(|c| c.text_disabled)
-                                        } else if picked.get() == Some(date) {
-                                            token_color(|c| c.text_on_accent)
-                                        } else {
-                                            token_color(|c| c.text_primary)
-                                        }
-                                    }),
-                            ),
-                    );
-                }
-
-                view()
-                    .flex_col()
-                    .gap(px(t.space.s2))
-                    .p(px(t.space.s3))
-                    .rounded(px(t.radius.md))
-                    .bg(token_color(|c| c.background_raised))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_default))
-                    .child(
-                        view()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                nsh_base::button()
-                                    .accessibility_label(Some(prev_lbl.clone()))
-                                    .size(px(26.0))
-                                    .items_center()
-                                    .justify_center()
-                                    .on_press(move |(): &()| {
-                                        let (y, m) = cursor_month.get_untracked();
-                                        cursor_month.set(if m == 1 {
-                                            (y - 1, 12)
-                                        } else {
-                                            (y, m - 1)
-                                        });
-                                    })
-                                    .child(icon(tokens::Icon::ChevronLeft).icon_size(IconSize::Sm)),
-                            )
-                            .child(
-                                text(SharedString::from(format!("{yr}-{mo:02}")))
-                                    .typography(t.typography.label)
-                                    .text_color(token_color(|c| c.text_primary)),
-                            )
-                            .child(
-                                nsh_base::button()
-                                    .accessibility_label(Some(next_lbl.clone()))
-                                    .size(px(26.0))
-                                    .items_center()
-                                    .justify_center()
-                                    .on_press(move |(): &()| {
-                                        let (y, m) = cursor_month.get_untracked();
-                                        cursor_month.set(if m == 12 {
-                                            (y + 1, 1)
-                                        } else {
-                                            (y, m + 1)
-                                        });
-                                    })
-                                    .child(
-                                        icon(tokens::Icon::ChevronRight).icon_size(IconSize::Sm),
-                                    ),
-                            ),
-                    )
-                    .child(grid)
-                    .into_element()
-            },
-        );
+        let choose: Rc<dyn Fn(NaiveDate)> = Rc::new(move |day| {
+            picked.set(Some(day));
+            open.set(false);
+            if let Some(cb) = &on_change {
+                cb(Some(day));
+            }
+        });
+        let in_sheet = input() == Input::Touch;
+        // Made again each time it opens, on the month of the day that is chosen then.
+        let calendar = move || {
+            MonthCalendar {
+                chosen: picked,
+                opens_on: opens_on
+                    .and_then(|day| day.get_untracked())
+                    .unwrap_or_else(|| chrono::Local::now().date_naive()),
+                min,
+                max,
+                disabled,
+                allows: allows.clone(),
+                previous_label: prev_lbl.clone(),
+                next_label: next_lbl.clone(),
+                in_sheet,
+                choose: choose.clone(),
+            }
+            .build()
+        };
+        let cal = if in_sheet {
+            sheet(
+                move || open.get(),
+                Rc::new(move || open.set(false)),
+                SheetOptions {
+                    title,
+                    ..SheetOptions::default()
+                },
+                when(move || open.get(), move || calendar().into_element()),
+            )
+        } else {
+            when(
+                move || open.get(),
+                move || {
+                    calendar()
+                        .self_start()
+                        .p(px(t.space.s3))
+                        .rounded(px(t.radius.md))
+                        .bg(token_color(|c| c.date_picker_background))
+                        .border_1()
+                        .border_color(token_color(|c| c.border_default))
+                        .into_element()
+                },
+            )
+            .into_element()
+        };
 
         let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
@@ -1344,14 +1637,13 @@ fn months_between(
         .collect()
 }
 
-/// The days of `year`-`month` in weeks that start on Monday (ISO 8601), `None` where a week
+/// The days of the month of `day` in weeks that start on `first_weekday`, `None` where a week
 /// reaches into another month.
-fn weeks_of(year: i32, month: u32) -> Vec<[Option<NaiveDate>; 7]> {
-    let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else {
-        return Vec::new();
-    };
+fn weeks_of(day: NaiveDate, first_weekday: Weekday) -> Vec<[Option<NaiveDate>; 7]> {
+    let first = month_from(day, 0);
     let mut weeks = vec![[None; 7]];
-    let mut column = first.weekday().num_days_from_monday() as usize;
+    let mut column = first.weekday().days_since(first_weekday) as usize;
+    let month = first.month();
     for date in first.iter_days().take_while(|date| date.month() == month) {
         if column == 7 {
             weeks.push([None; 7]);
@@ -1365,20 +1657,15 @@ fn weeks_of(year: i32, month: u32) -> Vec<[Option<NaiveDate>; 7]> {
     weeks
 }
 
-/// How many days a range from `start` to `end` holds, both ends counted.
-fn days_in(start: NaiveDate, end: NaiveDate) -> i64 {
-    (end - start).num_days() + 1
-}
-
-/// Whether the range from `start` to `end` has at least `min_length` and at most `max_length`
-/// days.
+/// Whether `end` is at least `min_length` and at most `max_length` days after `start`: the length
+/// counts the nights of a stay.
 fn is_long_enough(
     start: NaiveDate,
     end: NaiveDate,
     min_length: Option<u32>,
     max_length: Option<u32>,
 ) -> bool {
-    let days = days_in(start, end);
+    let days = (end - start).num_days();
     min_length.is_none_or(|least| days >= i64::from(least))
         && max_length.is_none_or(|most| days <= i64::from(most))
 }
@@ -1516,6 +1803,11 @@ impl DateRangePicker {
         let opening = self
             .value
             .map_or_else(|| chrono::Local::now().date_naive(), |range| range.start);
+        let opening = clamp(opening, min, max);
+        let cell = sheet_day();
+        let tag = locale_tag(None);
+        let start_label = self.start_label.unwrap_or(l.start);
+        let end_label = self.end_label.unwrap_or(l.end);
 
         // Whether `date` can be pressed: inside `min..max`, and while an end is being chosen,
         // an end that makes the range as long as `min_length..max_length` asks.
@@ -1559,14 +1851,29 @@ impl DateRangePicker {
             end.set(kept.map(|range| range.end));
         };
 
+        let (day_tag, starts, ends) = (tag.clone(), start_label.clone(), end_label.clone());
         let day = move |date: NaiveDate| {
             let press = press.clone();
+            let name = long_date(date, &day_tag);
+            let (starts, ends) = (starts.clone(), ends.clone());
+            // The two ends say which they are.
+            let said = move || {
+                let end = if start.get() == Some(date) {
+                    &starts
+                } else if end.get() == Some(date) {
+                    &ends
+                } else {
+                    return Some(name.clone());
+                };
+                Some(SharedString::from(format!("{end}, {name}")))
+            };
             let is_end = move || start.get() == Some(date) || end.get() == Some(date);
             let between = move || matches!((start.get(), end.get()), (Some(from), Some(to)) if from < date && date < to);
             nsh_base::button()
                 .disabled(move || !pressable(date))
-                .selected(is_end)
-                .size(px(s.calendar_day))
+                .selected(move || is_end() || between())
+                .accessibility_label(said)
+                .size(px(cell))
                 .items_center()
                 .justify_center()
                 .rounded_full()
@@ -1608,21 +1915,23 @@ impl DateRangePicker {
             .position(|month| *month == (opening.year(), opening.month()))
             .unwrap_or(0);
         let count = months.len();
+        let month_tag = tag.clone();
         let calendar = rows_of(count, move |pos: Position| {
             let (year, month) = months[pos.index()];
+            let first = NaiveDate::from_ymd_opt(year, month, 1).unwrap_or(opening);
             let mut grid = view().flex_col().w_full().gap(px(t.space.s1)).child(
-                text(SharedString::from(format!("{year}-{month:02}")))
+                text(month_year(first, &month_tag))
                     .role(AccessibilityRole::Header)
                     .py(px(t.space.s2))
                     .typography(t.typography.label)
                     .text_color(token_color(|c| c.date_picker_heading)),
             );
-            for week in weeks_of(year, month) {
+            for week in weeks_of(first, first_weekday()) {
                 let mut cells = view().flex_row().justify_between().w_full();
-                for cell in week {
-                    cells = match cell {
+                for slot in week {
+                    cells = match slot {
                         Some(date) => cells.child(day(date)),
-                        None => cells.child(view().size(px(s.calendar_day))),
+                        None => cells.child(view().size(px(cell))),
                     };
                 }
                 grid = grid.child(cells);
@@ -1630,12 +1939,13 @@ impl DateRangePicker {
             grid.pb(px(t.space.s3))
         })
         // A heading and six weeks at most.
-        .estimated_item_size(px(s.calendar_day * 7.0))
+        .estimated_item_size(px(cell * 7.0))
         .initial_scroll_index(opening_index)
         .w_full()
         .flex_1();
 
         let end_named = |name: SharedString, value: Signal<Option<NaiveDate>>| {
+            let tag = tag.clone();
             view()
                 .flex_col()
                 .flex_1()
@@ -1647,10 +1957,9 @@ impl DateRangePicker {
                 )
                 .child(
                     text(move || {
-                        value.get().map_or_else(
-                            || SharedString::from("—"),
-                            |date| SharedString::from(date.to_string()),
-                        )
+                        value
+                            .get()
+                            .map_or_else(|| SharedString::from("—"), |date| medium_date(date, &tag))
                     })
                     .typography(t.typography.body_strong)
                     .text_color(token_color(|c| c.text_primary)),
@@ -1667,9 +1976,10 @@ impl DateRangePicker {
                     .flex_row()
                     .gap(px(t.space.s3))
                     .w_full()
-                    .child(end_named(self.start_label.unwrap_or(l.start), start))
-                    .child(end_named(self.end_label.unwrap_or(l.end), end)),
+                    .child(end_named(start_label, start))
+                    .child(end_named(end_label, end)),
             )
+            .child(weekday_row(&tag, cell).justify_between().w_full())
             .child(calendar)
             .child(
                 button(self.done_label.unwrap_or(l.done))
@@ -1684,7 +1994,10 @@ impl DateRangePicker {
         let shown = move || {
             committed.get().map_or_else(
                 || placeholder.clone(),
-                |range| SharedString::from(format!("{} – {}", range.start, range.end)),
+                |range| {
+                    let [start, end] = [range.start, range.end].map(|day| medium_date(day, &tag));
+                    SharedString::from(format!("{start} – {end}"))
+                },
             )
         };
         let said = Said::of(
@@ -1825,6 +2138,7 @@ impl IntoElement for DateRangePicker {
             .label(end_label)
             .value(self.value.map(|r| r.end))
             .chosen(end_val)
+            .opens_on(start_val)
             .allows(move |end| {
                 start_val.get().is_none_or(|start| {
                     start <= end && is_long_enough(start, end, min_length, max_length)
@@ -1911,7 +2225,7 @@ pub struct TimePicker {
 }
 
 /// Minutes from one time a picker offers to the next, unless it is given a step.
-const DEFAULT_STEP: u32 = 15;
+const DEFAULT_STEP: u32 = 30;
 
 const MINUTES_IN_DAY: u32 = 24 * 60;
 
@@ -2262,30 +2576,28 @@ impl IntoElement for DateTimePicker {
             (on(min), on(max))
         });
         let on_change = self.on_value_change;
-        let on_date = on_change.clone();
+        // Shows and reports a day and a time, or the closest moment between `min` and `max`.
+        let settle: Rc<dyn Fn(NaiveDate, u32)> = Rc::new(move |day, minutes| {
+            let moment = min.map_or((day, minutes), |min| min.max((day, minutes)));
+            let (day, minutes) = max.map_or(moment, |max| max.min(moment));
+            let time = iso_time(minutes);
+            date_sig.set(Some(day));
+            time_sig.set(Some(time.clone()));
+            if let Some(cb) = &on_change {
+                cb(SharedString::from(format!("{day}T{time}")));
+            }
+        });
+        let on_date = settle.clone();
 
         let mut dp = DatePicker::new()
             .value(init_date)
             .control_height(height)
             .disabled(self.disabled)
-            .on_change(move |d| {
-                date_sig.set(d);
-                let Some(d) = d else {
-                    return;
-                };
-                let (first, last) = bounds.get_untracked();
-                let chosen = time_sig
-                    .get_untracked()
-                    .and_then(|time| parse_time(&time))
-                    .unwrap_or(DEFAULT_TIME);
-                let time = iso_time(
-                    chosen
-                        .min(last.unwrap_or(MINUTES_IN_DAY - 1))
-                        .max(first.unwrap_or(0)),
-                );
-                time_sig.set(Some(time.clone()));
-                if let Some(cb) = &on_date {
-                    cb(SharedString::from(format!("{d}T{time}")));
+            .chosen(date_sig)
+            .on_change(move |day| {
+                if let Some(day) = day {
+                    let time = time_sig.with_untracked(|time| time.as_deref().and_then(parse_time));
+                    on_date(day, time.unwrap_or(DEFAULT_TIME));
                 }
             });
         if let Some((day, _)) = min {
@@ -2329,14 +2641,15 @@ impl IntoElement for DateTimePicker {
             if let Some(time) = time_sig.get() {
                 tp = tp.value(time);
             }
-            let on_change = on_change.clone();
-            tp.on_change(move |tm| {
-                if let Some(d) = date_sig.get_untracked()
-                    && let Some(cb) = &on_change
-                {
-                    cb(SharedString::from(format!("{d}T{tm}")));
+            let on_time = settle.clone();
+            tp.on_change(move |time| {
+                // A time chosen before any day is today's.
+                let day = date_sig
+                    .get_untracked()
+                    .unwrap_or_else(|| chrono::Local::now().date_naive());
+                if let Some(minutes) = parse_time(&time) {
+                    on_time(day, minutes);
                 }
-                time_sig.set(Some(tm));
             })
             .into_element()
         });
@@ -2704,172 +3017,34 @@ styled_root!(Calendar);
 impl IntoElement for Calendar {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        let sz = sizes();
         let l = labels();
-        let today = chrono::Local::now().date_naive();
-        let initial = self.value.unwrap_or(today);
         let selected = signal(self.value);
-        let cursor = signal((initial.year(), initial.month()));
-        let disabled = self.disabled;
-        let min = self.min;
-        let max = self.max;
         let on_change = self.on_change;
-        let prev_lbl = self.previous_label.unwrap_or(l.previous_month);
-        let next_lbl = self.next_label.unwrap_or(l.next_month);
-        let cell = sz.calendar_day;
-
-        let header = view()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .gap(px(t.space.s2))
-            .child(
-                nsh_base::button()
-                    .disabled(disabled)
-                    .accessibility_label(Some(prev_lbl))
-                    .size(px(sz.control_sm))
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(t.radius.md))
-                    .hover(|s| s.bg(token_color(|c| c.control_hover)))
-                    .on_press(move |(): &()| {
-                        if !disabled {
-                            let (yr, mo) = cursor.get_untracked();
-                            let prev = if mo == 1 { (yr - 1, 12) } else { (yr, mo - 1) };
-                            cursor.set(prev);
-                        }
-                    })
-                    .child(
-                        icon(tokens::Icon::ChevronLeft)
-                            .icon_size(IconSize::Sm)
-                            .text_color(token_color(|c| c.text_primary)),
-                    ),
-            )
-            .child(
-                text(move || {
-                    let (yr, mo) = cursor.get();
-                    SharedString::from(format!("{yr}-{mo:02}"))
-                })
-                .typography(t.typography.body_strong)
-                .text_color(token_color(|c| c.date_picker_heading)),
-            )
-            .child(
-                nsh_base::button()
-                    .disabled(disabled)
-                    .accessibility_label(Some(next_lbl))
-                    .size(px(sz.control_sm))
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(t.radius.md))
-                    .hover(|s| s.bg(token_color(|c| c.control_hover)))
-                    .on_press(move |(): &()| {
-                        if !disabled {
-                            let (yr, mo) = cursor.get_untracked();
-                            let next = if mo == 12 { (yr + 1, 1) } else { (yr, mo + 1) };
-                            cursor.set(next);
-                        }
-                    })
-                    .child(
-                        icon(tokens::Icon::ChevronRight)
-                            .icon_size(IconSize::Sm)
-                            .text_color(token_color(|c| c.text_primary)),
-                    ),
-            );
-
-        let tag = locale_tag(None);
-        let grid = dynamic(move || {
-            let (yr, mo) = cursor.get();
-            let weeks = weeks_of(yr, mo);
-            let mut col = view().flex_col().gap(px(t.space.s1));
-
-            let mut weekday_row = view().flex_row().gap(px(t.space.s1));
-            for name in weekdays(&tag) {
-                weekday_row = weekday_row.child(
-                    view().size(px(cell)).items_center().justify_center().child(
-                        text(name)
-                            .typography(t.typography.detail)
-                            .text_color(token_color(|c| c.date_picker_weekday)),
-                    ),
-                );
-            }
-            col = col.child(weekday_row);
-
-            for week in weeks {
-                let mut row = view().flex_row().gap(px(t.space.s1));
-                for slot in week {
-                    let Some(day) = slot else {
-                        row = row.child(view().size(px(cell)));
-                        continue;
-                    };
-                    let out_of_range =
-                        min.is_some_and(|lo| day < lo) || max.is_some_and(|hi| day > hi);
-                    let day_disabled = disabled || out_of_range;
-                    let is_selected = selected.get() == Some(day);
-                    let is_today = day == today;
-                    let on_change = on_change.clone();
-
-                    let mut btn = nsh_base::button()
-                        .disabled(day_disabled)
-                        .accessibility_label(Some(SharedString::from(day.to_string())))
-                        .size(px(cell))
-                        .items_center()
-                        .justify_center()
-                        .rounded(px(t.radius.md))
-                        .on_press(move |(): &()| {
-                            if !day_disabled {
-                                selected.set(Some(day));
-                                if let Some(cb) = &on_change {
-                                    cb(day);
-                                }
-                            }
-                        });
-
-                    if is_selected {
-                        btn = btn.bg(token_color(|c| c.date_picker_selected_background));
-                    } else if is_today {
-                        btn = btn
-                            .border_1()
-                            .border_color(token_color(|c| c.date_picker_today_border));
-                    }
-                    if !day_disabled && !is_selected {
-                        btn = btn
-                            .hover(|s| s.bg(token_color(|c| c.date_picker_day_background_hover)));
-                    }
-
-                    let fg = if is_selected {
-                        token_color(|c| c.date_picker_selected_text)
-                    } else if day_disabled {
-                        token_color(|c| c.date_picker_disabled_text)
-                    } else if is_today {
-                        token_color(|c| c.date_picker_today_text)
-                    } else {
-                        token_color(|c| c.date_picker_day_text)
-                    };
-
-                    row = row.child(
-                        btn.child(
-                            text(SharedString::from(day.day().to_string()))
-                                .typography(t.typography.detail)
-                                .text_color(fg),
-                        ),
-                    );
+        let calendar = MonthCalendar {
+            chosen: selected,
+            opens_on: chrono::Local::now().date_naive(),
+            min: self.min,
+            max: self.max,
+            disabled: self.disabled,
+            allows: None,
+            previous_label: self.previous_label.unwrap_or(l.previous_month),
+            next_label: self.next_label.unwrap_or(l.next_month),
+            in_sheet: false,
+            choose: Rc::new(move |day| {
+                selected.set(Some(day));
+                if let Some(cb) = &on_change {
+                    cb(day);
                 }
-                col = col.child(row);
-            }
-            col.into_element()
-        });
-
-        let host = view()
+            }),
+        };
+        let host = calendar
+            .build()
             .label(self.label)
-            .flex_col()
-            .gap(px(t.space.s3))
             .p(px(t.space.s3))
             .rounded(px(t.radius.lg))
             .bg(token_color(|c| c.date_picker_background))
             .border_1()
-            .border_color(token_color(|c| c.border_default))
-            .child(header)
-            .child(grid);
+            .border_color(token_color(|c| c.border_default));
 
         apply_style(host, self.style).into_element()
     }

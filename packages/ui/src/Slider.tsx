@@ -18,6 +18,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as slider from "@zag-js/slider";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useControllable } from "./controllable.ts";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { useMergedProps } from "./merged-props.ts";
 import type { RootProps } from "./root.ts";
@@ -97,7 +98,9 @@ export function Slider(props: SliderProps) {
     [],
   );
   const pageSize = sliderPageSize({ min, max, step });
+  const dir = useDirection(rootRef);
   const service = useMachine(slider.machine, {
+    dir,
     id: useId(),
     name,
     value: range ? [bounds[0], bounds[1]] : [value],

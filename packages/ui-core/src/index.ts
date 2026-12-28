@@ -263,6 +263,8 @@ export {
   keepComposedEscape,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
+  pointerMoved,
+  revealCommand,
 } from "./command-palette.ts";
 export { type CompositionKey, isCompositionKey } from "./composition.ts";
 export {
@@ -364,6 +366,12 @@ export {
   diffStats,
   splitDiffRows,
 } from "./diff-view.ts";
+export {
+  directionAround,
+  pageDirection,
+  watchDirection,
+  type WritingDirection,
+} from "./direction.ts";
 export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
@@ -392,7 +400,12 @@ export {
   moveRovingFocus,
   trackPointerFocus,
 } from "./focus.ts";
-export { FORM_FIELD_PARTS, type FormFieldBaseProps } from "./form-field.ts";
+export {
+  FORM_FIELD_PARTS,
+  type FormControlLink,
+  type FormFieldBaseProps,
+  linkFormControl,
+} from "./form-field.ts";
 export {
   clampWizardStep,
   FORM_WIZARD_PARTS,

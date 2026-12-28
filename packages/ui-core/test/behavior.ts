@@ -32,10 +32,12 @@ import { describeDefaults } from "./behavior/defaults.ts";
 import { describeDescriptionList } from "./behavior/description-list.ts";
 import { describeDialog } from "./behavior/dialog.ts";
 import { describeDiffView } from "./behavior/diff-view.ts";
+import { describeDirection } from "./behavior/direction.ts";
 import { describeDisabledFields } from "./behavior/disabled-fields.ts";
 import { describeDrawer } from "./behavior/drawer.ts";
 import { describeFileUpload } from "./behavior/file-upload.ts";
 import { describeFocusAndReadOnly } from "./behavior/focus-and-read-only.ts";
+import { describeFormField } from "./behavior/form-field.ts";
 import { describeFormWizard } from "./behavior/form-wizard.ts";
 import { describeHoverCard } from "./behavior/hover-card.ts";
 import { describeInputGroup } from "./behavior/input-group.ts";
@@ -127,10 +129,12 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeDescriptionList,
   describeDialog,
   describeDiffView,
+  describeDirection,
   describeDisabledFields,
   describeDrawer,
   describeFileUpload,
   describeFocusAndReadOnly,
+  describeFormField,
   describeFormWizard,
   describeHoverCard,
   describeInputGroup,

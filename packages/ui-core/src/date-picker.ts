@@ -2,6 +2,7 @@ import { space } from "@acme/tokens";
 import { type DateValue, getLocalTimeZone, parseDate, today } from "@internationalized/date";
 import type * as datePicker from "@zag-js/date-picker";
 import { buttonClass } from "./button.ts";
+import type { WritingDirection } from "./direction.ts";
 import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** A day of the calendar without a time or a time zone, as `YYYY-MM-DD`. */
@@ -86,12 +87,20 @@ export function openingDay(
   return clampDay(valid(props.value) ?? now, valid(props.min), valid(props.max));
 }
 
+/** The calendars whose months are those of the grid, though some count other years. */
+const GRID_CALENDARS = ["gregory", "buddhist", "japanese", "roc"];
+
 /**
  * The language of the names of the days and months, and of the field's form of a day: the
  * explicit `locale` prop if given, otherwise the page's language (falling back to English on SSR).
+ * The grid is of Gregorian months, so a locale that writes days in a calendar of other months, as
+ * Persian does, writes them in the Gregorian one here.
  */
 export function datePickerLocale(locale?: string): string {
-  return locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
+  const tag = locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
+  const { calendar } = new Intl.DateTimeFormat(tag).resolvedOptions();
+  if (GRID_CALENDARS.includes(calendar)) return tag;
+  return new Intl.Locale(tag, { calendar: "gregory" }).toString();
 }
 
 /** The ids of the parts the library names itself, under the DatePicker's own id. */
@@ -120,6 +129,8 @@ export function datePickerMachineProps(
     gutter?: number;
     /** The labels of the closest `Labels` provider, for those the props leave out. */
     labels?: ComponentLabels;
+    /** The direction around the field: the arrow keys go the way they point. */
+    dir?: WritingDirection;
   },
 ): datePicker.Props {
   const value = parseIsoDate(props.value);
@@ -128,6 +139,7 @@ export function datePickerMachineProps(
   return {
     id: options.id,
     locale: options.locale,
+    dir: options.dir,
     // Today is the day where the page runs; Zag's own is the day in UTC.
     timeZone: getLocalTimeZone(),
     value: value === undefined ? [] : [value],

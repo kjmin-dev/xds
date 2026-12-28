@@ -23,6 +23,7 @@
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import { createPanel } from "./panel.svelte.ts";
 
   // `open` stays in the rest, where whether it is given at all can be asked.
   let {
@@ -50,6 +51,12 @@
   const baseId = $props.id();
   const triggerId = `${baseId}-trigger`;
   const panelId = `${baseId}-panel`;
+  const panel = createPanel(
+    () => isOpen,
+    () => {
+      if (!isOpen) control.set(true);
+    },
+  );
 </script>
 
 <div
@@ -80,20 +87,27 @@
       </span>
     </span>
   </button>
-  {#if isOpen}
-    <div id={panelId} role="region" aria-labelledby={triggerId} class={TOOL_CALL_PARTS.panel}>
-      {#if input}
-        <div class={TOOL_CALL_PARTS.section}>
-          <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
-          <pre class={TOOL_CALL_PARTS.code}>{input}</pre>
-        </div>
-      {/if}
-      {#if output}
-        <div class={TOOL_CALL_PARTS.section}>
-          <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
-          <pre class={TOOL_CALL_PARTS.code}>{output}</pre>
-        </div>
-      {/if}
-    </div>
-  {/if}
+  <div
+    id={panelId}
+    {@attach panel.toggle}
+    {@attach panel.find}
+    hidden={panel.hidden}
+    role="group"
+    aria-labelledby={triggerId}
+    aria-hidden={isOpen ? undefined : "true"}
+    class={TOOL_CALL_PARTS.panel}
+  >
+    {#if input}
+      <div class={TOOL_CALL_PARTS.section}>
+        <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolInput}</span>
+        <pre class={TOOL_CALL_PARTS.code}>{input}</pre>
+      </div>
+    {/if}
+    {#if output}
+      <div class={TOOL_CALL_PARTS.section}>
+        <span class={TOOL_CALL_PARTS.sectionLabel}>{labels().toolOutput}</span>
+        <pre class={TOOL_CALL_PARTS.code}>{output}</pre>
+      </div>
+    {/if}
+  </div>
 </div>

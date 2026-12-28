@@ -31,6 +31,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef, watch } from "vue";
+import { useDirection } from "./direction.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
@@ -53,6 +54,8 @@ const id = useId();
 const ids = datePickerIds(id);
 const locale = computed(() => datePickerLocale(props.locale));
 const labels = useLabels();
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   datePicker.machine,
   computed(() =>
@@ -62,6 +65,7 @@ const service = useMachine(
       onChange: (value) => emit("update:value", value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       labels: labels.value,
+      dir: direction.value,
     }),
   ),
 );
@@ -109,7 +113,7 @@ watch(
 </script>
 
 <template>
-  <div v-bind="api.getRootProps()" class="acme-date-picker">
+  <div ref="root" v-bind="api.getRootProps()" class="acme-date-picker">
     <!-- A span: the field is a button, which a <label> cannot point at. -->
     <span :id="ids.label" class="acme-date-picker__label">{{ label }}</span>
     <!-- What Zag places the calendar against. -->

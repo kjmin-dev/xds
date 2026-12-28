@@ -30,7 +30,6 @@ export function colorPickerOptions(
     disabled: props.disabled,
     invalid: Boolean(props.error),
     closeOnSelect: false,
-    dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
   };
 }
 export function pickerHex(value: picker.Color): string {

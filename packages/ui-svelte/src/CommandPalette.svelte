@@ -30,6 +30,8 @@
     focusPaletteField,
     groupCommands,
     keepComposedEscape,
+    pointerMoved,
+    revealCommand,
     rootAttributes,
     rootPart,
     trackPointerFocus,
@@ -123,6 +125,7 @@
       return;
     }
     activeIndex = action.index;
+    revealCommand(listId, filtered[action.index]?.id);
     // The field names the highlighted command to assistive technology.
     inputEl?.focus();
   }
@@ -155,6 +158,7 @@
               oninput={(event) => {
                 query = event.currentTarget.value;
                 activeIndex = 0;
+                revealCommand(listId);
               }}
             />
           </div>
@@ -184,8 +188,8 @@
                       aria-disabled={item.disabled || undefined}
                       data-active={isActive ? "true" : undefined}
                       class={COMMAND_PALETTE_PARTS.item}
-                      onmouseenter={() => {
-                        if (!item.disabled) activeIndex = flatIndex;
+                      onmousemove={(event) => {
+                        if (!item.disabled && pointerMoved(event)) activeIndex = flatIndex;
                       }}
                       onclick={() => {
                         if (!item.disabled) choose(item.id);

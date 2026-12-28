@@ -46,6 +46,13 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         return date.formatted(Self.formatStyle(locale: locale).year().month(.abbreviated).day())
     }
 
+    /// The day held between two bounds, which may each be missing.
+    public func clamped(min: CalendarDate?, max: CalendarDate?) -> CalendarDate {
+        if let min, self < min { return min }
+        if let max, self > max { return max }
+        return self
+    }
+
     public func addingMonths(_ offset: Int) -> CalendarDate {
         let totalMonths = (year * 12 + (month - 1)) + offset
         let newYear = totalMonths >= 0 ? totalMonths / 12 : (totalMonths - 11) / 12
@@ -84,6 +91,12 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         return raw < 0 ? raw + 7 : raw
     }
 
+    /// The day the locale's weeks start on (0 = Sunday ... 6 = Saturday), which the person may have
+    /// set to another one on the device.
+    public static func firstWeekday(locale: Locale) -> Int {
+        Locale.Weekday.allFromSunday.firstIndex(of: locale.firstDayOfWeek) ?? 0
+    }
+
     public static func monthTitle(
         year: Int,
         month: Int,
@@ -100,13 +113,16 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         weekdaySymbols(locale: .autoupdatingCurrent)
     }
 
-    /// The narrow names of the weekdays, from Sunday.
+    /// The narrow names of the weekdays, from the day the locale's weeks start on.
     public static func weekdaySymbols(locale: Locale) -> [String] {
-        CalendarTextCache.shared.weekdaySymbols(locale: locale) {
+        let fromSunday = CalendarTextCache.shared.weekdaySymbols(locale: locale) {
             var calendar = gregorian
             calendar.locale = locale
             return calendar.veryShortStandaloneWeekdaySymbols
         }
+        // Not kept with the names: the person can change it without another locale.
+        let first = firstWeekday(locale: locale)
+        return Array(fromSunday[first...] + fromSunday[..<first])
     }
 
     /// Formats in the time zone the dates are made in. In the device's own, midnight GMT is still
@@ -121,6 +137,12 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
         return cal
     }()
+}
+
+private extension Locale.Weekday {
+    static let allFromSunday: [Self] = [
+        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
+    ]
 }
 
 private final class CalendarTextCache: @unchecked Sendable {

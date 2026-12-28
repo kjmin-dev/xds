@@ -112,6 +112,12 @@
     background-color: var(--acme-color-background-base);
   }
 
+  /* Closed, what it holds is skipped but its own box is not (see collapsible.css). */
+  .acme-tool-call__panel[hidden] {
+    border-top-width: 0;
+    padding-block: 0;
+  }
+
   .acme-tool-call__section {
     display: flex;
     flex-direction: column;

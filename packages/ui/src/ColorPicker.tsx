@@ -10,6 +10,7 @@ import {
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps } from "./root.ts";
@@ -20,9 +21,12 @@ export function ColorPicker(props: ColorPickerProps) {
   const id = useId();
   const [draft, setDraft] = useState<picker.Color>();
   const [edits] = useState(colorPickerEdits);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dir = useDirection(rootRef);
   const service = useMachine(picker.machine, {
     id,
     ...colorPickerOptions(props, draft),
+    dir,
     ...edits.events({
       change: (value, hex) => {
         setDraft(value);
@@ -49,6 +53,7 @@ export function ColorPicker(props: ColorPickerProps) {
   return (
     <div
       {...api.getRootProps()}
+      ref={rootRef}
       {...rootAttributes(props)}
       className={classes("acme-color-picker", props.className)}
       style={props.style}

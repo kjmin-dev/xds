@@ -36,6 +36,7 @@
   import * as slider from "@zag-js/slider";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
+  import { createDirection } from "./direction.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
 
   // `value` and `values` stay in the rest, where whether they are given at all can be asked.
@@ -91,7 +92,9 @@
   );
   const id = $props.id();
   const pageSize = $derived(sliderPageSize({ min, max, step }));
+  const direction = createDirection();
   const service = useMachine(slider.machine, () => ({
+    dir: direction.current,
     id,
     ids: rest.id !== undefined ? { root: rest.id } : undefined,
     name,
@@ -176,6 +179,7 @@
      that is for a set of fields, and this is one slider and its label. The app's style is merged
      with the one the machine writes on the root. -->
 <div
+  {@attach direction.track}
   bind:this={root}
   {...mergeProps(api.getRootProps(), {
     ...rootAttributes(rest),

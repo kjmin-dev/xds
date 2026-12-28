@@ -25,6 +25,7 @@ export {
 } from "./controlled.ts";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { useDefaults } from "./defaults.ts";
+export { useDirection } from "./direction.ts";
 export { useLabels } from "./labels.ts";
 export { useModalPopover } from "./modal-popover.ts";
 export { usePanel } from "./panel.ts";
@@ -99,6 +100,7 @@ export {
   nameLabel,
   onFormReset,
   opensOnPress,
+  pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
@@ -122,5 +124,6 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
+  type WritingDirection,
 } from "@acme/ui-core";
 // keep-sorted end

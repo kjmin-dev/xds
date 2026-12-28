@@ -46,6 +46,7 @@
   import * as datePicker from "@zag-js/date-picker";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
+  import { createDirection } from "./direction.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import { modalPopover } from "./modal-popover.svelte.ts";
@@ -59,6 +60,7 @@
   const ids = datePickerIds(id);
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
+  const direction = createDirection();
   const service = useMachine(datePicker.machine, () =>
     datePickerMachineProps(props, {
       id,
@@ -66,6 +68,7 @@
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       labels: labels(),
+      dir: direction.current,
     }),
   );
   const api = $derived(datePicker.connect(service, normalizeProps));
@@ -96,6 +99,7 @@
 
 <!-- Merged, so that the app's style joins any the machine writes on the root. -->
 <div
+  {@attach direction.track}
   {...mergeProps(api.getRootProps(), {
     ...rootAttributes(props),
     class: classes("acme-date-picker", className),

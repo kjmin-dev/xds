@@ -146,7 +146,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Draws what an item holds, in TSX on NSH. An item crosses to the Rust component as data, so it holds its `value` and its `title`, and `renderItem` is called with the `value` of each open item. On the other clients the item holds its body."
+          "note": "Draws what an item holds, in TSX on NSH. An item crosses to the Rust component as data, so it holds its `value`, `title` and `description`, and `renderItem` is called with the `value` of each open item. On the other clients the item holds its body."
         }
       ],
       "a2ui": {
@@ -2139,6 +2139,12 @@
             "web"
           ],
           "note": "The arrow keys, Page Up, Page Down, Home and End move the focus itself, with its ring, into another month too, and never past `min` or `max`. Enter and Space choose the day it is on, which keeps it."
+        },
+        "followsDirection": {
+          "clients": [
+            "web"
+          ],
+          "note": "The arrow keys go to the day they point at, also in a part of the page with a direction of its own."
         }
       },
       "differences": [
@@ -4121,6 +4127,33 @@
           "onSelect": {
             "type": "(id: string) => void"
           }
+        },
+        "types": {
+          "CommandPaletteItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "shortcut": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "keywords": {
+              "type": "string[]"
+            }
+          }
         }
       },
       "states": [
@@ -4254,6 +4287,12 @@
         },
         "ranksCommands": {
           "note": "A command answers when it holds every word that was typed, in any order. One whose label starts with what was typed comes first, then those with words that start with it, those that hold it, and last those that hold it in their help, group or keywords."
+        },
+        "revealsHighlight": {
+          "clients": [
+            "web"
+          ],
+          "note": "As the arrow keys move the highlight out of view the list follows it, and a pointer at rest over the list does not take it back."
         }
       },
       "differences": [
@@ -4832,7 +4871,9 @@
           "clients": [
             "mobile-react-native",
             "dart-flutter",
-            "kotlin-compose"
+            "kotlin-compose",
+            "rust-nsh",
+            "ts-nsh"
           ],
           "kind": "adapts",
           "note": "The calendar opens in a BottomSheet titled with `label` instead of a popup under the field, its days at the touch value of `size.calendar-day` (48) unless seven of them are wider than the sheet. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do; Flutter opens the sheet on the desktop too, with the pointer day size. The web clients keep the popup on a touch screen, with the touch day size (`pointer: coarse`)."
@@ -5252,15 +5293,7 @@
       },
       "behaviors": {
         "countsDaysFromTheStart": {
-          "note": "`minLength` and `maxLength` count the days the end is after the start, which are the nights of a stay. A day they rule out cannot be chosen as the end.",
-          "clients": [
-            "web",
-            "desktop-gpui",
-            "mobile-react-native",
-            "kotlin-compose",
-            "dart-flutter",
-            "ios-swiftui"
-          ]
+          "note": "`minLength` and `maxLength` count the days the end is after the start, which are the nights of a stay. A day they rule out cannot be chosen as the end."
         },
         "omitsDisabledValue": {
           "clients": [
@@ -6777,7 +6810,7 @@
         "disabled",
         "error"
       ],
-      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics. On NSH the label, the help and the error are those of the group around the control.",
+      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`, and by itself where the control has no name), describes the control with the help or the error, marks required fields visibly and semantically, and announces errors with alert semantics. On NSH the label, the help and the error are those of the group around the control.",
       "tokens": [
         "color.field",
         "color.text",
@@ -6859,6 +6892,14 @@
             "type": "children",
             "description": "The input control(s) wrapped by the field."
           }
+        }
+      },
+      "behaviors": {
+        "describesControl": {
+          "clients": [
+            "web"
+          ],
+          "note": "The help or the error describes the control beside what it says itself, `required` and an error are told on it, and the label names one that has no name of its own."
         }
       }
     },
@@ -11224,6 +11265,12 @@
       "behaviors": {
         "countsElapsed": {
           "note": "Without `durationMs`, counts up once a second while `streaming` and keeps the last value when it ends."
+        },
+        "opensFromFindInPage": {
+          "clients": [
+            "web"
+          ],
+          "note": "A closed body is on the page but hidden, and the browser's find in page opens it."
         }
       }
     },
@@ -12226,6 +12273,17 @@
           "onChange": {
             "type": "(value: string) => void"
           }
+        },
+        "types": {
+          "SidebarSection": {
+            "title": {
+              "type": "string"
+            },
+            "items": {
+              "type": "SidebarItem[]",
+              "required": true
+            }
+          }
         }
       },
       "states": [
@@ -12625,6 +12683,14 @@
           "value",
           "values"
         ]
+      },
+      "behaviors": {
+        "followsDirection": {
+          "clients": [
+            "web"
+          ],
+          "note": "It runs from the start of the direction around it, also in a part of the page with a direction of its own, and its arrow keys go the way they point."
+        }
       }
     },
     {
@@ -13243,6 +13309,24 @@
           },
           "onSelect": {
             "type": "(id: string) => void"
+          }
+        },
+        "types": {
+          "SplitButtonItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "danger": {
+              "type": "boolean"
+            }
           }
         }
       },
@@ -15234,7 +15318,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Draws what a tab shows, in TSX on NSH. A tab crosses to the Rust component as data, so it holds its `value`, its `label` and `disabled`, and `renderItem` is called with the `value` of the chosen tab. On the other clients the tab holds its content."
+          "note": "Draws what a tab shows, in TSX on NSH. A tab crosses to the Rust component as data, so it holds its `value`, `label`, `icon` and `disabled`, and `renderItem` is called with the `value` of the chosen tab. On the other clients the tab holds its content."
         }
       ]
     },
@@ -16248,7 +16332,28 @@
             "required": true
           }
         },
-        "events": {}
+        "events": {},
+        "types": {
+          "TimelineItem": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "TimelineTone"
+            }
+          }
+        }
       },
       "states": [],
       "accessibility": "Renders an ordered list (`<ol>` / `<li>`) on the web so screen readers announce item count and chronological order.",
@@ -16872,6 +16977,27 @@
               "dart-flutter": "onChanged"
             }
           }
+        },
+        "types": {
+          "ToggleGroupOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName"
+            },
+            "iconOnly": {
+              "type": "boolean"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "states": [
@@ -17243,6 +17369,14 @@
           }
         },
         "value": "open"
+      },
+      "behaviors": {
+        "opensFromFindInPage": {
+          "clients": [
+            "web"
+          ],
+          "note": "A closed body is on the page but hidden, and the browser's find in page opens it."
+        }
       }
     },
     {
@@ -17871,6 +18005,27 @@
           },
           "onSelectedChange": {
             "type": "(ids: string[]) => void"
+          }
+        },
+        "types": {
+          "TreeNode": {
+            "id": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "children": {
+              "type": "TreeNode[]"
+            }
           }
         }
       },

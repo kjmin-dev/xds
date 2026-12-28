@@ -12,6 +12,8 @@ import {
   focusPaletteField,
   groupCommands,
   keepComposedEscape,
+  pointerMoved,
+  revealCommand,
   rootPart,
   trackPointerFocus,
 } from "@acme/ui-core";
@@ -142,6 +144,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       return;
     }
     setActiveIndex(action.index);
+    revealCommand(listId, filtered()[action.index]?.id);
     // The field names the highlighted command to assistive technology.
     inputEl?.focus();
   };
@@ -177,6 +180,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                   onInput={(event) => {
                     setQuery(event.currentTarget.value);
                     setActiveIndex(0);
+                    revealCommand(listId);
                   }}
                 />
               </div>
@@ -218,8 +222,8 @@ export function CommandPalette(props: CommandPaletteProps) {
                                   aria-disabled={item.disabled ? "true" : undefined}
                                   data-active={isActive() ? "true" : undefined}
                                   class={COMMAND_PALETTE_PARTS.item}
-                                  onMouseEnter={() => {
-                                    if (!item.disabled) {
+                                  onMouseMove={(event) => {
+                                    if (!item.disabled && pointerMoved(event)) {
                                       setActiveIndex(indexByItem().get(item) ?? -1);
                                     }
                                   }}

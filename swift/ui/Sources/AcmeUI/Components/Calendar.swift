@@ -33,9 +33,8 @@ public struct AcmeCalendar: View {
         self.previousLabel = previousLabel
         self.nextLabel = nextLabel
         self.referenceToday = today
-        let initial = value.wrappedValue ?? today
         self._displayedMonth = State(
-            initialValue: CalendarDate(year: initial.year, month: initial.month, day: 1)
+            initialValue: (value.wrappedValue ?? today).clamped(min: min, max: max)
         )
     }
 

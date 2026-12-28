@@ -19,6 +19,7 @@ export { controllable, followFormReset } from "./controllable.svelte.ts";
 export { keepChecked, keepValue } from "./controlled.ts";
 export { createConversationFeed } from "./conversation-feed.svelte.ts";
 export { useDefaults } from "./defaults.svelte.ts";
+export { createDirection } from "./direction.svelte.ts";
 export { useLabels } from "./labels.svelte.ts";
 export { modalPopover } from "./modal-popover.svelte.ts";
 export { createPanel } from "./panel.svelte.ts";
@@ -94,6 +95,7 @@ export {
   nameLabel,
   onFormReset,
   opensOnPress,
+  pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
@@ -117,5 +119,6 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
+  type WritingDirection,
 } from "@acme/ui-core";
 // keep-sorted end

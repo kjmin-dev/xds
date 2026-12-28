@@ -12,6 +12,7 @@ import * as numberInput from "@zag-js/number-input";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { useEffect, useId, useRef } from "react";
 import { useControllable } from "./controllable.ts";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 export type NumberFieldProps = NumberFieldBaseProps &
@@ -35,8 +36,10 @@ export function NumberField(props: NumberFieldProps) {
     props.onChange,
   );
   const labels = useLabels();
+  const dir = useDirection(root);
   const service = useMachine(numberInput.machine, {
     ...numberFieldMachineProps(props, labels),
+    dir,
     id,
     ids: { root: props.id },
     value,

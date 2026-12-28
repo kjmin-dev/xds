@@ -11,6 +11,7 @@ import * as numberInput from "@zag-js/number-input";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, Show, untrack } from "solid-js";
 import { createControllable } from "./controllable.ts";
+import { createDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { withStyle } from "./zag-style.ts";
@@ -31,8 +32,10 @@ export function NumberField(props: NumberFieldProps) {
   let rootElement: HTMLDivElement | undefined;
   let resetting = false;
   const labels = useLabels();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(numberInput.machine, () => ({
     ...numberFieldMachineProps(props, labels()),
+    dir: direction(),
     id,
     ids: { root: props.id },
     value: state.value(),
@@ -67,6 +70,7 @@ export function NumberField(props: NumberFieldProps) {
       class={classes("acme-number-field", props.class)}
       ref={(element) => {
         rootElement = element;
+        directionRef(element);
       }}
     >
       <label {...api().getLabelProps()} class="acme-number-field__label">

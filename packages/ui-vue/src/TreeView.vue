@@ -15,6 +15,7 @@ import {
 import * as tree from "@zag-js/tree-view";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/vue";
 import { computed, getCurrentInstance, useId, useTemplateRef, watch } from "vue";
+import { useDirection } from "./direction.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 import { useVirtualRows } from "./virtual-rows.ts";
@@ -35,11 +36,13 @@ const collection = computed(() => treeCollection(props.nodes));
 const scroller = createRowScroller({ rowHeight: 36 });
 const ranges = treeSelection();
 const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   tree.machine,
   computed(() => ({
     id,
     ...treeOptions(props, instance?.vnode.props ?? {}),
+    dir: direction.value,
     collection: collection.value,
     onExpandedChange: (d: tree.ExpandedChangeDetails<TreeNode>) => {
       emit("update:expanded", d.expandedValue);

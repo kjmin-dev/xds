@@ -12,6 +12,7 @@ nsh-core = { workspace = true }
 nsh-base = { workspace = true }
 
 chrono = { workspace = true }
+pure-rust-locales = { workspace = true }
 sys-locale = { workspace = true }
 unicode-normalization = { workspace = true }
 

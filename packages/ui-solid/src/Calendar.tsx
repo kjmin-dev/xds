@@ -14,6 +14,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, For, onSettled } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -33,6 +34,7 @@ export function Calendar(props: CalendarProps) {
   const id = createUniqueId();
   const locale = () => datePickerLocale(props.locale);
   const labels = useLabels();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(datePicker.machine, () => ({
     ...datePickerMachineProps(props, {
       id,
@@ -40,6 +42,7 @@ export function Calendar(props: CalendarProps) {
       onChange: (next) => props.onChange?.(next),
       gutter: 0,
       labels: labels(),
+      dir: direction(),
     }),
     inline: true,
     open: true,
@@ -67,7 +70,10 @@ export function Calendar(props: CalendarProps) {
     <div
       {...api().getContentProps()}
       {...rootAttributes(props)}
-      ref={(element) => (root = element)}
+      ref={(element) => {
+        root = element;
+        directionRef(element);
+      }}
       tabindex={undefined}
       role="group"
       aria-label={props.label}

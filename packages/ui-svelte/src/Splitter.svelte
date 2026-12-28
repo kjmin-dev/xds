@@ -11,19 +11,23 @@
   import { classes, rootAttributes, splitterOptions } from "@acme/ui-core";
   import * as splitter from "@zag-js/splitter";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import { createDirection } from "./direction.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
   let props: SplitterProps = $props();
   const labels = useLabels();
   const id = $props.id();
+  const direction = createDirection();
   const service = useMachine(splitter.machine, () => ({
     id,
     ...splitterOptions(props),
+    dir: direction.current,
     onResize: (d: splitter.ResizeDetails) => props.onSizesChange?.(d.size),
   }));
   const api = $derived(splitter.connect(service, normalizeProps));
 </script>
 
 <div
+  {@attach direction.track}
   {...mergeProps(api.getRootProps(), rootAttributes(props), { style: props.style })}
   role="group"
   aria-label={props.label}

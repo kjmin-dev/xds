@@ -43,6 +43,32 @@ export function describeCommandPalette(mount: Mount) {
       await expect.poll(names).toEqual(["Deploy app"]);
     });
 
+    // behavior: CommandPalette.revealsHighlight
+    test("the arrow keys bring the highlighted command into view, past a pointer at rest", async () => {
+      await mount("command-palette");
+      await page.getByRole("button", { name: "Load many" }).click();
+      await page.getByRole("button", { name: "Open palette" }).click();
+      const input = page.getByRole("combobox", { name: "Command palette" });
+      const list = page.getByRole("listbox", { name: "Command palette" });
+      const option = (name: string) => page.getByRole("option", { name, exact: true });
+      const inView = (name: string) => {
+        const box = list.element().getBoundingClientRect();
+        const row = option(name).element().getBoundingClientRect();
+        return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+      };
+      await option("Go to 2").hover();
+      await expect.element(option("Go to 2")).toHaveAttribute("aria-selected", "true");
+      for (let step = 0; step < 18; step += 1) await userEvent.keyboard("{ArrowDown}");
+      await expect.element(option("Go to 20")).toHaveAttribute("aria-selected", "true");
+      await expect.poll(() => inView("Go to 20")).toBe(true);
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.element(option("Go to 19")).toHaveAttribute("aria-selected", "true");
+      // A new search starts from its first answer.
+      await input.fill("go");
+      await expect.element(option("Go to 0")).toHaveAttribute("aria-selected", "true");
+      await expect.poll(() => inView("Go to 0")).toBe(true);
+    });
+
     test("its shortcut opens it, closes it, and opens it again", async () => {
       await mount("command-palette");
       const palette = page.getByRole("dialog", { name: "Summoned" });

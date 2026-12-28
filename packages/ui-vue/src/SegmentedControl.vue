@@ -67,6 +67,7 @@ function choose(option: Value) {
       <input
         type="radio"
         :name="name"
+        form=""
         :value="option.value"
         class="peer sr-only"
         :checked="option.value === value"

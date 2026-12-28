@@ -21,6 +21,7 @@ import * as slider from "@zag-js/slider";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 import { useControllable } from "./controlled.ts";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./labels.ts";
 
 export type SliderProps = SliderBaseProps;
@@ -73,7 +74,6 @@ const {
     emit("valuesChange", [next[0], next[1]]);
   },
 );
-const root = useTemplateRef<HTMLDivElement>("root");
 // Given as `undefined`, the value holds the thumb at `min`.
 const value = computed(() => current.value ?? min);
 const bounds = computed(() => normalizeSliderRange(currentRange.value, min, max));
@@ -92,9 +92,12 @@ onMounted(() => {
 onBeforeUnmount(() => stopReset?.());
 const id = useId();
 const pageSize = computed(() => sliderPageSize({ min, max, step }));
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   slider.machine,
   computed(() => ({
+    dir: direction.value,
     id,
     name,
     value: range ? [bounds.value[0], bounds.value[1]] : [value.value],

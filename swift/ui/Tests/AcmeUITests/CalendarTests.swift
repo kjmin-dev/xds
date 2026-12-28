@@ -17,13 +17,79 @@ final class CalendarTests: XCTestCase {
         XCTAssertEqual(CalendarDate.monthTitle(year: 2026, month: 3, locale: english), "March 2026")
     }
 
-    func testWeekdaySymbolsFollowTheLocaleAndStartOnSunday() {
+    func testWeekdaySymbolsFollowTheLocaleAndStartOnTheDayItsWeeksDo() {
         XCTAssertEqual(
             CalendarDate.weekdaySymbols(locale: english), ["S", "M", "T", "W", "T", "F", "S"])
         XCTAssertEqual(
             CalendarDate.weekdaySymbols(locale: korean), ["일", "월", "화", "수", "목", "금", "토"])
         XCTAssertEqual(
-            CalendarDate.weekdaySymbols(locale: french), ["D", "L", "M", "M", "J", "V", "S"])
+            CalendarDate.weekdaySymbols(locale: french), ["L", "M", "M", "J", "V", "S", "D"])
+        XCTAssertEqual(
+            CalendarDate.weekdaySymbols(locale: Locale(identifier: "en_US@fw=mon")),
+            ["M", "T", "W", "T", "F", "S", "S"], "the day the person set")
+    }
+
+    func testTheDaysAreUnderTheNamesOfTheirWeekdays() throws {
+        // The first of March 2026 is a Sunday: the first column in the United States, and the
+        // last one in France.
+        for (locale, column) in [(english, 0), (french, 6)] {
+            let view = HostedView(
+                AcmeTheme {
+                    AcmeCalendar(label: "Release", value: .constant(march(15)))
+                }
+                .environment(\.locale, locale)
+            )
+            let first = march(1).formattedMedium(locale: locale)
+            let days = view.elements.filter { $0.accessibilityLabel?.contains("2026") == true }
+            let left = days.map(\.accessibilityFrame.minX).min() ?? 0
+            let day = try XCTUnwrap(view.element(first))
+            let width = day.accessibilityFrame.width
+            XCTAssertEqual(
+                Int(((day.accessibilityFrame.minX - left) / width).rounded()), column, first)
+        }
+    }
+
+    private func march(_ day: Int) -> CalendarDate { CalendarDate(year: 2026, month: 3, day: day) }
+
+    /// The month a calendar shows, and which of its month buttons can be pressed.
+    private func shown(_ view: HostedView) throws -> (title: String?, previous: Bool, next: Bool) {
+        let enabled = { (label: String) in
+            let button = try XCTUnwrap(view.element(label), label)
+            return !button.accessibilityTraits.contains(.notEnabled)
+        }
+        let titles = view.elements.compactMap(\.accessibilityLabel)
+        return (
+            titles.first { $0.hasSuffix(" 2026") && !$0.contains(",") },
+            try enabled("Previous month"), try enabled("Next month")
+        )
+    }
+
+    func testACalendarOpensBetweenItsBoundsAndItsMonthButtonsStopAtThem() throws {
+        let view = HostedView(
+            AcmeTheme {
+                AcmeCalendar(
+                    label: "Release", value: .constant(nil), min: march(10),
+                    max: CalendarDate(year: 2026, month: 4, day: 20),
+                    today: CalendarDate(year: 2026, month: 12, day: 28))
+            }
+            .environment(\.locale, english)
+        )
+        var now = try shown(view)
+        XCTAssertEqual(now.title, "April 2026", "the closest month to today")
+        XCTAssertTrue(now.previous)
+        XCTAssertFalse(now.next)
+        try view.press("Previous month")
+        now = try shown(view)
+        XCTAssertEqual(now.title, "March 2026")
+        XCTAssertFalse(now.previous)
+        XCTAssertTrue(now.next)
+    }
+
+    func testADayIsHeldBetweenBounds() {
+        let held = { (day: CalendarDate) in day.clamped(min: self.march(10), max: self.march(20)) }
+        XCTAssertEqual(held(CalendarDate(year: 2026, month: 12, day: 28)), march(20))
+        XCTAssertEqual(held(CalendarDate(year: 2020, month: 1, day: 1)), march(10))
+        XCTAssertEqual(held(march(15)), march(15))
     }
 
     func testDatesAreNamedTheSameWestAndEastOfGreenwich() {

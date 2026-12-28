@@ -1,4 +1,5 @@
 import type { ColorName } from "@acme/tokens";
+import { pageDirection, type WritingDirection } from "./direction.ts";
 
 export type TooltipVariant = "standard";
 
@@ -161,10 +162,9 @@ export function tooltipStyleString(
 }
 
 /**
- * The physical side a tooltip beside its control goes on: the end edge in the page's
- * direction. Zag places by physical side. A page rendered by a server, which has no document,
- * takes the right; the tooltip only shows in the browser, which reads the direction again.
+ * The physical side a tooltip beside its control goes on: the end edge in the direction around
+ * the control. Zag places by physical side.
  */
-export function tooltipEndSide(): "left" | "right" {
-  return globalThis.document?.documentElement.dir === "rtl" ? "left" : "right";
+export function tooltipEndSide(direction: WritingDirection = pageDirection()): "left" | "right" {
+  return direction === "rtl" ? "left" : "right";
 }

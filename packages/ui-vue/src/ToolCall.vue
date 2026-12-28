@@ -7,10 +7,11 @@ import {
   rootPart,
   toolCallStatusLabel,
 } from "@acme/ui-core";
-import { useId } from "vue";
+import { useId, useTemplateRef } from "vue";
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
+import { usePanel } from "./panel.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
 
@@ -44,6 +45,14 @@ const triggerId = useId();
 const panelId = useId();
 
 const toggle = () => setOpen(!isOpen.value);
+const panel = useTemplateRef<HTMLDivElement>("panel");
+const { hidden } = usePanel(
+  () => panel.value,
+  () => isOpen.value ?? false,
+  () => {
+    if (!isOpen.value) toggle();
+  },
+);
 </script>
 
 <template>
@@ -70,10 +79,12 @@ const toggle = () => setOpen(!isOpen.value);
       </span>
     </button>
     <div
-      v-if="isOpen"
       :id="panelId"
-      role="region"
+      ref="panel"
+      :hidden="hidden"
+      role="group"
       :aria-labelledby="triggerId"
+      :aria-hidden="isOpen ? undefined : 'true'"
       :class="TOOL_CALL_PARTS.panel"
     >
       <div v-if="input" :class="TOOL_CALL_PARTS.section">

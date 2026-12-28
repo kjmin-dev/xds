@@ -6,5 +6,5 @@ export type DividerProps = Record<string, never>;
 </script>
 
 <template>
-  <hr :class="classes(rootPart('Divider'), dividerClass)" />
+  <hr role="presentation" :class="classes(rootPart('Divider'), dividerClass)" />
 </template>

@@ -13,6 +13,7 @@ import {
 import { useEffect, useId, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { usePanel } from "./panel.ts";
 import type { RootProps } from "./root.ts";
 
 export type { ReasoningStep, ReasoningStepStatus } from "@acme/ui-core";
@@ -53,6 +54,9 @@ export function Reasoning(props: ReasoningProps) {
     if (!controlled) setUncontrolledOpen(next);
     onOpenChange?.(next);
   };
+  const { panelRef, hidden } = usePanel(open, () => {
+    if (!open) toggle();
+  });
 
   return (
     <div
@@ -87,27 +91,28 @@ export function Reasoning(props: ReasoningProps) {
           <Icon icon={chevronDown} size="sm" />
         </span>
       </button>
-      {open && (
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={triggerId}
-          className={REASONING_PARTS.panel}
-        >
-          <ol className={REASONING_PARTS.list}>
-            {steps.map(({ id, label, detail, status = "done" }) => (
-              <li key={id} className={REASONING_PARTS.step} data-status={status}>
-                <span className={REASONING_PARTS.stepDot} aria-hidden="true" />
-                <span className={REASONING_PARTS.stepText}>
-                  <span className="sr-only">{reasoningStatusLabel(status, labels)} </span>
-                  {label}
-                  {detail && <span className={REASONING_PARTS.stepDetail}>{detail}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+      <div
+        id={panelId}
+        ref={panelRef}
+        hidden={hidden}
+        role="group"
+        aria-labelledby={triggerId}
+        aria-hidden={open ? undefined : true}
+        className={REASONING_PARTS.panel}
+      >
+        <ol className={REASONING_PARTS.list}>
+          {steps.map(({ id, label, detail, status = "done" }) => (
+            <li key={id} className={REASONING_PARTS.step} data-status={status}>
+              <span className={REASONING_PARTS.stepDot} aria-hidden="true" />
+              <span className={REASONING_PARTS.stepText}>
+                <span className="sr-only">{reasoningStatusLabel(status, labels)} </span>
+                {label}
+                {detail && <span className={REASONING_PARTS.stepDetail}>{detail}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }

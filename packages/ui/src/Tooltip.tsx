@@ -7,6 +7,7 @@ import {
   type TooltipBaseProps,
   tooltipClass,
   tooltipEndSide,
+  type WritingDirection,
   tooltipStyle,
   tooltipVariantAttributes,
   type TooltipVariantStyle,
@@ -64,9 +65,18 @@ export function Tooltip(props: TooltipProps) {
  * names its icons on the side of the content, where they do not cover their neighbours. Only
  * for this package's own components: the index does not export it.
  */
-export function TooltipBeside({ label, children }: { label: string; children: ReactNode }) {
+export function TooltipBeside({
+  label,
+  direction,
+  children,
+}: {
+  label: string;
+  /** The direction around it: the page's without one. */
+  direction?: WritingDirection;
+  children: ReactNode;
+}) {
   return (
-    <Overlay label={label} variant="standard" placement={tooltipEndSide()}>
+    <Overlay label={label} variant="standard" placement={tooltipEndSide(direction)}>
       {children}
     </Overlay>
   );

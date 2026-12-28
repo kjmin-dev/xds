@@ -20,6 +20,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, For, Show } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
@@ -55,6 +56,7 @@ export function DatePicker(props: DatePickerProps) {
   const ids = datePickerIds(id);
   const locale = () => datePickerLocale(props.locale);
   const labels = useLabels();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(datePicker.machine, () => ({
     ...datePickerMachineProps(props, {
       id,
@@ -62,6 +64,7 @@ export function DatePicker(props: DatePickerProps) {
       onChange: (value) => props.onChange(value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       labels: labels(),
+      dir: direction(),
     }),
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
@@ -93,7 +96,7 @@ export function DatePicker(props: DatePickerProps) {
   );
   const invalid = () => props.error !== undefined;
   return (
-    <div {...root} class={classes("acme-date-picker", props.class)}>
+    <div {...root} ref={directionRef} class={classes("acme-date-picker", props.class)}>
       {/* A span: the field is a button, which a <label> cannot point at. */}
       <span id={ids.label} class="acme-date-picker__label">
         {props.label}

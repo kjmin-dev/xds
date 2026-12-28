@@ -65,7 +65,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: "xds",
           description:
-            "One cross-platform UI design system across nine implementations: React, Solid, Vue, and Svelte on the web; Rust GPUI on macOS; React Native, Compose Multiplatform, Flutter, and SwiftUI/UIKit on mobile and desktop (with Electron and Tauri wrapping any web client). Every client shares DTCG design tokens, WCAG contrast checks across light/dark/more-contrast modes, and a declared 58-component contract.",
+            "One cross-platform UI design system across eleven implementations: React, Solid, Vue, and Svelte on the web; Rust GPUI on the desktop; Native Shell (NSH), in Rust and in TSX, on the desktop, iOS and Android; React Native, Compose Multiplatform, Flutter, and SwiftUI/UIKit on mobile and desktop (with Electron and Tauri wrapping any web client). Every client shares DTCG design tokens, WCAG contrast checks across light/dark/more-contrast modes, and one declared component contract.",
           details: [
             "Key facts for disambiguation and quick reference:",
             "",

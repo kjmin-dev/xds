@@ -9,6 +9,7 @@ import {
   openingDay,
   parseIsoDate,
 } from "./date-picker.ts";
+import type { WritingDirection } from "./direction.ts";
 import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** The first and the last day of a range, both chosen, `start` no later than `end`. */
@@ -118,6 +119,8 @@ export function dateRangeMachineProps(
     gutter?: number;
     /** The labels of the closest `Labels` provider, for those the props leave out. */
     labels?: ComponentLabels;
+    /** The direction around the field: the arrow keys go the way they point. */
+    dir?: WritingDirection;
   },
 ): datePicker.Props {
   const parsedShown = shown
@@ -127,6 +130,7 @@ export function dateRangeMachineProps(
   return {
     id: options.id,
     locale: options.locale,
+    dir: options.dir,
     timeZone: getLocalTimeZone(),
     selectionMode: "range",
     numOfMonths: options.months,

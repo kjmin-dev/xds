@@ -24,7 +24,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 import Demo from "../../components/Demo.astro";
 import PreviewTabs from "../../components/PreviewTabs.astro";
 
-A product family often runs on more than one stack—for example, a React web console, a SwiftUI, Flutter, or Compose mobile app, and a Rust GPUI desktop tool. xds keeps design tokens, WCAG contrast checks, and a declared component contract aligned across nine implementations while each application keeps its own framework, language, screens, and business logic. Adopt it as published libraries from npm, Maven Central, crates.io, pub.dev, and Swift Package Manager, or scaffold only the clients you choose with `xds create`. Read [Why xds](/why-xds/) for what is shared, when a code-sharing toolkit fits better, and what each automated check guarantees.
+A product family often runs on more than one stack—for example, a React web console, a SwiftUI, Flutter, or Compose mobile app, and a Rust GPUI desktop tool. xds keeps design tokens, WCAG contrast checks, and a declared component contract aligned across eleven implementations while each application keeps its own framework, language, screens, and business logic. Adopt it as published libraries from npm, Maven Central, crates.io, pub.dev, and Swift Package Manager, or scaffold only the clients you choose with `xds create`. Read [Why xds](/why-xds/) for what is shared, when a code-sharing toolkit fits better, and what each automated check guarantees.
 
 <PreviewTabs name="DatePicker">
   <Demo name="date-picker" title="DatePicker examples" />
@@ -33,11 +33,12 @@ A product family often runs on more than one stack—for example, a React web co
 One theme and one `DatePicker` contract across stacks: a pointer popup calendar on the web (live above) and a touch bottom-sheet calendar on iOS and Android (React Native), Compose Multiplatform, and Flutter, all reading the same tokens and contrast rules.
 
 <CardGrid>
-  <Card title="One contract across nine implementations" icon="laptop">
-    React, Solid, Vue, and Svelte on the web; GPUI on macOS; React Native, Compose Multiplatform,
-    Flutter, and SwiftUI/UIKit on mobile and desktop (Electron and Tauri reuse a web client).
-    Per-client tests hold enumerated options (`variant`, `size`, `tone`) and `Labels` keys to
-    `design/components.json`, with platform adaptations recorded in `differences`.
+  <Card title="One contract across eleven implementations" icon="laptop">
+    React, Solid, Vue, and Svelte on the web; GPUI on the desktop; Native Shell (NSH) in Rust and
+    TSX; React Native, Compose Multiplatform, Flutter, and SwiftUI/UIKit on mobile and desktop
+    (Electron and Tauri reuse a web client). Per-client tests hold enumerated options (`variant`,
+    `size`, `tone`) and `Labels` keys to `design/components.json`, with platform adaptations
+    recorded in `differences`.
   </Card>
   <Card title="Contrast-checked tokens and themes" icon="approve-check">
     DTCG token files compile to CSS, Tailwind, TypeScript, Rust, Kotlin, Dart, and Swift. Every

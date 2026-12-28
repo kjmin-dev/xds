@@ -17,6 +17,7 @@ import {
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { PlaceRow } from "./ListRow.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -63,6 +64,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
     () => places,
     "[data-sidebar-entry]",
   );
+  const { direction, directionRef } = createDirection();
 
   return (
     <nav
@@ -78,6 +80,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
       <div
         ref={(element) => {
           places = element;
+          directionRef(element);
         }}
         class={SIDEBAR_PARTS.places}
       >
@@ -136,7 +139,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
                                   />
                                 }
                               >
-                                <TooltipBeside label={item.label}>
+                                <TooltipBeside label={item.label} direction={direction()}>
                                   <RailButton
                                     label={item.label}
                                     icon={item.icon}
@@ -200,7 +203,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
                         />
                       }
                     >
-                      <TooltipBeside label={item.label}>
+                      <TooltipBeside label={item.label} direction={direction()}>
                         <RailButton
                           label={item.label}
                           icon={item.icon}

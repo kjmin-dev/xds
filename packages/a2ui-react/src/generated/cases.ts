@@ -5123,7 +5123,7 @@ export const CASES: readonly Case[] = [
     ],
     "after": [
       {
-        "role": "region",
+        "role": "group",
         "name": "Reasoning 2 steps 1.2s"
       }
     ],

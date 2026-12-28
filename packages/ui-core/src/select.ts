@@ -67,7 +67,8 @@ export function selectedLabels<Value extends string>(
   options: readonly SelectOption<Value>[],
   values: readonly Value[],
 ): string | undefined {
-  const chosen = options.filter((option) => values.includes(option.value));
+  const picked = new Set(values);
+  const chosen = options.filter((option) => picked.has(option.value));
   return chosen.length === 0 ? undefined : chosen.map((option) => option.label).join(", ");
 }
 
@@ -125,7 +126,8 @@ export function orderedValues<Value extends string>(
   options: readonly SelectOption<Value>[],
   values: readonly Value[],
 ): Value[] {
-  return options.map((option) => option.value).filter((value) => values.includes(value));
+  const chosen = new Set(values);
+  return options.map((option) => option.value).filter((value) => chosen.has(value));
 }
 
 /**

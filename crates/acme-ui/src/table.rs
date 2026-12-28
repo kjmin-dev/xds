@@ -907,17 +907,19 @@ fn group_rows<'a>(
     group_col: usize,
 ) -> Vec<(SharedString, Vec<(usize, &'a TableRow)>)> {
     let mut groups: Vec<(SharedString, Vec<(usize, &'a TableRow)>)> = Vec::new();
+    // Where each group is among them: there may be as many as rows.
+    let mut places: HashMap<SharedString, usize> = HashMap::new();
     for (row_index, row) in rows.iter().enumerate() {
         let key = row
             .row_cells()
             .get(group_col)
             .cloned()
             .unwrap_or_else(|| SharedString::from(""));
-        if let Some((_, members)) = groups.iter_mut().find(|(group_key, _)| *group_key == key) {
-            members.push((row_index, row));
-        } else {
-            groups.push((key, vec![(row_index, row)]));
-        }
+        let place = *places.entry(key).or_insert_with_key(|key| {
+            groups.push((key.clone(), Vec::new()));
+            groups.len() - 1
+        });
+        groups[place].1.push((row_index, row));
     }
     groups
 }
@@ -1040,6 +1042,8 @@ struct Body {
     dir: Direction,
     expandable: bool,
     expanded_rows: Rc<[SharedString]>,
+    /// The same, to find one at once.
+    expanded: HashSet<SharedString>,
     on_expanded_rows_change: Option<ExpandedRowsHandler>,
     expand_row_label: SharedString,
     collapse_row_label: SharedString,
@@ -1151,7 +1155,7 @@ impl Body {
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
     fn row(&self, row_index: usize, row: &TableRow, at: Option<(&Window, &App)>) -> AnyElement {
-        let is_expanded = self.expandable && self.expanded_rows.iter().any(|id| id == row.row_id());
+        let is_expanded = self.expandable && self.expanded.contains(row.row_id());
         let editing = self.editing.as_ref().zip(at);
 
         let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
@@ -2061,6 +2065,7 @@ impl RenderOnce for Table {
             c,
             dir,
             expandable: self.expandable,
+            expanded: self.expanded_rows.iter().cloned().collect(),
             expanded_rows: Rc::from(self.expanded_rows),
             on_expanded_rows_change: self.on_expanded_rows_change,
             expand_row_label: self.expand_row_label.unwrap_or(l.expand_row),
@@ -2433,6 +2438,9 @@ mod tests {
         assert_eq!(groups[0].1.len(), 2);
         assert_eq!(groups[1].0.as_ref(), "Platform");
         assert_eq!(groups[1].1.len(), 1);
+        // Each row with its place among all of them.
+        let places = |group: usize| groups[group].1.iter().map(|(place, _)| *place);
+        assert!(places(0).eq([0, 2]) && places(1).eq([1]));
     }
 
     #[test]

@@ -143,6 +143,8 @@
     visibleColumns.some(({ column }) => tableColumnHas(column, "filterable", filterable)),
   );
   const selectAll = $derived(tableSelectAllState(visibleRows, selectedRows));
+  const selectedSet = $derived(new Set(selectedRows));
+  const expandedSet = $derived(new Set(activeExpandedRows));
   const colSpan = $derived(
     Math.max(1, visibleColumns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0)),
   );
@@ -262,8 +264,8 @@
 </script>
 
 {#snippet dataRow(row: TableRow, rowIndex: number, isVirtualRow: boolean)}
-  {@const isSelected = Boolean(selectable && selectedRows?.includes(row.id))}
-  {@const isExpanded = Boolean(expandable && activeExpandedRows.includes(row.id))}
+  {@const isSelected = Boolean(selectable && selectedSet.has(row.id))}
+  {@const isExpanded = Boolean(expandable && expandedSet.has(row.id))}
   <tr
     aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
     aria-selected={selectable ? isSelected : undefined}

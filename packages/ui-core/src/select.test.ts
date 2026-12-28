@@ -23,3 +23,26 @@ test("the values are reported in the options' order, without one no option has",
   assert.deepEqual(orderedValues(DAYS, ["wed", "mon"]), ["mon", "wed"]);
   assert.deepEqual(orderedValues(DAYS, ["sun" as "mon", "tue"]), ["tue"]);
 });
+
+test("the chosen values are gone through once, however many options there are", () => {
+  // An app's list may be a proxy that answers for each item it is asked for, such as Svelte's
+  // `$state`, where a search of it for every option takes a second in a long list.
+  const options = Array.from({ length: 100 }, (_, index) => ({
+    value: `option-${index}`,
+    label: `Option ${index}`,
+  }));
+  let reads = 0;
+  const values = new Proxy(
+    options.map((option) => option.value),
+    {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    },
+  );
+  assert.equal(orderedValues(options, values).length, 100);
+  assert.equal(reads, 100);
+  assert.equal(selectedLabels(options, values)?.split(", ").length, 100);
+  assert.equal(reads, 200);
+});

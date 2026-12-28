@@ -1,19 +1,25 @@
 import { search } from "@acme/tokens/icons";
 import {
   COMMAND_PALETTE_PARTS,
+  COMMAND_PALETTE_ROWS,
   type CommandPaletteBaseProps,
+  type CommandPaletteItem,
   captureFocusOrigin,
   classes,
   commandIndexMap,
+  commandLines,
   commandPaletteKey,
   commandPaletteOptions,
+  createCommandScroller,
   filterCommands,
   firstEnabledCommandIndex,
   focusPaletteField,
-  groupCommands,
+  drawnCommandGroups,
+  isVirtual,
   keepComposedEscape,
   pointerMoved,
   revealCommand,
+  revealCommandLine,
   rootPart,
   trackPointerFocus,
   createQueryTeller,
@@ -34,6 +40,7 @@ import { Kbd } from "./Kbd.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { CommandPaletteItem } from "@acme/ui-core";
 
@@ -53,6 +60,9 @@ const ROOT = rootPart("CommandPalette");
 /**
  * Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus
  * goes to its field and stays inside, and returns to where it was when it closes.
+ *
+ * With very many commands (`VIRTUAL_ROWS_FROM`) the list draws only the rows in view, each on
+ * lines that do not wrap, and each says where it is among the ones that match.
  */
 export function CommandPalette(props: CommandPaletteProps) {
   const labels = useLabels();
@@ -63,25 +73,13 @@ export function CommandPalette(props: CommandPaletteProps) {
   const id = createUniqueId();
   let inputEl: HTMLInputElement | undefined;
   let surface: HTMLDivElement | undefined;
+  let list: HTMLDivElement | undefined;
   let opener: HTMLElement | null = null;
 
   const emptyText = () =>
     props.loading ? labels().stateLoading : (props.empty ?? labels().noMatches);
   const filtered = createMemo(() =>
     props.open ? filterCommands(props.commands, (props.filter ?? true) ? query() : "") : [],
-  );
-  const groups = createMemo(() => (props.open ? groupCommands(filtered()) : []));
-  // Key groups by their primitive label so filtering keeps existing group and item DOM nodes
-  // mounted instead of recreating them when `groupCommands` returns fresh wrapper objects.
-  const groupKeys = createMemo<readonly (string | undefined)[]>(
-    () => groups().map((group) => group.label),
-    {
-      equals: (prev, next) =>
-        prev.length === next.length && prev.every((label, index) => label === next[index]),
-    },
-  );
-  const groupItemsByKey = createMemo(
-    () => new Map(groups().map((group) => [group.label, group.items])),
   );
   const indexByItem = createMemo(() => commandIndexMap(filtered()));
   const clampedActive = createMemo(() => {
@@ -137,6 +135,32 @@ export function CommandPalette(props: CommandPaletteProps) {
   }));
   const api = createMemo(() => dialog.connect(service, normalizeProps));
   const isOpen = createMemo(() => api().open);
+
+  const lines = createMemo(() => commandLines(filtered()));
+  const scroller = createCommandScroller();
+  // By all the commands, not the ones that match: the list is drawn one way however far what the
+  // person typed has narrowed it.
+  const virtual = createMemo(() => isVirtual(props.commands));
+  const rows = createVirtualRows(
+    scroller,
+    virtual,
+    lines,
+    isOpen,
+    () => list,
+    COMMAND_PALETTE_ROWS,
+  );
+  const groups = createMemo(() => drawnCommandGroups(rows.items()));
+  // Key groups by their primitive label so filtering keeps existing group and item DOM nodes
+  // mounted instead of recreating them when `drawnCommandGroups` returns fresh wrapper objects.
+  const groupKeys = createMemo<readonly (string | undefined)[]>(
+    () => groups().map((group) => group.label),
+    {
+      equals: (prev, next) =>
+        prev.length === next.length && prev.every((label, index) => label === next[index]),
+    },
+  );
+  const groupByKey = createMemo(() => new Map(groups().map((group) => [group.label, group])));
+
   createEffect(isOpen, (open) =>
     open && inputEl ? focusPaletteField(inputEl, () => opener) : undefined,
   );
@@ -144,6 +168,11 @@ export function CommandPalette(props: CommandPaletteProps) {
   const choose = (id: string) => {
     props.onSelect?.(id);
     props.onOpenChange?.(false);
+  };
+
+  const reveal = (command?: CommandPaletteItem) => {
+    if (virtual()) revealCommandLine(scroller, lines(), command);
+    else revealCommand(listId, command?.id);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -155,7 +184,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       return;
     }
     setActiveIndex(action.index);
-    revealCommand(listId, filtered()[action.index]?.id);
+    reveal(filtered()[action.index]);
     // The field names the highlighted command to assistive technology.
     inputEl?.focus();
   };
@@ -192,15 +221,18 @@ export function CommandPalette(props: CommandPaletteProps) {
                     setQuery(event.currentTarget.value);
                     tellQuery(event.currentTarget.value, props.onQueryChange);
                     setActiveIndex(0);
-                    revealCommand(listId);
+                    reveal();
                   }}
                 />
               </div>
               <div
                 id={listId}
+                ref={(element) => (list = element)}
                 role="listbox"
                 aria-label={props.label}
                 aria-busy={props.loading ? "true" : undefined}
+                data-virtual={virtual() ? "" : undefined}
+                style={rows.style()}
                 class={COMMAND_PALETTE_PARTS.list}
               >
                 <Show
@@ -209,21 +241,24 @@ export function CommandPalette(props: CommandPaletteProps) {
                 >
                   <For each={groupKeys()}>
                     {(groupLabel) => {
-                      const groupItems = createMemo(() => groupItemsByKey().get(groupLabel) ?? []);
+                      const groupItems = createMemo(
+                        () => groupByKey().get(groupLabel)?.items ?? [],
+                      );
                       return (
                         <div
                           role={groupLabel ? "group" : undefined}
                           aria-label={groupLabel}
                           class={COMMAND_PALETTE_PARTS.group}
                         >
-                          <Show when={groupLabel}>
-                            <div class={COMMAND_PALETTE_PARTS.groupLabel}>{groupLabel}</div>
+                          <Show when={groupByKey().get(groupLabel)?.named}>
+                            <div data-row="heading" class={COMMAND_PALETTE_PARTS.groupLabel}>
+                              {groupLabel}
+                            </div>
                           </Show>
                           <For each={groupItems()}>
                             {(item) => {
-                              const isActive = createMemo(
-                                () => (indexByItem().get(item) ?? -1) === clampedActive(),
-                              );
+                              const index = createMemo(() => indexByItem().get(item) ?? -1);
+                              const isActive = createMemo(() => index() === clampedActive());
                               return (
                                 <button
                                   id={`${listId}-${item.id}`}
@@ -233,11 +268,14 @@ export function CommandPalette(props: CommandPaletteProps) {
                                   tabindex={-1}
                                   aria-selected={isActive() ? "true" : "false"}
                                   aria-disabled={item.disabled ? "true" : undefined}
+                                  aria-setsize={virtual() ? filtered().length : undefined}
+                                  aria-posinset={virtual() ? index() + 1 : undefined}
+                                  data-row={item.description ? "described" : undefined}
                                   data-active={isActive() ? "true" : undefined}
                                   class={COMMAND_PALETTE_PARTS.item}
                                   onMouseMove={(event) => {
                                     if (!item.disabled && pointerMoved(event)) {
-                                      setActiveIndex(indexByItem().get(item) ?? -1);
+                                      setActiveIndex(index());
                                     }
                                   }}
                                   onClick={() => {

@@ -32,6 +32,7 @@ import {
   type TableCellEditSpec,
   type TableColumnSpec,
   type TableFilterSpec,
+  type TableRowGroup,
   type TableRowSpec,
   tablePage,
   toggleAllRows,
@@ -49,6 +50,14 @@ import {
   tableScroll,
   widestWords,
 } from "./tableLayout.ts";
+import {
+  createRowHeights,
+  drawnRuns,
+  FIRST_ROWS,
+  type RowsWindow,
+  rowsNear,
+  WINDOWED_ROWS_FROM,
+} from "./tableWindow.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
@@ -226,6 +235,9 @@ type EditingCell = {
  * button that asks for the rows sorted by it, ascending first and then the other way; the header
  * they are sorted by shows an arrow, and a screen reader hears the order after its name. The rows
  * are shown in the order given.
+ *
+ * A table of very many rows (`WINDOWED_ROWS_FROM`) draws only those near the view of the scroll
+ * view it is in, or of its own, and keeps the room of the others.
  */
 export function Table({
   label,
@@ -444,6 +456,16 @@ export function Table({
     stickyHeader,
   );
   const { frameRef, bodyRef, place, translateY } = usePageStick(stickyHeader);
+  const lines = useMemo(() => tableLines(visibleRows, groupedRows), [visibleRows, groupedRows]);
+  const windowed = visibleRows.length >= WINDOWED_ROWS_FROM;
+  const { rowsRef, runs, followRows } = useRowsNear({
+    ids: lines.ids,
+    windowed,
+    scrolls,
+    layout,
+    kept: editingCell ? `row:${editingCell.rowId}` : undefined,
+    frameRef,
+  });
 
   const hideableColumns = useMemo(
     () => columns.filter((column) => column.hideable !== false),
@@ -454,7 +476,7 @@ export function Table({
     const isEditingRow = editingCell?.rowId === row.id;
     return (
       <Row
-        key={row.id}
+        key={`row:${row.id}`}
         row={row}
         columns={visibleColumns}
         cells={layout.cells}
@@ -479,6 +501,28 @@ export function Table({
       />
     );
   };
+
+  const renderLine = (line: TableLine) =>
+    "row" in line ? (
+      renderRow(line.row)
+    ) : (
+      <View
+        key={`group:${line.group}`}
+        role="row"
+        style={[
+          styles.groupHeader,
+          styles.divided,
+          {
+            borderColor: colors.tableBorder,
+            backgroundColor: colors.tableHeaderBackground,
+          },
+        ]}
+      >
+        <Text variant="label" style={{ color: colors.tableHeaderText }}>
+          {`${line.group} (${line.count})`}
+        </Text>
+      </View>
+    );
 
   const headerCells = visibleColumns.map(({ column }, visibleIndex) => {
     const flex = layout.cells[visibleIndex];
@@ -610,29 +654,16 @@ export function Table({
           {empty}
         </Text>
       </View>
-    ) : groupedRows ? (
-      groupedRows.map((group) => (
-        <View key={group.key}>
-          <View
-            role="row"
-            style={[
-              styles.groupHeader,
-              styles.divided,
-              {
-                borderColor: colors.tableBorder,
-                backgroundColor: colors.tableHeaderBackground,
-              },
-            ]}
-          >
-            <Text variant="label" style={{ color: colors.tableHeaderText }}>
-              {`${group.key} (${group.rows.length})`}
-            </Text>
-          </View>
-          {group.rows.map(renderRow)}
-        </View>
-      ))
+    ) : windowed ? (
+      <View ref={rowsRef} collapsable={false} onLayout={followRows}>
+        {runs.map(({ start, end, room: left }, index) => [
+          // Always there, so that each child is either the room before a run or one of its rows.
+          <View key={`room:${index}`} collapsable={false} style={{ height: left }} />,
+          lines.all.slice(start, end).map(renderLine),
+        ])}
+      </View>
     ) : (
-      visibleRows.map(renderRow)
+      lines.all.map(renderLine)
     );
 
   const body = (
@@ -927,6 +958,148 @@ function usePageStick(enabled: boolean) {
     [enabled, scrollY, from, room],
   );
   return { frameRef, bodyRef, place, translateY };
+}
+
+/** What a table has under its header: its rows, and the names of their groups between them. */
+type TableLine = { row: TableRow } | { group: string; count: number };
+
+function tableLines(
+  rows: readonly TableRow[],
+  groups: readonly TableRowGroup<TableRow>[] | null,
+): { all: TableLine[]; ids: string[] } {
+  const all: TableLine[] = groups
+    ? groups.flatMap((group): TableLine[] => [
+        { group: group.key, count: group.rows.length },
+        ...group.rows.map((row) => ({ row })),
+      ])
+    : rows.map((row) => ({ row }));
+  // As the lines' keys are.
+  const ids = all.map((line) => ("row" in line ? `row:${line.row.id}` : `group:${line.group}`));
+  return { all, ids };
+}
+
+const NO_ROWS: readonly string[] = [];
+
+/** The rows drawn, and where each of `ids` starts (`RowHeights.offsets`). */
+type Shown = RowsWindow & { ids: readonly string[] | undefined; offsets: Float64Array | undefined };
+
+/**
+ * Follows the scroll view that the rows go through, the table's own or the page's, and says which
+ * of them to draw: all of them where there is none.
+ */
+function useRowsNear({
+  ids,
+  windowed,
+  scrolls,
+  layout,
+  kept,
+  frameRef,
+}: {
+  ids: readonly string[];
+  windowed: boolean;
+  /** Whether the table scrolls its own rows. */
+  scrolls: boolean;
+  layout: TableColumnsLayout;
+  /** The row that stays drawn. */
+  kept: string | undefined;
+  frameRef: { readonly current: HostInstance | null };
+}) {
+  const rowsRef = useRef<HostInstance>(null);
+  const [heights] = useState(createRowHeights);
+  // With where each row starts, by the heights known as it was set: `heights` changes in place, of
+  // which nothing would tell a render.
+  const [shown, setShown] = useState<Shown>({ ...FIRST_ROWS, ids: undefined, offsets: undefined });
+  const offsets = useMemo(
+    () =>
+      shown.offsets && shown.ids === ids
+        ? shown.offsets
+        : heights.offsets(windowed ? ids : NO_ROWS),
+    [heights, windowed, ids, shown],
+  );
+  const runs = useMemo(
+    () => drawnRuns(offsets, shown, kept === undefined ? undefined : ids.indexOf(kept)),
+    [offsets, shown, kept, ids],
+  );
+
+  /** Takes the heights of the rows that are drawn. */
+  const measure = (): boolean => {
+    // Each run of rows is after the view that keeps the room before it.
+    const drawn = runs.flatMap(({ start, end }) => [undefined, ...ids.slice(start, end)]);
+    const measured = Array.from(rowsRef.current?.children ?? [], (view, index) => {
+      const id = drawn[index];
+      return [id ?? "", id === undefined ? 0 : view.getBoundingClientRect().height] as const;
+    });
+    return heights.measure(measured);
+  };
+
+  const follow = (scrolled?: number, moved = false) => {
+    const rows = rowsRef.current;
+    const scroller = scrollerOf(scrolls ? rows : frameRef.current);
+    const near = (): RowsWindow => {
+      if (!rows || !scroller) return { start: 0, end: ids.length };
+      const view = scroller.getBoundingClientRect();
+      // From the start of what scrolls, since an event tells of a scroll before the views do.
+      const from = rows.getBoundingClientRect().y - view.y + scroller.scrollTop;
+      return rowsNear(heights.offsets(ids), (scrolled ?? scroller.scrollTop) - from, view.height);
+    };
+    const next = near();
+    if (!moved && next.start === shown.start && next.end === shown.end) return;
+    // Before some of them go, as their room has to be as tall as they were.
+    measure();
+    setShown({ ...next, ids, offsets: heights.offsets(ids) });
+  };
+
+  // The rows are as tall as the columns make them.
+  const laidOutRef = useRef<TableColumnsLayout>(undefined);
+  useLayoutEffect(() => {
+    if (!windowed) return;
+    const resized = laidOutRef.current !== layout;
+    laidOutRef.current = layout;
+    if (resized) {
+      heights.clear();
+      measure();
+    }
+    follow(undefined, resized || shown.ids !== ids);
+  });
+
+  const followRef = useLatest(follow);
+  const scrollY = useAnimated(0);
+  const across = layout.across !== undefined;
+  useEffect(() => {
+    if (!windowed) return;
+    const scroller = scrollerOf(scrolls ? rowsRef.current : frameRef.current);
+    if (!scroller) return;
+    // The animations' event, since a scroll view sends the other as often as its app asks.
+    const attached = Animated.attachNativeEvent(
+      scroller,
+      "onScroll",
+      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+      undefined,
+    );
+    // Once a frame: where rows take longer to draw than to scroll past, the events queue up, and
+    // only the last of them says which rows are wanted.
+    let frame: number | undefined;
+    let scrolled = 0;
+    const listener = scrollY.addListener(({ value }) => {
+      scrolled = value;
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        followRef.current(scrolled);
+      });
+    });
+    followRef.current();
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      scrollY.removeListener(listener);
+      attached.detach();
+    };
+    // Other views are drawn once the table scrolls sideways, `across`.
+  }, [windowed, scrolls, across, frameRef, followRef, scrollY]);
+
+  // A screen that was hidden, where nothing has a size, tells its views once it is shown.
+  const followRows = () => followRef.current();
+  return { rowsRef, runs, followRows };
 }
 
 type RowProps = {

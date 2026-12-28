@@ -259,6 +259,7 @@ What costs most where there are many of something is kept low by the components 
 - A Select or a Menu draws its rows only while its sheet is open, and a list long enough to scroll well past the screen (more rows than fill the screen's height) through a `FlatList`, so that a list of hundreds opens as fast as one of a dozen. Choosing draws again the rows whose check mark changed.
 - An Accordion draws the body of an item from the first time it opens, and keeps it from then on. Pass the same `items` from one render to the next where they have not changed: an item is drawn again only when its own entry or its open state changes.
 - A calendar draws again the days whose marks changed, not the month.
+- A Table with 100 rows or more draws those near the view of the scroll view it is in, or of its own where `style` bounds its height, and keeps the room of the others. Scrolled faster than the JavaScript thread draws, it shows that room for a moment, as a `FlatList` does. In no scroll view it draws them all, so put a long one in a `ScrollView`, not in a view that cuts it off.
 - Every component that moves asks the system once, together, whether the person wants less motion.
 
 ### Measuring rendering
@@ -271,5 +272,6 @@ The Expo app of this repository has a screen that measures the components, for c
 | `/bench?case=accordion` | An accordion of 24 items with six rows each; twelve are opened, closed and opened again | The time to draw it, the time of each change, and the frames the JavaScript thread got meanwhile |
 | `/bench?case=select` | A Select with 300 options: closed while its owner renders 100 times, then open | The time of a render while closed, the time to draw the open list, and the frames the UI thread got while the sheet came in |
 | `/bench?case=calendar` | A DatePicker with its calendar open, whose chosen day moves 28 times | The time to draw the month again for each change |
+| `/bench?case=table` | A Table of 1,000 rows in a page: 20 are selected one by one, then the page scrolls to its end as flings do | The time to draw it, the time of each selection, and the frames the JavaScript thread got while it scrolled |
 
 A case starts by itself and ends with one `XDS_BENCH` line of JSON, on the screen and in the device's log. Changing anything in the address, such as `&run=2`, runs it again. On the iOS simulator, `xcrun simctl openurl booted "exp://<host>:8081/--/bench?case=select"` opens a case in Expo Go, and `xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "XDS_BENCH"'` prints the lines. Times are of the JavaScript thread, from the start of the render to the end of the commit; a simulator's are for comparing with each other, not with a phone's.

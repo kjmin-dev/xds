@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { COMMAND_COUNT, WIDE } from "../scenarios/command-palette.ts";
 import {
   fromTheApp,
   hiddenFromAssistiveTechnology,
@@ -67,6 +68,111 @@ export function describeCommandPalette(mount: Mount) {
       await input.fill("go");
       await expect.element(option("Go to 0")).toHaveAttribute("aria-selected", "true");
       await expect.poll(() => inView("Go to 0")).toBe(true);
+    });
+
+    // behavior: CommandPalette.drawsRowsInView
+    describe("of very many commands", () => {
+      const open = async () => {
+        await mount("command-palette");
+        await page.getByRole("button", { name: "Load thousands" }).click();
+        await page.getByRole("button", { name: "Open palette" }).click();
+        const input = page.getByRole("combobox", { name: "Command palette" });
+        await expect.element(input).toHaveFocus();
+        const list = page.getByRole("listbox", { name: "Command palette" });
+        return { input, list, scroller: list.element() };
+      };
+      const drawn = () => page.getByRole("option").elements();
+      const command = (at: number) =>
+        page.getByRole("option", { name: new RegExp(`^Page ${at}(?!\\d)`) });
+      const inView = (row: Element, scroller: Element) => {
+        const box = row.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        return box.top >= view.top - 1 && box.bottom <= view.bottom + 1;
+      };
+
+      test("draws the rows in view, and each says where it is among them all", async () => {
+        const { list, scroller } = await open();
+        await expect.element(command(0)).toHaveAttribute("aria-posinset", "1");
+        await expect.element(command(0)).toHaveAttribute("aria-setsize", String(COMMAND_COUNT));
+        expect(drawn().length).toBeGreaterThan(8);
+        expect(drawn().length).toBeLessThan(60);
+        // The list is as long as if every row were drawn, wherever it is scrolled to.
+        const { scrollHeight } = scroller;
+        expect(scrollHeight).toBeGreaterThan(COMMAND_COUNT * 40);
+        expect(scroller.clientHeight).toBeLessThan(400);
+        for (const share of [0.25, 0.6, 1, 0]) {
+          scroller.scrollTop = share * scrollHeight;
+          await expect
+            .poll(() => drawn().filter((row) => inView(row, scroller)).length)
+            .toBeGreaterThan(3);
+          await wait(50);
+          expect(Math.abs(scroller.scrollHeight - scrollHeight)).toBeLessThan(6);
+          expect(drawn().length).toBeLessThan(60);
+        }
+        await expect.element(list.getByText("Chapter 1", { exact: true })).toBeVisible();
+      });
+
+      test("the keys reach every command, drawn and in view", async () => {
+        const { input, scroller } = await open();
+        const highlighted = async (at: number) => {
+          const row = command(at);
+          await expect.element(row).toHaveAttribute("aria-selected", "true");
+          await expect.element(row).toHaveAttribute("aria-posinset", String(at + 1));
+          await expect.poll(() => inView(row.element(), scroller)).toBe(true);
+          await expect.element(input).toHaveAttribute("aria-activedescendant", row.element().id);
+        };
+        await userEvent.keyboard("{End}");
+        await highlighted(COMMAND_COUNT - 1);
+        await expect.element(command(0)).not.toBeInTheDocument();
+        await userEvent.keyboard("{ArrowUp}");
+        await highlighted(COMMAND_COUNT - 2);
+        await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+        await highlighted(0);
+        expect(scroller.scrollTop).toBe(0);
+        for (let step = 0; step < 30; step += 1) await userEvent.keyboard("{ArrowDown}");
+        await highlighted(30);
+        await userEvent.keyboard("{Enter}");
+        await expect.element(page.getByText("Picked: page-30")).toBeVisible();
+      });
+
+      test("the commands keep the names of their groups", async () => {
+        const { list, scroller } = await open();
+        const chapter = page.getByRole("group", { name: "Chapter 2" });
+        const name = list.getByText("Chapter 2", { exact: true });
+        await expect.element(name).not.toBeInTheDocument();
+        await userEvent.keyboard("{End}");
+        // As far as the second chapter's name, whose group begins with it.
+        const { scrollHeight } = scroller;
+        for (let top = scrollHeight * 0.2; !name.query() && top < scrollHeight; top += 400) {
+          scroller.scrollTop = top;
+          await wait(30);
+        }
+        await expect.element(name).toBeInTheDocument();
+        expect(chapter.element().contains(name.element())).toBe(true);
+        expect(chapter.element().contains(command(300).element())).toBe(true);
+        expect(chapter.element().contains(command(299).query())).toBe(false);
+        // Past its name the group still says it.
+        scroller.scrollTop += 2000;
+        await expect.element(name).not.toBeInTheDocument();
+        await expect.element(chapter).toBeInTheDocument();
+      });
+
+      test("a search starts from its first answer, and what does not fit stays on a line", async () => {
+        const { input, scroller } = await open();
+        await userEvent.keyboard("{End}");
+        await expect.element(command(COMMAND_COUNT - 1)).toBeInTheDocument();
+        await input.fill("page");
+        await expect.element(command(0)).toHaveAttribute("aria-selected", "true");
+        await expect.poll(() => scroller.scrollTop).toBe(0);
+        // Its group comes last then, and it first of its rank.
+        await input.fill("wide help");
+        const wide = page.getByRole("option", { name: /^Wide page/ });
+        await expect.element(wide).toHaveAttribute("aria-posinset", "1");
+        await expect.element(wide).toHaveAttribute("aria-setsize", "1");
+        expect(wide.element().getBoundingClientRect().height).toBeLessThan(70);
+        await userEvent.keyboard("{Enter}");
+        await expect.element(page.getByText(`Picked: page-${WIDE}`)).toBeVisible();
+      });
     });
 
     test("its shortcut opens it, closes it, and opens it again", async () => {

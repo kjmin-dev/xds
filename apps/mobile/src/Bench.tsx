@@ -16,12 +16,19 @@ import {
   ListRow,
   Select,
   Switch,
+  Table,
   Text,
   themed,
   useColors,
 } from "@acme/ui-native";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text as NativeText, View } from "react-native";
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text as NativeText,
+  View,
+} from "react-native";
 import { useFrameCallback, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -37,6 +44,7 @@ const CASES: Record<string, (props: CaseProps) => ReactNode> = {
   accordion: AccordionCase,
   select: SelectCase,
   calendar: CalendarCase,
+  table: TableCase,
 };
 
 export function Bench({ name, compiled }: { name: string | undefined; compiled: boolean }) {
@@ -371,6 +379,74 @@ function SelectCase({ onResult }: CaseProps) {
         />
       </Timed>
     </View>
+  );
+}
+
+// ---------------------------------------------------------------- table
+
+const FILES = Array.from({ length: 1000 }, (_, index) => ({
+  id: `file-${index}`,
+  cells: [`Report ${index + 1}`, "Ada Lovelace", `${(index * 37) % 900} KB`],
+}));
+const FILE_COLUMNS = [
+  { key: "name", label: "Name" },
+  { key: "owner", label: "Owner" },
+  { key: "size", label: "Size", align: "end" as const },
+];
+const SELECTIONS = 20;
+/** The page is scrolled as flings do, some 1,500 points in a third of a second, one after another. */
+const SCROLL_MS = 350;
+const SCROLLS = 30;
+
+/**
+ * A table of 1,000 rows in a page. Its rows are selected one by one: the time to draw it, and the
+ * time of each change. Then the page is scrolled to its end: the frames the JavaScript thread got
+ * meanwhile, with the other rows to draw.
+ */
+function TableCase({ onResult }: CaseProps) {
+  "use no memo";
+  const commits = useRef<number[]>([]);
+  const page = useRef<ScrollViewInstance>(null);
+  const height = useRef(0);
+  const gaps = useScriptFrames();
+  const selected = useSteps(SELECTIONS, 50, () => {
+    const [mount = 0, ...changes] = commits.current;
+    const settled = gaps.current.length;
+    let move = 0;
+    const timer = setInterval(() => {
+      move += 1;
+      if (move <= SCROLLS) {
+        page.current?.scrollTo({ y: (height.current * move) / SCROLLS, animated: true });
+        return;
+      }
+      clearInterval(timer);
+      onResult({
+        mountMs: round(mount),
+        select: summary(changes),
+        scriptFrames: frames(gaps.current.slice(settled)),
+      });
+    }, SCROLL_MS);
+  });
+  const styles = useStyles();
+  return (
+    <ScrollView
+      ref={page}
+      contentContainerStyle={styles.page}
+      onContentSizeChange={(_, size) => {
+        height.current = size;
+      }}
+    >
+      <Timed onCommit={(ms) => commits.current.push(ms)}>
+        <Table
+          label="Files"
+          columns={FILE_COLUMNS}
+          rows={FILES}
+          selectable
+          selectedRows={FILES.slice(0, selected).map(({ id }) => id)}
+          onSelectedRowsChange={ignore}
+        />
+      </Timed>
+    </ScrollView>
   );
 }
 

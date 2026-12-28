@@ -253,13 +253,19 @@ export {
 } from "./combobox.ts";
 export {
   COMMAND_PALETTE_PARTS,
+  COMMAND_PALETTE_ROWS,
   type CommandPaletteAction,
   type CommandPaletteBaseProps,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  type CommandPaletteLine,
   commandIndexMap,
+  commandLines,
   commandPaletteKey,
   commandPaletteOptions,
+  createCommandScroller,
+  type DrawnCommandGroup,
+  drawnCommandGroups,
   filterCommands,
   firstEnabledCommandIndex,
   focusPaletteField,
@@ -269,6 +275,7 @@ export {
   nextEnabledCommandIndex,
   pointerMoved,
   revealCommand,
+  revealCommandLine,
 } from "./command-palette.ts";
 export { type CompositionKey, isCompositionKey } from "./composition.ts";
 export {
@@ -945,6 +952,7 @@ export {
   isVirtualTable,
   NO_ROWS,
   pageRowValue,
+  type RowHeights,
   type RowScroller,
   type RowScrollerOptions,
   type RowView,

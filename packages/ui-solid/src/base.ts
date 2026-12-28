@@ -37,6 +37,7 @@ export {
   type IconName,
   motion,
   normalizeHex,
+  size,
   space,
   typography,
 } from "@acme/tokens";
@@ -106,6 +107,8 @@ export {
   PRESSABLE_ROW,
   pictureClass,
   prefersReducedMotion,
+  type RowHeights,
+  type RowScroller,
   readCssMs,
   readCssPx,
   type SelectOption,

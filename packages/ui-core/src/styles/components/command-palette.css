@@ -75,6 +75,25 @@
     gap: var(--acme-space-1);
   }
 
+  /* A long list draws only the rows in view, and its groups keep the room of the others: as
+     padding of its own it would hold the list open past its greatest height. */
+  .acme-command-palette__list[data-virtual] > .acme-command-palette__group:first-child {
+    padding-block-start: var(--acme-rows-before, 0px);
+  }
+
+  .acme-command-palette__list[data-virtual] > .acme-command-palette__group:last-child {
+    padding-block-end: var(--acme-rows-after, 0px);
+  }
+
+  /* Where a row is follows from its kind, so nothing in it wraps. */
+  .acme-command-palette__list[data-virtual] .acme-command-palette__group-label,
+  .acme-command-palette__list[data-virtual] .acme-command-palette__item-label,
+  .acme-command-palette__list[data-virtual] .acme-command-palette__item-description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .acme-command-palette__group {
     display: flex;
     flex-direction: column;

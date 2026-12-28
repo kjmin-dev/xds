@@ -1,5 +1,7 @@
+import { size, space, typography } from "@acme/tokens";
 import { type CompositionKey, isCompositionKey } from "./composition.ts";
 import { leaveEscapeToFields } from "./escape.ts";
+import { createRowScroller, type RowHeights, type RowScroller } from "./virtual-rows.ts";
 
 export type CommandPaletteItem = {
   id: string;
@@ -147,6 +149,78 @@ export function groupCommands(commands: readonly CommandPaletteItem[]): CommandP
     group.items.push(item);
   }
   return groups;
+}
+
+/**
+ * A line of a palette's list: the name of a group, or a command. A long palette draws only the
+ * lines in view (`isVirtual`), and works out from what each holds where it is.
+ */
+export type CommandPaletteLine =
+  | { readonly heading: string }
+  | { readonly item: CommandPaletteItem; readonly description: string | undefined };
+
+/** The lines of a list of `commands`, which are in the order of `filterCommands`. */
+export function commandLines(commands: readonly CommandPaletteItem[]): CommandPaletteLine[] {
+  const lines: CommandPaletteLine[] = [];
+  let group: string | undefined;
+  for (const item of commands) {
+    if (item.group && item.group !== group) lines.push({ heading: item.group });
+    group = item.group;
+    lines.push({ item, description: item.description });
+  }
+  return lines;
+}
+
+/** A group of the lines drawn: its commands among them, and whether its name is there too. */
+export type DrawnCommandGroup = CommandPaletteGroup & { named: boolean };
+
+/** The lines drawn, group by group. The first may have its name, and commands, out of view. */
+export function drawnCommandGroups(lines: readonly CommandPaletteLine[]): DrawnCommandGroup[] {
+  const groups: DrawnCommandGroup[] = [];
+  for (const line of lines) {
+    const label = "heading" in line ? line.heading : line.item.group;
+    let last = groups.at(-1);
+    if (!last || last.label !== label) {
+      last = { label, items: [], named: false };
+      groups.push(last);
+    }
+    if ("heading" in line) last.named = true;
+    else last.items.push(line.item);
+  }
+  return groups;
+}
+
+/** The rows of a palette's list, in order: what measures them and finds them in the page. */
+export const COMMAND_PALETTE_ROWS = `.${COMMAND_PALETTE_PARTS.groupLabel}, .${COMMAND_PALETTE_PARTS.item}`;
+
+const GAP = space[1];
+const COMMAND_HEIGHT = Math.max(size.pointer.controlMd, typography.body.lineHeight + 2 * space[2]);
+
+/** The tokens' heights for a pointer, each with the gap after it, until the rows are measured. */
+const ROW_HEIGHTS: RowHeights = {
+  plain: COMMAND_HEIGHT + GAP,
+  described: COMMAND_HEIGHT + space["0_5"] + typography.detail.lineHeight + GAP,
+  heading: typography.footnote.lineHeight + 2 * space[1] + GAP,
+};
+
+/** What follows the scrolling of a palette's list, for one that draws only the lines in view. */
+export function createCommandScroller(): RowScroller {
+  return createRowScroller({ heights: ROW_HEIGHTS, gaps: true });
+}
+
+/**
+ * `revealCommand` for a list that draws only the lines in view: the highlighted command, of place
+ * `index` among `commands`, may not be drawn yet.
+ */
+export function revealCommandLine(
+  scroller: RowScroller,
+  lines: readonly CommandPaletteLine[],
+  command?: CommandPaletteItem,
+): void {
+  const line = lines.findIndex((candidate) => "item" in candidate && candidate.item === command);
+  const first = lines.findIndex((candidate) => "item" in candidate);
+  // The first command brings the name over it too, as the first answer to a new search does.
+  scroller.reveal({ index: command === undefined || line === first ? 0 : line });
 }
 
 export function nextEnabledCommandIndex(

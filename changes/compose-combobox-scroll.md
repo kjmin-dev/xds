@@ -1,1 +1,0 @@
-- **Combobox** — In Compose with a pointer, the list scrolls to the option the arrow keys are on: they went on below its edge, where nothing showed which one Enter would choose. It draws only the rows in view, as a Select's does, and a key pressed before the list was drawn again counts too: Down and Enter in quick succession chose the option before.

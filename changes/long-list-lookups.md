@@ -1,1 +1,0 @@
-- **Table and Select** — A long table draws faster with many rows chosen or expanded in the Vue and Svelte libraries, and with many rows expanded or many groups in the GPUI library. So does a Select with `multiple` in every web library, with many of its options chosen.

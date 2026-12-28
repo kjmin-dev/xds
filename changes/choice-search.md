@@ -1,1 +1,0 @@
-- **Combobox and CommandPalette** — An app can search by itself, such as on a server: `onQueryChange` tells it what is typed, `filter` off lists what it answers as it is, and `loading` says that an answer is on its way. An option chosen from an earlier answer keeps its name in the field.

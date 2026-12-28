@@ -1,2 +1,0 @@
-- **DatePicker, DateRangePicker, TimePicker, Combobox and ToggleGroup** — On the web a form no longer submits the value of one that is `disabled`, as it does not for the other fields.
-- **TagInput** — On the web a comma typed while an input method is still composing the last syllable, as in Korean, makes the tag, where it was left in the field as text.

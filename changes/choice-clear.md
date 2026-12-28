@@ -1,1 +1,0 @@
-- **Select, Combobox, DatePicker, DateRangePicker and TimePicker** — `clearable` puts a control in the field that takes the choice away, and `onClear` tells the app.

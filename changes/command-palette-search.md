@@ -1,1 +1,0 @@
-- **CommandPalette** — Finds a command by its words in any order and puts the best answers first: a command whose label starts with what was typed, then those with words that start with it, and those that hold it only in their help, group or keywords last. On the web, GPUI and NSH, where the search now also ignores accents.

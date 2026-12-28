@@ -9,5 +9,6 @@ export function tooltip(): Screen {
       ui.IconButton({ icon: search, label: "Search" }),
     ),
     ui.Tooltip({ label: "Export as a spreadsheet" }, ui.Button({ iconStart: download }, "Export")),
+    ui.Tooltip({ label: "Opens the terms of use" }, ui.Link({ href: "#terms" }, "Terms")),
   ]);
 }

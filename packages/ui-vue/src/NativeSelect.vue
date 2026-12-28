@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<NativeSelectProps>(), {
   value: undefined,
   placeholder: undefined,
   size: undefined,
+  name: undefined,
   disabled: false,
   error: undefined,
 });
@@ -70,6 +71,7 @@ const onSelectChange = (event: Event) => {
         ref="select"
         :class="NATIVE_SELECT_PARTS.select"
         :value="value"
+        :name="name"
         :disabled="disabled"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="error ? errorId : undefined"

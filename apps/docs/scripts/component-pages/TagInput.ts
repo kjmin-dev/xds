@@ -26,6 +26,11 @@ export const TagInputPage: Component = {
       description: "Allows duplicate tag entries; defaults to false.",
     },
     { name: "disabled", type: "boolean", description: "Disables adding or removing tags." },
+    {
+      name: "name",
+      type: "string",
+      description: "Web only. The name it is submitted under with a form, once for every tag.",
+    },
     { name: "size", type: '"sm" | "md"', description: "Defaults to `md`." },
     {
       name: "removeLabel",

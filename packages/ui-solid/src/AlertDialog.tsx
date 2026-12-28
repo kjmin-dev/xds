@@ -5,6 +5,7 @@ import {
   buttonClass,
   captureFocusOrigin,
   classes,
+  focusOnClose,
   rootPart,
   trackPointerFocus,
 } from "@acme/ui-core";
@@ -72,7 +73,7 @@ export function AlertDialog(props: AlertDialogProps) {
     ...alertDialogOptions({ open: props.open, loading: loading(), cancel: handleCancel }),
     initialFocusEl: () => cancelButton ?? null,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
-    finalFocusEl: () => (opener?.isConnected ? opener : null),
+    finalFocusEl: () => focusOnClose(opener, props.returnFocus),
   }));
   const api = createMemo(() => dialog.connect(service, normalizeProps));
   const isOpen = createMemo(() => api().open);

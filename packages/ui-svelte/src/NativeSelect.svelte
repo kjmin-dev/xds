@@ -36,6 +36,7 @@
     options,
     placeholder,
     size: ownSize,
+    name,
     disabled = false,
     error,
     onChange,
@@ -80,6 +81,7 @@
       id={selectId}
       class={NATIVE_SELECT_PARTS.select}
       value={value.current}
+      {name}
       {disabled}
       aria-invalid={error ? "true" : undefined}
       aria-describedby={error ? errorId : undefined}

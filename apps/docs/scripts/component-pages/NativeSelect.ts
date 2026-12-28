@@ -44,6 +44,11 @@ export const NativeSelectPage: Component = {
       description: 'Control height. Defaults to `"md"`.',
     },
     { name: "disabled", type: "boolean", description: "Disables interaction." },
+    {
+      name: "name",
+      type: "string",
+      description: "Web only. The name it is submitted under with a form.",
+    },
     { name: "error", type: "string", description: "Validation error message." },
     {
       name: "onChange",

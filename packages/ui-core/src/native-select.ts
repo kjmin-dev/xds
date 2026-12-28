@@ -12,6 +12,8 @@ export type NativeSelectBaseProps = {
   value?: string;
   placeholder?: string;
   size?: NativeSelectSize;
+  /** The name the choice is submitted under with a form. */
+  name?: string;
   disabled?: boolean;
   error?: string;
 };

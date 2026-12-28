@@ -167,6 +167,8 @@ pub struct DialogProps {
     pub actions: Prop<Option<Slot>>,
     /// A press outside it closes it, and so does Escape.
     pub dismissible: Prop<Option<bool>>,
+    /// Off, a press outside does not close it, though Escape and its close button do.
+    pub dismiss_on_press_outside: Prop<Option<bool>>,
 }
 
 /// The events of a [`Dialog`].
@@ -195,6 +197,9 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
         if let Some(value) = props.dismissible.get() {
             it = it.dismissible(value);
         }
+        if let Some(value) = props.dismiss_on_press_outside.get() {
+            it = it.dismiss_on_press_outside(value);
+        }
         it = it.on_close(move || cx.emit(DialogEvent::Close));
         it.into_element()
     })
@@ -218,6 +223,8 @@ pub struct DrawerProps {
     pub side: Prop<Option<DrawerSide>>,
     /// A press outside it closes it, and so does Escape.
     pub dismissible: Prop<Option<bool>>,
+    /// Off, a press outside does not close it, though Escape and its close button do.
+    pub dismiss_on_press_outside: Prop<Option<bool>>,
     /// What a screen reader calls its close action.
     pub close_label: Prop<Option<SharedString>>,
 }
@@ -250,6 +257,9 @@ pub fn Drawer(props: DrawerProps, cx: Scope<DrawerEvent>) -> impl IntoElement {
         }
         if let Some(value) = props.dismissible.get() {
             it = it.dismissible(value);
+        }
+        if let Some(value) = props.dismiss_on_press_outside.get() {
+            it = it.dismiss_on_press_outside(value);
         }
         if let Some(value) = props.close_label.get() {
             it = it.close_label(value);

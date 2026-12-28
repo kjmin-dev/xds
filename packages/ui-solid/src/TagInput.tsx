@@ -18,6 +18,7 @@ import {
 } from "@acme/ui-core";
 import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Chip } from "./Chip.tsx";
+import { resetWithForm } from "./controllable.ts";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -99,9 +100,17 @@ export function TagInput(props: TagInputProps) {
     }
   };
 
+  let root: HTMLDivElement | undefined;
+  resetWithForm(
+    () => root,
+    () => isControlled(props, "values"),
+    () => setUncontrolled([...(props.defaultValues ?? [])]),
+  );
+
   return (
     <div
       {...rootAttributes(props)}
+      ref={(element) => (root = element)}
       data-size={size()}
       data-invalid={props.error ? "true" : undefined}
       data-disabled={props.disabled ? "true" : undefined}
@@ -150,6 +159,12 @@ export function TagInput(props: TagInputProps) {
           onKeyDown={onKeyDown}
         />
       </div>
+      {/* What a form submits: every tag, and nothing of the text that is not one yet. */}
+      <Show when={props.name !== undefined}>
+        <For each={current()}>
+          {(tag) => <input type="hidden" name={props.name} value={tag} disabled={props.disabled} />}
+        </For>
+      </Show>
       <Show when={shown().length > 0}>
         <div
           id={listId}

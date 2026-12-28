@@ -20,6 +20,7 @@ class _PanelRoute extends PopupRoute<void> {
   _PanelRoute({
     required Widget content,
     required this.dismissible,
+    required this.dismissOnPressOutside,
     required this.scrim,
     required this.label,
     required this.duration,
@@ -29,7 +30,7 @@ class _PanelRoute extends PopupRoute<void> {
   }) : _content = ValueNotifier<Widget>(content);
   final ValueNotifier<Widget> _content;
   bool _disposed = false;
-  bool dismissible;
+  bool dismissible, dismissOnPressOutside;
   Color scrim;
   String label;
   final Duration duration;
@@ -41,7 +42,7 @@ class _PanelRoute extends PopupRoute<void> {
   @override
   Color get barrierColor => scrim;
   @override
-  bool get barrierDismissible => dismissible;
+  bool get barrierDismissible => dismissible && dismissOnPressOutside;
   @override
   String get barrierLabel => label;
   @override
@@ -92,13 +93,23 @@ class _PanelRoute extends PopupRoute<void> {
     );
   }
 
-  void update(Widget body, bool allow, Color color, String name) {
+  void update(
+    Widget body,
+    bool allow,
+    bool allowOutside,
+    Color color,
+    String name,
+  ) {
     if (_disposed) return;
     final routeChanged =
-        dismissible != allow || scrim != color || label != name;
+        dismissible != allow ||
+        dismissOnPressOutside != allowOutside ||
+        scrim != color ||
+        label != name;
     _content.value = body;
     if (routeChanged) {
       dismissible = allow;
+      dismissOnPressOutside = allowOutside;
       scrim = color;
       label = name;
       changedExternalState();
@@ -123,6 +134,7 @@ class ModalPanel extends StatefulWidget {
     required this.child,
     required this.entry,
     this.dismissible = true,
+    this.dismissOnPressOutside = true,
     this.glass = false,
     this.dims = true,
     required this.closeLabel,
@@ -131,7 +143,7 @@ class ModalPanel extends StatefulWidget {
 
   /// Whether the scrim is over the page. A panel that draws one of its own has none.
   final bool dims;
-  final bool open, dismissible, glass;
+  final bool open, dismissible, dismissOnPressOutside, glass;
   final VoidCallback onClose;
   final String closeLabel;
   final Widget child;
@@ -151,7 +163,7 @@ class _ModalPanelState extends State<ModalPanel> {
   bool? _lastPreview;
   bool? _lastTestSettings;
   bool? _lastCovers;
-  bool? _lastDismissible;
+  bool? _lastDismissible, _lastDismissOnPressOutside;
   Color? _lastScrim;
   String? _lastCloseLabel;
   ModalRoute<Object?>? _lastOwner;
@@ -204,6 +216,7 @@ class _ModalPanelState extends State<ModalPanel> {
     _lastTestSettings = _pendingTestSettings;
     _lastCovers = _pendingCovers;
     _lastDismissible = widget.dismissible;
+    _lastDismissOnPressOutside = widget.dismissOnPressOutside;
     _lastScrim = _scrim(_pendingTheme);
     _lastCloseLabel = widget.closeLabel;
     _lastOwner = _pendingOwner;
@@ -230,6 +243,7 @@ class _ModalPanelState extends State<ModalPanel> {
       route.update(
         _pendingContent,
         widget.dismissible,
+        widget.dismissOnPressOutside,
         _scrim(_pendingTheme),
         widget.closeLabel,
       );
@@ -238,6 +252,7 @@ class _ModalPanelState extends State<ModalPanel> {
       route = _PanelRoute(
         content: _pendingContent,
         dismissible: widget.dismissible,
+        dismissOnPressOutside: widget.dismissOnPressOutside,
         scrim: _scrim(_pendingTheme),
         label: widget.closeLabel,
         duration: _pendingTheme.reducedMotion
@@ -293,6 +308,7 @@ class _ModalPanelState extends State<ModalPanel> {
         _lastTestSettings == testSettings &&
         _lastCovers == covers &&
         _lastDismissible == widget.dismissible &&
+        _lastDismissOnPressOutside == widget.dismissOnPressOutside &&
         _lastScrim == _scrim(theme) &&
         _lastCloseLabel == widget.closeLabel &&
         identical(_lastOwner, owner);
@@ -583,9 +599,14 @@ class Dialog extends StatelessWidget {
     this.child,
     this.actions = const [],
     this.dismissible = true,
+    this.dismissOnPressOutside = true,
     this.closeLabel,
   });
   final bool open, dismissible;
+
+  /// Whether a press on the scrim closes it, while it is [dismissible]. Turn it off for a form that
+  /// a stray press should not lose: Escape and Back still close it.
+  final bool dismissOnPressOutside;
   final String title;
 
   /// What a screen reader says for the area outside the dialog: the `close` of the closest
@@ -604,6 +625,7 @@ class Dialog extends StatelessWidget {
       onClose: onClose,
       entry: PanelEntry.dialog,
       dismissible: dismissible,
+      dismissOnPressOutside: dismissOnPressOutside,
       closeLabel: closeLabel ?? Labels.of(context).close,
       // In the route, whose room is the screen's: the page may have none left for a keyboard.
       child: _DialogRoom(

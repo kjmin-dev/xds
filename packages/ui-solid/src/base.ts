@@ -20,6 +20,7 @@ export { composeRefs, createControllable, resetWithForm } from "./controllable.t
 export { keepChecked, keepValue } from "./controlled.ts";
 export { createConversationFeed } from "./conversation-feed.ts";
 export { modalPopover } from "./modal-popover.ts";
+export { createPanel } from "./panel.ts";
 export { createPicture } from "./picture.ts";
 export { Portal } from "./portal.tsx";
 export { createPresence } from "./presence.ts";
@@ -79,6 +80,8 @@ export {
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,
+  focusOnClose,
+  focusOnOpen,
   focusWithoutRing,
   type IconSize,
   initials,

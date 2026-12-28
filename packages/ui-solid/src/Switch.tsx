@@ -62,6 +62,7 @@ export function Switch(props: SwitchProps) {
         class="peer sr-only"
         checked={checked.value()}
         defaultChecked={controlled() ? checked.value() : defaultChecked()}
+        name={props.name}
         disabled={props.disabled}
         onChange={(event) => {
           checked.set(event.currentTarget.checked);

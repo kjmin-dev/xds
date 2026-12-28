@@ -9,6 +9,7 @@ import {
 } from "@acme/ui-core";
 import { type ReactNode, useId, useState } from "react";
 import { Icon } from "./Icon.tsx";
+import { usePanel } from "./panel.ts";
 import type { RootProps } from "./root.ts";
 
 export type CollapsibleProps = CollapsibleBaseProps &
@@ -17,7 +18,10 @@ export type CollapsibleProps = CollapsibleBaseProps &
     onOpenChange?: (open: boolean) => void;
   };
 
-/** Single-region disclosure toggled by a header button. */
+/**
+ * Single-region disclosure toggled by a header button. A closed body is hidden, but the browser's
+ * find in page still opens it unless it is `disabled`.
+ */
 export function Collapsible(props: CollapsibleProps) {
   const {
     title,
@@ -41,6 +45,14 @@ export function Collapsible(props: CollapsibleProps) {
     onOpenChange?.(next);
   };
 
+  const { panelRef, hidden } = usePanel(
+    open,
+    () => {
+      if (!open) toggle();
+    },
+    !disabled,
+  );
+
   return (
     <div
       {...rootAttributes(props)}
@@ -62,16 +74,19 @@ export function Collapsible(props: CollapsibleProps) {
           <Icon icon={chevronDown} size="sm" />
         </span>
       </button>
-      {open && (
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={triggerId}
-          className={COLLAPSIBLE_PARTS.panel}
-        >
-          <div className={COLLAPSIBLE_PARTS.content}>{children}</div>
-        </div>
-      )}
+      {/* A group and not a region, as an Accordion's body is: a page of these would fill the list
+          of landmarks. */}
+      <div
+        id={panelId}
+        ref={panelRef}
+        hidden={hidden}
+        role="group"
+        aria-labelledby={triggerId}
+        aria-hidden={open ? undefined : true}
+        className={COLLAPSIBLE_PARTS.panel}
+      >
+        <div className={COLLAPSIBLE_PARTS.content}>{children}</div>
+      </div>
     </div>
   );
 }

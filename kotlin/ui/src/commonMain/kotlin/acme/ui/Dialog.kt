@@ -59,6 +59,8 @@ import androidx.compose.ui.semantics.semantics
  * @param description What the dialog asks or tells, under the title.
  * @param dismissible False keeps Escape, Back and the scrim from closing the dialog, for a
  *   question that must be answered with one of the `actions`.
+ * @param dismissOnPressOutside False keeps a press on the scrim alone from closing the dialog, for
+ *   a form that a stray press should not lose. Escape and Back still close it.
  * @param actions Buttons, in a row at the end edge. Put the main action last.
  * @param content Under the description, and scrolls with it.
  */
@@ -70,6 +72,7 @@ fun Dialog(
     modifier: Modifier = Modifier,
     description: String? = null,
     dismissible: Boolean = true,
+    dismissOnPressOutside: Boolean = true,
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -93,6 +96,7 @@ fun Dialog(
 
     val requestClose by rememberUpdatedState(onClose)
     val mayClose by rememberUpdatedState(dismissible)
+    val closesOutside by rememberUpdatedState(dismissOnPressOutside)
     val closeLabel = LocalLabels.current.close
     val dismiss = { if (mayClose) requestClose() }
     WindowLayer(onDismiss = dismiss) {
@@ -105,7 +109,7 @@ fun Dialog(
                     .fillMaxSize()
                     .graphicsLayer { alpha = shown.value }
                     .background(colors.scrim)
-                    .pointerInput(Unit) { detectTapGestures { dismiss() } },
+                    .pointerInput(Unit) { detectTapGestures { if (closesOutside) dismiss() } },
             )
             Box(
                 Modifier

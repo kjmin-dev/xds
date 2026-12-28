@@ -61,6 +61,32 @@ export function captureFocusOrigin(exclude?: Element | null): HTMLElement | null
 }
 
 /**
+ * Where the focus goes as an overlay opens: `surface` itself, so that a screen reader reads its
+ * title first, unless a control inside took the focus as it was drawn. That is how an app starts a
+ * dialog of one field in the field (TextField's `autoFocus`), and moving the focus out again would
+ * undo it.
+ */
+export function focusOnOpen(surface: HTMLElement | null | undefined): HTMLElement | null {
+  const active = typeof document === "undefined" ? null : document.activeElement;
+  if (active instanceof HTMLElement && surface?.contains(active)) return active;
+  return surface ?? null;
+}
+
+/**
+ * Where the focus goes as an overlay closes: what `returnFocus` gives, or else `opener`, the
+ * control that had it before. Neither may still be on the page: a dialog that deletes a row takes
+ * the row's button with it.
+ */
+export function focusOnClose(
+  opener: HTMLElement | null,
+  returnFocus: (() => HTMLElement | null | undefined) | undefined,
+): HTMLElement | null {
+  const chosen = returnFocus?.();
+  if (chosen?.isConnected) return chosen;
+  return opener?.isConnected ? opener : null;
+}
+
+/**
  * Moves keyboard focus across enabled items matching `selector` within `container` on arrow,
  * Home, and End keys. Returns the newly focused element, or null when the key is not a roving
  * navigation key (or while IME composition / modifier keys are active).

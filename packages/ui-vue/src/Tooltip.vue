@@ -14,7 +14,7 @@ export type TooltipProps = TooltipBaseProps;
 const { variant, label, shortcut, placement = "top" } = defineProps<TooltipProps>();
 const options = useDefaults("Tooltip", () => ({ variant }));
 defineSlots<{
-  /** The control it describes: a Button or an IconButton. */
+  /** The control it describes: a Button, an IconButton or a Link. */
   default(): unknown;
 }>();
 </script>

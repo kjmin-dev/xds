@@ -13,6 +13,7 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::media::{IconSize, icon};
+use crate::components::pickers::fold_search;
 use crate::components::sheet::{LIST_SHARE, Row, SheetOptions, opener, row, sheet, trigger};
 use crate::components::typography::{Kbd, divider};
 use crate::defaults::defaults;
@@ -20,6 +21,27 @@ use crate::labels::labels;
 use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 use crate::variants::{TooltipVariant, TooltipVariantStyle};
+
+/// `over`, which places a panel in the window, on the scrim behind it, which hands a press on it to
+/// `on_press`. A view of its own under the panel: a press on the panel is none on the scrim.
+fn on_scrim(over: View, on_press: Option<Rc<dyn Fn()>>) -> AnyElement {
+    let mut scrim = view()
+        .test_id("scrim")
+        .absolute()
+        .inset_0()
+        .bg(token_color(|c| c.scrim))
+        // The pointer's alone: a screen reader has Escape and the close button.
+        .focusable(false)
+        .accessibility_elements_hidden(true);
+    if let Some(on_press) = on_press {
+        scrim = scrim.on_press(move || on_press());
+    }
+    view()
+        .flex_1()
+        .child(scrim)
+        .child(over.flex_1().pointer_events(PointerEvents::BoxNone))
+        .into_element()
+}
 
 /// Modal dialog with title, description, body, actions, and backdrop dismissal.
 pub struct Dialog {
@@ -29,6 +51,7 @@ pub struct Dialog {
     children: Vec<AnyElement>,
     actions: Vec<AnyElement>,
     dismissible: bool,
+    dismiss_on_press_outside: bool,
     on_close: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
 }
@@ -42,6 +65,7 @@ impl Dialog {
             children: Vec::new(),
             actions: Vec::new(),
             dismissible: true,
+            dismiss_on_press_outside: true,
             on_close: None,
             style: StyleRefinement::default(),
         }
@@ -69,6 +93,13 @@ impl Dialog {
 
     pub const fn dismissible(mut self, dismissible: bool) -> Self {
         self.dismissible = dismissible;
+        self
+    }
+
+    /// Whether a press outside asks to close, while the dialog is `dismissible`. Off, Escape and
+    /// the close button still do: for a form that a stray press should not lose.
+    pub const fn dismiss_on_press_outside(mut self, dismiss: bool) -> Self {
+        self.dismiss_on_press_outside = dismiss;
         self
     }
 
@@ -160,16 +191,15 @@ impl IntoElement for Dialog {
         }
 
         let panel = apply_style(panel, self.style);
+        let outside = on_close
+            .clone()
+            .filter(|_| self.dismissible && self.dismiss_on_press_outside);
         let mut dlg = nsh_core::element::modal()
             .close_on_escape(self.dismissible)
-            .child(
-                view()
-                    .flex_1()
-                    .items_center()
-                    .justify_center()
-                    .bg(token_color(|c| c.scrim))
-                    .child(panel),
-            );
+            .child(on_scrim(
+                view().items_center().justify_center().child(panel),
+                outside,
+            ));
         if self.dismissible
             && let Some(cb) = on_close
         {
@@ -341,6 +371,7 @@ pub struct Drawer {
     actions: Vec<AnyElement>,
     side: DrawerSide,
     dismissible: bool,
+    dismiss_on_press_outside: bool,
     close_label: Option<SharedString>,
     on_close: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
@@ -356,6 +387,7 @@ impl Drawer {
             actions: Vec::new(),
             side: DrawerSide::Right,
             dismissible: true,
+            dismiss_on_press_outside: true,
             close_label: None,
             on_close: None,
             style: StyleRefinement::default(),
@@ -389,6 +421,13 @@ impl Drawer {
 
     pub const fn dismissible(mut self, dismissible: bool) -> Self {
         self.dismissible = dismissible;
+        self
+    }
+
+    /// Whether a press outside asks to close, while the drawer is `dismissible`. Off, Escape and
+    /// the close button still do: for a form that a stray press should not lose.
+    pub const fn dismiss_on_press_outside(mut self, dismiss: bool) -> Self {
+        self.dismiss_on_press_outside = dismiss;
         self
     }
 
@@ -480,7 +519,10 @@ impl IntoElement for Drawer {
         }
 
         let panel = apply_style(panel, self.style);
-        let mut container = view().flex_1().flex_row().bg(token_color(|c| c.scrim));
+        let outside = on_close
+            .clone()
+            .filter(|_| self.dismissible && self.dismiss_on_press_outside);
+        let mut container = view().flex_row();
         container = match self.side {
             DrawerSide::Left => container.justify_start().child(panel),
             DrawerSide::Right => container.justify_end().child(panel),
@@ -488,7 +530,7 @@ impl IntoElement for Drawer {
 
         let mut dlg = nsh_core::element::modal()
             .close_on_escape(self.dismissible)
-            .child(container);
+            .child(on_scrim(container, outside));
         if self.dismissible
             && let Some(cb) = on_close
         {
@@ -1223,8 +1265,38 @@ enum CommandLine {
     Command(usize),
 }
 
+/// How well a command answers `words`, those of the query `needle`, from 0, the best: its label
+/// starts with the query, words of its label start with every one, its label holds every one, or
+/// they are in `all` it is searched by. `None` where one is in none of them. The same as the web's
+/// `commandRank`.
+fn command_rank(label: &str, all: &str, needle: &str, words: &[&str]) -> Option<usize> {
+    // A word of the label starts after anything but a letter or a digit.
+    let starts_word = |word: &str| {
+        label.match_indices(word).any(|(at, _)| {
+            !label[..at]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+        })
+    };
+    if !words.iter().all(|word| all.contains(word)) {
+        return None;
+    }
+    if label.starts_with(needle) {
+        return Some(0);
+    }
+    if words.iter().all(|word| starts_word(word)) {
+        return Some(1);
+    }
+    Some(if words.iter().all(|word| label.contains(word)) {
+        2
+    } else {
+        3
+    })
+}
+
 /// The commands at `found`, group by group, each under its name: the groups and the commands of
-/// each in the order they were given. The same as the web's `groupCommands`.
+/// each in the order they are in there. The same as the web's `groupCommands`.
 fn command_lines(commands: &[CommandPaletteItem], found: &[usize]) -> Vec<CommandLine> {
     let mut groups: Vec<(&Option<SharedString>, Vec<CommandLine>)> = Vec::new();
     let mut places: HashMap<&Option<SharedString>, usize> = HashMap::new();
@@ -1403,17 +1475,21 @@ impl IntoElement for CommandPalette {
         let on_open_change = self.on_open_change;
         let on_select = self.on_select;
 
-        let lowercase_labels: Rc<[String]> = cmds.iter().map(|c| c.label.to_lowercase()).collect();
+        let folded: Rc<[String]> = cmds.iter().map(|c| fold_search(&c.label)).collect();
         let filtered = {
             let cmds = cmds.clone();
             computed(move || {
-                let needle = query.get().to_lowercase();
-                let found: Vec<usize> = lowercase_labels
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(at, label)| label.contains(&needle).then_some(at))
-                    .collect();
-                Rc::new(command_lines(&cmds, &found))
+                let typed = fold_search(&query.get());
+                let words: Vec<&str> = typed.split_whitespace().collect();
+                let needle = words.join(" ");
+                // The best answers first; nothing typed, every label answers as well.
+                let mut ranked: [Vec<usize>; 4] = Default::default();
+                for (at, label) in folded.iter().enumerate() {
+                    if let Some(rank) = command_rank(label, label, &needle, &words) {
+                        ranked[rank].push(at);
+                    }
+                }
+                Rc::new(command_lines(&cmds, &ranked.concat()))
             })
         };
         // The command the arrow keys reached. Without one, Enter chooses the first.
@@ -1616,14 +1692,13 @@ impl IntoElement for CommandPalette {
         }
 
         let panel = apply_style(panel, self.style);
-        let mut dlg = nsh_core::element::modal().child(
-            view()
-                .flex_1()
-                .items_center()
-                .pt(px(80.0))
-                .bg(token_color(|c| c.scrim))
-                .child(panel),
-        );
+        let outside = on_open_change
+            .clone()
+            .map(|ask| -> Rc<dyn Fn()> { Rc::new(move || ask(false)) });
+        let mut dlg = nsh_core::element::modal().child(on_scrim(
+            view().items_center().pt(px(80.0)).child(panel),
+            outside,
+        ));
         if let Some(cb) = on_open_change {
             dlg = dlg.on_cancel(move || cb(false));
         }

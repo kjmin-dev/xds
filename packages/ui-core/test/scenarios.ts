@@ -33,7 +33,7 @@ import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { dateTimePicker } from "./scenarios/date-time-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
 import { descriptionList } from "./scenarios/description-list.ts";
-import { dialog } from "./scenarios/dialog.ts";
+import { dialog, dialogFocus } from "./scenarios/dialog.ts";
 import { diffView } from "./scenarios/diff-view.ts";
 import { disabledFields } from "./scenarios/disabled-fields.ts";
 import { drawer } from "./scenarios/drawer.ts";
@@ -52,6 +52,7 @@ import { message } from "./scenarios/message.ts";
 import { meter } from "./scenarios/meter.ts";
 import { nativeSelect } from "./scenarios/native-select.ts";
 import { numberField } from "./scenarios/number-field.ts";
+import { overlayContainer } from "./scenarios/overlay-container.ts";
 import { pagination } from "./scenarios/pagination.ts";
 import { parts } from "./scenarios/parts.ts";
 import { pinInput } from "./scenarios/pin-input.ts";
@@ -128,6 +129,7 @@ export const SCREENS = {
   defaults: defaults(),
   "description-list": descriptionList(),
   dialog: dialog(),
+  "dialog-focus": dialogFocus(),
   "diff-view": diffView(),
   "disabled-fields": disabledFields(),
   drawer: drawer(),
@@ -146,6 +148,7 @@ export const SCREENS = {
   meter: meter(),
   "native-select": nativeSelect(),
   "number-field": numberField(),
+  "overlay-container": overlayContainer(),
   pagination: pagination(),
   parts: parts(),
   "pin-input": pinInput(),

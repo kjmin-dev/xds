@@ -27,6 +27,7 @@ export { useConversationFeed } from "./conversation-feed.ts";
 export { useDefaults } from "./defaults.ts";
 export { useLabels } from "./labels.ts";
 export { useModalPopover } from "./modal-popover.ts";
+export { usePanel } from "./panel.ts";
 export { usePicture } from "./picture.ts";
 export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
@@ -85,6 +86,8 @@ export {
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,
+  focusOnClose,
+  focusOnOpen,
   focusWithoutRing,
   type IconSize,
   initials,

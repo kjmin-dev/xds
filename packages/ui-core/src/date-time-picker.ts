@@ -13,6 +13,8 @@ export type DateTimePickerBaseProps = {
   placeholder?: string;
   description?: string;
   error?: string;
+  /** The name the value is submitted under with a form, as `YYYY-MM-DDTHH:mm`. */
+  name?: string;
   disabled?: boolean;
   size?: DateTimePickerSize;
 };

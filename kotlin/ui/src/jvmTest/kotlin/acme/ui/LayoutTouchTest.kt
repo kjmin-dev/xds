@@ -161,6 +161,30 @@ class LayoutTouchTest {
         assertEquals(false, open)
     }
 
+    // behavior: Dialog.staysOnPressOutside
+    @Test
+    fun aPressOutsideClosesADialogUnlessItIsToldToStay() {
+        for (stays in listOf(false, true)) runComposeUiTest {
+            var closed = 0
+            show(Input.Pointer) {
+                Dialog(open = true, onClose = { closed++ }, title = "Rename", dismissOnPressOutside = !stays) {
+                    Text("Inside")
+                }
+            }
+            waitForIdle()
+            val dialog = onNode(hasPane("Rename"))
+            dialog.performTouchInput { click(center) }
+            assertEquals(0, closed)
+            dialog.performTouchInput { click(Offset(center.x, -8f)) }
+            waitForIdle()
+            assertEquals(if (stays) 0 else 1, closed)
+            // Escape and Back come from the window, which a test has none of; they ask as this does.
+            dialog.performSemanticsAction(SemanticsActions.Dismiss)
+            waitForIdle()
+            assertEquals(if (stays) 1 else 2, closed)
+        }
+    }
+
     private val pictures = listOf(
         LightboxItem("a", alt = "First", caption = "One"),
         LightboxItem("b", alt = "Second"),

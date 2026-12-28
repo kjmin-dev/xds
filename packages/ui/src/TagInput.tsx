@@ -17,8 +17,9 @@ import {
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
 } from "@acme/ui-core";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Chip } from "./Chip.tsx";
+import { useFormReset } from "./controllable.ts";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -46,6 +47,7 @@ export function TagInput(props: TagInputProps) {
     error,
     maxTags,
     allowDuplicates = false,
+    name,
     disabled = false,
     onValuesChange,
     className,
@@ -57,6 +59,8 @@ export function TagInput(props: TagInputProps) {
   const controlled = isControlled(props, "values");
   const [uncontrolled, setUncontrolled] = useState<string[]>([...defaultValues]);
   const current = controlled ? (props.values ?? []) : uncontrolled;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFormReset(rootRef, controlled, () => setUncontrolled([...defaultValues]));
   const [draft, setDraft] = useState("");
   const [list, setList] = useState<TagSuggestionState>(CLOSED);
   const inputId = useId();
@@ -113,6 +117,7 @@ export function TagInput(props: TagInputProps) {
   return (
     <div
       {...rootAttributes(props)}
+      ref={rootRef}
       data-size={size}
       data-invalid={error ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
@@ -160,6 +165,17 @@ export function TagInput(props: TagInputProps) {
           onKeyDown={onKeyDown}
         />
       </div>
+      {/* What a form submits: every tag, and nothing of the text that is not one yet. */}
+      {name !== undefined &&
+        current.map((tag, index) => (
+          <input
+            key={`${tag}-${index}`}
+            type="hidden"
+            name={name}
+            value={tag}
+            disabled={disabled}
+          />
+        ))}
       {shown.length > 0 && (
         <div id={listId} role="listbox" aria-label={label} className={TAG_INPUT_PARTS.suggestions}>
           {shown.map((item, index) => (

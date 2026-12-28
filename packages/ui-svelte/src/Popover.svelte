@@ -24,7 +24,7 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
-  import { leaveEscapeToFields, POPOVER_PARTS, readCssPx } from "@acme/ui-core";
+  import { focusOnOpen, leaveEscapeToFields, POPOVER_PARTS, readCssPx } from "@acme/ui-core";
   import * as popover from "@zag-js/popover";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
@@ -67,7 +67,7 @@
     onEscapeKeyDown: leaveEscapeToFields,
     // The surface itself rather than its first control: a screen reader then reads the title
     // first, and the close button is the next stop.
-    initialFocusEl: () => content ?? null,
+    initialFocusEl: () => focusOnOpen(content),
   }));
   const api = $derived(popover.connect(service, normalizeProps));
   // Added to the control's own class; the trigger looks pressed while it is open.

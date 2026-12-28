@@ -39,6 +39,7 @@ export function Switch(props: SwitchProps) {
     onBlur,
     ref,
     label,
+    name,
     disabled = false,
     className,
     style,
@@ -65,6 +66,7 @@ export function Switch(props: SwitchProps) {
         aria-checked={checked}
         className="peer sr-only"
         checked={checked}
+        name={name}
         disabled={disabled}
         onChange={(event) => setChecked(event.target.checked)}
         onFocus={onFocus}

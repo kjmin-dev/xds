@@ -33,7 +33,7 @@ const {
 // `onOpenChange`.
 const emit = defineEmits<{ "update:open": [open: boolean]; openChange: [open: boolean] }>();
 defineSlots<{
-  /** The control that opens it: a Button or an IconButton. */
+  /** The control that opens it: a Button, an IconButton or a Link. */
   trigger(): unknown;
   /** What it holds: a few lines of text, a short form, actions. */
   default?(): unknown;

@@ -5,6 +5,7 @@ import {
   buttonClass,
   captureFocusOrigin,
   classes,
+  focusOnClose,
   rootAttributes,
   rootPart,
   trackPointerFocus,
@@ -39,6 +40,7 @@ export function AlertDialog(props: AlertDialogProps) {
     title,
     description,
     loading = false,
+    returnFocus,
     onConfirm,
     onCancel,
     onOpenChange,
@@ -77,7 +79,7 @@ export function AlertDialog(props: AlertDialogProps) {
     ...alertDialogOptions({ open, loading, cancel: handleCancel }),
     initialFocusEl: () => cancelButton.current,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
-    finalFocusEl: () => (opener.current?.isConnected ? opener.current : null),
+    finalFocusEl: () => focusOnClose(opener.current, returnFocus),
   });
   const api = dialog.connect(service, normalizeProps);
   if (!api.open) return null;

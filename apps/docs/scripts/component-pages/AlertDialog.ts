@@ -25,6 +25,12 @@ export const AlertDialogPage: Component = {
       description: "Shows a spinner on confirm and blocks dismissal.",
     },
     {
+      name: "returnFocus",
+      type: "() => HTMLElement | null | undefined",
+      description:
+        "Web only. Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control: `() => nextRow.current`.",
+    },
+    {
       name: "onConfirm",
       type: "() => void",
       description: "Called when the confirm action is pressed.",

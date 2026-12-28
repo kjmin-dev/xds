@@ -62,6 +62,8 @@ export {
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,
+  focusOnClose,
+  focusOnOpen,
   focusWithoutRing,
   type IconSize,
   initials,
@@ -105,6 +107,7 @@ export { useLabels } from "./Labels.tsx";
 export { PlaceRow } from "./ListRow.tsx";
 export { useModalPopover } from "./modal-popover.ts";
 export { usePicture } from "./picture.ts";
+export { usePanel } from "./panel.ts";
 export { Portal } from "./portal.tsx";
 export { usePresence } from "./presence.ts";
 export type { RootProps } from "./root.ts";

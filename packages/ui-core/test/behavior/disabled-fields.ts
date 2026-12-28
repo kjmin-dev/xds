@@ -15,13 +15,18 @@ const NAMES = [
   "DatePicker",
   "DateRangePicker end",
   "DateRangePicker start",
+  "DateTimePicker",
   "FileUpload",
+  "NativeSelect",
   "NumberField",
   "PinInput",
   "RadioGroup",
   "Rating",
+  "SearchField",
   "Select",
   "Slider",
+  "Switch",
+  "TagInput",
   "TextField",
   "TimePicker",
   "ToggleGroup",
@@ -40,6 +45,11 @@ export function describeDisabledFields(mount: Mount) {
       expect(submitted()).toEqual([]);
       await page.getByRole("button", { name: "Enable" }).click();
       await expect.poll(submitted).toEqual(NAMES);
+      const form = document.querySelector("form") ?? undefined;
+      // A tag each, a moment as the picker reports it, and a switch as a checkbox.
+      expect(new FormData(form).getAll("TagInput")).toEqual(["one", "two"]);
+      expect(new FormData(form).get("DateTimePicker")).toBe("2026-03-10T09:30");
+      expect(new FormData(form).get("Switch")).toBe("on");
     });
   });
 }

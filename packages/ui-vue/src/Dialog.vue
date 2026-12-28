@@ -6,6 +6,8 @@
 // it, stays inside it, and returns to where it was when it closes.
 import {
   captureFocusOrigin,
+  focusOnClose,
+  focusOnOpen,
   type DialogBaseProps,
   leaveEscapeToFields,
   trackPointerFocus,
@@ -29,6 +31,8 @@ const {
   title,
   description,
   dismissible = true,
+  dismissOnPressOutside = true,
+  returnFocus,
   id: appId,
 } = defineProps<DialogProps & { id?: string }>();
 const emit = defineEmits<{
@@ -67,14 +71,14 @@ const service = useMachine(
       if (!details.open) emit("close");
     },
     closeOnEscape: dismissible,
-    closeOnInteractOutside: dismissible,
+    closeOnInteractOutside: dismissible && dismissOnPressOutside,
     onEscapeKeyDown: leaveEscapeToFields,
     // The dialog itself rather than its first field or button: a screen reader then reads the
-    // title and the description first.
-    initialFocusEl: () => content.value,
+    // title and the description first. A field that takes the focus as it is drawn keeps it.
+    initialFocusEl: () => focusOnOpen(content.value),
     // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
     // nothing to return to on close unless we supply the control that opened the dialog.
-    finalFocusEl: () => (opener?.isConnected ? opener : null),
+    finalFocusEl: () => focusOnClose(opener, returnFocus),
   })),
 );
 const api = computed(() => dialog.connect(service, normalizeProps));

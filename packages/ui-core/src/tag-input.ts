@@ -12,6 +12,8 @@ export type TagInputBaseProps = {
   error?: string;
   maxTags?: number;
   allowDuplicates?: boolean;
+  /** The name each tag is submitted under with a form, once for every tag. */
+  name?: string;
   disabled?: boolean;
   size?: TagInputSize;
   removeLabel?: string;

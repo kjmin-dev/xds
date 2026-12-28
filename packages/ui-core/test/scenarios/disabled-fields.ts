@@ -56,7 +56,19 @@ export function disabledFields(): Screen {
         onChange: keep,
         disabled,
       }),
+      ui.DateTimePicker({
+        label: "DateTimePicker",
+        name: "DateTimePicker",
+        defaultValue: `${day}T09:30`,
+        disabled,
+      }),
       ui.FileUpload({ label: "FileUpload", name: "FileUpload", disabled }),
+      ui.NativeSelect({
+        label: "NativeSelect",
+        name: "NativeSelect",
+        options: OPTIONS,
+        disabled,
+      }),
       ui.NumberField({ label: "NumberField", name: "NumberField", defaultValue: 3, disabled }),
       ui.PinInput({ label: "PinInput", name: "PinInput", defaultValue: "123456", disabled }),
       ui.RadioGroup({
@@ -67,6 +79,12 @@ export function disabledFields(): Screen {
         disabled,
       }),
       ui.Rating({ label: "Rating", name: "Rating", defaultValue: 3, disabled }),
+      ui.SearchField({
+        label: "SearchField",
+        name: "SearchField",
+        defaultValue: "Query",
+        disabled,
+      }),
       ui.Select({
         label: "Select",
         name: "Select",
@@ -75,6 +93,13 @@ export function disabledFields(): Screen {
         disabled,
       }),
       ui.Slider({ label: "Slider", name: "Slider", defaultValue: 30, disabled }),
+      ui.Switch({ label: "Switch", name: "Switch", defaultChecked: true, disabled }),
+      ui.TagInput({
+        label: "TagInput",
+        name: "TagInput",
+        defaultValues: ["one", "two"],
+        disabled,
+      }),
       ui.TextField({ label: "TextField", name: "TextField", defaultValue: "Text", disabled }),
       ui.TimePicker({ label: "TimePicker", name: "TimePicker", defaultValue: "09:00", disabled }),
       ui.ToggleGroup({

@@ -20,6 +20,7 @@ const {
   readOnly = false,
   label,
   placeholder,
+  name,
   disabled = false,
   clearLabel,
 } = defineProps<SearchFieldProps>();
@@ -90,6 +91,7 @@ function clear() {
         :placeholder="placeholder"
         :value="value"
         v-bind="formDefault({ defaultValue: value })"
+        :name="name"
         :disabled="disabled"
         :readonly="readOnly"
         :data-uses-escape="clearable ? '' : undefined"

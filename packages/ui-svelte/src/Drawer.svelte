@@ -27,6 +27,8 @@
   import {
     captureFocusOrigin,
     classes,
+    focusOnClose,
+    focusOnOpen,
     leaveEscapeToFields,
     rootAttributes,
     trackPointerFocus,
@@ -44,6 +46,8 @@
     title,
     description,
     dismissible,
+    dismissOnPressOutside = true,
+    returnFocus,
     side = "end",
     closeLabel,
     onClose,
@@ -75,14 +79,14 @@
       if (!details.open) onClose();
     },
     closeOnEscape: dismissible ?? true,
-    closeOnInteractOutside: dismissible ?? true,
+    closeOnInteractOutside: (dismissible ?? true) && dismissOnPressOutside,
     onEscapeKeyDown: leaveEscapeToFields,
     // The dialog itself rather than its first field or button: a screen reader then reads the
-    // title and the description first.
-    initialFocusEl: () => content ?? null,
+    // title and the description first. A field that takes the focus as it is drawn keeps it.
+    initialFocusEl: () => focusOnOpen(content),
     // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
     // nothing to return to on close unless we supply the control that opened the dialog.
-    finalFocusEl: () => (opener?.isConnected ? opener : null),
+    finalFocusEl: () => focusOnClose(opener, returnFocus),
   }));
   const api = $derived(dialog.connect(service, normalizeProps));
   const present = createPresence(

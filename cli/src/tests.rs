@@ -2941,8 +2941,9 @@ fn the_component_contract_matches_the_code() {
             {
                 // Types and hooks are not components, and neither are the providers: `Defaults`,
                 // which gives the components inside it their default options, `Labels`, which
-                // gives them the names of their own parts, and React Native's `AcmeTheme`, which
-                // gives them their theme. React Native's `TourTarget` draws nothing either: it
+                // gives them the names of their own parts, `OverlayContainer`, which gives their
+                // overlays a place in the page, and React Native's `AcmeTheme`, which gives them
+                // their theme. React Native's `TourTarget` draws nothing either: it
                 // gives a part of the screen the name a Tour's step points at, which the
                 // contract has among Tour's differences.
                 if name.starts_with("type ")
@@ -2951,6 +2952,7 @@ fn the_component_contract_matches_the_code() {
                         name,
                         "Defaults"
                             | "Labels"
+                            | "OverlayContainer"
                             | "AcmeTheme"
                             | "TourTarget"
                             | "LABEL_LOCALES"

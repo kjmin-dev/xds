@@ -1,6 +1,8 @@
 import {
   captureFocusOrigin,
   classes,
+  focusOnClose,
+  focusOnOpen,
   type DialogBaseProps,
   leaveEscapeToFields,
   rootAttributes,
@@ -41,6 +43,8 @@ export function Dialog(props: DialogProps) {
     children,
     actions,
     dismissible = true,
+    dismissOnPressOutside = true,
+    returnFocus,
     className,
     style,
   } = props;
@@ -65,14 +69,14 @@ export function Dialog(props: DialogProps) {
       if (!details.open) onClose();
     },
     closeOnEscape: dismissible,
-    closeOnInteractOutside: dismissible,
+    closeOnInteractOutside: dismissible && dismissOnPressOutside,
     onEscapeKeyDown: leaveEscapeToFields,
     // The dialog itself rather than its first field or button: a screen reader then reads the
-    // title and the description first.
-    initialFocusEl: () => content.current,
+    // title and the description first. A field that takes the focus as it is drawn keeps it.
+    initialFocusEl: () => focusOnOpen(content.current),
     // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
     // nothing to return to on close unless we supply the control that opened the dialog.
-    finalFocusEl: () => (opener.current?.isConnected ? opener.current : null),
+    finalFocusEl: () => focusOnClose(opener.current, returnFocus),
   });
   const api = dialog.connect(service, normalizeProps);
   const present = usePresence(api.open, () => [backdrop.current, positioner.current]);

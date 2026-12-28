@@ -387,6 +387,9 @@
           },
           "loading": {
             "type": "boolean"
+          },
+          "returnFocus": {
+            "type": "() => HTMLElement | null | undefined"
           }
         },
         "events": {
@@ -510,8 +513,27 @@
             "web"
           ],
           "note": "With `loading` neither button nor Escape answers, and the focus stays on the button that was pressed."
+        },
+        "returnsFocusWhereAsked": {
+          "clients": [
+            "web"
+          ],
+          "note": "As it closes the focus goes to what `returnFocus` gives, also when the control that opened it is gone."
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "returnFocus",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control. Elsewhere the platform moves the focus on, or no screen reader's focus is lost with a control that goes."
+        }
+      ]
     },
     {
       "name": "AppShell",
@@ -3541,6 +3563,14 @@
           }
         },
         "value": "open"
+      },
+      "behaviors": {
+        "opensFromFindInPage": {
+          "clients": [
+            "web"
+          ],
+          "note": "A closed body is on the page but hidden, and the browser's find in page opens it, unless the component is `disabled`."
+        }
       }
     },
     {
@@ -4205,7 +4235,7 @@
           "note": "Over an open Dialog it is drawn on top and takes the focus. Escape, a press beside it and a choice close it alone, and the dialog stays open."
         },
         "groupsCommands": {
-          "note": "The commands of a group are listed together under its name, the groups in the order they were first given, and the arrow keys go through them in the order of the list."
+          "note": "The commands of a group are listed together under its name, the groups in the order they were first given or, while something is typed, of their best answer, and the arrow keys go through them in the order of the list."
         },
         "hearsKeysInside": {
           "clients": [
@@ -4221,6 +4251,9 @@
         },
         "searchesCommands": {
           "note": "What is typed narrows the commands. The arrow keys go through those that can be chosen, and Enter chooses one and asks to close the palette."
+        },
+        "ranksCommands": {
+          "note": "A command answers when it holds every word that was typed, in any order. One whose label starts with what was typed comes first, then those with words that start with it, those that hold it, and last those that hold it in their help, group or keywords."
         }
       },
       "differences": [
@@ -5320,6 +5353,9 @@
           "error": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -5463,6 +5499,17 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field of the date shows `choose` from Labels on Compose, Flutter and SwiftUI, and how a date is written on NSH (`YYYY-MM-DD`), until one is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web, with the value as it is reported (`YYYY-MM-DDTHH:mm`)."
         }
       ]
     },
@@ -5612,6 +5659,12 @@
           "dismissible": {
             "type": "boolean"
           },
+          "dismissOnPressOutside": {
+            "type": "boolean"
+          },
+          "returnFocus": {
+            "type": "() => HTMLElement | null | undefined"
+          },
           "closeLabel": {
             "type": "string"
           }
@@ -5623,7 +5676,7 @@
         }
       },
       "states": [],
-      "accessibility": "A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.",
+      "accessibility": "A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off; with `dismissOnPressOutside` off the scrim alone does not.",
       "tokens": [
         "color.dialog",
         "color.scrim",
@@ -5701,6 +5754,17 @@
           ],
           "kind": "system",
           "note": "Compose Multiplatform’s JVM AWT bridge exposes dialog panes via ContentDescription folded from PaneTitle rather than a modal AXDialog role, and background window semantics remain in the AWT tree while the dialog is open."
+        },
+        {
+          "option": "returnFocus",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control. Elsewhere the platform moves the focus on, or no screen reader's focus is lost with a control that goes."
         }
       ],
       "a2ui": {
@@ -5734,6 +5798,15 @@
             "dart-flutter"
           ],
           "note": "An on-screen keyboard does not cover the dialog: it moves into the room that is left, where its body scrolls to the focused field and its actions stay in sight."
+        },
+        "staysOnPressOutside": {
+          "note": "With `dismissOnPressOutside` off a press on the scrim leaves it open, and what else closes it still does."
+        },
+        "startsInField": {
+          "clients": [
+            "web"
+          ],
+          "note": "A control inside that takes the focus as it is drawn, such as a TextField with `autoFocus`, keeps it. Otherwise the focus goes to the panel, so that a screen reader reads its title first."
         }
       }
     },
@@ -6006,6 +6079,12 @@
           "dismissible": {
             "type": "boolean"
           },
+          "dismissOnPressOutside": {
+            "type": "boolean"
+          },
+          "returnFocus": {
+            "type": "() => HTMLElement | null | undefined"
+          },
           "closeLabel": {
             "type": "string"
           }
@@ -6017,7 +6096,7 @@
         }
       },
       "states": [],
-      "accessibility": "A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.",
+      "accessibility": "A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false, and the scrim alone when dismissOnPressOutside is.",
       "tokens": [
         "color.dialog",
         "color.scrim",
@@ -6088,6 +6167,36 @@
         },
         "value": "open",
         "view": true
+      },
+      "differences": [
+        {
+          "option": "returnFocus",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control. Elsewhere the platform moves the focus on, or no screen reader's focus is lost with a control that goes."
+        }
+      ],
+      "behaviors": {
+        "staysOnPressOutside": {
+          "note": "With `dismissOnPressOutside` off a press on the scrim leaves it open, and what else closes it still does."
+        },
+        "startsInField": {
+          "clients": [
+            "web"
+          ],
+          "note": "A control inside that takes the focus as it is drawn, such as a TextField with `autoFocus`, keeps it. Otherwise the focus goes to the panel, so that a screen reader reads its title first."
+        },
+        "returnsFocusWhereAsked": {
+          "clients": [
+            "web"
+          ],
+          "note": "As it closes the focus goes to what `returnFocus` gives, also when the control that opened it is gone."
+        }
       }
     },
     {
@@ -7071,7 +7180,15 @@
           "kind": "adapts",
           "note": "Escape closes the card while focus is on the trigger or inside the card. The web also closes a card that only the pointer opened."
         }
-      ]
+      ],
+      "behaviors": {
+        "opensFromLink": {
+          "clients": [
+            "web"
+          ],
+          "note": "Its trigger may be a Link, such as a mention: the pointer or the focus on it opens the card, and a press still follows it."
+        }
+      }
     },
     {
       "name": "Icon",
@@ -8947,6 +9064,9 @@
           "size": {
             "type": "enum"
           },
+          "name": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -9089,6 +9209,17 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
         }
       ],
       "behaviors": {
@@ -11230,6 +11361,9 @@
           "placeholder": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
           "clearLabel": {
             "type": "string"
           },
@@ -11449,6 +11583,17 @@
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
         }
       ]
     },
@@ -14090,6 +14235,9 @@
               "web-svelte": "aria-label"
             }
           },
+          "name": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           }
@@ -14196,6 +14344,17 @@
           ],
           "kind": "only",
           "note": "Accessible name (`aria-label` on the web) when the switch is rendered without a visible `label`."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web: `on` while the switch is on, as a checkbox."
         }
       ],
       "a2ui": {
@@ -15132,6 +15291,9 @@
           "allowDuplicates": {
             "type": "boolean"
           },
+          "name": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -15271,6 +15433,17 @@
           ],
           "kind": "system",
           "note": "Backspace in the empty field does not remove the last tag: SwiftUI's text field does not report it."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web, once for every tag. Text that is not a tag yet is not submitted."
         }
       ]
     },
@@ -17109,7 +17282,7 @@
         "events": {}
       },
       "states": [],
-      "accessibility": "Describes the control; it is not the control's name, which the control still needs.",
+      "accessibility": "Describes the control; it is not the control's name, which the control still needs. The pointer can go onto it without hiding it (WCAG 1.4.13).",
       "tokens": [
         "color.tooltip",
         "motion.duration.tooltip-delay"
@@ -17167,7 +17340,29 @@
             "required": true
           }
         }
-      }
+      },
+      "behaviors": {
+        "describesLinks": {
+          "clients": [
+            "web"
+          ],
+          "note": "The control it describes may be a Link, as it may be a Button or an IconButton."
+        },
+        "staysUnderPointer": {
+          "note": "The pointer can go from the control onto the tooltip, which stays while the pointer is on either and goes once it has left both."
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "behavior": "staysUnderPointer",
+          "kind": "system",
+          "note": "NSH shows a tooltip only while the pointer is on the control or the control has the focus, and lets none take the pointer, so it goes as the pointer moves onto it."
+        }
+      ]
     },
     {
       "name": "TopBar",

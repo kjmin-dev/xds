@@ -13,6 +13,7 @@ import {
   rootPart,
 } from "@acme/ui-core";
 import { createSignal, createUniqueId, Show } from "solid-js";
+import { resetWithForm } from "./controllable.ts";
 import { DatePicker } from "./DatePicker.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -50,9 +51,17 @@ export function DateTimePicker(props: DateTimePickerProps) {
     props.onValueChange?.(next);
   };
 
+  let root: HTMLDivElement | undefined;
+  resetWithForm(
+    () => root,
+    () => isControlled(props, "value"),
+    () => setUncontrolled(props.defaultValue ?? ""),
+  );
+
   return (
     <div
       {...rootAttributes(props)}
+      ref={(element) => (root = element)}
       role="group"
       aria-labelledby={labelId}
       aria-describedby={describedBy()}
@@ -90,6 +99,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
           />
         </div>
       </div>
+      <Show when={props.name !== undefined}>
+        <input type="hidden" name={props.name} value={current()} disabled={props.disabled} />
+      </Show>
       <Show when={props.description && !props.error}>
         <p id={descriptionId} class={DATE_TIME_PICKER_PARTS.description}>
           {props.description}

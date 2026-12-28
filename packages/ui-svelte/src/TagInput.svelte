@@ -30,6 +30,7 @@
   } from "@acme/ui-core";
   import { untrack } from "svelte";
   import Chip from "./Chip.svelte";
+  import { followFormReset } from "./controllable.svelte.ts";
   import { useDefaults } from "./defaults.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
 
@@ -43,6 +44,7 @@
     error,
     maxTags,
     allowDuplicates = false,
+    name,
     disabled = false,
     size,
     removeLabel,
@@ -55,6 +57,13 @@
   const defaults = useDefaults("TagInput");
   const labels = useLabels();
   let uncontrolled = $state<string[]>(untrack(() => [...defaultValues]));
+  let root = $state<HTMLDivElement>();
+  followFormReset(() => root, {
+    get controlled() {
+      return values !== undefined;
+    },
+    reset: () => (uncontrolled = [...defaultValues]),
+  });
   let draft = $state("");
   const CLOSED: TagSuggestionState = { open: false, active: -1 };
   const OPEN: TagSuggestionState = { open: true, active: -1 };
@@ -119,6 +128,7 @@
 
 <div
   {...rootAttributes(rest)}
+  bind:this={root}
   data-size={effectiveSize}
   data-invalid={error ? "true" : undefined}
   data-disabled={disabled ? "true" : undefined}
@@ -161,6 +171,12 @@
       onkeydown={onKeyDown}
     />
   </div>
+  <!-- What a form submits: every tag, and nothing of the text that is not one yet. -->
+  {#if name !== undefined}
+    {#each current as tag, index (`${tag}-${index}`)}
+      <input type="hidden" {name} value={tag} {disabled} />
+    {/each}
+  {/if}
   {#if shown.length > 0}
     <div id={listId} role="listbox" aria-label={label} class={TAG_INPUT_PARTS.suggestions}>
       {#each shown as item, index (item)}

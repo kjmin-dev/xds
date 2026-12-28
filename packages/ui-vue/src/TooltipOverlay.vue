@@ -50,6 +50,9 @@ const service = useMachine(
       motion.duration.tooltipDelay,
     ),
     closeDelay: 0,
+    // The pointer can go from the control onto the tooltip, and it stays while the pointer is
+    // there: whoever enlarges the screen reads it by moving over it (WCAG 1.4.13).
+    interactive: true,
     // It stays and follows its control when the page scrolls, for as long as the control keeps
     // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
     // closed by that scroll would never show for it.

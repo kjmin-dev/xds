@@ -5,7 +5,7 @@ import { keep } from "./keep.ts";
  * A hover card with two links, between two buttons, so that the order the keyboard goes
  * through them and the page in can be told; one whose openness the screen keeps and shows, with
  * the number of times it was told of a change, and a button that opens it from outside; and one
- * its owner keeps shut whatever points at it.
+ * its owner keeps shut whatever points at it; and one that a link opens.
  */
 export function hoverCard(): Screen {
   const { ui, el, screen } = builder<{ reviewing: boolean; changes: number }>();
@@ -46,6 +46,14 @@ export function hoverCard(): Screen {
         onOpenChange: keep,
       },
       ui.Text({}, "Never shown."),
+    ),
+    ui.HoverCard(
+      {
+        trigger: ui.Link({ href: "#ada" }, "@ada"),
+        openDelay: 0,
+        closeDelay: 0,
+      },
+      ui.Link({ href: "#follow" }, "Follow Ada"),
     ),
   ]);
 }

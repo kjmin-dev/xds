@@ -3,7 +3,7 @@ import { builder } from "../../src/preview/model.ts";
 type State = {
   open: boolean;
   picked: string;
-  loaded: "some" | "more" | "one" | "mixed";
+  loaded: "some" | "more" | "one" | "mixed" | "described";
   summoned: boolean;
   editing: boolean;
   inserting: boolean;
@@ -24,6 +24,11 @@ const LOADED = {
   one: COMMANDS.slice(0, 1),
   // One given after another group's, which is listed with its own.
   mixed: [...COMMANDS, { id: "import", label: "Import folder", group: "Files" }],
+  // One, given first, whose help holds the name of another.
+  described: [
+    { id: "log", label: "Open the log", description: "What each deploy did", group: "Files" },
+    ...COMMANDS,
+  ],
 } as const;
 
 export function commandPalette() {
@@ -44,6 +49,7 @@ export function commandPalette() {
       ui.Button({ onPress: () => ({ loaded: "more" }) }, "Load more"),
       ui.Button({ onPress: () => ({ loaded: "one" }) }, "Keep one"),
       ui.Button({ onPress: () => ({ loaded: "mixed" }) }, "Mix groups"),
+      ui.Button({ onPress: () => ({ loaded: "described" }) }, "Describe"),
       ui.Text({}, (s) => s.picked),
       ui.CommandPalette({
         open: (s) => s.open,

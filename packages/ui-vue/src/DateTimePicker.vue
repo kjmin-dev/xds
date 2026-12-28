@@ -11,7 +11,8 @@ import {
   parseDateTimeValue,
   rootPart,
 } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
+import { useFormReset } from "./controlled.ts";
 import DatePicker from "./DatePicker.vue";
 import { useDefaults } from "./defaults.ts";
 import { useLabels } from "./labels.ts";
@@ -24,6 +25,7 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   value: undefined,
   defaultValue: "",
   step: 30,
+  name: undefined,
   disabled: false,
 });
 const emit = defineEmits<{
@@ -33,6 +35,12 @@ const emit = defineEmits<{
 const defaults = useDefaults("DateTimePicker", () => ({ size: props.size }));
 const labels = useLabels();
 const uncontrolled = ref(props.defaultValue);
+const root = useTemplateRef<HTMLDivElement>("root");
+useFormReset(
+  () => root.value,
+  () => props.value !== undefined,
+  () => (uncontrolled.value = props.defaultValue),
+);
 const labelId = useId();
 const descriptionId = useId();
 const errorId = useId();
@@ -56,6 +64,7 @@ const update = (chosen: Partial<DateTimeParts>) => {
 
 <template>
   <div
+    ref="root"
     role="group"
     :aria-labelledby="labelId"
     :aria-describedby="describedBy"
@@ -90,6 +99,13 @@ const update = (chosen: Partial<DateTimeParts>) => {
         />
       </div>
     </div>
+    <input
+      v-if="name !== undefined"
+      type="hidden"
+      :name="name"
+      :value="current"
+      :disabled="disabled"
+    />
     <p v-if="description && !error" :id="descriptionId" :class="DATE_TIME_PICKER_PARTS.description">
       {{ description }}
     </p>

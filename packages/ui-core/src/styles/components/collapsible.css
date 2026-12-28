@@ -64,6 +64,13 @@
     border-top: var(--acme-border-width-thin) solid var(--acme-color-accordion-border);
   }
 
+  /* Closed, what it holds is skipped but its own box is not, so the hairline goes. Not with
+     `visibility`, here or in an Accordion: the browser's find in page skips what that hides. The
+     panel's `aria-hidden` keeps assistive technology out. */
+  .acme-collapsible__panel[hidden] {
+    border-top-width: 0;
+  }
+
   .acme-collapsible__content {
     padding: var(--acme-space-3);
     color: var(--acme-color-text-primary);

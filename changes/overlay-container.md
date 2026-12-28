@@ -1,0 +1,1 @@
+- **OverlayContainer** — New in the web libraries: the components inside it draw their menus, dialogs, tooltips and lists in the element it names instead of the page's body, for an app inside an element in fullscreen or a native dialog, which hide the body.

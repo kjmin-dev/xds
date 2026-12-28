@@ -15,40 +15,46 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A page with a control and a field beside what is tested, to press outside it: [presses]
 /// hears the control.
-w.Widget _page(w.Widget child, {List<String>? presses}) => w.WidgetsApp(
-  color: defaultTheme.light.backgroundBase,
-  pageRouteBuilder: <T>(settings, builder) => w.PageRouteBuilder<T>(
-    settings: settings,
-    pageBuilder: (context, _, _) => builder(context),
-  ),
-  home: AcmeTheme(
-    input: Input.pointer,
-    brightness: w.Brightness.light,
-    child: w.Align(
-      alignment: w.Alignment.topLeft,
-      child: w.Column(
-        mainAxisSize: w.MainAxisSize.min,
-        crossAxisAlignment: w.CrossAxisAlignment.start,
-        children: [
-          w.Row(
+w.Widget _page(w.Widget child, {List<String>? presses, w.Key? key}) =>
+    w.WidgetsApp(
+      key: key,
+      color: defaultTheme.light.backgroundBase,
+      pageRouteBuilder: <T>(settings, builder) => w.PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      home: AcmeTheme(
+        input: Input.pointer,
+        brightness: w.Brightness.light,
+        child: w.Align(
+          alignment: w.Alignment.topLeft,
+          child: w.Column(
             mainAxisSize: w.MainAxisSize.min,
+            crossAxisAlignment: w.CrossAxisAlignment.start,
             children: [
-              w.GestureDetector(
-                onTap: () => presses?.add('elsewhere'),
-                child: const w.Text('Elsewhere'),
+              w.Row(
+                mainAxisSize: w.MainAxisSize.min,
+                children: [
+                  w.GestureDetector(
+                    onTap: () => presses?.add('elsewhere'),
+                    child: const w.Text('Elsewhere'),
+                  ),
+                  w.SizedBox(
+                    width: 240,
+                    child: TextField(
+                      label: 'Notes',
+                      value: '',
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ],
               ),
-              w.SizedBox(
-                width: 240,
-                child: TextField(label: 'Notes', value: '', onChanged: (_) {}),
-              ),
+              w.SizedBox(width: 320, child: child),
             ],
           ),
-          w.SizedBox(width: 320, child: child),
-        ],
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 const _fruits = [
   SelectOption(value: 'apple', label: 'Apple'),
@@ -625,5 +631,39 @@ void main() {
       expect(field(), findsNothing);
       expect(events, isEmpty);
     });
+  });
+
+  // behavior: Dialog.staysOnPressOutside
+  testWidgets('a press outside closes a dialog unless it is told to stay', (
+    tester,
+  ) async {
+    for (final stays in [false, true]) {
+      var closed = 0;
+      await tester.pumpWidget(
+        _page(
+          key: w.ValueKey(stays),
+          Dialog(
+            open: true,
+            title: 'Rename',
+            dismissOnPressOutside: !stays,
+            onClose: () => closed++,
+            child: const w.Text('Inside'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Inside'));
+      await tester.pumpAndSettle();
+      expect(closed, 0);
+      await tester.tapAt(const w.Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(closed, stays ? 0 : 1);
+      if (stays) {
+        // Back, which Escape is too, still closes it.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(closed, 1);
+      }
+    }
   });
 }

@@ -32,6 +32,7 @@ export function NativeSelect(props: NativeSelectProps) {
     label,
     options,
     placeholder,
+    name,
     disabled = false,
     error,
     onChange,
@@ -75,6 +76,7 @@ export function NativeSelect(props: NativeSelectProps) {
           id={selectId}
           className={NATIVE_SELECT_PARTS.select}
           value={value}
+          name={name}
           disabled={disabled}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errorId : undefined}

@@ -6,7 +6,7 @@
   /** Its root is the surface, while it is open, not its trigger. */
   export type HoverCardProps = HoverCardBaseProps &
     RootProps & {
-      /** The control that opens it: a Button or an IconButton. */
+      /** The control that opens it: a Button, an IconButton or a Link. */
       trigger: Snippet;
       /** Called with whether it is open, as it opens and closes. */
       onOpenChange?: (open: boolean) => void;

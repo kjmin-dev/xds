@@ -8,6 +8,8 @@ export type SwitchBaseProps = {
   label?: string;
   /** Names the switch for assistive technology when there is no visible label. */
   "aria-label"?: string;
+  /** The name it is submitted under with a form, as `on`, while it is on. */
+  name?: string;
   disabled?: boolean;
 };
 

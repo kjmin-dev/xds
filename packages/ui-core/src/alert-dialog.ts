@@ -10,6 +10,12 @@ export type AlertDialogBaseProps = {
   confirmLabel?: string;
   cancelLabel?: string;
   loading?: boolean;
+  /**
+   * Gives what takes the focus as it closes, in place of the control that opened it: for a dialog
+   * that removes that control, such as one that deletes a row, the next row. Asked once it has
+   * closed; giving nothing leaves the focus to the control that opened it.
+   */
+  returnFocus?: () => HTMLElement | null | undefined;
 };
 
 export const ALERT_DIALOG_PARTS = {

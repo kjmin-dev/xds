@@ -13,7 +13,8 @@ import {
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { useFormReset } from "./controllable.ts";
 import { DatePicker } from "./DatePicker.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -41,6 +42,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     placeholder,
     description,
     error,
+    name,
     disabled = false,
     onValueChange,
     className,
@@ -51,6 +53,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const controlled = isControlled(props, "value");
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const current = controlled ? (props.value ?? "") : uncontrolled;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFormReset(rootRef, controlled, () => setUncontrolled(defaultValue));
   const parts = parseDateTimeValue(current);
   const minParts = parseDateTimeValue(min);
   const maxParts = parseDateTimeValue(max);
@@ -70,6 +74,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   return (
     <div
       {...rootAttributes(props)}
+      ref={rootRef}
       role="group"
       aria-labelledby={labelId}
       aria-describedby={describedBy}
@@ -107,6 +112,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
           />
         </div>
       </div>
+      {name !== undefined && (
+        <input type="hidden" name={name} value={current} disabled={disabled} />
+      )}
       {description && !error && (
         <p id={descriptionId} className={DATE_TIME_PICKER_PARTS.description}>
           {description}

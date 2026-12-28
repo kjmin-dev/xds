@@ -45,31 +45,66 @@ function foldQuery(value: string): string {
     .trim();
 }
 
-/** What each command was last searched by: the text it had, and the same folded. */
-const foldedHaystacks = new WeakMap<CommandPaletteItem, { source: string; folded: string }>();
+type Haystack = { source: string; label: string; all: string };
 
-function commandHaystack(item: CommandPaletteItem): string {
+/** What each command was last searched by: the text it had, and its label and all of it folded. */
+const foldedHaystacks = new WeakMap<CommandPaletteItem, Haystack>();
+
+function commandHaystack(item: CommandPaletteItem): Haystack {
   const texts = [item.label, item.description ?? "", item.group ?? "", ...(item.keywords ?? [])];
   // Read each time, and only the folding kept: an app may edit a command in place (a reactive
   // object in Vue, `$state` in Svelte), and a list that did not read the text would not follow it.
   const source = texts.join("\n");
   const cached = foldedHaystacks.get(item);
-  if (cached?.source === source) return cached.folded;
-  const folded = texts.map(foldQuery).join(" ");
-  foldedHaystacks.set(item, { source, folded });
-  return folded;
+  if (cached?.source === source) return cached;
+  const haystack = { source, label: foldQuery(item.label), all: texts.map(foldQuery).join(" ") };
+  foldedHaystacks.set(item, haystack);
+  return haystack;
 }
 
-/** The commands that hold what was typed, in the order they are listed: group by group. */
+/** Whether one of the words of `text`, which starts after anything but a letter or a digit, starts with `word`. */
+function startsWord(text: string, word: string): boolean {
+  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))) return true;
+  }
+  return false;
+}
+
+/**
+ * How well a command answers `words`, those of the query `needle`, from 0, the best: its label
+ * starts with the query, words of its label start with every one, its label holds every one, or
+ * they are in its label, description, group and keywords together. `undefined` where one is in
+ * none of them.
+ */
+function commandRank(
+  { label, all }: Haystack,
+  needle: string,
+  words: readonly string[],
+): number | undefined {
+  if (!words.every((word) => all.includes(word))) return undefined;
+  if (label.startsWith(needle)) return 0;
+  if (words.every((word) => startsWord(label, word))) return 1;
+  return words.every((word) => label.includes(word)) ? 2 : 3;
+}
+
+/**
+ * The commands that hold every word that was typed, in any order, as they are listed: the best
+ * answers first, and with them their groups. Those that answer as well as each other, and all of
+ * them before anything is typed, stay in the order they were given.
+ */
 export function filterCommands(
   commands: readonly CommandPaletteItem[],
   query: string,
 ): CommandPaletteItem[] {
   const needle = foldQuery(query);
-  const found = needle
-    ? commands.filter((item) => commandHaystack(item).includes(needle))
-    : commands;
-  return groupCommands(found).flatMap((group) => group.items);
+  if (!needle) return groupCommands(commands).flatMap((group) => group.items);
+  const words = needle.split(/\s+/);
+  const ranked: CommandPaletteItem[][] = [[], [], [], []];
+  for (const item of commands) {
+    const rank = commandRank(commandHaystack(item), needle, words);
+    if (rank !== undefined) ranked[rank]?.push(item);
+  }
+  return groupCommands(ranked.flat()).flatMap((group) => group.items);
 }
 
 /** Maps each command object to its flat index in O(N) so grouped rendering avoids O(N²) `indexOf`. */

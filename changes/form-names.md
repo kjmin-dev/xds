@@ -1,0 +1,1 @@
+- **Form fields** — In the web libraries, Switch, NativeSelect, TagInput, DateTimePicker and SearchField take a `name` and are submitted with their form: a Switch as `on` while it is on, a TagInput once for each tag, a DateTimePicker as `YYYY-MM-DDTHH:mm`. A form's reset puts them back to what they started with. They were the controls with a value that a form left out.

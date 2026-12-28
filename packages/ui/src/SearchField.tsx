@@ -45,6 +45,7 @@ export function SearchField(props: SearchFieldProps) {
     ref,
     label,
     placeholder,
+    name,
     disabled = false,
     readOnly = false,
     clearLabel,
@@ -80,6 +81,7 @@ export function SearchField(props: SearchFieldProps) {
           enterKeyHint="search"
           placeholder={placeholder}
           value={value}
+          name={name}
           disabled={disabled}
           readOnly={readOnly}
           // Escape clears only while there is something to clear; an empty field lets Escape

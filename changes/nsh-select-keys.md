@@ -1,1 +1,0 @@
-- **Select and Combobox on NSH** — The arrow keys, Home, End, Enter and Escape work in the list. A Combobox under a pointer shows its choice in the field, and several as tags.

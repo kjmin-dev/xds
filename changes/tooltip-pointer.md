@@ -1,2 +1,0 @@
-- **Tooltip** — The pointer can go onto a tooltip without hiding it, on the web and GPUI, so that whoever enlarges the screen can read it (WCAG 1.4.13). NSH's engine lets no tooltip take the pointer.
-- **Link** — In the web libraries, a Link can be the control that a Tooltip describes and the trigger of a HoverCard, such as a mention.

@@ -1,1 +1,0 @@
-- **Select, Combobox and RadioGroup** — An option can be `disabled` on every client: it is shown, and neither a press nor a key reaches it. Options of a Select or a Combobox with the same `group` are listed together under its name.

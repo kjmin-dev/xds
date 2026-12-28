@@ -1,1 +1,0 @@
-- **DateTimePicker** — `clearable` puts one control in the field of the day that takes the day and the time away, and `onClear` tells the app, on every client. `onValueChange` is never given an empty value. On a phone the control takes the place of the field's icon, so that a day and its year fit beside it.

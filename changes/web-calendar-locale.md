@@ -1,1 +1,0 @@
-- **DatePicker, DateRangePicker and Calendar** — In the web libraries, a locale that counts other months, such as Persian, shows days in the calendar of the grid; the field and the heading named months that were not those of the days under them.

@@ -1,1 +1,0 @@
-- **RadioGroup on SwiftUI** — VoiceOver hears that a disabled option is disabled.

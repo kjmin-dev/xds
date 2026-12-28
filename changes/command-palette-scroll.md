@@ -1,1 +1,0 @@
-- **CommandPalette** — In the web libraries, the list follows the highlighted command as the arrow keys move it out of view, and a pointer at rest over the list no longer takes the highlight back.

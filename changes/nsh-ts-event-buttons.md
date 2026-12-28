@@ -1,1 +1,0 @@
-- **NSH in TSX** — PromptInput shows its attach button with `attachable`, and Message shows the action buttons named in `actions` (`"copy"`, `"regenerate"`, `"feedback"`), instead of showing buttons whose events have no listener.

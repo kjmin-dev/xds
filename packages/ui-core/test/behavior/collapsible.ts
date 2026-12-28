@@ -28,6 +28,8 @@ export function describeCollapsible(mount: Mount) {
         return found;
       };
       await expect.element(panel("Details")).toHaveAttribute("hidden", "until-found");
+      // The search skips what `visibility` hides.
+      expect(getComputedStyle(panel("Details")).visibility).toBe("visible");
       // It takes no room while it is closed, not even its hairline.
       expect(panel("Details").getBoundingClientRect().height).toBe(0);
       await expect.element(panel("Locked")).toHaveAttribute("hidden", "");

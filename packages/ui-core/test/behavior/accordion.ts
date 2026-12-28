@@ -103,6 +103,8 @@ export function describeAccordion(mount: Mount) {
       await mount("accordion");
       const cancel = page.getByRole("button", { name: QUESTIONS[0].title });
       await expect.element(panelOf(cancel)).toHaveAttribute("hidden", "until-found");
+      // The search skips what `visibility` hides.
+      expect(getComputedStyle(panelOf(cancel)).visibility).toBe("visible");
       // What the browser sends a hidden element it is about to show.
       panelOf(cancel).dispatchEvent(new Event("beforematch", { bubbles: true }));
       await expect.element(cancel).toHaveAttribute("aria-expanded", "true");

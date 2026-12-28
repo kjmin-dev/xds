@@ -45,8 +45,9 @@ export function describeSplitter(mount: Mount) {
       // To a point between the limits, where the first pane ends within the handle's width of it.
       await drag("Workspace", 0.5, 0.5);
       const box = group("Workspace").element().getBoundingClientRect();
-      const reach = (first.getBoundingClientRect().right - box.left) / box.width;
-      expect(Math.abs(reach - 0.5)).toBeLessThan(0.03);
+      const reach = () => (first.getBoundingClientRect().right - box.left) / box.width;
+      // Polled: the panes may be drawn a moment after the drag ends.
+      await expect.poll(() => Math.abs(reach() - 0.5)).toBeLessThan(0.03);
     });
 
     test("a drag follows the panes from right to left", async () => {

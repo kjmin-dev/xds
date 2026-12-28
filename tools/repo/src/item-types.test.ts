@@ -8,6 +8,21 @@ const root = join(import.meta.dirname, "../../..");
 
 // A client that gets the field, or loses one, fails the test until its entry here goes too.
 const GAPS: Gaps = {
+  "dart-flutter RadioOption": {
+    as: "ChoiceOption",
+    more: ["icon"],
+    why: "Flutter's choices share one type, whose icon a SegmentedControl draws.",
+  },
+  "kotlin-compose RadioOption": {
+    missing: ["disabled"],
+    more: ["enabled"],
+    why: "Compose says what can be used as `enabled` everywhere.",
+  },
+  "kotlin-compose SelectOption": {
+    missing: ["disabled"],
+    more: ["enabled"],
+    why: "Compose says what can be used as `enabled` everywhere.",
+  },
   "rust-nsh CommandPaletteItem": {
     missing: ["description", "keywords"],
     more: ["icon"],
@@ -78,6 +93,11 @@ test("each client's reader finds the fields of a type in its own syntax", () => 
   const gaps = { "web DiffLine": { missing: ["oldLine"], why: "" } };
   assert.deepEqual(typeProblems([component], older, gaps), []);
   assert.equal(typeProblems([component], sources, gaps).length, 1);
+  const named = { ...sources, web: ts.replace("type DiffLine", "type CodeLine") };
+  assert.deepEqual(
+    typeProblems([component], named, { "web DiffLine": { as: "CodeLine", why: "" } }),
+    [],
+  );
   assert.deepEqual(typeProblems([component], { ...sources, "rust-nsh": "" }), [
     "rust-nsh has no type DiffLine (Diff)",
   ]);

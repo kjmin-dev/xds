@@ -4,7 +4,7 @@
 //
 //   node tools/repo/src/cache-audit.ts [--days <n>] [--project <path>] [--json]
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -124,15 +124,19 @@ function asNonNegativeInt(raw: unknown): number {
   return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 0;
 }
 
+/** A log's lines. Not any `Iterable<string>`, which a string is too, one character at a time. */
+type Lines = readonly string[] | Generator<string>;
+
 /** Parses one Claude Code session JSONL file, deduplicating streaming chunks by message/request ID. */
-export function parseClaudeJsonl(content: string): TurnSample[] {
+export function parseClaudeJsonl(lines: Lines): TurnSample[] {
   type DedupEntry = TurnSample & { output: number };
   const byKey = new Map<string, DedupEntry>();
   const order: string[] = [];
   let sawCompact = false;
 
-  const lines = content.split("\n");
-  for (const [index, line] of lines.entries()) {
+  let index = -1;
+  for (const line of lines) {
+    index += 1;
     if (!line) continue;
     if (line.includes('"compact"') && line.includes('"system"')) {
       sawCompact = true;
@@ -193,9 +197,9 @@ export function parseClaudeJsonl(content: string): TurnSample[] {
 }
 
 /** Parses an Antigravity CLI `transcript.jsonl` file (`input_tokens` is uncached input). */
-export function parseAntigravityJsonl(content: string): TurnSample[] {
+export function parseAntigravityJsonl(lines: Lines): TurnSample[] {
   const turns: TurnSample[] = [];
-  for (const line of content.split("\n")) {
+  for (const line of lines) {
     if (!line.includes('"input_tokens"')) continue;
     let parsed: Record<string, unknown>;
     try {
@@ -215,12 +219,12 @@ export function parseAntigravityJsonl(content: string): TurnSample[] {
 }
 
 /** Parses a Codex rollout JSONL file (`cached_input_tokens` is a subset of `input_tokens`). */
-export function parseCodexJsonl(content: string): TurnSample[] {
+export function parseCodexJsonl(lines: Lines): TurnSample[] {
   const turns: TurnSample[] = [];
   let prevTotalKey = "";
   let currentModel = "unknown";
 
-  for (const line of content.split("\n")) {
+  for (const line of lines) {
     if (!line) continue;
     if (line.includes('"session_meta"') || line.includes('"turn_context"')) {
       try {
@@ -270,6 +274,55 @@ export function parseCodexJsonl(content: string): TurnSample[] {
   return turns;
 }
 
+/**
+ * The lines of a file, one at a time. The log of a long session is larger than the longest string
+ * Node can hold (512 MiB), so a file is never read whole.
+ */
+export function* readLines(file: string, chunkBytes = 1 << 20): Generator<string> {
+  const descriptor = openSync(file, "r");
+  try {
+    const chunk = Buffer.allocUnsafe(chunkBytes);
+    // The start of a line whose end is in a later chunk. Kept as bytes, since a chunk may end
+    // inside a character.
+    let started: Buffer[] = [];
+    for (;;) {
+      const size = readSync(descriptor, chunk, 0, chunkBytes, null);
+      if (size === 0) break;
+      const read = chunk.subarray(0, size);
+      let from = 0;
+      for (let end = read.indexOf(10); end !== -1; end = read.indexOf(10, from)) {
+        const rest = read.subarray(from, end);
+        yield (started.length === 0 ? rest : Buffer.concat([...started, rest])).toString("utf8");
+        started = [];
+        from = end + 1;
+      }
+      if (from < size) started.push(Buffer.from(read.subarray(from)));
+    }
+    if (started.length > 0) yield Buffer.concat(started).toString("utf8");
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+/** Whether `text` is in the first line of a file, which is all that is read of it. */
+function firstLineHas(file: string, text: string): boolean {
+  for (const line of readLines(file)) return line.includes(text);
+  return false;
+}
+
+/** Whether `text` is in the first `length` characters of a file, which is all that is read of it. */
+function startHas(file: string, text: string, length: number): boolean {
+  const descriptor = openSync(file, "r");
+  try {
+    // UTF-8 takes at most three bytes for each of a string's characters.
+    const start = Buffer.allocUnsafe(length * 3);
+    const size = readSync(descriptor, start, 0, start.length, 0);
+    return start.toString("utf8", 0, size).slice(0, length).includes(text);
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
 function walkFiles(dir: string, suffix: string): string[] {
   if (!existsSync(dir)) return [];
   const results: string[] = [];
@@ -288,8 +341,8 @@ function encodeClaudeProjectPath(projectPath: string): string {
   return projectPath.replaceAll("/", "-");
 }
 
-function auditLocalLogs(projectPath: string, sinceMs?: number) {
-  const home = homedir();
+/** Audits the logs under `home` that belong to the project at `projectPath`. */
+export function auditLocalLogs(projectPath: string, sinceMs?: number, home = homedir()) {
   const claudeMain = emptySummary();
   const claudeSub = emptySummary();
   const antigravity = emptySummary();
@@ -300,23 +353,21 @@ function auditLocalLogs(projectPath: string, sinceMs?: number) {
   for (const file of walkFiles(claudeDir, ".jsonl")) {
     if (sinceMs !== undefined && statSync(file).mtimeMs < sinceMs) continue;
     const isSub = file.includes("/subagents/");
-    const turns = parseClaudeJsonl(readFileSync(file, "utf8"));
+    const turns = parseClaudeJsonl(readLines(file));
     accumulateSession(isSub ? claudeSub : claudeMain, turns, isSub ? 300 : 3_600, sinceMs);
   }
 
   // 2. Antigravity CLI: ~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl
   const agBrain = join(home, ".gemini/antigravity-cli/brain");
   if (existsSync(agBrain)) {
-    const marker = `${projectPath}`;
     const currentConv = process.env.ANTIGRAVITY_CONVERSATION_ID;
     for (const entry of readdirSync(agBrain, { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name === currentConv) continue;
       const transcript = join(agBrain, entry.name, ".system_generated/logs/transcript.jsonl");
       if (!existsSync(transcript)) continue;
       if (sinceMs !== undefined && statSync(transcript).mtimeMs < sinceMs) continue;
-      const content = readFileSync(transcript, "utf8");
-      if (!content.slice(0, 64_000).includes(marker)) continue;
-      const turns = parseAntigravityJsonl(content);
+      if (!startHas(transcript, projectPath, 64_000)) continue;
+      const turns = parseAntigravityJsonl(readLines(transcript));
       accumulateSession(antigravity, turns, 300, sinceMs);
     }
   }
@@ -325,10 +376,9 @@ function auditLocalLogs(projectPath: string, sinceMs?: number) {
   const codexSessions = join(home, ".codex/sessions");
   for (const file of walkFiles(codexSessions, ".jsonl")) {
     if (sinceMs !== undefined && statSync(file).mtimeMs < sinceMs) continue;
-    const content = readFileSync(file, "utf8");
-    const firstLine = content.slice(0, Math.max(0, content.indexOf("\n")));
-    if (!firstLine.includes(projectPath)) continue;
-    const turns = parseCodexJsonl(content);
+    // Most of these are of other projects, and may be hundreds of megabytes each.
+    if (!firstLineHas(file, projectPath)) continue;
+    const turns = parseCodexJsonl(readLines(file));
     accumulateSession(codex, turns, 300, sinceMs);
   }
 

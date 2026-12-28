@@ -30,6 +30,11 @@ export type TimePickerBaseProps = {
   /** The name the time is submitted under with a form, as `HH:MM`. */
   name?: string;
   disabled?: boolean;
+  /**
+   * Shows a control in the field that takes the time away, while there is one. It calls
+   * `onClear`; a field that the app keeps shows what the app then gives it.
+   */
+  clearable?: boolean;
   /** Formats the times in a fixed locale (avoids SSR locale mismatches). */
   locale?: string;
 };

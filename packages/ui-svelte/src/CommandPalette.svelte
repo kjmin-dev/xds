@@ -13,6 +13,11 @@
     RootProps & {
       onOpenChange?: (open: boolean) => void;
       onSelect?: (id: string) => void;
+      /**
+       * Called with what is in the field each time the person types, and with "" as the palette
+       * opens again, where its field is empty.
+       */
+      onQueryChange?: (query: string) => void;
     };
 </script>
 
@@ -35,6 +40,7 @@
     rootAttributes,
     rootPart,
     trackPointerFocus,
+    createQueryTeller,
   } from "@acme/ui-core";
   import * as dialog from "@zag-js/dialog";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
@@ -51,6 +57,9 @@
     placeholder,
     empty,
     shortcut = true,
+    filter = true,
+    loading = false,
+    onQueryChange,
     onOpenChange,
     onSelect,
     class: className,
@@ -62,13 +71,14 @@
   const baseId = $props.id();
   const listId = `${baseId}-list`;
   let query = $state("");
+  const tellQuery = createQueryTeller();
   let activeIndex = $state(0);
   let inputEl = $state<HTMLInputElement>();
   let surface = $state<HTMLDivElement>();
   let opener: HTMLElement | null = null;
 
-  const emptyText = $derived(empty ?? labels().noMatches);
-  const filtered = $derived(open ? filterCommands(commands, query) : []);
+  const emptyText = $derived(loading ? labels().stateLoading : (empty ?? labels().noMatches));
+  const filtered = $derived(open ? filterCommands(commands, filter ? query : "") : []);
   const groups = $derived(open ? groupCommands(filtered) : []);
   const indexByItem = $derived(commandIndexMap(filtered));
   const clampedActive = $derived(
@@ -98,6 +108,7 @@
     if (!isOpen) return;
     opener = untrack(() => captureFocusOrigin(surface));
     query = "";
+    untrack(() => tellQuery("", onQueryChange));
     activeIndex = firstEnabledCommandIndex(untrack(() => commands));
     return keepComposedEscape();
   });
@@ -157,12 +168,19 @@
               value={query}
               oninput={(event) => {
                 query = event.currentTarget.value;
+                tellQuery(query, onQueryChange);
                 activeIndex = 0;
                 revealCommand(listId);
               }}
             />
           </div>
-          <div id={listId} role="listbox" aria-label={label} class={COMMAND_PALETTE_PARTS.list}>
+          <div
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            aria-busy={loading || undefined}
+            class={COMMAND_PALETTE_PARTS.list}
+          >
             {#if filtered.length === 0}
               <div class={COMMAND_PALETTE_PARTS.empty}>{emptyText}</div>
             {:else}

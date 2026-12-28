@@ -1,5 +1,5 @@
 import type { ComponentLabels } from "./labels.ts";
-import type { SelectOption } from "./select.ts";
+import { listedOptions, type SelectOption } from "./select.ts";
 
 /** Combobox's props in every framework, short of `onChange` and `onValuesChange`. */
 export type ComboboxBaseProps<Value extends string = string> = {
@@ -38,6 +38,21 @@ export type ComboboxBaseProps<Value extends string = string> = {
    * closest Labels.
    */
   emptyLabel?: string;
+  /**
+   * Shows a control in the field that takes the choice away, while there is one. It calls
+   * `onClear`; a field that the app keeps shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /**
+   * False shows the options as they are given, whatever is typed: for an app that searches by
+   * itself, such as on a server, as `onQueryChange` tells it what is typed.
+   */
+  filter?: boolean;
+  /**
+   * While the app gets the options: an empty list says so, in place of saying that nothing
+   * matches. Options that are already listed stay until others come.
+   */
+  loading?: boolean;
 };
 
 export const COMBOBOX_PARTS = {
@@ -49,12 +64,15 @@ export const COMBOBOX_PARTS = {
   tagRemove: "acme-combobox__tag-remove",
   input: "acme-combobox__input",
   icon: "acme-combobox__icon",
+  clear: "acme-combobox__clear",
   footer: "acme-combobox__footer",
   description: "acme-combobox__description",
   error: "acme-combobox__error",
   positioner: "acme-combobox__positioner",
   content: "acme-combobox__content",
   list: "acme-combobox__list",
+  group: "acme-combobox__group",
+  groupLabel: "acme-combobox__group-label",
   item: "acme-combobox__item",
   itemWords: "acme-combobox__item-words",
   itemLabel: "acme-combobox__item-label",
@@ -78,6 +96,43 @@ export function comboboxSelectedOptions<Value extends string>(
 ): SelectOption<Value>[] {
   const chosen = new Set(values);
   return options.filter((option) => chosen.has(option.value));
+}
+
+/**
+ * The options among which the chosen ones are found and put in order. With `filter` they are
+ * `options`. Without it, the app lists only what answers a search, so the chosen ones come
+ * first, in the order they were chosen: one that is no longer listed keeps its name and its
+ * place. `known` holds what the chosen options were; one that was never listed is named by its
+ * value.
+ */
+export function comboboxKnownOptions<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  values: readonly Value[],
+  known: Map<string, SelectOption<Value>>,
+  filter: boolean,
+): readonly SelectOption<Value>[] {
+  if (filter) return options;
+  const listed = new Map(options.map((option) => [option.value, option]));
+  return values.map((value) => {
+    const option = listed.get(value) ?? known.get(value) ?? { value, label: value };
+    if (listed.has(value)) known.set(value, option);
+    return option;
+  });
+}
+
+/**
+ * Puts the chosen option's label back into a closed field that lost it: Zag reads it from the
+ * options listed now, which an app that searches by itself may have replaced since.
+ */
+export function keepChosenLabel(
+  api: {
+    open: boolean;
+    inputValue: string;
+    setInputValue(value: string, reason: "script"): void;
+  },
+  label: string,
+): void {
+  if (!api.open && api.inputValue === "" && label !== "") api.setInputValue(label, "script");
 }
 
 /** Accessible label for a removable tag button inside a multi-select combobox. */
@@ -142,6 +197,28 @@ export function matchOptions<Option extends { label: string }>(
   return [...starting, ...holding];
 }
 
+/** Tells an app what is typed, once each time it changes: `tell(query, onQueryChange)`. */
+export function createQueryTeller(): (
+  query: string,
+  onQueryChange: ((query: string) => void) | undefined,
+) => void {
+  let told = "";
+  return (query, onQueryChange) => {
+    if (query === told) return;
+    told = query;
+    onQueryChange?.(query);
+  };
+}
+
+/** What a combobox lists for what was typed: the options that match, or all with `filter` off. */
+export function comboboxOptions<Option extends { label: string; group?: string | undefined }>(
+  options: readonly Option[],
+  query: string,
+  filter: boolean,
+): readonly Option[] {
+  return listedOptions(filter ? matchOptions(options, query) : options);
+}
+
 /**
  * Zag schedules `highlightFirstSelectedItem` on an animation frame when the field is clicked;
  * if the user types before that frame fires, the stale frame can overwrite the highlight with
@@ -158,5 +235,5 @@ export function keepMatchedHighlight<Value extends string>(
 ): void {
   if (!api.open || api.highlightedValue === null) return;
   if (shown.some((option) => option.value === api.highlightedValue)) return;
-  api.setHighlightedValue(shown[0]?.value ?? null);
+  api.setHighlightedValue(shown.find((option) => !option.disabled)?.value ?? null);
 }

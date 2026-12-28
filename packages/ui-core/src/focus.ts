@@ -135,3 +135,12 @@ export function moveRovingFocus(
   target.focus();
   return target;
 }
+
+/**
+ * For the control in a field that takes its choice away, which goes with the choice: gives the
+ * focus to the field, which would be lost with the control.
+ */
+export function focusClearedField(control: HTMLElement): void {
+  const field = control.parentElement;
+  focusWithoutRing(field?.querySelector<HTMLElement>("input") ?? field?.querySelector("button"));
+}

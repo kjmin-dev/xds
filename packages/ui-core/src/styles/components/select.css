@@ -101,6 +101,46 @@
     color: var(--acme-color-field-placeholder);
   }
 
+  .acme-select__control {
+    position: relative;
+  }
+
+  /* The control that takes the choice away, over the field's end, before its icon. */
+  .acme-select__clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--acme-space-3) + var(--acme-size-icon-sm) + var(--acme-space-1));
+    margin-block: auto;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-target-min);
+    height: var(--acme-size-target-min);
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-full);
+    background: transparent;
+    color: var(--acme-color-field-placeholder);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .acme-select__clear:hover {
+      color: var(--acme-color-field-text);
+    }
+  }
+
+  .acme-select__clear:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+  }
+
+  /* Room for it at the end of what the field shows. */
+  .acme-select__control:has(> .acme-select__clear) .acme-select__value {
+    margin-inline-end: calc(var(--acme-size-target-min) + var(--acme-space-1));
+  }
+
   .acme-select__footer {
     display: flex;
     align-items: baseline;
@@ -189,6 +229,19 @@
       calc(var(--acme-space-1) + var(--acme-rows-after, 0px));
   }
 
+  .acme-select__group:not(:first-child) {
+    margin-top: var(--acme-space-1);
+  }
+
+  .acme-select__group-label {
+    padding: var(--acme-space-1) var(--acme-space-2);
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    overflow-wrap: break-word;
+  }
+
   /* A row looks like a compact list row. A compact row is shorter than a finger needs, so on
      a touch screen it grows to the smallest pressable size. The padding above and below only
      shows on a row of two lines, an option with a description. */
@@ -217,6 +270,16 @@
 
   .acme-select__item:active {
     background: var(--acme-color-menu-item-background-pressed);
+  }
+
+  .acme-select__item[data-disabled] {
+    color: var(--acme-color-menu-text-disabled);
+    background: none;
+    cursor: not-allowed;
+  }
+
+  .acme-select__item[data-disabled] .acme-select__item-description {
+    color: inherit;
   }
 
   .acme-select__item-words {

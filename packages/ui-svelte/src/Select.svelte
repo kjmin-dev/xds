@@ -25,12 +25,14 @@
       onChange?: (value: Value) => void;
       /** Called with the chosen options of a select with `multiple`, in the options' order. */
       onValuesChange?: (values: Value[]) => void;
+      /** Called when the person takes the choice away with the control of `clearable`. */
+      onClear?: () => void;
     };
 </script>
 
 <script lang="ts" generics="Value extends string = string">
   import { space } from "@acme/tokens";
-  import { check, chevronsUpDown } from "@acme/tokens/icons";
+  import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
   import {
     classes,
     createItemPropsCache,
@@ -48,12 +50,17 @@
     selectOptionIds,
     underlayLayerStyle,
     VIRTUAL_ROW_PROPS_KEPT,
+    focusClearedField,
+    listedOptions,
+    optionGroupId,
+    optionSections,
   } from "@acme/ui-core";
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import type { HTMLAttributes, HTMLLabelAttributes } from "svelte/elements";
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
@@ -64,7 +71,7 @@
   // `value` and `values` stay in the rest, where whether they are given at all can be asked.
   let {
     label,
-    options,
+    options: givenOptions,
     defaultValue,
     placeholder,
     description,
@@ -75,17 +82,24 @@
     multiple = false,
     defaultValues,
     onValuesChange,
+    clearable = false,
+    onClear,
     class: className,
     style,
     ...rest
   }: SelectProps<Value> = $props();
 
-  const control = controllable<Value | undefined, Value>(
+  const labels = useLabels();
+  const options = $derived(listedOptions(givenOptions));
+
+  const control = controllable<Value | undefined>(
     () => rest,
     "value",
     () => rest.value,
     () => defaultValue,
-    () => onChange,
+    () => (next) => {
+      if (next !== undefined) onChange?.(next);
+    },
   );
   const value = $derived(control.current);
   const valuesControl = controllable<readonly Value[], Value[]>(
@@ -107,6 +121,7 @@
       items: [...options],
       itemToValue: (option) => option.value,
       itemToString: (option) => option.label,
+      isItemDisabled: (option) => option.disabled === true,
     }),
   );
   const scroller = createRowScroller();
@@ -232,19 +247,38 @@
   })}
 >
   <span {...labelProps} class="acme-select__label">{label}</span>
-  <button
-    {...triggerProps}
-    aria-labelledby={`${valueId} ${labelProps.id}`}
-    aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
-    class="acme-select__trigger"
-  >
-    <!-- The chosen option's label alone: the list's rows also hold a description and a check,
-         which do not belong in the field. -->
-    <span {...api.getValueTextProps()} id={valueId} class="acme-select__value"
-      >{(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}</span
+  <div class="acme-select__control">
+    <button
+      {...triggerProps}
+      aria-labelledby={`${valueId} ${labelProps.id}`}
+      aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
+      class="acme-select__trigger"
     >
-    <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
-  </button>
+      <!-- The chosen option's label alone: the list's rows also hold a description and a check,
+           which do not belong in the field. -->
+      <span {...api.getValueTextProps()} id={valueId} class="acme-select__value"
+        >{(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}</span
+      >
+      <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
+    </button>
+    {#if clearable && !disabled && (multiple ? values.length > 0 : value !== undefined)}
+      <button
+        type="button"
+        id={`${id}-clear`}
+        aria-label={labels().clear}
+        aria-labelledby={`${id}-clear ${labelProps.id}`}
+        onclick={(event) => {
+          if (multiple) valuesControl.set([]);
+          else control.set(undefined);
+          onClear?.();
+          focusClearedField(event.currentTarget);
+        }}
+        class="acme-select__clear"
+      >
+        <Icon icon={circleX} size="sm" />
+      </button>
+    {/if}
+  </div>
   <!-- One line under the box: the help, or the error in its place. The error stays mounted as
        a live region so assistive technology announces it when it appears. -->
   <div class="acme-select__footer">
@@ -289,35 +323,48 @@
             style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
             class="acme-select__list"
           >
-            {#each rows.items as option, offset (option.value)}
-              <!-- Where the option is among them all, of which the list may draw only some. -->
-              {@const index = rows.start + offset}
-              {@const ids = selectOptionIds(id, index)}
-              <!-- Named by its label alone, as the field shows it; the help line describes it. -->
+            {#each optionSections(rows.items, rows.start, virtual) as section (section.key)}
               <div
-                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-                aria-labelledby={ids.label}
-                aria-describedby={option.description ? ids.description : undefined}
-                aria-posinset={rows.count === undefined ? undefined : index + 1}
-                aria-setsize={rows.count}
-                class="acme-select__item"
+                role={section.label === undefined ? "presentation" : "group"}
+                aria-labelledby={section.label === undefined
+                  ? undefined
+                  : optionGroupId(id, section)}
+                class="acme-select__group"
               >
-                <span class="acme-select__item-words">
-                  <span
-                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                    id={ids.label}
-                    class="acme-select__item-label">{option.label}</span
-                  >
-                  {#if option.description}
-                    <span id={ids.description} class="acme-select__item-description"
-                      >{option.description}</span
-                    >
-                  {/if}
-                </span>
-                <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
-                {#if api.getItemState({ item: option }).selected}
-                  <Icon icon={check} size="sm" />
+                {#if section.label !== undefined}
+                  <div id={optionGroupId(id, section)} class="acme-select__group-label">
+                    {section.label}
+                  </div>
                 {/if}
+                {#each section.rows as { option, index } (option.value)}
+                  {@const ids = selectOptionIds(id, index)}
+                  <!-- Named by its label alone, as the field shows it; the help line describes it. -->
+                  <div
+                    {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                    aria-labelledby={ids.label}
+                    aria-describedby={option.description ? ids.description : undefined}
+                    aria-posinset={rows.count === undefined ? undefined : index + 1}
+                    aria-setsize={rows.count}
+                    class="acme-select__item"
+                  >
+                    <span class="acme-select__item-words">
+                      <span
+                        {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                        id={ids.label}
+                        class="acme-select__item-label">{option.label}</span
+                      >
+                      {#if option.description}
+                        <span id={ids.description} class="acme-select__item-description"
+                          >{option.description}</span
+                        >
+                      {/if}
+                    </span>
+                    <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
+                    {#if api.getItemState({ item: option }).selected}
+                      <Icon icon={check} size="sm" />
+                    {/if}
+                  </div>
+                {/each}
               </div>
             {/each}
           </div>

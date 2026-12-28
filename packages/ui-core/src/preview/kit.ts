@@ -79,6 +79,7 @@ export type DesignState = {
   reminderTime: string | undefined;
   results: number;
   revealed: boolean;
+  room: string | undefined;
   saved: boolean;
   scheduleAt: string;
   search: string;

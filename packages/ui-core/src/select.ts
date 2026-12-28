@@ -5,6 +5,14 @@ export type SelectOption<Value extends string = string> = {
   label: string;
   /** A line of help under the label, in the list only. */
   description?: string;
+  /** Shown and not to be chosen; the keys pass over it. */
+  disabled?: boolean;
+  /**
+   * The name of the group it is listed in. The options of a group are listed together under it,
+   * the groups in the order they are first given, and those without one under no name. A list
+   * of very many options (`VIRTUAL_ROWS_FROM`) keeps them together and writes no names.
+   */
+  group?: string;
 };
 
 /** Select's props in every framework, short of `onChange`. */
@@ -42,6 +50,11 @@ export type SelectBaseProps<Value extends string = string> = {
   values?: readonly Value[] | undefined;
   /** The first choice of a select with `multiple` that keeps its own, without `values`. */
   defaultValues?: readonly Value[] | undefined;
+  /**
+   * Shows a control in the field that takes the choice away, while there is one. It calls
+   * `onClear`; a field that the app keeps shows what the app then gives it.
+   */
+  clearable?: boolean;
 };
 
 /**
@@ -56,6 +69,55 @@ export function selectedLabels<Value extends string>(
 ): string | undefined {
   const chosen = options.filter((option) => values.includes(option.value));
   return chosen.length === 0 ? undefined : chosen.map((option) => option.label).join(", ");
+}
+
+/** `options` as they are listed: those of a group together, where the first of them stands. */
+export function listedOptions<Option extends { group?: string | undefined }>(
+  options: readonly Option[],
+): readonly Option[] {
+  if (!options.some((option) => option.group !== undefined)) return options;
+  const groups = new Map<string | undefined, Option[]>();
+  for (const option of options) {
+    const group = groups.get(option.group);
+    if (group) group.push(option);
+    else groups.set(option.group, [option]);
+  }
+  return [...groups.values()].flat();
+}
+
+/** A run of the options drawn, under the name of their group. */
+export type OptionSection<Option> = {
+  key: string;
+  label: string | undefined;
+  rows: { option: Option; index: number }[];
+};
+
+/**
+ * The rows a list draws, group by group, each with its place among all the options. A list that
+ * draws only the rows in view (`isVirtual`) names no groups: the names would come and go, and
+ * change the rows' places, as it scrolls.
+ */
+export function optionSections<Option extends { group?: string | undefined }>(
+  drawn: readonly Option[],
+  start: number,
+  virtual: boolean,
+): OptionSection<Option>[] {
+  const sections: OptionSection<Option>[] = [];
+  for (const [offset, option] of drawn.entries()) {
+    const label = virtual ? undefined : option.group;
+    let last = sections.at(-1);
+    if (!last || last.label !== label) {
+      last = { key: label === undefined ? "" : `:${label}`, label, rows: [] };
+      sections.push(last);
+    }
+    last.rows.push({ option, index: start + offset });
+  }
+  return sections;
+}
+
+/** The id of the name of the group whose first option is at `index`, under the field's own id. */
+export function optionGroupId(id: string, section: OptionSection<unknown>): string {
+  return `${id}-group-${section.rows[0]?.index ?? 0}`;
 }
 
 /** `values` in the options' order, which is the order a select with `multiple` reports. */

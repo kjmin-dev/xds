@@ -12,7 +12,7 @@
 // the list stays open, and `v-model:values` (`valuesChange`) gets them all. The list box says
 // that several can be chosen.
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   createItemPropsCache,
   createRowScroller,
@@ -29,12 +29,17 @@ import {
   selectOptionIds,
   underlayLayerStyle,
   VIRTUAL_ROW_PROPS_KEPT,
+  focusClearedField,
+  listedOptions,
+  optionGroupId,
+  optionSections,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -52,7 +57,7 @@ const {
   value: given,
   defaultValue,
   label,
-  options,
+  options: givenOptions,
   placeholder,
   description,
   error,
@@ -61,13 +66,18 @@ const {
   multiple = false,
   values: givenValues,
   defaultValues,
+  clearable = false,
 } = defineProps<SelectProps<Value>>();
 const emit = defineEmits<{
   "update:value": [value: Value];
   /** The chosen options of a select with `multiple`, in the options' order. */
   "update:values": [values: Value[]];
   valuesChange: [values: Value[]];
+  /** The person took the choice away with the control of `clearable`. */
+  clear: [];
 }>();
+const labels = useLabels();
+const options = computed(() => listedOptions(givenOptions));
 const { value, set } = useControllable<Value | undefined>(
   "value",
   () => given,
@@ -94,16 +104,17 @@ const errorId = `${id}-error`;
 const invalid = computed(() => error !== undefined);
 const collection = computed(() =>
   select.collection<SelectOption<Value>>({
-    items: [...options],
+    items: [...options.value],
     itemToValue: (option) => option.value,
     itemToString: (option) => option.label,
+    isItemDisabled: (option) => option.disabled === true,
   }),
 );
 const scroller = createRowScroller();
-const virtual = computed(() => isVirtual(options));
+const virtual = computed(() => isVirtual(options.value));
 const hiddenOptions = computed(() =>
   hiddenSelectOptions(
-    options,
+    options.value,
     virtual.value,
     multiple ? values.value : value.value === undefined ? [] : [value.value],
     multiple ? (defaultValues ?? []) : defaultValue === undefined ? [] : [defaultValue],
@@ -120,7 +131,7 @@ const service = useMachine(
     value: multiple ? [...values.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
-        setValues(orderedValues(options, details.value as Value[]));
+        setValues(orderedValues(options.value, details.value as Value[]));
         return;
       }
       const next = details.value[0];
@@ -226,24 +237,44 @@ const content = computed(() => {
     },
   };
 });
+const sections = computed(() => optionSections(rowItems.value, rowStart.value, virtual.value));
+const clear = (event: MouseEvent) => {
+  if (multiple) setValues([]);
+  else set(undefined);
+  emit("clear");
+  focusClearedField(event.currentTarget as HTMLElement);
+};
 </script>
 
 <template>
   <div v-bind="api.getRootProps()" class="acme-select">
     <span v-bind="labelProps" class="acme-select__label">{{ label }}</span>
-    <button
-      v-bind="triggerProps"
-      :aria-labelledby="`${valueId} ${labelProps.id}`"
-      :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
-      class="acme-select__trigger"
-    >
-      <!-- The chosen option's label alone: the list's rows also hold a description and a
-           check, which do not belong in the field. -->
-      <span v-bind="api.getValueTextProps()" :id="valueId" class="acme-select__value">
-        {{ (multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder }}
-      </span>
-      <Icon :icon="chevronsUpDown" size="sm" class="text-acme-field-placeholder" />
-    </button>
+    <div class="acme-select__control">
+      <button
+        v-bind="triggerProps"
+        :aria-labelledby="`${valueId} ${labelProps.id}`"
+        :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
+        class="acme-select__trigger"
+      >
+        <!-- The chosen option's label alone: the list's rows also hold a description and a
+             check, which do not belong in the field. -->
+        <span v-bind="api.getValueTextProps()" :id="valueId" class="acme-select__value">
+          {{ (multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder }}
+        </span>
+        <Icon :icon="chevronsUpDown" size="sm" class="text-acme-field-placeholder" />
+      </button>
+      <button
+        v-if="clearable && !disabled && (multiple ? values.length > 0 : value !== undefined)"
+        :id="`${id}-clear`"
+        type="button"
+        :aria-label="labels.clear"
+        :aria-labelledby="`${id}-clear ${labelProps.id}`"
+        class="acme-select__clear"
+        @click="clear"
+      >
+        <Icon :icon="circleX" size="sm" />
+      </button>
+    </div>
     <!-- One line under the box: the help, or the error in its place. The error stays mounted as
          a live region so assistive technology announces it when it appears. -->
     <div class="acme-select__footer">
@@ -280,44 +311,61 @@ const content = computed(() => {
                  `rowStart + offset` is where the option is among them all, of which the list
                  may draw only some. -->
             <div
-              v-for="(option, offset) in rowItems"
-              :key="option.value"
-              v-memo="[
-                itemProps(option),
-                itemTextProps(option),
-                api.getItemState({ item: option }).selected,
-                option.label,
-                option.description,
-                rowStart + offset,
-                rowCount,
-              ]"
-              v-bind="itemProps(option)"
-              :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
-              :aria-describedby="
-                option.description ? selectOptionIds(id, rowStart + offset).description : undefined
+              v-for="section in sections"
+              :key="section.key"
+              :role="section.label === undefined ? 'presentation' : 'group'"
+              :aria-labelledby="
+                section.label === undefined ? undefined : optionGroupId(id, section)
               "
-              :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
-              :aria-setsize="rowCount"
-              class="acme-select__item"
+              class="acme-select__group"
             >
-              <span class="acme-select__item-words">
-                <span
-                  v-bind="itemTextProps(option)"
-                  :id="selectOptionIds(id, rowStart + offset).label"
-                  class="acme-select__item-label"
-                >
-                  {{ option.label }}
+              <div
+                v-if="section.label !== undefined"
+                :id="optionGroupId(id, section)"
+                class="acme-select__group-label"
+              >
+                {{ section.label }}
+              </div>
+              <div
+                v-for="{ option, index } in section.rows"
+                :key="option.value"
+                v-memo="[
+                  itemProps(option),
+                  itemTextProps(option),
+                  api.getItemState({ item: option }).selected,
+                  option.label,
+                  option.description,
+                  index,
+                  rowCount,
+                ]"
+                v-bind="itemProps(option)"
+                :aria-labelledby="selectOptionIds(id, index).label"
+                :aria-describedby="
+                  option.description ? selectOptionIds(id, index).description : undefined
+                "
+                :aria-posinset="rowCount === undefined ? undefined : index + 1"
+                :aria-setsize="rowCount"
+                class="acme-select__item"
+              >
+                <span class="acme-select__item-words">
+                  <span
+                    v-bind="itemTextProps(option)"
+                    :id="selectOptionIds(id, index).label"
+                    class="acme-select__item-label"
+                  >
+                    {{ option.label }}
+                  </span>
+                  <span
+                    v-if="option.description"
+                    :id="selectOptionIds(id, index).description"
+                    class="acme-select__item-description"
+                  >
+                    {{ option.description }}
+                  </span>
                 </span>
-                <span
-                  v-if="option.description"
-                  :id="selectOptionIds(id, rowStart + offset).description"
-                  class="acme-select__item-description"
-                >
-                  {{ option.description }}
-                </span>
-              </span>
-              <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
-              <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
+                <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
+                <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
+              </div>
             </div>
           </div>
         </div>

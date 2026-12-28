@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -16,6 +16,7 @@ import {
   keepDayFocused,
   readCssPx,
   underlayLayerStyle,
+  focusClearedField,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -34,6 +35,8 @@ export type { IsoDate } from "@acme/ui-core";
 export type DatePickerProps = DatePickerBaseProps &
   RootProps & {
     onChange: (value: IsoDate) => void;
+    /** Called when the person takes the day away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type ClickHandler = (event: MouseEvent) => void;
@@ -118,6 +121,21 @@ export function DatePicker(props: DatePickerProps) {
           </span>
           <Icon icon={calendar} size="sm" class="text-acme-field-placeholder" />
         </button>
+        <Show when={props.clearable && !props.disabled && props.value !== undefined}>
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels().clear}
+            aria-labelledby={`${id}-clear ${ids.label}`}
+            onClick={(event) => {
+              props.onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            class="acme-date-picker__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        </Show>
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}

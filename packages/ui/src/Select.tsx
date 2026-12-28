@@ -1,13 +1,17 @@
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
+  focusClearedField,
   hiddenSelectOptions,
   isControlled,
   isVirtual,
   keepListKeys,
   keepSubmittedAfterReset,
+  listedOptions,
+  optionGroupId,
+  optionSections,
   orderedValues,
   pageRowValue,
   readCssPx,
@@ -33,6 +37,7 @@ import {
 } from "react";
 import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
@@ -47,6 +52,8 @@ export type SelectProps<Value extends string = string> = SelectBaseProps<Value> 
     onChange?: (value: Value) => void;
     /** Called with the chosen options of a select with `multiple`, in the options' order. */
     onValuesChange?: (values: Value[]) => void;
+    /** Called when the person takes the choice away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -72,7 +79,7 @@ type KeyHandler = (event: KeyboardEvent) => void;
 export function Select<Value extends string = string>(props: SelectProps<Value>) {
   const {
     label,
-    options,
+    options: givenOptions,
     value: given,
     defaultValue,
     onChange,
@@ -85,9 +92,13 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     values: givenValues,
     defaultValues,
     onValuesChange,
+    clearable = false,
+    onClear,
     className,
     style,
   } = props;
+  const labels = useLabels();
+  const options = useMemo(() => listedOptions(givenOptions), [givenOptions]);
   const [value, setValue] = useControllable<Value | undefined>(
     isControlled(props, "value"),
     given,
@@ -114,6 +125,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         items: [...options],
         itemToValue: (option) => option.value,
         itemToString: (option) => option.label,
+        isItemDisabled: (option) => option.disabled === true,
       }),
     [options],
   );
@@ -220,27 +232,46 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       <span {...labelProps} className="acme-select__label">
         {label}
       </span>
-      <button
-        {...triggerProps}
-        aria-labelledby={`${valueId} ${labelProps.id}`}
-        aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
-        onKeyDown={(event) => {
-          const now = current();
-          // Home and End leave a closed field to the page; Zag would choose the first or the
-          // last option.
-          if (!now.open && (event.key === "Home" || event.key === "End")) return;
-          (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
-        }}
-        type="button"
-        className="acme-select__trigger"
-      >
-        {/* The chosen option's label alone: the list's rows also hold a description and a
-            check, which do not belong in the field. */}
-        <span {...api.getValueTextProps()} id={valueId} className="acme-select__value">
-          {(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}
-        </span>
-        <Icon icon={chevronsUpDown} size="sm" className="text-acme-field-placeholder" />
-      </button>
+      <div className="acme-select__control">
+        <button
+          {...triggerProps}
+          aria-labelledby={`${valueId} ${labelProps.id}`}
+          aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
+          onKeyDown={(event) => {
+            const now = current();
+            // Home and End leave a closed field to the page; Zag would choose the first or the
+            // last option.
+            if (!now.open && (event.key === "Home" || event.key === "End")) return;
+            (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+          }}
+          type="button"
+          className="acme-select__trigger"
+        >
+          {/* The chosen option's label alone: the list's rows also hold a description and a
+              check, which do not belong in the field. */}
+          <span {...api.getValueTextProps()} id={valueId} className="acme-select__value">
+            {(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}
+          </span>
+          <Icon icon={chevronsUpDown} size="sm" className="text-acme-field-placeholder" />
+        </button>
+        {clearable && !disabled && (multiple ? values.length > 0 : value !== undefined) && (
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels.clear}
+            aria-labelledby={`${id}-clear ${labelProps.id}`}
+            onClick={(event) => {
+              if (multiple) setValues([]);
+              else setValue(undefined);
+              onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            className="acme-select__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        )}
+      </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}
       <div className="acme-select__footer">
@@ -282,23 +313,38 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
             {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
             <div {...content} ref={surface} hidden={false} className="acme-select__content">
               <div {...api.getListProps()} style={rows.style} className="acme-select__list">
-                {rows.items.map((option, offset) => {
-                  const index = rows.start + offset;
-                  const ids = selectOptionIds(id, index);
-                  return (
-                    <SelectRow
-                      key={option.value}
-                      option={option}
-                      labelId={ids.label}
-                      descriptionId={ids.description}
-                      itemProps={api.getItemProps({ item: option })}
-                      textProps={api.getItemTextProps({ item: option })}
-                      selected={api.getItemState({ item: option }).selected}
-                      position={rows.count === undefined ? undefined : index + 1}
-                      count={rows.count}
-                    />
-                  );
-                })}
+                {optionSections(rows.items, rows.start, virtual).map((section) => (
+                  <div
+                    key={section.key}
+                    role={section.label === undefined ? "presentation" : "group"}
+                    aria-labelledby={
+                      section.label === undefined ? undefined : optionGroupId(id, section)
+                    }
+                    className="acme-select__group"
+                  >
+                    {section.label !== undefined && (
+                      <div id={optionGroupId(id, section)} className="acme-select__group-label">
+                        {section.label}
+                      </div>
+                    )}
+                    {section.rows.map(({ option, index }) => {
+                      const ids = selectOptionIds(id, index);
+                      return (
+                        <SelectRow
+                          key={option.value}
+                          option={option}
+                          labelId={ids.label}
+                          descriptionId={ids.description}
+                          itemProps={api.getItemProps({ item: option })}
+                          textProps={api.getItemTextProps({ item: option })}
+                          selected={api.getItemState({ item: option }).selected}
+                          position={rows.count === undefined ? undefined : index + 1}
+                          count={rows.count}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             </div>
           </div>

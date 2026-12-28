@@ -1,7 +1,8 @@
 import { space } from "@acme/tokens";
-import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
 import {
   classes,
+  focusClearedField,
   DATE_PICKER_NAV_CLASS,
   type DateRange,
   type DateRangePickerBaseProps,
@@ -45,6 +46,8 @@ export type { DateRange } from "@acme/ui-core";
 export type DateRangePickerProps = DateRangePickerBaseProps &
   RootProps & {
     onChange: (value: DateRange) => void;
+    /** Called when the person takes the range away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type DateValue = RangeMonth["visibleRange"]["start"];
@@ -84,8 +87,15 @@ const RangeDayCell = memo(
  * shown. Each month is a grid named by its month; every day of the range is selected, and the
  * two ends are named by `startLabel` and `endLabel` before the day.
  */
-export function DateRangePicker({ onChange, className, style, ...props }: DateRangePickerProps) {
-  const { label, value, placeholder, description, error, startName, endName, disabled } = props;
+export function DateRangePicker({
+  onChange,
+  onClear,
+  className,
+  style,
+  ...props
+}: DateRangePickerProps) {
+  const { label, value, placeholder, description, error, startName, endName, disabled, clearable } =
+    props;
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
@@ -184,6 +194,21 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
           </span>
           <Icon icon={calendar} size="sm" className="text-acme-field-placeholder" />
         </button>
+        {clearable && !disabled && value !== undefined && (
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels.clear}
+            aria-labelledby={`${id}-clear ${ids.label}`}
+            onClick={(event) => {
+              onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            className="acme-date-picker__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        )}
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}

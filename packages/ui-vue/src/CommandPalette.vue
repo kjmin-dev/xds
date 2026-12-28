@@ -18,6 +18,7 @@ import {
   revealCommand,
   rootPart,
   trackPointerFocus,
+  createQueryTeller,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -34,14 +35,26 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CommandPaletteProps>(), {
   shortcut: true,
+  // Vue reads a missing boolean as false.
+  filter: true,
 });
 const emit = defineEmits<{
   openChange: [open: boolean];
   select: [id: string];
+  /**
+   * What is in the field each time the person types, and "" as the palette opens again, where
+   * its field is empty.
+   */
+  queryChange: [query: string];
 }>();
 
 const labels = useLabels();
 const query = ref("");
+const tellQuery = createQueryTeller();
+const setQuery = (next: string) => {
+  query.value = next;
+  tellQuery(next, (typed) => emit("queryChange", typed));
+};
 const activeIndex = ref(0);
 const listId = useId();
 const id = useId();
@@ -49,8 +62,12 @@ const inputEl = useTemplateRef<HTMLInputElement>("inputEl");
 const surface = useTemplateRef<HTMLDivElement>("surface");
 let opener: HTMLElement | null = null;
 
-const emptyText = computed(() => props.empty ?? labels.value.noMatches);
-const filtered = computed(() => (props.open ? filterCommands(props.commands, query.value) : []));
+const emptyText = computed(() =>
+  props.loading ? labels.value.stateLoading : (props.empty ?? labels.value.noMatches),
+);
+const filtered = computed(() =>
+  props.open ? filterCommands(props.commands, props.filter ? query.value : "") : [],
+);
 const groups = computed(() => (props.open ? groupCommands(filtered.value) : []));
 const indexByItem = computed(() => commandIndexMap(filtered.value));
 const clampedActive = computed(() => {
@@ -85,7 +102,7 @@ watch(
   (isOpen) => {
     if (!isOpen) return;
     opener = captureFocusOrigin(surface.value);
-    query.value = "";
+    setQuery("");
     activeIndex.value = firstEnabledCommandIndex(props.commands);
   },
   { flush: "sync" },
@@ -167,13 +184,19 @@ const onKeyDown = (event: KeyboardEvent) => {
               :placeholder="placeholder"
               :value="query"
               @input="
-                query = ($event.target as HTMLInputElement).value;
+                setQuery(($event.target as HTMLInputElement).value);
                 activeIndex = 0;
                 revealCommand(listId);
               "
             />
           </div>
-          <div :id="listId" role="listbox" :aria-label="label" :class="COMMAND_PALETTE_PARTS.list">
+          <div
+            :id="listId"
+            role="listbox"
+            :aria-label="label"
+            :aria-busy="loading || undefined"
+            :class="COMMAND_PALETTE_PARTS.list"
+          >
             <div v-if="filtered.length === 0" :class="COMMAND_PALETTE_PARTS.empty">
               {{ emptyText }}
             </div>

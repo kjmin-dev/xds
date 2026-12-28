@@ -15,12 +15,16 @@
     RootProps & {
       onChange?: (value: Value) => void;
       onValuesChange?: (values: Value[]) => void;
+      /** Called when the person takes the choice away with the control of `clearable`. */
+      onClear?: () => void;
+      /** Called with what is in the field each time the person types, and with "" as the list closes. */
+      onQueryChange?: (query: string) => void;
     };
 </script>
 
 <script lang="ts" generics="Value extends string = string">
   import { space } from "@acme/tokens";
-  import { check, chevronsUpDown, x } from "@acme/tokens/icons";
+  import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
   import {
     COMBOBOX_PARTS as PARTS,
     classes,
@@ -31,7 +35,6 @@
     createRowScroller,
     isVirtual,
     keepMatchedHighlight,
-    matchOptions,
     onFormReset,
     readCssPx,
     rootAttributes,
@@ -40,6 +43,13 @@
     shouldRemoveLastComboboxTag,
     syncComboboxInput,
     VIRTUAL_ROW_PROPS_KEPT,
+    comboboxKnownOptions,
+    comboboxOptions,
+    createQueryTeller,
+    focusClearedField,
+    keepChosenLabel,
+    optionGroupId,
+    optionSections,
   } from "@acme/ui-core";
   import * as combobox from "@zag-js/combobox";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -65,18 +75,25 @@
     onChange,
     onValuesChange,
     emptyLabel,
+    clearable = false,
+    onClear,
+    filter = true,
+    loading = false,
+    onQueryChange,
     class: className,
     style,
     ...rest
   }: ComboboxProps<Value> = $props();
 
   const labels = useLabels();
-  const singleControl = controllable<Value | undefined, Value>(
+  const singleControl = controllable<Value | undefined>(
     () => rest,
     "value",
     () => rest.value,
     () => defaultValue,
-    () => onChange,
+    () => (next) => {
+      if (next !== undefined) onChange?.(next);
+    },
   );
   const multiControl = controllable<readonly Value[], Value[]>(
     () => rest,
@@ -88,8 +105,19 @@
   const value = $derived(singleControl.current);
   let root = $state<HTMLDivElement>();
 
-  const ordered = $derived(multiple ? comboboxOrderedValues(options, multiControl.current) : []);
-  const selectedTags = $derived(multiple ? comboboxSelectedOptions(options, ordered) : []);
+  // What the chosen options were, for an app that lists only the answers to a search.
+  // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- a memory that nothing follows
+  const known = new Map<string, SelectOption<Value>>();
+  const all = $derived(
+    comboboxKnownOptions(
+      options,
+      multiple ? multiControl.current : value === undefined ? [] : [value],
+      known,
+      filter,
+    ),
+  );
+  const ordered = $derived(multiple ? comboboxOrderedValues(all, multiControl.current) : []);
+  const selectedTags = $derived(multiple ? comboboxSelectedOptions(all, ordered) : []);
 
   const id = $props.id();
   const descriptionId = `${id}-description`;
@@ -98,12 +126,18 @@
   // What the person typed, which narrows the list. Choosing an option puts its label in the field
   // without narrowing it, so the list opens on every option again.
   let query = $state("");
-  const shown = $derived(matchOptions(options, query));
+  const tellQuery = createQueryTeller();
+  const setQuery = (next: string) => {
+    query = next;
+    tellQuery(next, onQueryChange);
+  };
+  const shown = $derived(comboboxOptions(options, query, filter));
   const collection = $derived(
     combobox.collection<SelectOption<Value>>({
       items: shown,
       itemToValue: (option) => option.value,
       itemToString: (option) => option.label,
+      isItemDisabled: (option) => option.disabled === true,
     }),
   );
   const scroller = createRowScroller();
@@ -121,19 +155,23 @@
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      for (const item of details.items) known.set(item.value, item);
       if (multiple) {
-        multiControl.set(comboboxOrderedValues(options, details.value as Value[]));
-        query = "";
+        const chosen = details.value as Value[];
+        multiControl.set(
+          comboboxOrderedValues(comboboxKnownOptions(options, chosen, known, filter), chosen),
+        );
+        setQuery("");
         return;
       }
       const next = details.value[0];
       if (next !== undefined) singleControl.set(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
-      if (details.reason === "input-change") query = details.inputValue;
+      if (details.reason === "input-change") setQuery(details.inputValue);
     },
     onOpenChange: (details: combobox.OpenChangeDetails) => {
-      if (!details.open) query = "";
+      if (!details.open) setQuery("");
     },
     // The first match is highlighted as the person types, so Enter chooses it.
     inputBehavior: "autohighlight" as const,
@@ -171,11 +209,17 @@
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const chosenLabel = $derived(
-    multiple ? "" : (options.find((option) => option.value === value)?.label ?? ""),
+    multiple ? "" : (all.find((option) => option.value === value)?.label ?? ""),
   );
+  $effect(() => {
+    void api.open;
+    void api.inputValue;
+    const label = chosenLabel;
+    if (!filter) untrack(() => keepChosenLabel(api, label));
+  });
   $effect(() =>
     onFormReset(root, () => {
-      query = "";
+      setQuery("");
       const isControlledField = multiple ? multiControl.controlled : singleControl.controlled;
       if (!isControlledField) {
         if (multiple) {
@@ -195,7 +239,7 @@
       onblur: () => {
         const now = combobox.connect(service, normalizeProps);
         if (now.inputValue !== chosenLabel) now.setInputValue(chosenLabel, "script");
-        if (multiple) query = "";
+        if (multiple) setQuery("");
       },
       onkeydown: (event: KeyboardEvent) => {
         if (
@@ -256,6 +300,25 @@
     {:else}
       {@render inputElement()}
     {/if}
+    {#if clearable && !disabled && (multiple ? ordered.length > 0 : value !== undefined)}
+      <button
+        type="button"
+        id={`${id}-clear`}
+        aria-label={labels().clear}
+        aria-labelledby={`${id}-clear ${api.getLabelProps().id}`}
+        onclick={(event) => {
+          if (multiple) multiControl.set([]);
+          else singleControl.set(undefined);
+          setQuery("");
+          onClear?.();
+          api.setInputValue("", "script");
+          focusClearedField(event.currentTarget);
+        }}
+        class={PARTS.clear}
+      >
+        <Icon icon={circleX} size="sm" />
+      </button>
+    {/if}
     <Icon icon={chevronsUpDown} size="sm" class={PARTS.icon} />
   </div>
   <div class={PARTS.footer}>
@@ -282,45 +345,62 @@
         <!-- Keep the live region mounted so screen readers announce "No matches" when the filter
              empties, and keep the listbox mounted so aria-controls never dangles. -->
         <div {...api.getEmptyProps()} class={shown.length === 0 ? PARTS.empty : "sr-only"}>
-          {shown.length === 0 ? (emptyLabel ?? labels().noMatches) : ""}
+          {shown.length > 0
+            ? ""
+            : loading
+              ? labels().stateLoading
+              : (emptyLabel ?? labels().noMatches)}
         </div>
         <div
           {...api.getListProps()}
           aria-multiselectable={multiple || undefined}
+          aria-busy={loading || undefined}
           hidden={shown.length === 0}
           style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
           style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
           class={PARTS.list}
         >
           {#if api.open}
-            {#each rows.items as option, offset (option.value)}
-              <!-- Where the option is among the ones that match, of which the list may draw only
-                   some. -->
-              {@const index = rows.start + offset}
-              {@const ids = selectOptionIds(id, index)}
+            {#each optionSections(rows.items, rows.start, virtual) as section (section.key)}
               <div
-                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-                aria-labelledby={ids.label}
-                aria-describedby={option.description ? ids.description : undefined}
-                aria-posinset={rows.count === undefined ? undefined : index + 1}
-                aria-setsize={rows.count}
-                class={PARTS.item}
+                role={section.label === undefined ? "presentation" : "group"}
+                aria-labelledby={section.label === undefined
+                  ? undefined
+                  : optionGroupId(id, section)}
+                class={PARTS.group}
               >
-                <span class={PARTS.itemWords}>
-                  <span
-                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                    id={ids.label}
-                    class={PARTS.itemLabel}>{option.label}</span
-                  >
-                  {#if option.description}
-                    <span id={ids.description} class={PARTS.itemDescription}
-                      >{option.description}</span
-                    >
-                  {/if}
-                </span>
-                {#if api.getItemState({ item: option }).selected}
-                  <Icon icon={check} size="sm" />
+                {#if section.label !== undefined}
+                  <div id={optionGroupId(id, section)} class={PARTS.groupLabel}>
+                    {section.label}
+                  </div>
                 {/if}
+                {#each section.rows as { option, index } (option.value)}
+                  {@const ids = selectOptionIds(id, index)}
+                  <div
+                    {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                    aria-labelledby={ids.label}
+                    aria-describedby={option.description ? ids.description : undefined}
+                    aria-posinset={rows.count === undefined ? undefined : index + 1}
+                    aria-setsize={rows.count}
+                    class={PARTS.item}
+                  >
+                    <span class={PARTS.itemWords}>
+                      <span
+                        {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                        id={ids.label}
+                        class={PARTS.itemLabel}>{option.label}</span
+                      >
+                      {#if option.description}
+                        <span id={ids.description} class={PARTS.itemDescription}
+                          >{option.description}</span
+                        >
+                      {/if}
+                    </span>
+                    {#if api.getItemState({ item: option }).selected}
+                      <Icon icon={check} size="sm" />
+                    {/if}
+                  </div>
+                {/each}
               </div>
             {/each}
           {/if}

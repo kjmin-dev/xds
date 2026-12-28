@@ -21,12 +21,14 @@
   export type DatePickerProps = DatePickerBaseProps &
     RootProps & {
       onChange: (value: IsoDate) => void;
+      /** Called when the person takes the day away with the control of `clearable`. */
+      onClear?: () => void;
     };
 </script>
 
 <script lang="ts">
   import { space } from "@acme/tokens";
-  import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+  import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
   import {
     classes,
     DATE_PICKER_NAV_CLASS,
@@ -42,6 +44,7 @@
     readCssPx,
     rootAttributes,
     underlayLayerStyle,
+    focusClearedField,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -54,7 +57,7 @@
   import { createPresence } from "./presence.svelte.ts";
 
   // The rest stays reactive: the machine's props read it each time it changes.
-  let { onChange, class: className, style, ...props }: DatePickerProps = $props();
+  let { onChange, onClear, class: className, style, ...props }: DatePickerProps = $props();
 
   const id = $props.id();
   const ids = datePickerIds(id);
@@ -125,6 +128,21 @@
       >
       <Icon icon={calendar} size="sm" class="text-acme-field-placeholder" />
     </button>
+    {#if props.clearable && !props.disabled && props.value !== undefined}
+      <button
+        type="button"
+        id={`${id}-clear`}
+        aria-label={labels().clear}
+        aria-labelledby={`${id}-clear ${ids.label}`}
+        onclick={(event) => {
+          onClear?.();
+          focusClearedField(event.currentTarget);
+        }}
+        class="acme-date-picker__clear"
+      >
+        <Icon icon={circleX} size="sm" />
+      </button>
+    {/if}
   </div>
   <!-- One line under the box: the help, or the error in its place. The error stays mounted as
        a live region so assistive technology announces it when it appears. -->

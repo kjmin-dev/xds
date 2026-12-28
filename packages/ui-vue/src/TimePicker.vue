@@ -8,7 +8,7 @@
 // typing the hour jumps to it, and Enter chooses. Without `value` it keeps its own choice, from
 // `defaultValue`.
 import { space } from "@acme/tokens";
-import { check, clock } from "@acme/tokens/icons";
+import { check, circleX, clock } from "@acme/tokens/icons";
 import {
   createItemPropsCache,
   createRowScroller,
@@ -24,12 +24,14 @@ import {
   timePickerLocale,
   underlayLayerStyle,
   VIRTUAL_ROW_PROPS_KEPT,
+  focusClearedField,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import { useControllable, useFormReset } from "./controlled.ts";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -54,9 +56,15 @@ const {
   name,
   disabled = false,
   locale,
+  clearable = false,
 } = defineProps<TimePickerProps>();
 // `v-model:value`: the chosen time, as `HH:MM` on a 24-hour clock.
-const emit = defineEmits<{ "update:value": [value: IsoTime] }>();
+const emit = defineEmits<{
+  "update:value": [value: IsoTime];
+  /** The person took the time away with the control of `clearable`. */
+  clear: [];
+}>();
+const labels = useLabels();
 const { value, set, controlled, reset } = useControllable<IsoTime | undefined>(
   "value",
   () => given,
@@ -178,22 +186,40 @@ const content = computed(() => {
     },
   };
 });
+const clear = (event: MouseEvent) => {
+  set(undefined);
+  emit("clear");
+  focusClearedField(event.currentTarget as HTMLElement);
+};
 </script>
 
 <template>
   <div ref="root" v-bind="api.getRootProps()" class="acme-time-picker">
     <span v-bind="labelProps" class="acme-time-picker__label">{{ label }}</span>
-    <button
-      v-bind="triggerProps"
-      :aria-labelledby="`${ids.value} ${labelProps.id}`"
-      :aria-describedby="invalid ? ids.error : description ? ids.description : undefined"
-      class="acme-time-picker__trigger"
-    >
-      <span v-bind="api.getValueTextProps()" :id="ids.value" class="acme-time-picker__value">
-        {{ api.valueAsString || placeholder }}
-      </span>
-      <Icon :icon="clock" size="sm" class="text-acme-field-placeholder" />
-    </button>
+    <div class="acme-time-picker__control">
+      <button
+        v-bind="triggerProps"
+        :aria-labelledby="`${ids.value} ${labelProps.id}`"
+        :aria-describedby="invalid ? ids.error : description ? ids.description : undefined"
+        class="acme-time-picker__trigger"
+      >
+        <span v-bind="api.getValueTextProps()" :id="ids.value" class="acme-time-picker__value">
+          {{ api.valueAsString || placeholder }}
+        </span>
+        <Icon :icon="clock" size="sm" class="text-acme-field-placeholder" />
+      </button>
+      <button
+        v-if="clearable && !disabled && value !== undefined"
+        :id="`${id}-clear`"
+        type="button"
+        :aria-label="labels.clear"
+        :aria-labelledby="`${id}-clear ${labelProps.id}`"
+        class="acme-time-picker__clear"
+        @click="clear"
+      >
+        <Icon :icon="circleX" size="sm" />
+      </button>
+    </div>
     <div class="acme-time-picker__footer">
       <span
         v-if="!invalid && description"

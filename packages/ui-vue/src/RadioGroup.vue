@@ -87,7 +87,7 @@ function choose(option: Value) {
           :value="option.value"
           :checked="option.value === value"
           v-bind="formDefault({ defaultChecked: option.value === value })"
-          :disabled="disabled"
+          :disabled="disabled || option.disabled"
           :aria-labelledby="`${id}-${index}`"
           :aria-describedby="describedBy(index, option.description)"
           :aria-invalid="invalid ? 'true' : undefined"

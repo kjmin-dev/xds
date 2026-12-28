@@ -1,8 +1,9 @@
 import { space } from "@acme/tokens";
-import { check, clock } from "@acme/tokens/icons";
+import { check, circleX, clock } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
+  focusClearedField,
   type IsoTime,
   isControlled,
   isVirtual,
@@ -31,6 +32,7 @@ import {
 } from "react";
 import { useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
@@ -44,6 +46,8 @@ export type TimePickerProps = TimePickerBaseProps &
   RootProps & {
     /** Called with the chosen time, as `HH:MM` on a 24-hour clock. */
     onChange?: (value: IsoTime) => void;
+    /** Called when the person takes the time away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -72,9 +76,12 @@ export function TimePicker(props: TimePickerProps) {
     error,
     name,
     disabled = false,
+    clearable = false,
+    onClear,
     className,
     style,
   } = props;
+  const labels = useLabels();
   const controlled = isControlled(props, "value");
   const [value, setValue, reset] = useControllable<IsoTime | undefined>(
     controlled,
@@ -180,23 +187,41 @@ export function TimePicker(props: TimePickerProps) {
       <span {...labelProps} className="acme-time-picker__label">
         {label}
       </span>
-      <button
-        {...triggerProps}
-        aria-labelledby={`${ids.value} ${labelProps.id}`}
-        aria-describedby={invalid ? ids.error : description ? ids.description : undefined}
-        onKeyDown={(event) => {
-          const now = current();
-          if (!now.open && (event.key === "Home" || event.key === "End")) return;
-          (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
-        }}
-        type="button"
-        className="acme-time-picker__trigger"
-      >
-        <span {...api.getValueTextProps()} id={ids.value} className="acme-time-picker__value">
-          {api.valueAsString || placeholder}
-        </span>
-        <Icon icon={clock} size="sm" className="text-acme-field-placeholder" />
-      </button>
+      <div className="acme-time-picker__control">
+        <button
+          {...triggerProps}
+          aria-labelledby={`${ids.value} ${labelProps.id}`}
+          aria-describedby={invalid ? ids.error : description ? ids.description : undefined}
+          onKeyDown={(event) => {
+            const now = current();
+            if (!now.open && (event.key === "Home" || event.key === "End")) return;
+            (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+          }}
+          type="button"
+          className="acme-time-picker__trigger"
+        >
+          <span {...api.getValueTextProps()} id={ids.value} className="acme-time-picker__value">
+            {api.valueAsString || placeholder}
+          </span>
+          <Icon icon={clock} size="sm" className="text-acme-field-placeholder" />
+        </button>
+        {clearable && !disabled && value !== undefined && (
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels.clear}
+            aria-labelledby={`${id}-clear ${labelProps.id}`}
+            onClick={(event) => {
+              setValue(undefined);
+              onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            className="acme-time-picker__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        )}
+      </div>
       <div className="acme-time-picker__footer">
         {!invalid && description && (
           <span id={ids.description} className="acme-time-picker__description">

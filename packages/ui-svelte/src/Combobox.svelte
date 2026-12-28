@@ -106,7 +106,6 @@
   let root = $state<HTMLDivElement>();
 
   // What the chosen options were, for an app that lists only the answers to a search.
-  // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- a memory that nothing follows
   const known = new Map<string, SelectOption<Value>>();
   const all = $derived(
     comboboxKnownOptions(

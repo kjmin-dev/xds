@@ -12,6 +12,8 @@ public struct AcmeTimePicker: View {
     private let description: String?
     private let error: String?
     private let disabled: Bool
+    private let clearable: Bool
+    private let onClear: (() -> Void)?
 
     @State private var isOpen = false
     @Environment(\.acmeTheme) private var theme
@@ -27,7 +29,9 @@ public struct AcmeTimePicker: View {
         placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        clearable: Bool = false,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self._value = value
@@ -38,10 +42,21 @@ public struct AcmeTimePicker: View {
         self.description = description
         self.error = error
         self.disabled = disabled
+        self.clearable = clearable
+        self.onClear = onClear
     }
 
     private var times: [TimeOfDay] {
         TimeOfDay.steps(min: minTime, max: maxTime, step: step)
+    }
+
+    /// What the control in the field does, while there is a choice to take away.
+    private var clear: (() -> Void)? {
+        guard clearable, value != nil else { return nil }
+        return {
+            value = nil
+            onClear?()
+        }
     }
 
     public var body: some View {
@@ -53,7 +68,8 @@ public struct AcmeTimePicker: View {
             description: description,
             error: error,
             disabled: disabled,
-            trailingIcon: .clock
+            trailingIcon: .clock,
+            clear: clear
         ) {
             isOpen = true
         }

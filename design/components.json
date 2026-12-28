@@ -4041,6 +4041,14 @@
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -5005,6 +5013,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -5312,6 +5328,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -12333,6 +12357,14 @@
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -16836,6 +16868,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {

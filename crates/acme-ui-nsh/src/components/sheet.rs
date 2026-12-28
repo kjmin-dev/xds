@@ -38,12 +38,12 @@ pub(crate) struct SheetOptions {
 /// still shows and a tap outside still closes it.
 pub(crate) const LIST_SHARE: f32 = 0.6;
 
-/// The height of `rows` rows of a sheet's list, each [`sizes`]' `list_row` tall: all of them,
-/// up to [`LIST_SHARE`] of the window, past which the list scrolls.
-pub(crate) fn list_height(rows: usize) -> f32 {
+/// The height of a sheet's list whose rows are `all` high together: all of them, up to
+/// [`LIST_SHARE`] of the window, past which the list scrolls.
+pub(crate) fn capped_height(all: f32) -> f32 {
     let row = sizes().list_row;
     let most = (window().height.0 * LIST_SHARE).max(row);
-    (rows as f32 * row).clamp(row, most)
+    all.clamp(row, most)
 }
 
 /// `content` as what a press opens something from: a view that takes the presses on it

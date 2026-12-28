@@ -21,6 +21,20 @@ pub(super) fn render() -> AnyElement {
     ];
 
     let select = Select::new(options.clone()).label("Country").value("kr");
+    // The rooms of a building by floor, one of them closed.
+    let room = Select::new([
+        SelectOption::new("maple", "Maple").group("First floor"),
+        SelectOption::new("cedar", "Cedar")
+            .description("Closed for repairs")
+            .disabled(true)
+            .group("First floor"),
+        SelectOption::new("birch", "Birch").group("Second floor"),
+        SelectOption::new("elm", "Elm").group("Second floor"),
+    ])
+    .label("Meeting room")
+    .placeholder("Choose a room")
+    .value("maple")
+    .clearable(true);
     let combobox = Combobox::new(options)
         .label("Region")
         .placeholder("Search region...");
@@ -44,6 +58,7 @@ pub(super) fn render() -> AnyElement {
             .flex_col()
             .gap(px(tok.space.s3))
             .child(select)
+            .child(room)
             .child(combobox)
             .child(date)
             .child(date_range)

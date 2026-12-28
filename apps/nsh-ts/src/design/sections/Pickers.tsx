@@ -18,8 +18,23 @@ const COUNTRIES = [
   { value: "de", label: "Germany" },
 ];
 
+/** The rooms of a building by floor, one of them closed. */
+const ROOMS = [
+  { value: "maple", label: "Maple", group: "First floor" },
+  {
+    value: "cedar",
+    label: "Cedar",
+    description: "Closed for repairs",
+    disabled: true,
+    group: "First floor",
+  },
+  { value: "birch", label: "Birch", group: "Second floor" },
+  { value: "elm", label: "Elm", group: "Second floor" },
+];
+
 export function Pickers() {
   const country = signal("kr");
+  const room = signal<string | null>("maple");
   const region = signal<string | null>(null);
   const launch = signal<string | null>("2026-06-15");
   const sprint = signal<DayRange | null>(null);
@@ -36,6 +51,15 @@ export function Pickers() {
         options={COUNTRIES}
         value={country()}
         onChange={(event) => country.set(event.value)}
+      />
+      <Select
+        label="Meeting room"
+        placeholder="Choose a room"
+        options={ROOMS}
+        value={room()}
+        clearable
+        onChange={(event) => room.set(event.value)}
+        onClear={() => room.set(null)}
       />
       <Combobox
         label="Region"

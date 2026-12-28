@@ -96,6 +96,21 @@ test("the theme's switches reach the components and the app's own views", async 
   expect(app.texts()).toContain("Pointer · 70 components");
 });
 
+test("a choice that is cleared goes from the app's state and from the field", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await preview(device);
+    const room = () => controls(app.accessibility(), "Meeting room")[0]?.value;
+    expect(room()).toBe("Maple");
+    await app.press("label:Clear Meeting room");
+    expect(room()).toBe("Choose a room");
+    expect(controls(app.accessibility(), "Clear Meeting room")).toHaveLength(0);
+    await app.press("label:Meeting room");
+    expect(app.texts()).toContain("Second floor");
+    await app.press("Elm");
+    expect(room()).toBe("Elm");
+  }
+});
+
 test("under a finger a menu and a sheet come up from the bottom edge", async () => {
   const app = await preview(PHONE);
   await app.press("Menu");

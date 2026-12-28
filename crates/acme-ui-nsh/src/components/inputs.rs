@@ -1033,8 +1033,50 @@ fn holds_tag(tags: &[SharedString], tag: &str) -> bool {
     tags.iter().any(|known| known.to_lowercase() == folded)
 }
 
+/// A chosen value in a field, with a button that takes it out, named by `remove_label`.
+pub(crate) fn tag_pill(
+    label: SharedString,
+    remove_label: &str,
+    disabled: bool,
+    on_remove: impl Fn() + 'static,
+) -> View {
+    let t = theme();
+    let remove = SharedString::from(format_remove_label(remove_label, &label));
+    view()
+        .flex_row()
+        .items_center()
+        .gap(px(t.space.s1))
+        .px(px(t.space.s2))
+        .py(px(2.0))
+        .rounded(px(t.radius.full))
+        .bg(token_color(|c| c.accent_subtle))
+        .child(
+            text(label)
+                .typography(t.typography.detail)
+                .text_color(token_color(|c| c.text_accent)),
+        )
+        .child(
+            nsh_base::button()
+                .disabled(disabled)
+                .accessibility_label(Some(remove))
+                .size(px(16.0))
+                .items_center()
+                .justify_center()
+                .on_press(move |(): &()| {
+                    if !disabled {
+                        on_remove();
+                    }
+                })
+                .child(
+                    icon(tokens::Icon::X)
+                        .icon_size(IconSize::Sm)
+                        .text_color(token_color(|c| c.text_accent)),
+                ),
+        )
+}
+
 /// How a key is heard while a field of the component has the focus.
-fn from_field() -> KeyOptions {
+pub(crate) fn from_field() -> KeyOptions {
     KeyOptions {
         when: When::Always,
         ..KeyOptions::default()
@@ -1159,48 +1201,19 @@ impl IntoElement for TagInput {
             move |item, _| {
                 let (at, text_val) = item.get();
                 let on_rm = on_change.clone();
-                let rm_lbl = format_remove_label(remove_tpl.as_str(), text_val.as_str());
-                view()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(t.space.s1))
-                    .px(px(t.space.s2))
-                    .py(px(2.0))
-                    .rounded(px(t.radius.full))
-                    .bg(token_color(|c| c.accent_subtle))
-                    .child(
-                        text(text_val)
-                            .typography(t.typography.detail)
-                            .text_color(token_color(|c| c.text_accent)),
-                    )
-                    .child(
-                        nsh_base::button()
-                            .disabled(disabled)
-                            .accessibility_label(Some(SharedString::from(rm_lbl)))
-                            .size(px(16.0))
-                            .items_center()
-                            .justify_center()
-                            .on_press(move |(): &()| {
-                                if !disabled {
-                                    let updated = tags.with_untracked(|cur| {
-                                        let mut v = cur.clone();
-                                        if at < v.len() {
-                                            v.remove(at);
-                                        }
-                                        v
-                                    });
-                                    tags.set(updated.clone());
-                                    if let Some(cb) = &on_rm {
-                                        cb(updated);
-                                    }
-                                }
-                            })
-                            .child(
-                                icon(tokens::Icon::X)
-                                    .icon_size(IconSize::Sm)
-                                    .text_color(token_color(|c| c.text_accent)),
-                            ),
-                    )
+                tag_pill(text_val, &remove_tpl, disabled, move || {
+                    let updated = tags.with_untracked(|cur| {
+                        let mut v = cur.clone();
+                        if at < v.len() {
+                            v.remove(at);
+                        }
+                        v
+                    });
+                    tags.set(updated.clone());
+                    if let Some(cb) = &on_rm {
+                        cb(updated);
+                    }
+                })
             },
         );
 

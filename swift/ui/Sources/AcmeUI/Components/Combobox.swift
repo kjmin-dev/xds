@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Searchable option picker supporting single or multiple selection (with removable tags).
 /// On touch clients, opens a bottom sheet with a search field at top over full list rows.
+///
+/// An app that searches by itself, such as on a server, turns `filter` off: the list then shows
+/// `options` as they are given, whatever is typed, and `onQueryChange` tells what is typed.
 public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private let label: String?
     private let options: [SelectOption<Value>]
@@ -13,9 +16,16 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private let error: String?
     private let emptyLabel: String?
     private let disabled: Bool
+    private let clearable: Bool
+    private let filter: Bool
+    private let loading: Bool
+    private let onClear: (() -> Void)?
+    private let onQueryChange: ((String) -> Void)?
 
     @State private var isOpen = false
     @State private var query = ""
+    /// The chosen options as they were last listed, for an app that lists only what a search finds.
+    @State private var known: [Value: SelectOption<Value>] = [:]
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
     @Environment(\.isEnabled) private var isEnabled
@@ -28,7 +38,12 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         description: String? = nil,
         error: String? = nil,
         emptyLabel: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        clearable: Bool = false,
+        filter: Bool = true,
+        loading: Bool = false,
+        onClear: (() -> Void)? = nil,
+        onQueryChange: ((String) -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -40,6 +55,11 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         self.error = error
         self.emptyLabel = emptyLabel
         self.disabled = disabled
+        self.clearable = clearable
+        self.filter = filter
+        self.loading = loading
+        self.onClear = onClear
+        self.onQueryChange = onQueryChange
     }
 
     public init(
@@ -50,7 +70,12 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         description: String? = nil,
         error: String? = nil,
         emptyLabel: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        clearable: Bool = false,
+        filter: Bool = true,
+        loading: Bool = false,
+        onClear: (() -> Void)? = nil,
+        onQueryChange: ((String) -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -62,6 +87,11 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         self.error = error
         self.emptyLabel = emptyLabel
         self.disabled = disabled
+        self.clearable = clearable
+        self.filter = filter
+        self.loading = loading
+        self.onClear = onClear
+        self.onQueryChange = onQueryChange
     }
 
     /// Toggles `target` in `current` and orders the result in `options` order.
@@ -114,32 +144,63 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         return startsWith + contains
     }
 
-    private var singleDisplayText: String? {
-        guard let value = singleValue?.wrappedValue else { return nil }
-        return options.first(where: { $0.value == value })?.label
-    }
-
-    private var chosenOptions: [SelectOption<Value>] {
-        guard let values = multipleValues?.wrappedValue, !values.isEmpty else { return [] }
-        let selected = Set(values)
+    /// The chosen options of `values`. The app that searches by itself lists only what it found, so
+    /// one that is not among `options` is as it was in `known`, and all stay in the order they
+    /// were chosen in.
+    nonisolated static func chosen(
+        _ values: [Value],
+        options: [SelectOption<Value>],
+        known: [Value: SelectOption<Value>],
+        filter: Bool
+    ) -> [SelectOption<Value>] {
         var seen = Set<Value>()
+        guard filter else {
+            let listed = Dictionary(options.map { ($0.value, $0) }, uniquingKeysWith: { first, _ in first })
+            return values.filter { seen.insert($0).inserted }.map { value in
+                listed[value] ?? known[value]
+                    ?? SelectOption(value: value, label: String(describing: value))
+            }
+        }
+        let selected = Set(values)
         return options.filter { selected.contains($0.value) && seen.insert($0.value).inserted }
     }
 
-    private var filteredOptions: [SelectOption<Value>] {
-        Self.filterOptions(options, query: query)
+    private var values: [Value] {
+        multipleValues?.wrappedValue ?? singleValue?.wrappedValue.map { [$0] } ?? []
     }
 
-    private func isSelected(_ value: Value) -> Bool {
-        if multiple {
-            return multipleValues?.wrappedValue.contains(value) ?? false
+    private var chosenOptions: [SelectOption<Value>] {
+        Self.chosen(values, options: options, known: known, filter: filter)
+    }
+
+    /// What the list shows, in its order: the matches, those of a group together.
+    private var listedOptions: [SelectOption<Value>] {
+        let found = filter ? Self.filterOptions(options, query: query) : options
+        return OptionSection.sections(of: found).flatMap(\.options)
+    }
+
+    /// Keeps what the chosen options are called while they are listed.
+    private func remember() {
+        guard !filter else { return }
+        let chosen = Set(values)
+        for option in options where chosen.contains(option.value) {
+            known[option.value] = option
         }
-        return singleValue?.wrappedValue == value
     }
 
     private func choose(_ value: Value) {
+        if let option = options.first(where: { $0.value == value }) {
+            known[value] = option
+        }
         if multiple, let binding = multipleValues {
-            binding.wrappedValue = Self.toggled(value, in: binding.wrappedValue, options: options)
+            let current = binding.wrappedValue
+            if filter {
+                binding.wrappedValue = Self.toggled(value, in: current, options: options)
+            } else if current.contains(value) {
+                binding.wrappedValue = current.filter { $0 != value }
+            } else {
+                binding.wrappedValue = current + [value]
+            }
         } else if let binding = singleValue {
             binding.wrappedValue = value
             isOpen = false
@@ -162,7 +223,19 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
 
     private func removeValue(_ value: Value) {
         guard let binding = multipleValues else { return }
-        binding.wrappedValue = Self.removing(value, from: binding.wrappedValue, options: options)
+        binding.wrappedValue = filter
+            ? Self.removing(value, from: binding.wrappedValue, options: options)
+            : binding.wrappedValue.filter { $0 != value }
+    }
+
+    /// What the control in the field does, while there is a choice to take away.
+    private var clear: (() -> Void)? {
+        guard clearable, !values.isEmpty else { return nil }
+        return {
+            singleValue?.wrappedValue = nil
+            multipleValues?.wrappedValue = []
+            onClear?()
+        }
     }
 
     private func comboboxTag(option: SelectOption<Value>, inactive: Bool) -> some View {
@@ -247,6 +320,10 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                if let clear, !inactive {
+                    PickerClearButton(label: label, action: clear)
+                }
+
                 AcmeIcon(
                     .chevronsUpDown,
                     size: .sm,
@@ -262,7 +339,6 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     shape.fill(inactive ? c.backgroundDisabled : c.fieldBackground)
                     SwiftUI.Button {
                         guard !inactive else { return }
-                        query = ""
                         isOpen = true
                     } label: {
                         Color.clear.contentShape(Rectangle())
@@ -296,21 +372,25 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
             } else {
                 PickerTriggerField(
                     label: label,
-                    displayText: singleDisplayText,
+                    displayText: chosenOptions.first?.label,
                     placeholder: placeholder,
                     description: description,
                     error: error,
                     disabled: disabled,
-                    trailingIcon: .chevronsUpDown
+                    trailingIcon: .chevronsUpDown,
+                    clear: clear
                 ) {
-                    query = ""
                     isOpen = true
                 }
             }
         }
+        .onChange(of: options, initial: true) { remember() }
+        .onChange(of: values) { remember() }
+        .onChange(of: query) { onQueryChange?(query) }
+        .onChange(of: isOpen) { if !isOpen { query = "" } }
         .background(
             AcmeBottomSheet(open: $isOpen, title: label ?? placeholder) {
-                let filtered = filteredOptions
+                let listed = listedOptions
                 let selectedValues = multiple ? Set(multipleValues?.wrappedValue ?? []) : []
                 VStack(spacing: theme.space.s3) {
                     AcmeSearchField(
@@ -318,7 +398,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                         placeholder: placeholder,
                         autoFocus: true,
                         onSubmit: {
-                            if let first = filtered.first(where: { !$0.disabled }) {
+                            if let first = listed.first(where: { !$0.disabled }) {
                                 choose(first.value)
                                 if multiple {
                                     query = ""
@@ -328,9 +408,9 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     )
                     .padding(.horizontal, theme.space.s4)
 
-                    if filtered.isEmpty {
+                    if listed.isEmpty {
                         AcmeText(
-                            emptyLabel ?? labels.noMatches,
+                            loading ? labels.stateLoading : emptyLabel ?? labels.noMatches,
                             variant: .detail,
                             tone: .secondary,
                             alignment: .center
@@ -339,7 +419,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                         .frame(maxWidth: .infinity)
                     } else {
                         PickerOptionList(
-                            options: filtered,
+                            options: listed,
                             maxHeight: 320,
                             isSelected: { value in
                                 multiple

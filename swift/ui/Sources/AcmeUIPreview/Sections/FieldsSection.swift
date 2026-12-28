@@ -9,6 +9,7 @@ public struct FieldsSection: View {
     @State private var notes = "Multiline note with token chrome."
     @State private var search = "SwiftUI"
     @State private var selectedCountry: String? = "kr"
+    @State private var room: String? = "maple"
     @State private var selectedTags: Set<String> = ["ios", "swift"]
     @State private var comboValue: String? = "seoul"
     @State private var comboValues: [String] = ["seoul", "tokyo"]
@@ -65,6 +66,20 @@ public struct FieldsSection: View {
                         SelectOption(value: "us", label: "United States"),
                     ],
                     value: $selectedCountry
+                )
+                AcmeSelect(
+                    label: "Meeting room",
+                    options: [
+                        SelectOption(value: "maple", label: "Maple", group: "First floor"),
+                        SelectOption(
+                            value: "cedar", label: "Cedar", description: "Closed for repairs",
+                            disabled: true, group: "First floor"),
+                        SelectOption(value: "birch", label: "Birch", group: "Second floor"),
+                        SelectOption(value: "elm", label: "Elm", group: "Second floor"),
+                    ],
+                    value: $room,
+                    placeholder: "Choose a room",
+                    clearable: true
                 )
                 AcmeSelect(
                     label: "Platforms",

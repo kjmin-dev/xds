@@ -9,6 +9,8 @@ struct PickerTriggerField: View {
     let error: String?
     let disabled: Bool
     let trailingIcon: IconName
+    /// Takes the choice away: given while the field is clearable and there is a choice.
+    var clear: (() -> Void)?
     let action: () -> Void
 
     @Environment(\.acmeTheme) private var theme
@@ -43,6 +45,12 @@ struct PickerTriggerField: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
 
+                    if clear != nil, !inactive {
+                        // Room for the control, which is over the field: in it, assistive
+                        // technology would not find it.
+                        Color.clear.frame(width: theme.sizes.targetMin, height: 0)
+                    }
+
                     AcmeIcon(
                         trailingIcon,
                         size: .sm,
@@ -64,6 +72,12 @@ struct PickerTriggerField: View {
             .disabled(inactive)
             .accessibilityLabel(label ?? placeholder)
             .accessibilityValue(displayText ?? "")
+            .overlay(alignment: .trailing) {
+                if let clear, !inactive {
+                    PickerClearButton(label: label, action: clear)
+                        .padding(.trailing, theme.space.s3 + theme.sizes.iconSm + theme.space.s2)
+                }
+            }
 
             if let error {
                 AcmeText(error, variant: .footnote, tone: .danger)
@@ -71,6 +85,48 @@ struct PickerTriggerField: View {
                 AcmeText(description, variant: .footnote, tone: .secondary)
             }
         }
+    }
+}
+
+/// The control in a field that takes its choice away, before the field's icon.
+struct PickerClearButton: View {
+    let label: String?
+    let action: () -> Void
+
+    @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeLabels) private var labels
+
+    var body: some View {
+        SwiftUI.Button(action: action) {
+            AcmeIcon(.circleX, size: .sm, color: theme.colors.fieldPlaceholder)
+                .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([labels.clear, label].compactMap { $0 }.joined(separator: " "))
+    }
+}
+
+/// A run of the options a list shows, under the name of their group.
+struct OptionSection<Value: Hashable & Sendable>: Identifiable {
+    let name: String?
+    var options: [SelectOption<Value>]
+
+    var id: String? { name }
+
+    /// `options` as they are listed: those of a group together, where the first of them stands.
+    static func sections(of options: [SelectOption<Value>]) -> [Self] {
+        var sections: [Self] = []
+        var places: [String?: Int] = [:]
+        for option in options {
+            if let place = places[option.group] {
+                sections[place].options.append(option)
+            } else {
+                places[option.group] = sections.count
+                sections.append(Self(name: option.group, options: [option]))
+            }
+        }
+        return sections
     }
 }
 
@@ -82,29 +138,78 @@ struct PickerOptionList<Value: Hashable & Sendable>: View {
     let isSelected: (Value) -> Bool
     let onSelect: (Value) -> Void
 
-    @Environment(\.acmeTheme) private var theme
-
     var body: some View {
         ScrollView(.vertical) {
             FittedRows(count: options.count) {
-                ForEach(options) { option in
-                    let selected = isSelected(option.value)
-                    AcmeListRow(
-                        title: option.label,
-                        description: option.description,
-                        disabled: option.disabled,
-                        selected: selected,
-                        onPress: { onSelect(option.value) }
-                    ) {
-                        if selected {
-                            AcmeIcon(.check, size: .sm, color: theme.colors.accentDefault)
-                        }
-                    }
-                }
+                PickerOptionRows(options: options, isSelected: isSelected, onSelect: onSelect)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
         .fittedHeight(max: maxHeight)
+    }
+}
+
+/// The rows of a `PickerOptionList`, those of a group together under its name.
+struct PickerOptionRows<Value: Hashable & Sendable>: View {
+    let options: [SelectOption<Value>]
+    let isSelected: (Value) -> Bool
+    let onSelect: (Value) -> Void
+
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        let sections = OptionSection.sections(of: options)
+        ForEach(sections) { section in
+            if let name = section.name {
+                PickerGroupName(name: name)
+                    .padding(.top, section.id == sections.first?.id ? 0 : theme.space.s1)
+            }
+            ForEach(section.options) { option in
+                let selected = isSelected(option.value)
+                AcmeListRow(
+                    title: option.label,
+                    description: option.description,
+                    disabled: option.disabled,
+                    selected: selected,
+                    onPress: { onSelect(option.value) }
+                ) {
+                    if selected {
+                        AcmeIcon(.check, size: .sm, color: theme.colors.accentDefault)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The name over the options of a group.
+struct PickerGroupName: View {
+    let name: String
+
+    @Environment(\.acmeTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    var body: some View {
+        let footnote = theme.typography.footnote
+        let style = TypographyToken(
+            fontSize: footnote.fontSize,
+            weight: theme.typography.label.weight,
+            lineHeight: footnote.lineHeight,
+            letterSpacing: footnote.letterSpacing,
+            textStyle: footnote.textStyle
+        )
+        SwiftUI.Text(name)
+            .font(
+                theme.resolvedFont(
+                    style, dynamicTypeSize: dynamicTypeSize, boldText: legibilityWeight == .bold)
+            )
+            .tracking(style.letterSpacing)
+            .foregroundStyle(theme.colors.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, theme.space.s4)
+            .padding(.vertical, theme.space.s1)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

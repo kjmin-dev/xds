@@ -81,6 +81,13 @@ pub struct ComboboxProps {
     pub empty_label: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control that takes the choice away while there is one, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
+    /// Off, it lists what the app gives, whatever is typed: for an app that searches by itself,
+    /// as `onQueryChange` tells it what is typed.
+    pub filter: Prop<Option<bool>>,
+    /// The app is getting them: an empty list says so, in place of saying that nothing matches.
+    pub loading: Prop<Option<bool>>,
     /// More than one can be chosen: `values` holds them, not `value`.
     pub multiple: Prop<Option<bool>>,
 }
@@ -92,6 +99,10 @@ pub enum ComboboxEvent {
     Change(SharedString),
     /// The user changed what is chosen: the next values.
     ValuesChange(Vec<SharedString>),
+    /// The user took the choice away.
+    Clear,
+    /// What is typed changed: the text, or an empty one once the list closes.
+    QueryChange(SharedString),
 }
 
 /// A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.
@@ -100,7 +111,10 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     let held_value = controlled(props.value);
     let held_values = controlled(props.values);
     dynamic(move || {
-        let mut it = c::Combobox::new(props.options.get());
+        // An answer to a search changes the one field: made again, it would lose what is typed.
+        let mut it = c::Combobox::new([])
+            .options(props.options)
+            .loading(move || props.loading.get() == Some(true));
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -125,6 +139,12 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
         }
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
+        if let Some(value) = props.filter.get() {
+            it = it.filter(value);
+        }
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
@@ -135,6 +155,14 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         it = it.on_values_change(move |value| {
             held_values.said(Some(value.clone()));
             cx.emit(ComboboxEvent::ValuesChange(value));
+        });
+        it = it.on_query_change(move |value| cx.emit(ComboboxEvent::QueryChange(value)));
+        it = it.on_clear(move || {
+            // The values are reported as they go.
+            if props.multiple.get_untracked() != Some(true) {
+                held_value.said(None);
+            }
+            cx.emit(ComboboxEvent::Clear);
         });
         it.into_element()
     })
@@ -163,6 +191,8 @@ pub struct DatePickerProps {
     pub next_label: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control that takes the choice away while there is one, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
 }
 
 /// The events of a [`DatePicker`].
@@ -170,17 +200,20 @@ pub struct DatePickerProps {
 pub enum DatePickerEvent {
     /// The user changed its value: the next one.
     Change(Option<Day>),
+    /// The user took the choice away.
+    Clear,
 }
 
 /// A field for choosing one day. Closed, it looks like a Select. Pressed, it opens a calendar of one month: a popup where a pointer is used, a bottom sheet where fingers are.
 #[component]
 pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::DatePicker::new();
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(Some(value.0));
         }
         if let Some(value) = props.min.get() {
@@ -207,9 +240,17 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
         }
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
         it = it.on_change(move |value| {
             let value = value.map(Day);
+            held_value.said(value);
             cx.emit(DatePickerEvent::Change(value));
+        });
+        it = it.on_clear(move || {
+            held_value.said(None);
+            cx.emit(DatePickerEvent::Clear);
         });
         it.into_element()
     })
@@ -248,6 +289,8 @@ pub struct DateRangePickerProps {
     pub done_label: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control that takes the choice away while there is one, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
 }
 
 /// The events of a [`DateRangePicker`].
@@ -255,6 +298,8 @@ pub struct DateRangePickerProps {
 pub enum DateRangePickerEvent {
     /// The user changed its value: the next one.
     Change(Option<DayRange>),
+    /// The user took the choice away.
+    Clear,
 }
 
 /// A field for choosing a range of days, a start and an end, as for a stay or a trip. Closed, it looks like a `DatePicker` and shows both days. Pressed, it opens a calendar where the first day pressed starts the range and the second ends it: a popup of two months side by side where a pointer is used, a tall bottom sheet of months scrolling down where fingers are.
@@ -263,12 +308,13 @@ pub fn DateRangePicker(
     props: DateRangePickerProps,
     cx: Scope<DateRangePickerEvent>,
 ) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::DateRangePicker::new();
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(Some(value.into()));
         }
         if let Some(value) = props.min.get() {
@@ -310,9 +356,17 @@ pub fn DateRangePicker(
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
         }
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
         it = it.on_change(move |value| {
             let value = value.map(Into::into);
+            held_value.said(value);
             cx.emit(DateRangePickerEvent::Change(value));
+        });
+        it = it.on_clear(move || {
+            held_value.said(None);
+            cx.emit(DateRangePickerEvent::Clear);
         });
         it.into_element()
     })
@@ -423,6 +477,8 @@ pub struct SelectProps {
     pub error: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control that takes the choice away while there is one, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
     /// More than one can be chosen: `values` holds them, not `value`.
     pub multiple: Prop<Option<bool>>,
 }
@@ -434,6 +490,8 @@ pub enum SelectEvent {
     Change(SharedString),
     /// The user changed what is chosen: the next values.
     ValuesChange(Vec<SharedString>),
+    /// The user took the choice away.
+    Clear,
 }
 
 /// A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.
@@ -464,6 +522,9 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
         }
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
@@ -474,6 +535,13 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         it = it.on_values_change(move |value| {
             held_values.said(Some(value.clone()));
             cx.emit(SelectEvent::ValuesChange(value));
+        });
+        it = it.on_clear(move || {
+            // The values are reported as they go.
+            if props.multiple.get_untracked() != Some(true) {
+                held_value.said(None);
+            }
+            cx.emit(SelectEvent::Clear);
         });
         it.into_element()
     })
@@ -502,6 +570,8 @@ pub struct TimePickerProps {
     pub locale: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows a control that takes the choice away while there is one, and `onClear` reports it.
+    pub clearable: Prop<Option<bool>>,
 }
 
 /// The events of a [`TimePicker`].
@@ -509,17 +579,20 @@ pub struct TimePickerProps {
 pub enum TimePickerEvent {
     /// The user changed its value: the next one.
     Change(SharedString),
+    /// The user took the choice away.
+    Clear,
 }
 
 /// A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.
 #[component]
 pub fn TimePicker(props: TimePickerProps, cx: Scope<TimePickerEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
     dynamic(move || {
         let mut it = c::TimePicker::new();
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
         if let Some(value) = props.min.get() {
@@ -546,7 +619,17 @@ pub fn TimePicker(props: TimePickerProps, cx: Scope<TimePickerEvent>) -> impl In
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
         }
-        it = it.on_change(move |value| cx.emit(TimePickerEvent::Change(value)));
+        if let Some(value) = props.clearable.get() {
+            it = it.clearable(value);
+        }
+        it = it.on_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(TimePickerEvent::Change(value));
+        });
+        it = it.on_clear(move || {
+            held_value.said(None);
+            cx.emit(TimePickerEvent::Clear);
+        });
         it.into_element()
     })
 }

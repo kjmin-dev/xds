@@ -34,6 +34,10 @@ mod calendars;
 /// The charts: what they place where, and what they say.
 #[path = "headless/charts.rs"]
 mod charts;
+/// The choice fields: groups, options that cannot be chosen, their keys, clearing, and a search
+/// the app makes.
+#[path = "headless/choices.rs"]
+mod choices;
 /// What a person enters in a field of a set form: a code, a number.
 #[path = "headless/entry.rs"]
 mod entry;

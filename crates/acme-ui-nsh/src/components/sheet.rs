@@ -77,6 +77,8 @@ pub(crate) fn opener(
 /// One row of a sheet's list.
 pub(crate) struct Row {
     pub label: SharedString,
+    /// A line of help under the label.
+    pub description: Option<SharedString>,
     pub icon: Option<tokens::Icon>,
     pub danger: bool,
     pub disabled: bool,
@@ -86,6 +88,7 @@ impl Row {
     pub(crate) const fn new(label: SharedString) -> Self {
         Self {
             label,
+            description: None,
             icon: None,
             danger: false,
             disabled: false,
@@ -149,12 +152,23 @@ pub(crate) fn row(
             },
         ));
     }
-    button = button.child(
+    let mut words = view().flex_col().flex_1().child(
         text(row.label)
-            .flex_1()
             .typography(t.typography.body)
             .text_color(text_color),
     );
+    if let Some(description) = row.description {
+        words = words.child(
+            text(description)
+                .typography(t.typography.detail)
+                .text_color(if disabled {
+                    text_color
+                } else {
+                    token_color(|c| c.text_secondary)
+                }),
+        );
+    }
+    button = button.child(words);
     if let Some(chosen) = chosen {
         button = button.child(when(
             move || chosen(),

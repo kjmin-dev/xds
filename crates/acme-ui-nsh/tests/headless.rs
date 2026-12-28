@@ -28,6 +28,9 @@ use nsh_testing::Headless;
 /// The AI components, under a pointer and under a finger.
 #[path = "headless/ai.rs"]
 mod ai;
+/// The calendars of the pickers, and the days and times they say and take.
+#[path = "headless/calendars.rs"]
+mod calendars;
 /// The charts: what they place where, and what they say.
 #[path = "headless/charts.rs"]
 mod charts;
@@ -296,7 +299,7 @@ fn parts_are_named_in_the_apps_language_and_nothing_is_said_for_the_app() {
             .into_element()
     });
     let screen = app.screen();
-    for (name, value) in [("출시 날짜", "2026-03-12"), ("출시 시간", "14:00")] {
+    for (name, value) in [("출시 날짜", "Mar 12, 2026"), ("출시 시간", "14:00")] {
         let node = screen.accessibility(Some(&format!("role:button[{name}]")));
         let node = node.expect("one").expect("in sight");
         assert_eq!(node.value.as_deref(), Some(value), "{name}");
@@ -772,13 +775,13 @@ fn date_range_sheet_keeps_a_range_and_drops_a_start_without_an_end() {
             .on_change(move |range| on_change(range.map(|range| (range.start, range.end))))
             .into_element()
     });
-    assert!(app.screen().shows("2026-03-03 – 2026-03-05"));
+    assert!(app.screen().shows("Mar 3, 2026 – Mar 5, 2026"));
 
-    app.press("text:2026-03-03 – 2026-03-05")
+    app.press("text:Mar 3, 2026 – Mar 5, 2026")
         .expect("open the sheet");
     app.wait_for("text:Apply").expect("the sheet shows");
     assert!(
-        app.screen().shows("2026-03"),
+        app.screen().shows("March 2026"),
         "the month of the range is in view"
     );
 
@@ -794,7 +797,7 @@ fn date_range_sheet_keeps_a_range_and_drops_a_start_without_an_end() {
     app.press("text:Apply").expect("close with Done");
     app.wait_for_gone("text:Apply", std::time::Duration::from_secs(2))
         .expect("the sheet goes");
-    assert!(app.screen().shows("2026-03-10 – 2026-03-12"));
+    assert!(app.screen().shows("Mar 10, 2026 – Mar 12, 2026"));
 }
 
 #[test]
@@ -1433,7 +1436,7 @@ fn a_value_given_back_keeps_what_a_tsx_component_has_mounted() {
                                     .map(|value| nav::TabItem {
                                         label: format!("Tab {value}").into(),
                                         value,
-                                        disabled: false,
+                                        ..nav::TabItem::default()
                                     })
                                     .collect::<Vec<_>>(),
                             )
@@ -1448,6 +1451,7 @@ fn a_value_given_back_keeps_what_a_tsx_component_has_mounted() {
                                     .map(|value| surfaces::AccordionItem {
                                         title: format!("Item {value}").into(),
                                         value,
+                                        ..surfaces::AccordionItem::default()
                                     })
                                     .collect::<Vec<_>>(),
                             )

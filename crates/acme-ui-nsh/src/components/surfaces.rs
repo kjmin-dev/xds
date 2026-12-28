@@ -481,6 +481,7 @@ impl IntoElement for ListRow {
 pub struct AccordionItem {
     pub value: SharedString,
     pub title: SharedString,
+    pub description: Option<SharedString>,
     pub body: AnyElement,
 }
 
@@ -493,8 +494,15 @@ impl AccordionItem {
         Self {
             value: value.into(),
             title: title.into(),
+            description: None,
             body: body.into_element(),
         }
+    }
+
+    /// A line under the title, shown whether the item is open or not.
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
     }
 }
 
@@ -568,6 +576,18 @@ impl IntoElement for Accordion {
                     .border_color(token_color(|c| c.accordion_border));
             }
 
+            let mut words = view().flex_col().flex_1().gap(px(t.space.s0_5)).child(
+                text(item.title)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+            if let Some(description) = item.description {
+                words = words.child(
+                    text(description)
+                        .typography(t.typography.detail)
+                        .text_color(token_color(|c| c.text_secondary)),
+                );
+            }
             let trigger = nsh_base::button()
                 .expanded(move || Some(is_open()))
                 .flex_row()
@@ -602,11 +622,7 @@ impl IntoElement for Accordion {
                         cb(next);
                     }
                 })
-                .child(
-                    text(item.title)
-                        .typography(t.typography.label)
-                        .text_color(token_color(|c| c.text_primary)),
-                )
+                .child(words)
                 .child(
                     icon(tokens::Icon::ChevronDown)
                         .icon_size(IconSize::Sm)

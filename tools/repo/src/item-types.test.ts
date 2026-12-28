@@ -2,9 +2,26 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CLIENTS, type TypedComponent, typeProblems } from "./item-types.ts";
+import { CLIENTS, type Gaps, type TypedComponent, typeProblems } from "./item-types.ts";
 
 const root = join(import.meta.dirname, "../../..");
+
+// A client that gets the field, or loses one, fails the test until its entry here goes too.
+const GAPS: Gaps = {
+  "rust-nsh CommandPaletteItem": {
+    missing: ["description", "keywords"],
+    more: ["icon"],
+    why: "NSH searches the commands by their labels alone and draws an icon before each.",
+  },
+  "rust-nsh ToggleGroupOption": {
+    missing: ["iconOnly"],
+    why: "NSH always writes the label beside the icon.",
+  },
+  "rust-nsh TreeNode": {
+    missing: ["disabled"],
+    why: "NSH's tree has no row that cannot be chosen.",
+  },
+};
 
 test("the item types of every client have the contract's fields", async () => {
   const { components } = JSON.parse(
@@ -21,7 +38,7 @@ test("the item types of every client have the contract's fields", async () => {
     }
     sources[id] = parts.join("\n");
   }
-  assert.deepEqual(typeProblems(components, sources), []);
+  assert.deepEqual(typeProblems(components, sources, GAPS), []);
 });
 
 test("each client's reader finds the fields of a type in its own syntax", () => {
@@ -56,6 +73,11 @@ test("each client's reader finds the fields of a type in its own syntax", () => 
     typeProblems([component], { ...sources, web: ts.replace("oldLine", "oldNumber") }),
     ["web DiffLine has oldNumber, type; the contract oldLine, type"],
   );
+  // A gap that is known is none, and one that has been closed is a problem.
+  const older = { ...sources, web: ts.replace("  /** Old: */\n  oldLine?: number;\n", "") };
+  const gaps = { "web DiffLine": { missing: ["oldLine"], why: "" } };
+  assert.deepEqual(typeProblems([component], older, gaps), []);
+  assert.equal(typeProblems([component], sources, gaps).length, 1);
   assert.deepEqual(typeProblems([component], { ...sources, "rust-nsh": "" }), [
     "rust-nsh has no type DiffLine (Diff)",
   ]);

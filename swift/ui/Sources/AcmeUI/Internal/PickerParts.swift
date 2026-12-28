@@ -140,7 +140,9 @@ struct PickerMonthGrid: View {
 
     var body: some View {
         let c = theme.colors
-        let offset = CalendarDate.firstWeekdayOffset(year: year, month: month)
+        // The columns before the first day, in weeks that start as the locale's do.
+        let offset = (CalendarDate.firstWeekdayOffset(year: year, month: month)
+            - CalendarDate.firstWeekday(locale: locale) + 7) % 7
         let days = CalendarDate.daysInMonth(year: year, month: month)
         let totalCells = ((offset + days + 6) / 7) * 7
         let cells: [CalendarCell] = (0..<totalCells).map { index in

@@ -1,11 +1,11 @@
-//! Times of day and numbers as a locale writes them, for the fields that show one
-//! ([`TimePicker`](crate::TimePicker), [`DateTimePicker`](crate::DateTimePicker),
-//! [`NumberField`](crate::NumberField)). What an app gives and hears stays canonical: `HH:MM`
-//! on a 24-hour clock, and an `f64`.
+//! Days, times of day and numbers as a locale writes them, for the fields and the calendars that
+//! show one ([`DatePicker`](crate::DatePicker), [`TimePicker`](crate::TimePicker),
+//! [`DateTimePicker`](crate::DateTimePicker), [`NumberField`](crate::NumberField)). What an app
+//! gives and hears stays canonical: a `NaiveDate`, `HH:MM` on a 24-hour clock, and an `f64`.
 
 use std::fmt::Write as _;
 
-use chrono::{Locale, NaiveDate};
+use chrono::{Locale, NaiveDate, Weekday};
 use nsh_core::prelude::{SharedString, locale, locale_settings, try_os};
 
 /// The table of a language whose region has none of its own, as `en-KR` has not. Most languages
@@ -82,16 +82,101 @@ fn formatted(minutes: u32, pattern: &str, locale: Locale) -> Option<String> {
     Some(out.trim().to_owned())
 }
 
-/// The short names of the days of the week from Monday on, as the calendars lay them out.
-pub(crate) fn weekdays(tag: &str) -> [String; 7] {
+/// The day a calendar's weeks start on: the device's, which follows its region or is the one the
+/// person set there.
+pub(crate) fn first_weekday() -> Weekday {
+    let from_monday = if try_os().is_some() {
+        locale_settings().first_day_of_week as u8 - 1
+    } else {
+        // Outside an engine it is `en-US`, as in `locale_tag`.
+        6
+    };
+    Weekday::try_from(from_monday).unwrap_or(Weekday::Sun)
+}
+
+/// The short names of the days of the week from `first` on, as the calendars lay them out.
+pub(crate) fn weekdays(tag: &str, first: Weekday) -> [SharedString; 7] {
     let table = table(tag);
     // January 2024 starts on a Monday.
-    std::array::from_fn(|day| {
-        NaiveDate::from_ymd_opt(2024, 1, day as u32 + 1).map_or_else(String::new, |day| {
-            let name = day.format_localized("%a", table).to_string();
-            name.trim().to_owned()
-        })
+    std::array::from_fn(|column| {
+        let day = (first.num_days_from_monday() + column as u32) % 7 + 1;
+        NaiveDate::from_ymd_opt(2024, 1, day).map_or_default(|day| written(day, "%a", table))
     })
+}
+
+/// Which of the day, the month and the year a locale's dates start with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LeadingField {
+    Month,
+    Day,
+    Year,
+}
+
+fn leading_field(table: Locale) -> LeadingField {
+    let short = pure_rust_locales::locale_match!(table => LC_TIME::D_FMT);
+    let at = |fields: &[&str]| {
+        let places = fields.iter().filter_map(|field| short.find(field));
+        places.min().unwrap_or(usize::MAX)
+    };
+    let (day, month, year) = (at(&["%d", "%e"]), at(&["%m"]), at(&["%Y", "%y"]));
+    if year < month && year < day {
+        LeadingField::Year
+    } else if day < month {
+        LeadingField::Day
+    } else {
+        LeadingField::Month
+    }
+}
+
+/// The table's short form with its numbers unpadded and the full year: "%Y년 %-m월 %-d일".
+fn spelled_short(table: Locale) -> String {
+    pure_rust_locales::locale_match!(table => LC_TIME::D_FMT)
+        .replace("%m", "%-m")
+        .replace("%d", "%-d")
+        .replace("%e", "%-d")
+        .replace("%y", "%Y")
+}
+
+fn written(day: NaiveDate, pattern: &str, table: Locale) -> SharedString {
+    let text = day.format_localized(pattern, table).to_string();
+    SharedString::from(text.trim().to_owned())
+}
+
+/// A day as a field shows it: "Mar 10, 2026", "10 Mar 2026", "2026년 3월 10일". The same forms as
+/// GPUI's `CalendarLocale`, from the same tables.
+pub(crate) fn medium_date(day: NaiveDate, tag: &str) -> SharedString {
+    let table = table(tag);
+    match leading_field(table) {
+        LeadingField::Month => written(day, "%b %-d, %Y", table),
+        LeadingField::Day => written(day, "%-d %b %Y", table),
+        LeadingField::Year => written(day, &spelled_short(table), table),
+    }
+}
+
+/// The name of a day, in full: "Tuesday, March 10, 2026".
+pub(crate) fn long_date(day: NaiveDate, tag: &str) -> SharedString {
+    let table = table(tag);
+    match leading_field(table) {
+        LeadingField::Month => written(day, "%A, %B %-d, %Y", table),
+        LeadingField::Day => written(day, "%A %-d %B %Y", table),
+        LeadingField::Year => written(day, &format!("{} %A", spelled_short(table)), table),
+    }
+}
+
+/// The month a calendar shows, by any of its days: "March 2026", "2026년 3월".
+pub(crate) fn month_year(day: NaiveDate, tag: &str) -> SharedString {
+    let table = table(tag);
+    if leading_field(table) != LeadingField::Year {
+        return written(day, "%B %Y", table);
+    }
+    // The short form up to the month and the word that follows it, where it has one ("%Y년 %-m월").
+    // A form of bare numbers ("%Y-%m-%d") has none, and takes the name.
+    let short = spelled_short(table);
+    let spelled = short.split_once("%-m").and_then(|(year, rest)| {
+        let word: String = rest.chars().take_while(|c| c.is_alphabetic()).collect();
+        (!word.is_empty()).then(|| format!("{year}%-m{word}"))
+    });
+    written(day, spelled.as_deref().unwrap_or("%Y %B"), table)
 }
 
 /// Two in the afternoon, whose hour tells a 12-hour clock from a 24-hour one.
@@ -275,15 +360,51 @@ mod tests {
     }
 
     #[test]
-    fn the_days_of_the_week_are_the_locales_and_start_on_monday() {
+    fn the_days_of_the_week_are_the_locales_from_its_first() {
         assert_eq!(
-            weekdays("en-US"),
-            ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            weekdays("en-US", Weekday::Sun).map(|name| name.to_string()),
+            ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         );
         assert_eq!(
-            weekdays("ko-KR"),
+            weekdays("ko-KR", Weekday::Mon).map(|name| name.to_string()),
             ["월", "화", "수", "목", "금", "토", "일"]
         );
+    }
+
+    #[test]
+    fn a_day_is_written_as_the_locale_does() {
+        let day = NaiveDate::from_ymd_opt(2026, 3, 10).expect("a day");
+        for (tag, medium, long, month) in [
+            (
+                "en-US",
+                "Mar 10, 2026",
+                "Tuesday, March 10, 2026",
+                "March 2026",
+            ),
+            (
+                "en-GB",
+                "10 Mar 2026",
+                "Tuesday 10 March 2026",
+                "March 2026",
+            ),
+            (
+                "ko-KR",
+                "2026년 3월 10일",
+                "2026년 3월 10일 화요일",
+                "2026년 3월",
+            ),
+            // No table names English in Korea, so it is that of the language.
+            (
+                "en-KR",
+                "Mar 10, 2026",
+                "Tuesday, March 10, 2026",
+                "March 2026",
+            ),
+        ] {
+            assert_eq!(medium_date(day, tag).as_str(), medium, "{tag}");
+            assert_eq!(long_date(day, tag).as_str(), long, "{tag}");
+            assert_eq!(month_year(day, tag).as_str(), month, "{tag}");
+        }
     }
 
     #[test]

@@ -1,0 +1,2 @@
+- **DatePicker, DateRangePicker and Calendar on SwiftUI** — Weeks start on the locale's first day, or on the one the person set on the device, and no longer always on Sunday. A calendar opens on a month between `min` and `max`, and its month buttons are disabled where nothing beyond can be chosen.
+- **Menu on SwiftUI** — `MenuItem` takes `selected`, which marks the current choice with a check and tells VoiceOver.

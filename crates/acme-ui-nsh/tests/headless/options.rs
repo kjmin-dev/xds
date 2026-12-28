@@ -288,6 +288,20 @@ fn a_command_palette_lists_groups_and_the_keys_go_through_them() {
 }
 
 #[test]
+fn a_command_palette_scrolls_to_the_command_the_keys_reach() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        let command = |at: usize| CommandPaletteItem::new(at.to_string(), format!("Command {at}"));
+        CommandPalette::new((0..60).map(command)).into_element()
+    });
+    assert!(!app.screen().shows("Command 59"));
+    app.press_key("up").expect("round to the last");
+    app.wait_for("text:Command 59").expect("it is in view");
+    app.press_key("down").expect("round to the first");
+    app.wait_for("text:Command 0").expect("it is in view");
+}
+
+#[test]
 fn a_command_palette_puts_what_starts_with_the_words_first() {
     // behavior: CommandPalette.ranksCommands
     let _guard = serial();
@@ -420,6 +434,7 @@ fn a_command_palette_answers_to_its_shortcut() {
 
 #[test]
 fn a_date_range_keeps_to_its_length_and_shows_its_placeholder() {
+    // behavior: DateRangePicker.countsDaysFromTheStart
     let _guard = serial();
     let (range, on_change) = recorder::<Option<DateRange>>();
     let mut app = mount(move || {
@@ -443,19 +458,19 @@ fn a_date_range_keeps_to_its_length_and_shows_its_placeholder() {
     app.press(end).expect("open the end's calendar");
     for (day, takes) in [
         ("9", false),
-        ("11", false),
+        ("12", false),
         ("13", true),
-        ("14", true),
-        ("15", false),
+        ("15", true),
+        ("16", false),
     ] {
         assert_eq!(enabled(&app, day), takes, "June {day}");
     }
-    app.press("text:14").expect("choose the end");
+    app.press("text:15").expect("choose the end");
     assert_eq!(
         recorded(&range),
         Some(Some(DateRange {
             start: day(2026, 6, 10),
-            end: day(2026, 6, 14),
+            end: day(2026, 6, 15),
         }))
     );
     // A start the end is too far from lets go of it.

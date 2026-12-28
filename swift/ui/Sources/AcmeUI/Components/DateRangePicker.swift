@@ -368,11 +368,4 @@ struct DateRangeDraft: Equatable {
 private extension CalendarDate {
     /// Counts the months, so that they can be compared and told apart without their names.
     var monthNumber: Int { year * 12 + month }
-
-    /// The day held between two bounds, which may each be missing.
-    func clamped(min: CalendarDate?, max: CalendarDate?) -> CalendarDate {
-        if let min, self < min { return min }
-        if let max, self > max { return max }
-        return self
-    }
 }

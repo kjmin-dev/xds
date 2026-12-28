@@ -10,6 +10,8 @@ pub struct AccordionItem {
     pub value: SharedString,
     /// What its header says.
     pub title: SharedString,
+    /// A line under the title, shown whether the item is open or not.
+    pub description: Option<SharedString>,
 }
 
 /// The props of [`Accordion`].
@@ -41,7 +43,11 @@ pub fn Accordion(props: AccordionProps, cx: Scope<AccordionEvent>) -> impl IntoE
         let render = props.render_item.get();
         let items = props.items.get().into_iter().map(|item| {
             let body = rendered(render.as_ref(), item.value.clone(), item.value.clone());
-            c::AccordionItem::new(item.value, item.title, body)
+            let mut it = c::AccordionItem::new(item.value, item.title, body);
+            if let Some(description) = item.description {
+                it = it.description(description);
+            }
+            it
         });
         let mut it = c::Accordion::new(items);
         if let Some(value) = held_expanded.get() {

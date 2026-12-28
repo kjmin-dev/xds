@@ -1,0 +1,2 @@
+- **Menu, Select, Combobox, Tabs and Accordion on NSH** — Their items take what they take on the other clients: `selected` for the current choice of a Menu, `description` for an option and for an Accordion's item, and `icon` for a tab.
+- **CommandPalette on NSH** — The arrow keys scroll the list to the command they reach. They scrolled it to its start.

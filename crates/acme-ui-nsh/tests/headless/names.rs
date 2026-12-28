@@ -166,7 +166,7 @@ fn a_field_is_named_by_its_label_and_described_by_the_message_under_it() {
                             .error("Required")
                             .into_element()
                     },
-                    refused(Some("2026-03-10")),
+                    refused(Some("Mar 10, 2026")),
                 ),
                 (
                     "TimePicker",
@@ -192,7 +192,7 @@ fn a_field_is_named_by_its_label_and_described_by_the_message_under_it() {
                             .into_element()
                     },
                     vec![
-                        heard("Fruit date", Some("2026-03-10"), Some("Required")),
+                        heard("Fruit date", Some("Mar 10, 2026"), Some("Required")),
                         heard("Fruit time", Some("00:00"), Some("Required")),
                     ],
                 ),
@@ -264,8 +264,8 @@ fn a_field_that_takes_another_form_under_a_finger_is_named_in_both() {
                 "DateRangePicker",
                 range,
                 vec![
-                    heard("Stay, Start", Some("2026-03-10"), Some("Required")),
-                    heard("Stay, End", Some("2026-03-12"), Some("Required")),
+                    heard("Stay, Start", Some("Mar 10, 2026"), Some("Required")),
+                    heard("Stay, End", Some("Mar 12, 2026"), Some("Required")),
                 ],
             ),
             (
@@ -292,7 +292,7 @@ fn a_field_that_takes_another_form_under_a_finger_is_named_in_both() {
                     range,
                     vec![heard(
                         "Stay",
-                        Some("2026-03-10 – 2026-03-12"),
+                        Some("Mar 10, 2026 – Mar 12, 2026"),
                         Some("Required"),
                     )],
                 ),

@@ -37,11 +37,15 @@ const reader =
 const camel = (name: string) => name.replaceAll(/_([a-z])/g, (_, ch: string) => ch.toUpperCase());
 
 const typescript = reader(
-  (type) => new RegExp(`type ${type} = \\{`),
+  (type) => new RegExp(`type ${type}(?:<[^\\n]*>)? = \\{`),
   "{}",
   /^ {2}(?:readonly )?(\w+)\??:/gm,
 );
-const kotlin = reader((type) => new RegExp(`class ${type}\\(`), "()", /\bval (\w+)\s*:/g);
+const kotlin = reader(
+  (type) => new RegExp(`class ${type}(?:<[^(]*>)?\\(`),
+  "()",
+  /\bval (\w+)\s*:/g,
+);
 const dart = reader(
   (type) => new RegExp(`class ${type}\\b[^{]*\\{`),
   "{}",
@@ -54,7 +58,7 @@ const swift = reader(
   /^ {4}public (?:let|var) (\w+)\s*:[^{\n]*$/gm,
 );
 const struct = reader(
-  (type) => new RegExp(`struct ${type} \\{`),
+  (type) => new RegExp(`struct ${type}(?:<[^{]*>)? \\{`),
   "{}",
   /^ {4}(?:pub(?:\(crate\))? )?(\w+):/gm,
 );
@@ -87,17 +91,27 @@ export const CLIENTS: Client[] = [
   { id: "rust-nsh", roots: ["crates/acme-ui-nsh/src/components"], files: /\.rs$/, read: rust },
 ];
 
+/** The fields a client's type does not have as the contract does, by `<client> <type>`. */
+export type Gaps = Readonly<
+  Record<string, { missing?: readonly string[]; more?: readonly string[]; why: string }>
+>;
+
 export function typeProblems(
   components: readonly TypedComponent[],
   sources: Readonly<Record<string, string>>,
+  gaps: Gaps = {},
 ): string[] {
   const problems: string[] = [];
   for (const component of components) {
     for (const [type, fields] of Object.entries(component.api?.types ?? {})) {
-      const expected = Object.keys(fields).toSorted();
       for (const { id, read } of CLIENTS) {
         const has = id === "web" ? "web-react" in component.clients : id in component.clients;
         if (!has) continue;
+        const { missing = [], more = [] } = gaps[`${id} ${type}`] ?? {};
+        const expected = [
+          ...Object.keys(fields).filter((field) => !missing.includes(field)),
+          ...more,
+        ].toSorted();
         const actual = read(sources[id] ?? "", type)?.toSorted();
         if (!actual) problems.push(`${id} has no type ${type} (${component.name})`);
         else if (actual.join() !== expected.join()) {

@@ -12,6 +12,7 @@ class SelectSpecimen extends StatefulWidget {
 class _SelectSpecimenState extends State<SelectSpecimen> {
   String selection = 'home';
   Set<String> reminderDays = {'mon', 'thu'};
+  String? room = 'maple';
 
   void choose(String value) => setState(() => selection = value);
 
@@ -44,6 +45,27 @@ class _SelectSpecimenState extends State<SelectSpecimen> {
       ],
       values: reminderDays,
       onValuesChanged: (days) => setState(() => reminderDays = days),
+    ),
+    // The rooms of a building by floor, one of them closed.
+    Select<String>(
+      label: 'Meeting room',
+      placeholder: 'Choose a room',
+      options: const [
+        SelectOption(value: 'maple', label: 'Maple', group: 'First floor'),
+        SelectOption(
+          value: 'cedar',
+          label: 'Cedar',
+          description: 'Closed for repairs',
+          disabled: true,
+          group: 'First floor',
+        ),
+        SelectOption(value: 'birch', label: 'Birch', group: 'Second floor'),
+        SelectOption(value: 'elm', label: 'Elm', group: 'Second floor'),
+      ],
+      value: room,
+      onChanged: (value) => setState(() => room = value),
+      clearable: true,
+      onClear: () => setState(() => room = null),
     ),
     Select<String>(
       label: 'Archive',

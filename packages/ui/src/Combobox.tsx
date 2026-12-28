@@ -1,18 +1,24 @@
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown, x } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
   classes,
+  comboboxKnownOptions,
+  comboboxOptions,
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
+  createQueryTeller,
   createRowScroller,
+  focusClearedField,
   isControlled,
   isVirtual,
+  keepChosenLabel,
   keepMatchedHighlight,
-  matchOptions,
   onFormReset,
+  optionGroupId,
+  optionSections,
   readCssPx,
   rootAttributes,
   type SelectOption,
@@ -46,6 +52,10 @@ export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Val
   RootProps & {
     onChange?: (value: Value) => void;
     onValuesChange?: (values: Value[]) => void;
+    /** Called when the person takes the choice away with the control of `clearable`. */
+    onClear?: () => void;
+    /** Called with what is in the field each time the person types, and with "" as the list closes. */
+    onQueryChange?: (query: string) => void;
   };
 
 /**
@@ -72,6 +82,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     name,
     disabled = false,
     emptyLabel,
+    clearable = false,
+    onClear,
+    filter = true,
+    loading = false,
+    onQueryChange,
     className,
     style,
   } = props;
@@ -93,24 +108,42 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     (next) => onValuesChange?.([...next]),
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  // What the chosen options were, for an app that lists only the answers to a search.
+  const [known] = useState(() => new Map<string, SelectOption<Value>>());
+  const all = useMemo(
+    () =>
+      comboboxKnownOptions(
+        options,
+        multiple ? values : value === undefined ? [] : [value],
+        known,
+        filter,
+      ),
+    [options, multiple, values, value, known, filter],
+  );
   const ordered = useMemo(
-    () => (multiple ? comboboxOrderedValues(options, values) : []),
-    [multiple, options, values],
+    () => (multiple ? comboboxOrderedValues(all, values) : []),
+    [multiple, all, values],
   );
   const selectedTags = useMemo(
-    () => (multiple ? comboboxSelectedOptions(options, ordered) : []),
-    [multiple, options, ordered],
+    () => (multiple ? comboboxSelectedOptions(all, ordered) : []),
+    [multiple, all, ordered],
   );
   // What the person typed, which narrows the list. Choosing an option puts its label in the
   // field without narrowing it, so the list opens on every option again.
-  const [query, setQuery] = useState("");
-  const shown = useMemo(() => matchOptions(options, query), [options, query]);
+  const [query, setOwnQuery] = useState("");
+  const [tellQuery] = useState(createQueryTeller);
+  const setQuery = (next: string) => {
+    setOwnQuery(next);
+    tellQuery(next, onQueryChange);
+  };
+  const shown = useMemo(() => comboboxOptions(options, query, filter), [options, query, filter]);
   const collection = useMemo(
     () =>
       combobox.collection<SelectOption<Value>>({
         items: shown,
         itemToValue: (option) => option.value,
         itemToString: (option) => option.label,
+        isItemDisabled: (option) => option.disabled === true,
       }),
     [shown],
   );
@@ -132,8 +165,12 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details) => {
+      for (const item of details.items) known.set(item.value, item);
       if (multiple) {
-        setValues(comboboxOrderedValues(options, details.value as Value[]));
+        const chosen = details.value as Value[];
+        setValues(
+          comboboxOrderedValues(comboboxKnownOptions(options, chosen, known, filter), chosen),
+        );
         setQuery("");
         return;
       }
@@ -173,14 +210,16 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
-  const chosenLabel = multiple
-    ? ""
-    : (options.find((option) => option.value === value)?.label ?? "");
+  const chosenLabel = multiple ? "" : (all.find((option) => option.value === value)?.label ?? "");
+  useLayoutEffect(() => {
+    if (!filter) keepChosenLabel(api, chosenLabel);
+  }, [api, chosenLabel, filter]);
   const resetLatestRef = useRef({
     controlled: multiple ? multiControlled : singleControlled,
     multiple,
     reset: multiple ? resetMulti : resetSingle,
     chosenLabel,
+    setQuery,
   });
   useLayoutEffect(() => {
     resetLatestRef.current = {
@@ -188,13 +227,14 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       multiple,
       reset: multiple ? resetMulti : resetSingle,
       chosenLabel,
+      setQuery,
     };
   });
   useEffect(
     () =>
       onFormReset(rootRef.current, () => {
         const latest = resetLatestRef.current;
-        setQuery("");
+        latest.setQuery("");
         if (!latest.controlled) {
           latest.reset();
           if (latest.multiple) {
@@ -274,6 +314,25 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         ) : (
           inputElement
         )}
+        {clearable && !disabled && (multiple ? ordered.length > 0 : value !== undefined) && (
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels.clear}
+            aria-labelledby={`${id}-clear ${api.getLabelProps().id}`}
+            onClick={(event) => {
+              if (multiple) setValues([]);
+              else setValue(undefined);
+              setQuery("");
+              onClear?.();
+              api.setInputValue("", "script");
+              focusClearedField(event.currentTarget);
+            }}
+            className={PARTS.clear}
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        )}
         <Icon icon={chevronsUpDown} size="sm" className={PARTS.icon} />
       </div>
       <div className={PARTS.footer}>
@@ -303,33 +362,53 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
             {/* Keep the live region mounted so screen readers announce "No matches" when the
                 filter empties, and keep the listbox mounted so aria-controls never dangles. */}
             <div {...api.getEmptyProps()} className={shown.length === 0 ? PARTS.empty : "sr-only"}>
-              {shown.length === 0 ? (emptyLabel ?? labels.noMatches) : ""}
+              {shown.length > 0
+                ? ""
+                : loading
+                  ? labels.stateLoading
+                  : (emptyLabel ?? labels.noMatches)}
             </div>
             <div
               {...api.getListProps()}
               aria-multiselectable={multiple || undefined}
+              aria-busy={loading || undefined}
               hidden={shown.length === 0}
               style={rows.style}
               className={PARTS.list}
             >
               {api.open &&
-                rows.items.map((option, offset) => {
-                  const index = rows.start + offset;
-                  const ids = selectOptionIds(id, index);
-                  return (
-                    <ComboboxRow
-                      key={option.value}
-                      option={option}
-                      labelId={ids.label}
-                      descriptionId={ids.description}
-                      itemProps={api.getItemProps({ item: option })}
-                      textProps={api.getItemTextProps({ item: option })}
-                      selected={api.getItemState({ item: option }).selected}
-                      position={rows.count === undefined ? undefined : index + 1}
-                      count={rows.count}
-                    />
-                  );
-                })}
+                optionSections(rows.items, rows.start, virtual).map((section) => (
+                  <div
+                    key={section.key}
+                    role={section.label === undefined ? "presentation" : "group"}
+                    aria-labelledby={
+                      section.label === undefined ? undefined : optionGroupId(id, section)
+                    }
+                    className={PARTS.group}
+                  >
+                    {section.label !== undefined && (
+                      <div id={optionGroupId(id, section)} className={PARTS.groupLabel}>
+                        {section.label}
+                      </div>
+                    )}
+                    {section.rows.map(({ option, index }) => {
+                      const ids = selectOptionIds(id, index);
+                      return (
+                        <ComboboxRow
+                          key={option.value}
+                          option={option}
+                          labelId={ids.label}
+                          descriptionId={ids.description}
+                          itemProps={api.getItemProps({ item: option })}
+                          textProps={api.getItemTextProps({ item: option })}
+                          selected={api.getItemState({ item: option }).selected}
+                          position={rows.count === undefined ? undefined : index + 1}
+                          count={rows.count}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
             </div>
           </div>
         </div>

@@ -119,6 +119,7 @@ export {
   type TextVariant,
   type TextVariantStyle,
 } from "./button-variants.ts";
+export { ClearControl, useClearStyles } from "./clear-control.tsx";
 export { useDefaults } from "./defaults.ts";
 export { EntryField } from "./entry-field.tsx";
 export { GlassMaterial, type Surface } from "./Glass";
@@ -140,6 +141,8 @@ export {
   useReducedMotion,
   useSpring,
 } from "./motion.ts";
+export { OptionList } from "./option-list.tsx";
+export { listedOptions } from "./optionRows.ts";
 export { SearchBox } from "./SearchField.tsx";
 export { PartText } from "./Text.tsx";
 export { FieldMessage, fieldOutline } from "./TextField.tsx";

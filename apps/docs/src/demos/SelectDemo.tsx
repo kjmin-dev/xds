@@ -1,9 +1,23 @@
 import { Select } from "@acme/ui";
 import { useState } from "react";
 
+const ROOMS = [
+  { value: "maple", label: "Maple", group: "First floor" },
+  {
+    value: "cedar",
+    label: "Cedar",
+    description: "Closed for repairs",
+    disabled: true,
+    group: "First floor",
+  },
+  { value: "birch", label: "Birch", group: "Second floor" },
+  { value: "elm", label: "Elm", group: "Second floor" },
+];
+
 export function SelectDemo() {
   const [plan, setPlan] = useState<string>("team");
   const [country, setCountry] = useState<string>();
+  const [room, setRoom] = useState<string | undefined>("maple");
   const [days, setDays] = useState<string[]>(["mon", "thu"]);
   return (
     // Tall enough for the open list, which would otherwise be cut off by the frame.
@@ -41,6 +55,16 @@ export function SelectDemo() {
         values={days}
         onValuesChange={setDays}
         description="Choose as many as you like."
+      />
+      <Select
+        label="Meeting room"
+        placeholder="Choose a room"
+        options={ROOMS}
+        value={room}
+        onChange={setRoom}
+        clearable
+        onClear={() => setRoom(undefined)}
+        description="Listed by floor; one is closed."
       />
       <Select
         label="Currency"

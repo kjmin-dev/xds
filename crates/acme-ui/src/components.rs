@@ -39,6 +39,7 @@ use crate::base::described;
 use crate::base::ext::*;
 use crate::button_variants::resolve_card_appearance;
 
+use crate::choices::clear_control;
 use crate::controls::{
     ClickHandler, IconSize, SpinnerSize, composes, focus_handle, icon, icon_filled, spinner,
 };
@@ -1112,8 +1113,6 @@ impl SearchField {
 
 impl SearchField {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
-        let t = theme(cx);
-        let c = palette(cx);
         let input = self.state.clone();
         let watch = window.use_keyed_state((self.id.clone(), "submit"), cx, |window, cx| {
             let subscription = cx.subscribe_in(
@@ -1140,31 +1139,15 @@ impl SearchField {
         let clear_label = self.clear_label.unwrap_or_else(|| labels(cx).clear);
         let clear = (has_value && !self.disabled).then(|| {
             let id: ElementId = (self.id.clone(), "clear").into();
-            let focus = focus_handle(&id, window, cx);
-            let focused = focus.is_focused(window);
             let state = self.state.clone();
-            div()
-                .id(id)
-                .role(Role::Button)
-                .aria_label(clear_label)
-                .track_focus(&focus.tab_index(0).tab_stop(true))
-                .flex()
-                .items_center()
-                .justify_center()
-                .size(px(t.pointer.target_min))
-                .rounded_full()
-                .hover(|clear| clear.text_color(color(c.field_text)))
-                // Keeps the press from the box around it, which would take it for its own.
-                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                .on_click(move |_, window, cx| {
-                    state.update(cx, |state, cx| {
-                        // An edit, so the field reports the change and Undo brings the query back.
-                        state.replace_all("", window, cx);
-                        state.focus(window, cx);
-                    });
-                })
-                .when(focused, |clear| clear.focus_ring_style(window, cx))
-                .child(icon(tokens::Icon::CircleX).icon_size(IconSize::Sm))
+            let empty = move |window: &mut Window, cx: &mut App| {
+                state.update(cx, |state, cx| {
+                    // An edit, so the field reports the change and Undo brings the query back.
+                    state.replace_all("", window, cx);
+                    state.focus(window, cx);
+                });
+            };
+            clear_control(id, clear_label, empty, window, cx)
         });
         let field = TextField::new(self.label, &self.state)
             .search()

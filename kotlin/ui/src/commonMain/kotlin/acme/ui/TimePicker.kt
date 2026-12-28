@@ -56,6 +56,8 @@ fun timeMinutes(min: String?, max: String?, step: Int, value: String?): List<Int
  * @param placeholder Shown in the field while no time is chosen.
  * @param description Help shown under the field. Replaced by `error` while there is one.
  * @param error What is wrong and how to fix it. Clear it when the value changes.
+ * @param clearable Shows a control in the field that takes the time away, while there is one.
+ * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
 @Composable
 fun TimePicker(
@@ -70,8 +72,13 @@ fun TimePicker(
     description: String? = null,
     error: String? = null,
     enabled: Boolean = true,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
-    TimePicker(label, value, onValueChange, modifier, min, max, step, placeholder, description, error, enabled, initiallyOpen = false)
+    TimePicker(
+        label, value, onValueChange, modifier, min, max, step, placeholder, description, error, enabled,
+        initiallyOpen = false, clearable = clearable, onClear = onClear,
+    )
 }
 
 /**
@@ -93,6 +100,8 @@ fun TimePickerField(
     enabled: Boolean,
     initiallyOpen: Boolean = false,
     use24Hour: Boolean = false,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     val locale = remember { calendarLocale() }
     val options = remember(min, max, step, value, locale, use24Hour) {
@@ -102,7 +111,7 @@ fun TimePickerField(
     }
     SelectPickerField(
         label, options, parseTime(value)?.let(::isoTime), onValueChange, modifier, placeholder, description, error,
-        enabled, initiallyOpen, fieldIcon = IconName.Clock,
+        enabled, initiallyOpen, fieldIcon = IconName.Clock, clearable = clearable, onClear = onClear,
     )
 }
 
@@ -125,9 +134,11 @@ internal fun TimePicker(
     enabled: Boolean,
     initiallyOpen: Boolean,
     use24Hour: Boolean = false,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     TimePickerField(
         label, value, onValueChange, modifier, min, max, step, placeholder, description, error,
-        enabled, initiallyOpen, use24Hour,
+        enabled, initiallyOpen, use24Hour, clearable, onClear,
     )
 }

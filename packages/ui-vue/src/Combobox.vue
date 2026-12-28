@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Value extends string = string">
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown, x } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
@@ -11,7 +11,6 @@ import {
   createRowScroller,
   isVirtual,
   keepMatchedHighlight,
-  matchOptions,
   onFormReset,
   readCssPx,
   type SelectOption,
@@ -19,6 +18,13 @@ import {
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
   VIRTUAL_ROW_PROPS_KEPT,
+  comboboxKnownOptions,
+  comboboxOptions,
+  createQueryTeller,
+  focusClearedField,
+  keepChosenLabel,
+  optionGroupId,
+  optionSections,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
@@ -57,11 +63,19 @@ const {
   name,
   disabled = false,
   emptyLabel,
+  clearable = false,
+  // Vue reads a missing boolean as false.
+  filter = true,
+  loading = false,
 } = defineProps<ComboboxProps<Value>>();
 const emit = defineEmits<{
   "update:value": [value: Value];
   "update:values": [values: Value[]];
   valuesChange: [values: Value[]];
+  /** The person took the choice away with the control of `clearable`. */
+  clear: [];
+  /** What is in the field each time the person types, and "" as the list closes. */
+  queryChange: [query: string];
 }>();
 const labels = useLabels();
 const {
@@ -93,9 +107,22 @@ const {
 );
 const root = useTemplateRef<HTMLDivElement>("root");
 
-const ordered = computed(() => (multiple ? comboboxOrderedValues(options, values.value) : []));
+// What the chosen options were, for an app that lists only the answers to a search.
+const known = new Map<string, SelectOption<Value>>();
+const all = computed(() =>
+  comboboxKnownOptions(
+    options,
+    multiple ? values.value : value.value === undefined ? [] : [value.value],
+    known,
+    filter,
+  ),
+);
+const ordered = computed(() => (multiple ? comboboxOrderedValues(all.value, values.value) : []));
 const selectedTags = computed(() =>
-  multiple ? comboboxSelectedOptions(options, ordered.value) : [],
+  multiple ? comboboxSelectedOptions(all.value, ordered.value) : [],
+);
+const chosenLabel = computed(() =>
+  multiple ? "" : (all.value.find((option) => option.value === value.value)?.label ?? ""),
 );
 
 const id = useId();
@@ -105,12 +132,18 @@ const invalid = computed(() => error !== undefined);
 // What the person typed, which narrows the list. Choosing an option puts its label in the field
 // without narrowing it, so the list opens on every option again.
 const query = shallowRef("");
-const shown = computed(() => matchOptions(options, query.value));
+const tellQuery = createQueryTeller();
+const setQuery = (next: string) => {
+  query.value = next;
+  tellQuery(next, (typed) => emit("queryChange", typed));
+};
+const shown = computed(() => comboboxOptions(options, query.value, filter));
 const collection = computed(() =>
   combobox.collection<SelectOption<Value>>({
     items: shown.value,
     itemToValue: (option) => option.value,
     itemToString: (option) => option.label,
+    isItemDisabled: (option) => option.disabled === true,
   }),
 );
 const scroller = createRowScroller();
@@ -129,19 +162,23 @@ const service = useMachine(
     closeOnSelect: !multiple,
     value: multiple ? [...ordered.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      for (const item of details.items) known.set(item.value, item);
       if (multiple) {
-        setValues(comboboxOrderedValues(options, details.value as Value[]));
-        query.value = "";
+        const chosen = details.value as Value[];
+        setValues(
+          comboboxOrderedValues(comboboxKnownOptions(options, chosen, known, filter), chosen),
+        );
+        setQuery("");
         return;
       }
       const next = details.value[0];
       if (next !== undefined) setValue(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
-      if (details.reason === "input-change") query.value = details.inputValue;
+      if (details.reason === "input-change") setQuery(details.inputValue);
     },
     onOpenChange: (details: combobox.OpenChangeDetails) => {
-      if (!details.open) query.value = "";
+      if (!details.open) setQuery("");
     },
     // The first match is highlighted as the person types, so Enter chooses it.
     inputBehavior: "autohighlight" as const,
@@ -181,7 +218,7 @@ const {
 let stopReset: (() => void) | undefined;
 onMounted(() => {
   stopReset = onFormReset(root.value, () => {
-    query.value = "";
+    setQuery("");
     const isControlledField = multiple ? multiControlled() : singleControlled();
     if (!isControlledField) {
       if (multiple) {
@@ -191,10 +228,7 @@ onMounted(() => {
         resetSingle();
       }
     } else {
-      const chosen = multiple
-        ? ""
-        : (options.find((option) => option.value === value.value)?.label ?? "");
-      syncComboboxInput(root.value, chosen);
+      syncComboboxInput(root.value, chosenLabel.value);
       if (multiple) combobox.connect(service, normalizeProps).setInputValue("", "script");
     }
   });
@@ -205,17 +239,19 @@ watch(
   () => keepMatchedHighlight(api.value, shown.value),
   { flush: "sync" },
 );
+watch([() => api.value.open, () => api.value.inputValue, chosenLabel], () => {
+  if (!filter) keepChosenLabel(api.value, chosenLabel.value);
+});
+const sections = computed(() => optionSections(rowItems.value, rowStart.value, virtual.value));
 // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
 // text that names no option would stay in a field that has left it.
 const input = computed(() =>
   mergeProps(api.value.getInputProps(), {
     onBlur: () => {
-      const chosen = multiple
-        ? ""
-        : (options.find((option) => option.value === value.value)?.label ?? "");
+      const chosen = chosenLabel.value;
       const now = combobox.connect(service, normalizeProps);
       if (now.inputValue !== chosen) now.setInputValue(chosen, "script");
-      if (multiple) query.value = "";
+      if (multiple) setQuery("");
     },
     onKeydown: (event: KeyboardEvent) => {
       if (
@@ -234,6 +270,14 @@ function removeTag(itemValue: Value) {
   setValues(ordered.value.filter((item) => item !== itemValue));
   root.value?.querySelector<HTMLInputElement>("input.acme-combobox__input")?.focus();
 }
+const clear = (event: MouseEvent) => {
+  if (multiple) setValues([]);
+  else setValue(undefined);
+  setQuery("");
+  emit("clear");
+  api.value.setInputValue("", "script");
+  focusClearedField(event.currentTarget as HTMLElement);
+};
 </script>
 
 <template>
@@ -265,6 +309,17 @@ function removeTag(itemValue: Value) {
         :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
         :class="PARTS.input"
       />
+      <button
+        v-if="clearable && !disabled && (multiple ? ordered.length > 0 : value !== undefined)"
+        :id="`${id}-clear`"
+        type="button"
+        :aria-label="labels.clear"
+        :aria-labelledby="`${id}-clear ${api.getLabelProps().id}`"
+        :class="PARTS.clear"
+        @click="clear"
+      >
+        <Icon :icon="circleX" size="sm" />
+      </button>
       <Icon :icon="chevronsUpDown" size="sm" :class="PARTS.icon" />
     </div>
     <div :class="PARTS.footer">
@@ -295,11 +350,18 @@ function removeTag(itemValue: Value) {
           <!-- Keep the live region mounted so screen readers announce "No matches" when the
                filter empties, and keep the listbox mounted so aria-controls never dangles. -->
           <div v-bind="api.getEmptyProps()" :class="shown.length === 0 ? PARTS.empty : 'sr-only'">
-            {{ shown.length === 0 ? (emptyLabel ?? labels.noMatches) : "" }}
+            {{
+              shown.length > 0
+                ? ""
+                : loading
+                  ? labels.stateLoading
+                  : (emptyLabel ?? labels.noMatches)
+            }}
           </div>
           <div
             v-bind="api.getListProps()"
             :aria-multiselectable="multiple || undefined"
+            :aria-busy="loading || undefined"
             :hidden="shown.length === 0"
             :style="rowStyle"
             :class="PARTS.list"
@@ -308,45 +370,64 @@ function removeTag(itemValue: Value) {
                  the list may draw only some. -->
             <template v-if="api.open">
               <div
-                v-for="(option, offset) in rowItems"
-                :key="option.value"
-                v-memo="[
-                  itemProps(option),
-                  itemTextProps(option),
-                  api.getItemState({ item: option }).selected,
-                  option.label,
-                  option.description,
-                  rowStart + offset,
-                  rowCount,
-                ]"
-                v-bind="itemProps(option)"
-                :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
-                :aria-describedby="
-                  option.description
-                    ? selectOptionIds(id, rowStart + offset).description
-                    : undefined
+                v-for="section in sections"
+                :key="section.key"
+                :role="section.label === undefined ? 'presentation' : 'group'"
+                :aria-labelledby="
+                  section.label === undefined ? undefined : optionGroupId(id, section)
                 "
-                :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
-                :aria-setsize="rowCount"
-                :class="PARTS.item"
+                :class="PARTS.group"
               >
-                <span :class="PARTS.itemWords">
-                  <span
-                    v-bind="itemTextProps(option)"
-                    :id="selectOptionIds(id, rowStart + offset).label"
-                    :class="PARTS.itemLabel"
-                  >
-                    {{ option.label }}
+                <div
+                  v-if="section.label !== undefined"
+                  :id="optionGroupId(id, section)"
+                  :class="PARTS.groupLabel"
+                >
+                  {{ section.label }}
+                </div>
+                <div
+                  v-for="{ option, index } in section.rows"
+                  :key="option.value"
+                  v-memo="[
+                    itemProps(option),
+                    itemTextProps(option),
+                    api.getItemState({ item: option }).selected,
+                    option.label,
+                    option.description,
+                    index,
+                    rowCount,
+                  ]"
+                  v-bind="itemProps(option)"
+                  :aria-labelledby="selectOptionIds(id, index).label"
+                  :aria-describedby="
+                    option.description ? selectOptionIds(id, index).description : undefined
+                  "
+                  :aria-posinset="rowCount === undefined ? undefined : index + 1"
+                  :aria-setsize="rowCount"
+                  :class="PARTS.item"
+                >
+                  <span :class="PARTS.itemWords">
+                    <span
+                      v-bind="itemTextProps(option)"
+                      :id="selectOptionIds(id, index).label"
+                      :class="PARTS.itemLabel"
+                    >
+                      {{ option.label }}
+                    </span>
+                    <span
+                      v-if="option.description"
+                      :id="selectOptionIds(id, index).description"
+                      :class="PARTS.itemDescription"
+                    >
+                      {{ option.description }}
+                    </span>
                   </span>
-                  <span
-                    v-if="option.description"
-                    :id="selectOptionIds(id, rowStart + offset).description"
-                    :class="PARTS.itemDescription"
-                  >
-                    {{ option.description }}
-                  </span>
-                </span>
-                <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
+                  <Icon
+                    v-if="api.getItemState({ item: option }).selected"
+                    :icon="check"
+                    size="sm"
+                  />
+                </div>
               </div>
             </template>
           </div>

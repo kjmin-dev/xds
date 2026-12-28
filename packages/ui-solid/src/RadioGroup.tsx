@@ -70,7 +70,7 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
                 defaultChecked={
                   option.value === (controlled() ? value.value() : props.defaultValue)
                 }
-                disabled={props.disabled}
+                disabled={props.disabled || option.disabled}
                 // The description is inside the pressable row, so the row's text would name the
                 // radio together with it. The label alone names it; the description describes it.
                 aria-labelledby={`${id}-${index()}`}

@@ -1,11 +1,13 @@
 import 'dart:ui' show SemanticsRole;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'calendars.dart' show shortTime;
 import 'choice_rows.dart';
+import 'clear_control.dart';
 import 'diacritics.dart' show stripDiacritics;
 import 'fields.dart';
 import 'icon.dart';
@@ -52,11 +54,30 @@ class SelectOption<T> {
     required this.label,
     this.description,
     this.disabled = false,
+    this.group,
   });
   final T value;
   final String label;
   final String? description;
+
+  /// Shown and not to be chosen; the keys pass over it.
   final bool disabled;
+
+  /// The name of the group it is listed in. The options of a group are listed together under it,
+  /// the groups in the order they are first given, and those without one under no name.
+  final String? group;
+}
+
+/// [options] as they are listed: those of a group together, where the first of them stands. The
+/// same as the web's (`listedOptions`).
+@visibleForTesting
+List<SelectOption<T>> listedOptions<T>(List<SelectOption<T>> options) {
+  if (options.every((option) => option.group == null)) return options;
+  final groups = <String?, List<SelectOption<T>>>{};
+  for (final option in options) {
+    (groups[option.group] ??= []).add(option);
+  }
+  return [for (final group in groups.values) ...group];
 }
 
 class Menu extends StatelessWidget {
@@ -201,6 +222,8 @@ class Select<T> extends StatelessWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
     this.defaultOpen = false,
   }) : values = null,
        onValuesChanged = null;
@@ -219,6 +242,8 @@ class Select<T> extends StatelessWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
     this.defaultOpen = false,
   }) : value = null,
        onChanged = _ignore;
@@ -239,50 +264,68 @@ class Select<T> extends StatelessWidget {
   final String? placeholder, description, error;
   final bool disabled, defaultOpen;
 
+  /// Shows a control in the field that takes the choice away, while there is one. It calls [onClear];
+  /// the field shows what the app then gives it.
+  final bool clearable;
+
+  /// Called when the person takes the choice away with the control of [clearable], after
+  /// [onValuesChanged] with none where there are several.
+  final VoidCallback? onClear;
+
   bool _chosen(T option) => values?.contains(option) ?? option == value;
 
   @override
-  Widget build(BuildContext context) => _Choices(
-    label: label,
-    defaultOpen: defaultOpen && !disabled,
-    disabled: disabled,
-    matchWidth: true,
-    trigger: (open, show) => ChoiceField(
+  Widget build(BuildContext context) {
+    final options = listedOptions(this.options);
+    return _Choices(
       label: label,
-      // In the options' order, as the web's field shows them.
-      value: switch ([
-        for (final option in options)
-          if (_chosen(option.value)) option.label,
-      ]) {
-        [] => null,
-        final labels => labels.join(', '),
-      },
-      placeholder: placeholder,
-      description: description,
-      error: error,
-      icon: IconName.chevronDown,
-      open: open,
+      defaultOpen: defaultOpen && !disabled,
       disabled: disabled,
-      onPressed: show,
-    ),
-    entries: [
-      for (final item in options)
-        _ChoiceEntry(
-          label: item.label,
-          description: item.description,
-          radio: values == null,
-          checkbox: values != null,
-          selected: _chosen(item.value),
-          disabled: item.disabled,
-          onSelected: () => switch ((values, onValuesChanged)) {
-            (final chosen?, final report?) => report(
-              toggledValues(options, chosen, item.value),
-            ),
-            _ => onChanged(item.value),
-          },
-        ),
-    ],
-  );
+      matchWidth: true,
+      trigger: (open, show) => ChoiceField(
+        label: label,
+        // In the options' order, as the web's field shows them.
+        value: switch ([
+          for (final option in options)
+            if (_chosen(option.value)) option.label,
+        ]) {
+          [] => null,
+          final labels => labels.join(', '),
+        },
+        placeholder: placeholder,
+        description: description,
+        error: error,
+        icon: IconName.chevronDown,
+        open: open,
+        disabled: disabled,
+        onClear: clearable && (values?.isNotEmpty ?? value != null)
+            ? () {
+                onValuesChanged?.call({});
+                onClear?.call();
+              }
+            : null,
+        onPressed: show,
+      ),
+      entries: [
+        for (final item in options)
+          _ChoiceEntry(
+            label: item.label,
+            description: item.description,
+            group: item.group,
+            radio: values == null,
+            checkbox: values != null,
+            selected: _chosen(item.value),
+            disabled: item.disabled,
+            onSelected: () => switch ((values, onValuesChanged)) {
+              (final chosen?, final report?) => report(
+                toggledValues(options, chosen, item.value),
+              ),
+              _ => onChanged(item.value),
+            },
+          ),
+      ],
+    );
+  }
 }
 
 /// Minutes from one time a [TimePicker] offers to the next, unless it is given a step.
@@ -348,6 +391,8 @@ class TimePicker extends StatelessWidget {
     this.description,
     this.error,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
     this.defaultOpen = false,
   });
 
@@ -368,6 +413,13 @@ class TimePicker extends StatelessWidget {
   final String? placeholder, description, error;
   final bool disabled, defaultOpen;
 
+  /// Shows a control in the field that takes the time away, while there is one. It calls [onClear];
+  /// the field shows what the app then gives it.
+  final bool clearable;
+
+  /// Called when the person takes the time away with the control of [clearable].
+  final VoidCallback? onClear;
+
   @override
   Widget build(BuildContext context) {
     final chosen = parseTime(value);
@@ -386,6 +438,7 @@ class TimePicker extends StatelessWidget {
         icon: IconName.clock,
         open: open,
         disabled: disabled,
+        onClear: clearable && value != null ? () => onClear?.call() : null,
         onPressed: show,
       ),
       entries: [
@@ -418,7 +471,7 @@ Set<T> toggledValues<T>(
   };
 }
 
-class ChoiceField extends StatelessWidget {
+class ChoiceField extends StatefulWidget {
   const ChoiceField({
     super.key,
     required this.label,
@@ -429,59 +482,109 @@ class ChoiceField extends StatelessWidget {
     required this.icon,
     required this.open,
     required this.disabled,
+    this.onClear,
     required this.onPressed,
   });
   final String label;
   final String? value, placeholder, description, error;
   final IconName icon;
   final bool open, disabled;
+
+  /// Takes the choice away. With it, and while the field is not [disabled], the field has a
+  /// control for that.
+  final VoidCallback? onClear;
   final VoidCallback onPressed;
+  @override
+  State<ChoiceField> createState() => _ChoiceFieldState();
+}
+
+class _ChoiceFieldState extends State<ChoiceField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    // With a pointer the list may be open under the field, which a press on it then closes.
+    if (widget.open) widget.onPressed();
+    returnToField(_focus);
+    widget.onClear?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    final value = widget.value, disabled = widget.disabled;
+    final clears = widget.onClear != null && !disabled;
     return FieldFrame(
-      label: label,
-      description: description,
-      error: error,
-      child: Semantics(
-        label: label,
-        value: value ?? placeholder,
-        hint: error ?? description,
-        expanded: open,
-        enabled: !disabled,
-        button: true,
-        child: Pressable(
-          onPressed: disabled ? null : onPressed,
-          radius: BorderRadius.circular(theme.radius.md),
-          builder: (_, _) => FieldBox(
-            disabled: disabled,
-            invalid: error != null,
-            focused: open,
-            child: ExcludeSemantics(
-              child: Row(
-                spacing: theme.space.s2,
-                children: [
-                  Expanded(
-                    child: Text(
-                      value ?? placeholder ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.text(
-                        theme.typography.body,
-                        disabled
-                            ? c.textDisabled
-                            : value == null
-                            ? c.fieldPlaceholder
-                            : c.fieldText,
+      label: widget.label,
+      description: widget.description,
+      error: widget.error,
+      // The control lies over the field and not inside it, whose own semantics leave out what it
+      // draws.
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Semantics(
+            label: widget.label,
+            value: value ?? widget.placeholder,
+            hint: widget.error ?? widget.description,
+            expanded: widget.open,
+            enabled: !disabled,
+            button: true,
+            child: Pressable(
+              focusNode: _focus,
+              onPressed: disabled ? null : widget.onPressed,
+              radius: BorderRadius.circular(theme.radius.md),
+              builder: (_, _) => FieldBox(
+                disabled: disabled,
+                invalid: widget.error != null,
+                focused: widget.open,
+                child: ExcludeSemantics(
+                  child: Row(
+                    spacing: theme.space.s2,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          value ?? widget.placeholder ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.text(
+                            theme.typography.body,
+                            disabled
+                                ? c.textDisabled
+                                : value == null
+                                ? c.fieldPlaceholder
+                                : c.fieldText,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (clears) SizedBox(width: theme.sizes.targetMin),
+                      Icon(
+                        widget.icon,
+                        size: IconSize.sm,
+                        color: c.fieldPlaceholder,
+                      ),
+                    ],
                   ),
-                  Icon(icon, size: IconSize.sm, color: c.fieldPlaceholder),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          if (clears)
+            PositionedDirectional(
+              top: 0,
+              bottom: 0,
+              // Over the room the field leaves for it before its icon.
+              end: theme.space.s3 + theme.sizes.iconSm + theme.space.s2,
+              child: Center(
+                child: ClearControl(label: widget.label, onPressed: _clear),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -492,6 +595,7 @@ class _ChoiceEntry {
     required this.label,
     required this.onSelected,
     this.description,
+    this.group,
     this.shortcut,
     this.icon,
     this.danger = false,
@@ -504,6 +608,7 @@ class _ChoiceEntry {
     : separator = true,
       label = '',
       description = null,
+      group = null,
       shortcut = null,
       icon = null,
       danger = false,
@@ -516,9 +621,50 @@ class _ChoiceEntry {
   /// A [checkbox] entry is one of several that can be chosen: choosing it leaves the list open.
   final bool separator, danger, selected, radio, checkbox, disabled;
   final String label;
-  final String? description, shortcut;
+  final String? description, group, shortcut;
   final IconName? icon;
   final VoidCallback? onSelected;
+}
+
+/// The row at [index] of a list whose rows are in these groups. The first of a group has the
+/// group's name over it, as one row, so that the rows keep their places for the keys and for the
+/// rows a long list builds.
+Widget _inGroup(
+  AcmeThemeData theme,
+  String? Function(int index) groupOf,
+  int index,
+  Widget row,
+) {
+  final name = groupOf(index);
+  final first = index == 0;
+  if (first ? name == null : name == groupOf(index - 1)) return row;
+  return Padding(
+    padding: EdgeInsets.only(top: first ? 0 : theme.space.s1),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (name != null)
+          Semantics(
+            container: true,
+            header: true,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: theme.space.s3,
+                vertical: theme.space.s1,
+              ),
+              child: Text(
+                name,
+                style: theme
+                    .text(theme.typography.footnote, theme.colors.textSecondary)
+                    .copyWith(fontWeight: theme.typography.label.fontWeight),
+              ),
+            ),
+          ),
+        row,
+      ],
+    ),
+  );
 }
 
 class _ChoiceRow extends StatelessWidget {
@@ -726,17 +872,22 @@ class _ChoicesState extends State<_Choices> {
         child: SizedBox(height: theme.border.widthThin),
       );
     }
-    return _ChoiceRow(
-      label: entry.label,
-      description: entry.description,
-      shortcut: _pointer ? entry.shortcut : null,
-      icon: entry.icon,
-      selected: entry.selected,
-      danger: entry.danger,
-      radio: entry.radio,
-      checkbox: entry.checkbox,
-      focusNode: nodes?[i],
-      onPressed: entry.disabled ? null : () => _choose(entry),
+    return _inGroup(
+      theme,
+      (index) => widget.entries[index].group,
+      i,
+      _ChoiceRow(
+        label: entry.label,
+        description: entry.description,
+        shortcut: _pointer ? entry.shortcut : null,
+        icon: entry.icon,
+        selected: entry.selected,
+        danger: entry.danger,
+        radio: entry.radio,
+        checkbox: entry.checkbox,
+        focusNode: nodes?[i],
+        onPressed: entry.disabled ? null : () => _choose(entry),
+      ),
     );
   }
 
@@ -1061,6 +1212,10 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
 /// [Select]: tapping it opens a [BottomSheet] titled with [label], with a search field that takes
 /// the focus over the options. When nothing matches, the list says so: [emptyLabel], or the
 /// `noMatches` of the closest [Labels].
+///
+/// An app that searches by itself, such as on a server, turns [filter] off: the list then shows
+/// [options] as they are given, [onQueryChanged] tells what is typed, and an option that was
+/// chosen from an earlier answer keeps its name in the field.
 class Combobox<T> extends StatefulWidget {
   const Combobox({
     super.key,
@@ -1073,6 +1228,11 @@ class Combobox<T> extends StatefulWidget {
     this.error,
     this.emptyLabel,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
+    this.filter = true,
+    this.loading = false,
+    this.onQueryChanged,
     this.defaultOpen = false,
   }) : values = null,
        onValuesChanged = null;
@@ -1090,6 +1250,11 @@ class Combobox<T> extends StatefulWidget {
     this.error,
     this.emptyLabel,
     this.disabled = false,
+    this.clearable = false,
+    this.onClear,
+    this.filter = true,
+    this.loading = false,
+    this.onQueryChanged,
     this.defaultOpen = false,
   }) : value = null,
        onChanged = _ignore;
@@ -1109,6 +1274,26 @@ class Combobox<T> extends StatefulWidget {
   final ValueChanged<Set<T>>? onValuesChanged;
   final String? placeholder, description, error, emptyLabel;
   final bool disabled, defaultOpen;
+
+  /// Shows a control in the field that takes the choice away, while there is one. It calls [onClear];
+  /// the field shows what the app then gives it.
+  final bool clearable;
+
+  /// Called when the person takes the choice away with the control of [clearable], after
+  /// [onValuesChanged] with none where there are several.
+  final VoidCallback? onClear;
+
+  /// Whether the options are narrowed to what is typed. False shows them as they are given, for an
+  /// app that searches by itself. It then also gives the values of [onValuesChanged] in the order
+  /// they were chosen: the options they are among are no longer all there.
+  final bool filter;
+
+  /// While the app gets the options: an empty list says so, in place of saying that nothing
+  /// matches. Options that are already listed stay until others come.
+  final bool loading;
+
+  /// Called with what is typed, once each time it changes, and with '' as the list closes.
+  final ValueChanged<String>? onQueryChanged;
   @override
   State<Combobox<T>> createState() => _ComboboxState<T>();
 }
@@ -1148,7 +1333,17 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   bool _sheet = false;
   bool _typing = false;
   String _text = '';
+
+  /// What the options are narrowed to. It is '' once the list closes, though what was typed can
+  /// still be in the field.
   String _query = '';
+
+  /// The query the app was told last.
+  String _told = '';
+
+  /// What the chosen options were, for an app that lists only the answers to a search.
+  final _known = <T, SelectOption<T>>{};
+  final _focus = FocusNode();
   int? _highlighted;
   double _width = 0;
 
@@ -1160,19 +1355,45 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   bool _isChosen(T optionValue) => _multiple
       ? widget.values!.contains(optionValue)
       : optionValue == widget.value;
-  List<SelectOption<T>> get _chosenOptions => [
-    for (final option in widget.options)
-      if (_isChosen(option.value)) option,
-  ];
+  bool get _clears =>
+      widget.clearable &&
+      !widget.disabled &&
+      (widget.values?.isNotEmpty ?? widget.value != null);
+
+  /// The chosen options, in the options' order. An app that searches by itself may no longer list
+  /// them: they are then what they were, in the order they were chosen, and one that was never
+  /// listed is named by its value.
+  List<SelectOption<T>> get _chosenOptions {
+    if (widget.filter) {
+      return [
+        for (final option in widget.options)
+          if (_isChosen(option.value)) option,
+      ];
+    }
+    return [
+      for (final value in widget.values ?? {?widget.value})
+        _known[value] ?? SelectOption(value: value, label: '$value'),
+    ];
+  }
+
   String get _chosenLabel => _multiple
       ? _chosenOptions.map((option) => option.label).join(', ')
-      : (widget.options
-                .where((option) => option.value == widget.value)
-                .map((option) => option.label)
-                .firstOrNull ??
-            '');
-  List<SelectOption<T>> get _shown =>
-      matchOptions(widget.options, _typing ? _text : _query);
+      : _chosenOptions.firstOrNull?.label ?? '';
+  List<SelectOption<T>> get _shown => _listed(widget);
+  List<SelectOption<T>> _listed(Combobox<T> of) =>
+      listedOptions(of.filter ? matchOptions(of.options, _query) : of.options);
+
+  void _remember() {
+    for (final option in widget.options) {
+      if (_isChosen(option.value)) _known[option.value] = option;
+    }
+  }
+
+  void _tell(String query) {
+    if (query == _told) return;
+    _told = query;
+    widget.onQueryChanged?.call(query);
+  }
 
   /// The row Enter chooses: the one the keys reached, or the first match while typing.
   int? get _active {
@@ -1181,7 +1402,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         when index < shown.length && !shown[index].disabled) {
       return index;
     }
-    if (!_typing) return null;
+    if (!_typing || !_overlay.isShowing) return null;
     final first = shown.indexWhere((option) => !option.disabled);
     return first < 0 ? null : first;
   }
@@ -1189,6 +1410,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   @override
   void initState() {
     super.initState();
+    _remember();
     _text = _multiple ? '' : _chosenLabel;
     if (widget.defaultOpen && !widget.disabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1198,22 +1420,42 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   }
 
   @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(Combobox<T> old) {
     super.didUpdateWidget(old);
+    _remember();
+    if (_highlighted case final index?) {
+      // The app may have other options now: the highlight stays on its own while it is there.
+      final before = _listed(old);
+      final value = index < before.length ? before[index].value : null;
+      final now = _shown.indexWhere((option) => option.value == value);
+      _highlighted = now < 0 ? null : now;
+    }
+    if (!widget.filter && _typing && _overlay.isShowing) {
+      // An answer to what was typed, whose first option Enter now chooses.
+      final before = [for (final option in old.options) option.value];
+      final now = [for (final option in widget.options) option.value];
+      if (_highlighted == null && !listEquals(before, now)) _revealActive();
+    }
     if (widget.disabled && !old.disabled) {
       _sheet = false;
       _highlighted = null;
       _query = '';
       _typing = false;
       _text = _multiple ? '' : _chosenLabel;
-      if (_overlay.isShowing) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && widget.disabled && _overlay.isShowing) {
-            _overlay.hide();
-            setState(() {});
-          }
-        });
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.disabled) return;
+        if (_overlay.isShowing) {
+          _overlay.hide();
+          setState(() {});
+        }
+        _tell('');
+      });
     } else if (!_typing) {
       _text = _multiple ? '' : _chosenLabel;
     }
@@ -1234,9 +1476,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     setState(() {
       _sheet = false;
       _highlighted = null;
-      // The sheet opens on every option again.
+      // The list opens on every option again.
       _query = '';
     });
+    _tell('');
   }
 
   void _restore() {
@@ -1249,10 +1492,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
 
   void _choose(SelectOption<T> option) {
     if (option.disabled) return;
+    // The app may answer the choice and the emptied field at once, and list others.
+    _known[option.value] = option;
     if (_multiple) {
-      widget.onValuesChanged?.call(
-        toggledValues(widget.options, widget.values!, option.value),
-      );
+      _toggle(option);
       return;
     }
     widget.onChanged(option.value);
@@ -1265,8 +1508,48 @@ class _ComboboxState<T> extends State<Combobox<T>> {
 
   void _remove(SelectOption<T> option) {
     if (widget.disabled || !_multiple) return;
+    _toggle(option);
+  }
+
+  void _toggle(SelectOption<T> option) {
+    final values = widget.values!;
     widget.onValuesChanged?.call(
-      toggledValues(widget.options, widget.values!, option.value),
+      widget.filter
+          ? toggledValues(widget.options, values, option.value)
+          : values.contains(option.value)
+          ? values.difference({option.value})
+          : values.union({option.value}),
+    );
+  }
+
+  void _clear() {
+    _restore();
+    returnToField(_focus);
+    if (_multiple) widget.onValuesChanged?.call({});
+    widget.onClear?.call();
+  }
+
+  /// The field's icon, with the control that takes the choice away before it.
+  Widget _trailing(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    final icon = ExcludeSemantics(
+      child: Icon(
+        IconName.chevronsUpDown,
+        size: IconSize.sm,
+        color: theme.colors.fieldPlaceholder,
+      ),
+    );
+    if (!_clears) return icon;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: theme.space.s2,
+      children: [
+        // A part of the field: a mouse that goes down on it leaves the focus there.
+        TextFieldTapRegion(
+          child: ClearControl(label: widget.label, onPressed: _clear),
+        ),
+        icon,
+      ],
     );
   }
 
@@ -1347,12 +1630,23 @@ class _ComboboxState<T> extends State<Combobox<T>> {
   void _typed(String text) {
     setState(() {
       _text = text;
+      _query = text;
       _typing = true;
       _highlighted = null;
       _rows = GlobalKey();
     });
     if (!_overlay.isShowing) _open();
-    // The first match that can be chosen may be under many that cannot.
+    _tell(text);
+    _revealActive();
+  }
+
+  void _searched(String text) {
+    setState(() => _query = text);
+    _tell(text);
+  }
+
+  // The first match that can be chosen may be under many that cannot.
+  void _revealActive() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_active case final index?) _rows.currentState?.reveal(index);
@@ -1372,7 +1666,9 @@ class _ComboboxState<T> extends State<Combobox<T>> {
             vertical: theme.space.s2,
           ),
           child: Text(
-            widget.emptyLabel ?? Labels.of(context).noMatches,
+            widget.loading
+                ? Labels.of(context).stateLoading
+                : widget.emptyLabel ?? Labels.of(context).noMatches,
             style: theme.text(
               theme.typography.detail,
               theme.colors.textSecondary,
@@ -1381,14 +1677,19 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         ),
       );
     }
-    Widget buildOption(int i) => _ChoiceRow(
-      label: shown[i].label,
-      description: shown[i].description,
-      radio: !_multiple,
-      checkbox: _multiple,
-      selected: _isChosen(shown[i].value),
-      highlighted: i == highlighted,
-      onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
+    Widget buildOption(int i) => _inGroup(
+      theme,
+      (index) => shown[index].group,
+      i,
+      _ChoiceRow(
+        label: shown[i].label,
+        description: shown[i].description,
+        radio: !_multiple,
+        checkbox: _multiple,
+        selected: _isChosen(shown[i].value),
+        highlighted: i == highlighted,
+        onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
+      ),
     );
     return Semantics(
       container: true,
@@ -1434,6 +1735,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         expanded: _sheet,
         enabled: !widget.disabled,
         child: Pressable(
+          focusNode: _focus,
           onPressed: widget.disabled ? null : _open,
           radius: BorderRadius.circular(theme.radius.md),
           builder: (_, _) => FieldBox(
@@ -1469,13 +1771,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                             ],
                           ),
                   ),
-                  ExcludeSemantics(
-                    child: Icon(
-                      IconName.chevronsUpDown,
-                      size: IconSize.sm,
-                      color: c.fieldPlaceholder,
-                    ),
-                  ),
+                  _trailing(context),
                 ],
               ),
             ),
@@ -1505,6 +1801,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
               icon: IconName.chevronsUpDown,
               open: _sheet,
               disabled: widget.disabled,
+              onClear: _clears ? () => widget.onClear?.call() : null,
               onPressed: _open,
             ),
           BottomSheet(
@@ -1523,7 +1820,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                       FieldInput(
                         label: widget.label,
                         value: _query,
-                        onChanged: (text) => setState(() => _query = text),
+                        onChanged: _searched,
                         onSubmit: (_) {
                           final first = _shown.where(
                             (option) => !option.disabled,
@@ -1650,6 +1947,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                           },
                           // Losing it would close the list of several.
                           keepsFocus: true,
+                          focusNode: _focus,
                           onFocusChanged: (focused) {
                             if (!focused) _restore();
                           },
@@ -1658,11 +1956,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                           description: widget.description,
                           rows: 1,
                           disabled: widget.disabled,
-                          trailing: Icon(
-                            IconName.chevronsUpDown,
-                            size: IconSize.sm,
-                            color: c.fieldPlaceholder,
-                          ),
+                          trailing: _trailing(context),
                         ),
                       ),
                     ),

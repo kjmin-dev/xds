@@ -7,6 +7,7 @@ import {
   commandIndexMap,
   commandPaletteKey,
   commandPaletteOptions,
+  createQueryTeller,
   filterCommands,
   firstEnabledCommandIndex,
   focusPaletteField,
@@ -33,6 +34,11 @@ export type CommandPaletteProps = CommandPaletteBaseProps &
   RootProps & {
     onOpenChange?: (open: boolean) => void;
     onSelect?: (id: string) => void;
+    /**
+     * Called with what is in the field each time the person types, and with "" as the palette
+     * opens again, where its field is empty.
+     */
+    onQueryChange?: (query: string) => void;
   };
 
 /**
@@ -47,6 +53,9 @@ export function CommandPalette(props: CommandPaletteProps) {
     commands,
     placeholder,
     shortcut = true,
+    filter = true,
+    loading = false,
+    onQueryChange,
     onOpenChange,
     onSelect,
     className,
@@ -55,6 +64,7 @@ export function CommandPalette(props: CommandPaletteProps) {
   const empty = props.empty ?? labels.noMatches;
 
   const [query, setQuery] = useState("");
+  const [tellQuery] = useState(createQueryTeller);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -83,8 +93,9 @@ export function CommandPalette(props: CommandPaletteProps) {
     if (!opening) return;
     openerRef.current = captureFocusOrigin(surfaceRef.current);
     setQuery("");
+    tellQuery("", onQueryChange);
     setActiveIndex(firstEnabledCommandIndex(commands));
-  }, [open, commands]);
+  }, [open, commands, tellQuery, onQueryChange]);
   useEffect(() => (open ? keepComposedEscape() : undefined), [open]);
   const service = useMachine(dialog.machine, {
     id: useId(),
@@ -101,7 +112,7 @@ export function CommandPalette(props: CommandPaletteProps) {
 
   if (!api.open) return null;
 
-  const filtered = filterCommands(commands, query);
+  const filtered = filterCommands(commands, filter ? query : "");
   const groups = groupCommands(filtered);
   const indexByItem = commandIndexMap(filtered);
   const clampedActive =
@@ -161,6 +172,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                 value={query}
                 onChange={(event) => {
                   setQuery(event.currentTarget.value);
+                  tellQuery(event.currentTarget.value, onQueryChange);
                   setActiveIndex(0);
                   revealCommand(listId);
                 }}
@@ -170,10 +182,13 @@ export function CommandPalette(props: CommandPaletteProps) {
               id={listId}
               role="listbox"
               aria-label={label}
+              aria-busy={loading || undefined}
               className={COMMAND_PALETTE_PARTS.list}
             >
               {filtered.length === 0 ? (
-                <div className={COMMAND_PALETTE_PARTS.empty}>{empty}</div>
+                <div className={COMMAND_PALETTE_PARTS.empty}>
+                  {loading ? labels.stateLoading : empty}
+                </div>
               ) : (
                 groups.map((group) => (
                   <div

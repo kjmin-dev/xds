@@ -6,20 +6,25 @@
 //! so 10,000+ options mount only the visible viewport rows (`O(viewport)`).
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
-use std::time::Duration;
 
 use acme_tokens as tokens;
 use chrono::{Datelike as _, Months, NaiveDate, Weekday};
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
-use nsh_core::time::{Instant, now};
+use nsh_core::time::now;
 use unicode_normalization::UnicodeNormalization as _;
 
 use crate::a11y::{Said, apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
+use crate::components::choices::{
+    ChoiceField, Clear, OptionLine, STEPS, Step, Typed, group_line, opening_line, option_lines,
+    option_row, popup_height, sheet_height, step_line,
+};
+use crate::components::inputs::{from_field, tag_pill};
 use crate::components::media::{IconSize, icon};
-use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
+use crate::components::sheet::{Row, SheetOptions, row, sheet};
 use crate::defaults::defaults;
 use crate::formats::{
     first_weekday, locale_tag, long_date, medium_date, month_year, parse_time, time_of_day,
@@ -46,8 +51,12 @@ pub struct SelectOption {
     pub label: SharedString,
     /// A line of help under the label, in the list only.
     pub description: Option<SharedString>,
+    /// Shown and not to be chosen; the keys pass over it.
     #[prop(default)]
     pub disabled: bool,
+    /// The name of the group it is listed in. The options of a group are listed together under
+    /// it, the groups in the order they are first given.
+    pub group: Option<SharedString>,
 }
 
 impl SelectOption {
@@ -57,6 +66,7 @@ impl SelectOption {
             label: label.into(),
             description: None,
             disabled: false,
+            group: None,
         }
     }
 
@@ -69,126 +79,10 @@ impl SelectOption {
         self.disabled = disabled;
         self
     }
-}
 
-/// The height of an option in the popup of a [`Select`] or a [`Combobox`].
-fn option_height(option: &SelectOption) -> f32 {
-    let help = &theme().typography.detail;
-    let help = option
-        .description
-        .as_ref()
-        .map_or(0.0, |_| help.line_height_px());
-    sizes().control_sm + help
-}
-
-/// The height of that popup: all of `options`, up to a height past which they scroll.
-fn popup_height<'a>(options: impl Iterator<Item = &'a SelectOption>) -> f32 {
-    let options: f32 = options.map(option_height).sum();
-    options.min(240.0).max(sizes().control_sm)
-}
-
-/// A row of that popup, with a check while `chosen` holds.
-fn option_row(
-    option: &SelectOption,
-    chosen: impl Fn() -> bool + 'static,
-    on_press: impl Fn() + 'static,
-) -> nsh_base::ButtonElement {
-    let t = theme();
-    let disabled = option.disabled;
-    let color = move |enabled: AdaptiveColor| {
-        if disabled {
-            token_color(|c| c.text_disabled)
-        } else {
-            enabled
-        }
-    };
-    let mut words = view().flex_col().flex_1().child(
-        text(option.label.clone())
-            .typography(t.typography.body)
-            .text_color(color(token_color(|c| c.text_primary))),
-    );
-    if let Some(description) = option.description.clone() {
-        words = words.child(
-            text(description)
-                .typography(t.typography.detail)
-                .text_color(color(token_color(|c| c.text_secondary))),
-        );
-    }
-    let chosen = Rc::new(chosen);
-    let checked = Rc::clone(&chosen);
-    nsh_base::button()
-        .disabled(disabled)
-        .selected(move || chosen())
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .w_full()
-        .h(px(option_height(option)))
-        .px(px(t.space.s3))
-        .hover(|st| st.bg(token_color(|c| c.control_hover)))
-        .on_press(move |(): &()| {
-            if !disabled {
-                on_press();
-            }
-        })
-        .child(words)
-        .child(when(
-            move || checked(),
-            || {
-                icon(tokens::Icon::Check)
-                    .icon_size(IconSize::Sm)
-                    .text_color(token_color(|c| c.accent_default))
-                    .into_element()
-            },
-        ))
-}
-
-/// How long what was typed is kept before a search starts again.
-const TYPING_PAUSE: Duration = Duration::from_millis(500);
-
-/// What a person types to jump to an option: the characters that came one soon after another.
-#[derive(Default)]
-struct Typed {
-    text: String,
-    at: Option<Instant>,
-}
-
-impl Typed {
-    /// The option that `key`, typed at `at`, leads to from `current`: the next one
-    /// that starts with it, or with what was typed just before it as well, the first that starts
-    /// with all of it.
-    fn jump(
-        &mut self,
-        key: &str,
-        at: Instant,
-        labels: &[String],
-        current: Option<usize>,
-    ) -> Option<usize> {
-        let typed = fold_search(key);
-        if typed.trim().is_empty() {
-            return None;
-        }
-        if self
-            .at
-            .is_none_or(|last| at.duration_since(last) > TYPING_PAUSE)
-        {
-            self.text.clear();
-        }
-        self.at = Some(at);
-        self.text.push_str(&typed);
-        let find = |text: &str, from: usize| {
-            (0..labels.len())
-                .map(|step| (from + step) % labels.len())
-                .find(|&at| labels[at].starts_with(text))
-        };
-        let after = current.map_or(0, |at| at + 1);
-        if self.text == typed {
-            return find(&typed, after);
-        }
-        find(&self.text, 0).or_else(|| {
-            self.text = typed;
-            find(&self.text, after)
-        })
+    pub fn group(mut self, group: impl Into<SharedString>) -> Self {
+        self.group = Some(group.into());
+        self
     }
 }
 
@@ -209,6 +103,8 @@ pub struct Select {
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     control_height: Option<f32>,
     said: Option<Said>,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
 }
 
@@ -228,6 +124,8 @@ impl Select {
             on_values_change: None,
             control_height: None,
             said: None,
+            clearable: false,
+            on_clear: None,
             style: StyleRefinement::default(),
         }
     }
@@ -282,6 +180,18 @@ impl Select {
         self.on_values_change = Some(Rc::new(handler));
         self
     }
+
+    /// Shows a control in the field that takes the choice away, while there is one. It calls
+    /// `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Select {
@@ -306,16 +216,19 @@ impl IntoElement for Select {
         let t = theme();
         let s = sizes();
         let options: Rc<[SelectOption]> = Rc::from(self.options);
+        let lines: Rc<[OptionLine]> = Rc::from(option_lines(&options, 0..options.len()));
         let open = signal(false);
         let selected_single = signal(self.value);
         let selected_multi = signal(self.values);
         let multiple = self.multiple;
         let disabled = self.disabled;
+        let touch = input() == Input::Touch;
         let placeholder = self.placeholder.unwrap_or_else(|| labels().choose);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
-        // The option that typing led to, which Enter chooses.
+        // The line the keys are on, which Enter chooses.
         let reached = signal(None::<usize>);
+        let field = element_ref();
 
         let opts_for_label = options.clone();
         let trigger_text = move || {
@@ -348,6 +261,32 @@ impl IntoElement for Select {
             }
         };
 
+        let clear = self.clearable.then(|| {
+            let (on_values, on_clear) = (on_values.clone(), self.on_clear);
+            Clear::new(
+                self.label.as_ref(),
+                move || {
+                    if multiple {
+                        selected_multi.with(|values| !values.is_empty())
+                    } else {
+                        selected_single.with(Option::is_some)
+                    }
+                },
+                move || {
+                    if multiple {
+                        selected_multi.set(Vec::new());
+                        if let Some(cb) = &on_values {
+                            cb(Vec::new());
+                        }
+                    } else {
+                        selected_single.set(None);
+                    }
+                    if let Some(cb) = &on_clear {
+                        cb();
+                    }
+                },
+            )
+        });
         let said = self.said.unwrap_or_else(|| {
             Said::of(
                 self.label.as_ref(),
@@ -355,45 +294,46 @@ impl IntoElement for Select {
                 self.error.as_ref(),
             )
         });
-        let trigger = said
-            .on_button(nsh_base::button(), trigger_text.clone())
-            .disabled(disabled)
-            .expanded(move || Some(open.get()))
-            .has_popup(true)
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .w_full()
-            .h(px(self.control_height.unwrap_or(s.control_md)))
-            .px(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.field_background)
-            })
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.field_border)
-            })
-            .on_press(move |(): &()| {
-                if !disabled {
-                    reached.set(None);
-                    open.set(!open.get_untracked());
+        // The line of the option that is chosen, if it can be.
+        let line_of_choice = {
+            let (options, lines) = (options.clone(), lines.clone());
+            move || {
+                selected_single.with_untracked(|value| {
+                    lines.iter().position(|line| {
+                        matches!(line, OptionLine::Option(at)
+                            if Some(&options[*at].value) == value.as_ref())
+                    })
+                })
+            }
+        };
+        let show = {
+            let (options, lines, line_of_choice) =
+                (options.clone(), lines.clone(), line_of_choice.clone());
+            move || {
+                let can = |line: &usize| matches!(lines[*line], OptionLine::Option(at) if !options[at].disabled);
+                reached.set(line_of_choice().filter(can));
+                open.set(true);
+            }
+        };
+        let trigger = ChoiceField {
+            said,
+            height: self.control_height,
+            disabled,
+            icon: tokens::Icon::ChevronsUpDown,
+            open,
+            clear,
+            field,
+        }
+        .build(trigger_text, {
+            let show = show.clone();
+            move || {
+                if open.get_untracked() {
+                    open.set(false);
+                } else {
+                    show();
                 }
-            })
-            .child(
-                text(trigger_text)
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.text_primary)),
-            )
-            .child(
-                icon(tokens::Icon::ChevronsUpDown)
-                    .icon_size(IconSize::Sm)
-                    .text_color(token_color(|c| c.text_secondary)),
-            );
+            }
+        });
 
         // What a press on an option does, and whether an option is chosen: the same for the
         // rows of the popup and of the sheet.
@@ -429,29 +369,23 @@ impl IntoElement for Select {
             }
         };
 
-        let labels: Rc<[String]> = options
-            .iter()
-            .map(|option| {
-                if option.disabled {
-                    String::new()
-                } else {
-                    fold_search(&option.label)
-                }
-            })
-            .collect();
-
-        let opts_for_list = options;
-        let dropdown = if input() == Input::Touch {
+        let around = element_ref();
+        let dropdown = if touch {
             // Full list rows in a sheet titled with the label, instead of a popup as wide as
             // the field.
-            let opts = opts_for_list;
-            let count = opts.len();
-            let listed = Rc::clone(&opts);
-            let rows = move |at: Option<usize>| {
-                let opts = listed.clone();
-                let choose = choose.clone();
-                let rows = rows_of(count, move |pos: Position| {
-                    let opt = &opts[pos.index()];
+            let count = lines.len();
+            let height = sheet_height(&lines);
+            let listed = lines.clone();
+            let rows = move || {
+                let (opts, lines, choose) = (options.clone(), listed.clone(), choose.clone());
+                rows_of(count, move |pos: Position| {
+                    let at = pos.index();
+                    let opt = match &lines[at] {
+                        OptionLine::Group(name) => {
+                            return group_line(at, name.as_ref(), t.space.s2);
+                        }
+                        OptionLine::Option(index) => &opts[*index],
+                    };
                     let val = opt.value.clone();
                     let val_check = opt.value.clone();
                     let choose = choose.clone();
@@ -467,27 +401,25 @@ impl IntoElement for Select {
                 })
                 .estimated_item_size(px(s.list_row))
                 .w_full()
-                .h(px(list_height(count)));
-                match at {
-                    Some(at) => rows.initial_scroll_index(at),
-                    None => rows,
-                }
+                .h(px(height))
             };
             let content = when(
                 move || open.get(),
                 move || {
                     if multiple {
-                        rows(None).into_element()
+                        rows().into_element()
                     } else {
                         // A long list (a day's times) opens with the chosen option in view, so it
                         // is made again when the choice changes.
-                        let opts = Rc::clone(&opts);
-                        let rows = rows.clone();
+                        let (rows, lines) = (rows.clone(), lines.clone());
+                        let line_of_choice = line_of_choice.clone();
                         dynamic(move || {
-                            let at = selected_single.with(|val| {
-                                opts.iter().position(|opt| Some(&opt.value) == val.as_ref())
-                            });
-                            rows(at)
+                            selected_single.with(|_| ());
+                            let at = line_of_choice().map(|line| opening_line(&lines, line));
+                            match at {
+                                Some(at) => rows().initial_scroll_index(at),
+                                None => rows(),
+                            }
                         })
                         .into_element()
                     }
@@ -503,71 +435,146 @@ impl IntoElement for Select {
                 content,
             )
         } else {
+            let list = element_ref();
+            let labels: Rc<[String]> = lines
+                .iter()
+                .map(|line| match line {
+                    OptionLine::Option(at) if !options[*at].disabled => {
+                        fold_search(&options[*at].label)
+                    }
+                    _ => String::new(),
+                })
+                .collect();
+            let go: Rc<dyn Fn(usize)> = {
+                let (options, lines) = (options.clone(), lines.clone());
+                Rc::new(move |line| {
+                    reached.set(Some(line));
+                    list.scroll_to_index(line as u32, percentage(0.5), px(0.0), false);
+                    if let OptionLine::Option(at) = lines[line] {
+                        // The focus stays in the field, so nothing else says where the keys are.
+                        announce_for_accessibility(options[at].label.to_string());
+                    }
+                })
+            };
+            let within = signal(false);
+            let over = signal(false);
+            around.on_focus_in(move || within.set(true));
+            around.on_focus_out(move || {
+                within.set(false);
+                // A press on the list may take the focus before it lifts.
+                if !over.get_untracked() {
+                    open.set(false);
+                }
+            });
+            let from_field = KeyOptions {
+                for_focus: true,
+                ..KeyOptions::default()
+            };
+            {
+                let (options, lines, go) = (options.clone(), lines.clone(), go.clone());
+                effect(move || {
+                    if disabled || !(open.get() || within.get()) {
+                        return;
+                    }
+                    for (key, step) in STEPS {
+                        if !open.get() && matches!(step, Step::First | Step::Last) {
+                            continue;
+                        }
+                        let (options, lines) = (options.clone(), lines.clone());
+                        let (go, show) = (go.clone(), show.clone());
+                        let repeat = KeyOptions {
+                            repeat: true,
+                            ..from_field
+                        };
+                        on_key_with(key, repeat, move |_| {
+                            let mut from = reached.get_untracked();
+                            if !open.get_untracked() {
+                                show();
+                                from = reached.get_untracked();
+                                if from.is_some() {
+                                    // It opens on the chosen option.
+                                    return;
+                                }
+                            }
+                            if let Some(line) = step_line(&options, &lines, from, step, false) {
+                                go(line);
+                            }
+                        });
+                    }
+                });
+            }
             when(
                 move || open.get(),
                 move || {
-                    let opts = opts_for_list.clone();
-                    let count = opts.len();
+                    let opts = options.clone();
+                    let count = lines.len();
                     let choose = choose.clone();
-                    let height = popup_height(opts.iter());
-                    let list = element_ref();
+                    let height = popup_height(&opts, &lines);
+                    on_key_with("escape", from_field, move |_| open.set(false));
                     // Typing the start of an option moves to it, as the hour does in a list of
-                    // times, and Enter then chooses it.
+                    // times.
                     {
-                        let (opts, labels) = (opts.clone(), labels.clone());
+                        let (labels, go) = (labels.clone(), go.clone());
                         let typed = RefCell::new(Typed::default());
                         on_key_char(KeyOptions::default(), move |text| {
                             let from = reached.get_untracked();
                             let to = typed.borrow_mut().jump(text, now(), &labels, from);
-                            if let Some(at) = to {
-                                reached.set(Some(at));
-                                list.scroll_to_index(at as u32, percentage(0.5), px(0.0), false);
-                                announce_for_accessibility(opts[at].label.to_string());
+                            if let Some(line) = to {
+                                go(line);
                             }
                         });
-                        let (opts, choose) = (opts_for_list.clone(), choose.clone());
+                    }
+                    {
+                        let (opts, lines, choose) = (opts.clone(), lines.clone(), choose.clone());
                         effect(move || {
-                            let Some(at) = reached.get() else {
+                            let Some(OptionLine::Option(at)) =
+                                reached.get().map(|line| lines[line].clone())
+                            else {
                                 return;
                             };
-                            let (opts, choose) = (opts.clone(), choose.clone());
-                            let from_field = KeyOptions {
-                                for_focus: true,
-                                ..KeyOptions::default()
-                            };
-                            on_key_with("enter", from_field, move |_| choose(&opts[at].value));
+                            for key in ["enter", "space"] {
+                                let (opts, choose) = (opts.clone(), choose.clone());
+                                on_key_with(key, from_field, move |_| choose(&opts[at].value));
+                            }
                         });
                     }
+                    // Gone from under the pointer, the list hears no leave.
+                    cleanup(move || {
+                        over.try_set(false);
+                    });
                     // A long list opens with the chosen option in view.
-                    let at = selected_single
-                        .with_untracked(|val| {
-                            opts.iter().position(|opt| Some(&opt.value) == val.as_ref())
-                        })
-                        .unwrap_or(0);
-                    let popup = element_ref();
-                    // A row with the focus takes Enter itself.
-                    popup.on_focus_in(move || reached.set(None));
+                    let at = line_of_choice().map_or(0, |line| opening_line(&lines, line));
+                    let lines = lines.clone();
                     view()
-                        .element_ref(&popup)
                         .w_full()
                         .rounded(px(t.radius.md))
                         .bg(token_color(|c| c.background_raised))
                         .border_1()
                         .border_color(token_color(|c| c.border_default))
                         .overflow_hidden()
+                        .on_mouse_enter(move |_: &MouseEvent| over.set(true))
+                        .on_mouse_leave(move |_: &MouseEvent| over.set(false))
                         .child(
                             rows_of(count, move |pos: Position| {
-                                let index = pos.index();
-                                let opt = &opts[index];
+                                let at = pos.index();
+                                let opt = match &lines[at] {
+                                    OptionLine::Group(name) => {
+                                        return group_line(at, name.as_ref(), t.space.s3);
+                                    }
+                                    OptionLine::Option(index) => &opts[*index],
+                                };
                                 let val = opt.value.clone();
                                 let val_check = opt.value.clone();
                                 let choose = choose.clone();
-                                option_row(opt, move || chosen(&val_check), move || choose(&val))
-                                    .style_when(
-                                        move || reached.get() == Some(index),
-                                        |st| st.bg(token_color(|c| c.control_hover)),
-                                    )
+                                option_row(
+                                    opt,
+                                    move || chosen(&val_check),
+                                    move || reached.get() == Some(at),
+                                    move || choose(&val),
+                                )
+                                .into_element()
                             })
+                            .role(AccessibilityRole::Listbox)
                             .element_ref(&list)
                             .estimated_item_size(px(s.control_sm))
                             .initial_scroll_index(at)
@@ -580,7 +587,11 @@ impl IntoElement for Select {
             .into_element()
         };
 
-        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view()
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s1))
+            .element_ref(&around);
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -606,13 +617,40 @@ impl IntoElement for Select {
     }
 }
 
+/// Draws the option on a line of a [`Combobox`]'s list.
+type OptionDrawing = Rc<dyn Fn(&SelectOption, usize) -> AnyElement>;
+
+/// The frame of the field a [`Combobox`] is typed in. The tags of several choices make it higher.
+fn choice_frame(disabled: bool, invalid: bool) -> View {
+    let t = theme();
+    view()
+        .flex_row()
+        .items_center()
+        .gap(px(t.space.s2))
+        .w_full()
+        .min_h(px(sizes().control_md))
+        .px(px(t.space.s3))
+        .rounded(px(t.radius.md))
+        .bg(if disabled {
+            token_color(|c| c.background_disabled)
+        } else {
+            token_color(|c| c.field_background)
+        })
+        .border_1()
+        .border_color(if invalid {
+            token_color(|c| c.status_danger)
+        } else {
+            token_color(|c| c.field_border)
+        })
+}
+
 /// Filterable autocomplete dropdown with Unicode NFD accent-insensitive search and
 /// native `list()` virtualization. Where a finger presses it, it looks like a [`Select`] and
 /// opens a [`BottomSheet`](crate::BottomSheet) titled with `label`, a search field over its
 /// options as full list rows.
 pub struct Combobox {
     label: Option<SharedString>,
-    options: Vec<SelectOption>,
+    options: Reactive<Vec<SelectOption>>,
     value: Option<SharedString>,
     values: Vec<SharedString>,
     placeholder: Option<SharedString>,
@@ -623,6 +661,11 @@ pub struct Combobox {
     multiple: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
+    filter: bool,
+    loading: Reactive<bool>,
+    on_query_change: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
 }
 
@@ -630,7 +673,7 @@ impl Combobox {
     pub fn new(options: impl IntoIterator<Item = SelectOption>) -> Self {
         Self {
             label: None,
-            options: options.into_iter().collect(),
+            options: Reactive::Static(options.into_iter().collect()),
             value: None,
             values: Vec::new(),
             placeholder: None,
@@ -641,6 +684,11 @@ impl Combobox {
             multiple: false,
             on_change: None,
             on_values_change: None,
+            clearable: false,
+            on_clear: None,
+            filter: true,
+            loading: Reactive::Static(false),
+            on_query_change: None,
             style: StyleRefinement::default(),
         }
     }
@@ -700,6 +748,45 @@ impl Combobox {
         self.on_values_change = Some(Rc::new(handler));
         self
     }
+
+    /// Shows a control in the field that takes the choice away, while there is one. It calls
+    /// `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
+    /// The options as a signal or a closure gives them, in place of those of `new`: for an app
+    /// that searches by itself, whose answers come while the list is open.
+    pub fn options(mut self, options: impl IntoReactive<Vec<SelectOption>>) -> Self {
+        self.options = options.into_reactive();
+        self
+    }
+
+    /// Off, the options show as they are given, whatever is typed: for an app that searches by
+    /// itself, such as on a server, as `on_query_change` tells it what is typed.
+    pub const fn filter(mut self, filter: bool) -> Self {
+        self.filter = filter;
+        self
+    }
+
+    /// While the app gets the options: an empty list says so, in place of saying that nothing
+    /// matches. Options that are already listed stay until others come.
+    pub fn loading(mut self, loading: impl IntoReactive<bool>) -> Self {
+        self.loading = loading.into_reactive();
+        self
+    }
+
+    /// Hears what is typed each time it changes, and that it is empty once the list closes.
+    pub fn on_query_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_query_change = Some(Rc::new(handler));
+        self
+    }
 }
 
 styled_root!(Combobox);
@@ -710,81 +797,134 @@ impl IntoElement for Combobox {
         let s = sizes();
         let l = labels();
         let touch = input() == Input::Touch;
-        let folded_options: Rc<[(SelectOption, String)]> = Rc::from(
-            self.options
-                .into_iter()
-                .map(|opt| {
-                    let key = fold_search(opt.label.as_str());
-                    (opt, key)
-                })
-                .collect::<Vec<_>>(),
-        );
-        let query = signal(SharedString::from(""));
+        let given = self.options;
+        let options = computed(move || -> Rc<[SelectOption]> { Rc::from(given.get()) });
+        // What is typed, while something is: otherwise the field shows the choice.
+        let typed = signal(None::<SharedString>);
         let open = signal(false);
         let selected_single = signal(self.value);
         let selected_multi = signal(self.values);
         let multiple = self.multiple;
         let disabled = self.disabled;
-        let invalid = self.error.is_some();
+        let filter = self.filter;
         let said = Said::of(
             self.label.as_ref(),
             self.description.as_ref(),
             self.error.as_ref(),
         );
-        let empty_lbl = self.empty_label.unwrap_or(l.no_matches);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
+        let field = element_ref();
 
-        let folded_for_filter = Rc::clone(&folded_options);
-        let filtered = computed(move || {
-            let needle = fold_search(query.get().as_str());
-            let indices: Vec<usize> = if needle.is_empty() {
-                (0..folded_for_filter.len()).collect()
-            } else {
-                folded_for_filter
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(idx, (_, key))| key.contains(&needle).then_some(idx))
-                    .collect()
-            };
-            Rc::new(indices)
-        });
+        // Puts `next` in the search field, and tells the app once where that changes the search.
+        let search: Rc<dyn Fn(Option<SharedString>)> = {
+            let told = RefCell::new(SharedString::from(""));
+            let on_query_change = self.on_query_change;
+            Rc::new(move |next| {
+                let query = next.clone().unwrap_or_default();
+                typed.set(next);
+                if told.replace(query.clone()) != query
+                    && let Some(cb) = &on_query_change
+                {
+                    cb(query);
+                }
+            })
+        };
+        let close = {
+            let search = search.clone();
+            move || {
+                open.set(false);
+                search(None);
+            }
+        };
+
+        // The options that match, those that start with what is typed first, as they are listed.
+        let lines = {
+            let folded = computed(move || -> Rc<[String]> {
+                let options = options.get();
+                if filter {
+                    options.iter().map(|opt| fold_search(&opt.label)).collect()
+                } else {
+                    Rc::default()
+                }
+            });
+            computed(move || -> Rc<[OptionLine]> {
+                let options = options.get();
+                let needle = typed.with(|typed| typed.as_deref().map_or_default(fold_search));
+                if !filter || needle.is_empty() {
+                    return Rc::from(option_lines(&options, 0..options.len()));
+                }
+                let folded = folded.get();
+                let (mut starting, mut holding) = (Vec::new(), Vec::new());
+                for (at, label) in folded.iter().enumerate() {
+                    if label.starts_with(&needle) {
+                        starting.push(at);
+                    } else if label.contains(&needle) {
+                        holding.push(at);
+                    }
+                }
+                Rc::from(option_lines(&options, starting.into_iter().chain(holding)))
+            })
+        };
+
+        // What the chosen options are called. An app that searches by itself lists only what
+        // answers, so an option chosen from an earlier answer is remembered.
+        let known = Rc::new(RefCell::new(HashMap::<SharedString, SharedString>::new()));
+        let label_of = {
+            let known = known.clone();
+            move |value: &SharedString| -> Option<SharedString> {
+                let listed = options.with(|options| {
+                    let option = options.iter().find(|option| option.value == *value);
+                    option.map(|option| option.label.clone())
+                });
+                if filter {
+                    return listed;
+                }
+                if let Some(label) = listed {
+                    known.borrow_mut().insert(value.clone(), label.clone());
+                    return Some(label);
+                }
+                let known = known.borrow().get(value).cloned();
+                Some(known.unwrap_or_else(|| value.clone()))
+            }
+        };
 
         // What choosing an option does, and whether an option is chosen: the same for the
         // rows of the list under the field and of the sheet.
-        let choose: Rc<dyn Fn(&SelectOption)> = Rc::new(move |opt| {
-            if opt.disabled {
-                return;
-            }
-            if multiple {
-                let next = selected_multi.with_untracked(|cur| {
-                    let mut v = cur.clone();
-                    if let Some(pos) = v.iter().position(|x| *x == opt.value) {
-                        v.remove(pos);
-                    } else {
-                        v.push(opt.value.clone());
+        let choose: Rc<dyn Fn(&SelectOption)> = {
+            let (on_values, search, close) = (on_values.clone(), search.clone(), close.clone());
+            Rc::new(move |opt| {
+                if opt.disabled {
+                    return;
+                }
+                known
+                    .borrow_mut()
+                    .insert(opt.value.clone(), opt.label.clone());
+                if multiple {
+                    let next = selected_multi.with_untracked(|cur| {
+                        let mut v = cur.clone();
+                        if let Some(pos) = v.iter().position(|x| *x == opt.value) {
+                            v.remove(pos);
+                        } else {
+                            v.push(opt.value.clone());
+                        }
+                        v
+                    });
+                    selected_multi.set(next.clone());
+                    if let Some(cb) = &on_values {
+                        cb(next);
                     }
-                    v
-                });
-                selected_multi.set(next.clone());
-                if let Some(cb) = &on_values {
-                    cb(next);
-                }
-            } else {
-                selected_single.set(Some(opt.value.clone()));
-                // The field under a pointer shows what was chosen; the sheet's search field
-                // starts empty the next time, with every option under it.
-                query.set(if touch {
-                    SharedString::from("")
+                    // For the next one.
+                    search(None);
                 } else {
-                    opt.label.clone()
-                });
-                open.set(false);
-                if let Some(cb) = &on_change {
-                    cb(opt.value.clone());
+                    selected_single.set(Some(opt.value.clone()));
+                    if let Some(cb) = &on_change {
+                        cb(opt.value.clone());
+                    }
+                    close();
                 }
-            }
-        });
+            })
+        };
         let chosen = move |val: &SharedString| {
             if multiple {
                 selected_multi.with(|v| v.contains(val))
@@ -792,197 +932,207 @@ impl IntoElement for Combobox {
                 selected_single.with(|v| v.as_ref() == Some(val))
             }
         };
+        let clear = self.clearable.then(|| {
+            let (on_values, on_clear, search) = (on_values.clone(), self.on_clear, search.clone());
+            Clear::new(
+                self.label.as_ref(),
+                move || {
+                    if multiple {
+                        selected_multi.with(|values| !values.is_empty())
+                    } else {
+                        selected_single.with(Option::is_some)
+                    }
+                },
+                move || {
+                    if multiple {
+                        selected_multi.set(Vec::new());
+                        if let Some(cb) = &on_values {
+                            cb(Vec::new());
+                        }
+                    } else {
+                        selected_single.set(None);
+                    }
+                    search(None);
+                    if let Some(cb) = &on_clear {
+                        cb();
+                    }
+                },
+            )
+        });
 
-        let field = |frame: View| {
-            frame
-                .flex_row()
-                .items_center()
-                .gap(px(t.space.s2))
-                .w_full()
-                .h(px(s.control_md))
-                .px(px(t.space.s3))
-                .rounded(px(t.radius.md))
-                .bg(if disabled {
-                    token_color(|c| c.background_disabled)
-                } else {
-                    token_color(|c| c.field_background)
+        // A sheet shows the choice in the field that opens it, and not where it searches.
+        let field_text = {
+            let label_of = label_of.clone();
+            move || {
+                typed.get().unwrap_or_else(|| {
+                    if multiple || touch {
+                        return SharedString::from("");
+                    }
+                    let value = selected_single.get();
+                    value.and_then(|value| label_of(&value)).unwrap_or_default()
                 })
-                .border_1()
-                .border_color(if invalid {
-                    token_color(|c| c.status_danger)
-                } else {
-                    token_color(|c| c.field_border)
-                })
-        };
-
-        let mut search_input = said
-            .clone()
-            .on(nsh_base::input())
-            .value(move || query.get().to_string())
-            .readonly(disabled)
-            .flex_1()
-            .typography(t.typography.body)
-            .text_color(token_color(|c| c.text_primary))
-            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
-            .on_change(move |raw: &str| {
-                query.set(SharedString::from(raw.to_owned()));
-                open.set(true);
-            });
-        if let Some(ph) = self.placeholder.clone() {
-            search_input = search_input.placeholder(ph.to_string());
-        }
-
-        // The options that match what was typed, made again as it changes: `row` draws one,
-        // `height` is the list's for the options it shows, each about `row_height` tall.
-        let matches = {
-            let opts = Rc::clone(&folded_options);
-            move |row_height: f32,
-                  height: fn(&[&SelectOption]) -> f32,
-                  row: Rc<dyn Fn(&SelectOption) -> AnyElement>| {
-                let opts = opts.clone();
-                let empty_lbl = empty_lbl.clone();
-                when(
-                    move || open.get(),
-                    move || {
-                        let opts = opts.clone();
-                        let empty_lbl = empty_lbl.clone();
-                        let row = row.clone();
-                        dynamic(move || {
-                            let idxs = filtered.get();
-                            if idxs.is_empty() {
-                                return view()
-                                    .w_full()
-                                    .p(px(t.space.s3))
-                                    .child(
-                                        text(empty_lbl.clone())
-                                            .typography(t.typography.detail)
-                                            .text_color(token_color(|c| c.text_secondary)),
-                                    )
-                                    .into_element();
-                            }
-                            let count = idxs.len();
-                            let opts = opts.clone();
-                            let row = row.clone();
-                            let shown: Vec<&SelectOption> =
-                                idxs.iter().map(|&idx| &opts[idx].0).collect();
-                            let height = height(&shown);
-                            rows_of(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
-                                .estimated_item_size(px(row_height))
-                                .w_full()
-                                .h(px(height))
-                                .into_element()
-                        })
-                    },
-                )
             }
         };
+        let search_input = {
+            let search = search.clone();
+            nsh_base::input()
+                .value(move || field_text().to_string())
+                .readonly(disabled)
+                .flex_1()
+                .typography(t.typography.body)
+                .text_color(token_color(|c| c.text_primary))
+                .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+                .on_change(move |raw: &str| {
+                    search(Some(SharedString::from(raw.to_owned())));
+                    open.set(true);
+                })
+        };
+        let search_input = said.clone().on(search_input);
 
+        // The list and, while it is empty, what says why: `row` draws the option on a line, and
+        // `height` is the list's.
+        let empty_lbl = self.empty_label.unwrap_or(l.no_matches);
+        let loading = self.loading;
+        let list = element_ref();
+        let results = move |row_height: f32,
+                            side: f32,
+                            height: fn(&[SelectOption], &[OptionLine]) -> f32,
+                            row: OptionDrawing| {
+            let (empty_lbl, loading_lbl) = (empty_lbl.clone(), l.state_loading.clone());
+            let loading = loading.clone();
+            let empty = when(
+                move || lines.with(|lines| lines.is_empty()),
+                move || {
+                    let (empty_lbl, loading_lbl) = (empty_lbl.clone(), loading_lbl.clone());
+                    let loading = loading.clone();
+                    view()
+                        .w_full()
+                        .p(px(t.space.s3))
+                        .child(
+                            text(move || {
+                                if loading.get() {
+                                    loading_lbl.clone()
+                                } else {
+                                    empty_lbl.clone()
+                                }
+                            })
+                            .role(AccessibilityRole::Status)
+                            .typography(t.typography.detail)
+                            .text_color(token_color(|c| c.text_secondary)),
+                        )
+                        .into_element()
+                },
+            );
+            let rows = when(
+                move || lines.with(|lines| !lines.is_empty()),
+                move || {
+                    let row = row.clone();
+                    rows_of(
+                        move || lines.with(|lines| lines.len()),
+                        move |pos: Position| {
+                            let at = pos.index();
+                            lines.with(|lines| match lines.get(at) {
+                                // The rows of a list that got shorter go a moment after it did.
+                                None => view().into_element(),
+                                Some(OptionLine::Group(name)) => {
+                                    group_line(at, name.as_ref(), side)
+                                }
+                                Some(OptionLine::Option(index)) => options.with(|options| {
+                                    options.get(*index).map_or_else(
+                                        || view().into_element(),
+                                        |option| row(option, at),
+                                    )
+                                }),
+                            })
+                        },
+                    )
+                    .role(AccessibilityRole::Listbox)
+                    .element_ref(&list)
+                    .estimated_item_size(px(row_height))
+                    .w_full()
+                    .h(move || {
+                        px(options.with(|options| lines.with(|lines| height(options, lines))))
+                    })
+                    .into_element()
+                },
+            );
+            view().w_full().child(empty).child(rows)
+        };
+
+        let around = element_ref();
         let (control, surface) = if touch {
             // Closed, it looks like a Select: the options are in a sheet, under a search
             // field at its top, since a list under the field on the page would be hidden by
             // the keyboard the field brings up.
-            let placeholder = self.placeholder.unwrap_or_else(|| SharedString::from(""));
-            let opts_for_label = Rc::clone(&folded_options);
+            let placeholder = self.placeholder.clone().unwrap_or_default();
             let summary = move || {
-                let label_of = |val: &SharedString| {
-                    opts_for_label
-                        .iter()
-                        .find(|(opt, _)| opt.value == *val)
-                        .map(|(opt, _)| opt.label.clone())
-                };
-                if multiple {
+                let shown = if multiple {
                     let labels: Vec<SharedString> =
-                        selected_multi.with(|vals| vals.iter().filter_map(&label_of).collect());
-                    if labels.is_empty() {
-                        placeholder.clone()
-                    } else {
-                        SharedString::from(
-                            labels
-                                .iter()
-                                .map(SharedString::as_str)
-                                .collect::<Vec<_>>()
-                                .join(", "),
-                        )
-                    }
+                        selected_multi.with(|values| values.iter().filter_map(&label_of).collect());
+                    let labels: Vec<&str> = labels.iter().map(SharedString::as_str).collect();
+                    (!labels.is_empty()).then(|| SharedString::from(labels.join(", ")))
                 } else {
-                    selected_single
-                        .with(|val| val.as_ref().and_then(&label_of))
-                        .unwrap_or_else(|| placeholder.clone())
-                }
+                    selected_single.with(|value| label_of(value.as_ref()?))
+                };
+                shown.unwrap_or_else(|| placeholder.clone())
             };
-            let control = said
-                .on_button(nsh_base::button(), summary.clone())
-                .disabled(disabled)
-                .expanded(move || Some(open.get()))
-                .has_popup(true)
-                .w_full()
-                .on_press(move |(): &()| {
-                    if !disabled {
-                        open.set(true);
-                    }
-                })
-                .child(
-                    field(view())
-                        .justify_between()
-                        .child(
-                            text(summary)
-                                .flex_1()
-                                .truncate()
-                                .typography(t.typography.body)
-                                .text_color(token_color(|c| c.text_primary)),
-                        )
-                        .child(
-                            icon(tokens::Icon::ChevronsUpDown)
-                                .icon_size(IconSize::Sm)
-                                .text_color(token_color(|c| c.text_secondary)),
-                        ),
-                )
-                .into_element();
+            let control = ChoiceField {
+                said,
+                height: None,
+                disabled,
+                icon: tokens::Icon::ChevronsUpDown,
+                open,
+                clear,
+                field,
+            }
+            .build(summary, move || open.set(true));
 
-            let first = Rc::clone(&folded_options);
             let submit = choose.clone();
-            let search = field(view()).child(
-                search_input
-                    // The sheet opens with the keyboard up, and its search key takes the
-                    // first option that matches.
-                    .auto_focus(true)
-                    .return_key_type(ReturnKeyType::Search)
-                    .on_submit(move |_: &str| {
-                        let idxs = filtered.get_untracked();
-                        if let Some((opt, _)) = idxs
-                            .iter()
-                            .map(|idx| &first[*idx])
-                            .find(|(opt, _)| !opt.disabled)
-                        {
-                            submit(opt);
-                        }
-                    }),
-            );
+            let mut search_input = search_input
+                // The sheet opens with the keyboard up, and its search key takes the first
+                // option that can be chosen.
+                .auto_focus(true)
+                .return_key_type(ReturnKeyType::Search)
+                .on_submit(move |_: &str| {
+                    let (options, lines) = (options.get_untracked(), lines.get_untracked());
+                    let first = step_line(&options, &lines, None, Step::First, false);
+                    if let Some(OptionLine::Option(at)) = first.map(|line| &lines[line]) {
+                        submit(&options[*at]);
+                    }
+                });
+            if let Some(ph) = self.placeholder {
+                search_input = search_input.placeholder(ph.to_string());
+            }
             let pick = choose;
-            let rows = matches(
-                s.list_row,
-                |shown| list_height(shown.len()),
-                Rc::new(move |opt: &SelectOption| {
-                    let val = opt.value.clone();
-                    let picked = opt.clone();
+            let rows = when(
+                move || open.get(),
+                move || {
                     let pick = pick.clone();
-                    row(
-                        Row {
-                            description: opt.description.clone(),
-                            disabled: opt.disabled,
-                            ..Row::new(opt.label.clone())
-                        },
-                        Some(Rc::new(move || chosen(&val))),
-                        move || pick(&picked),
+                    results(
+                        s.list_row,
+                        t.space.s2,
+                        |_, lines| sheet_height(lines),
+                        Rc::new(move |opt, _| {
+                            let val = opt.value.clone();
+                            let picked = opt.clone();
+                            let pick = pick.clone();
+                            row(
+                                Row {
+                                    description: opt.description.clone(),
+                                    disabled: opt.disabled,
+                                    ..Row::new(opt.label.clone())
+                                },
+                                Some(Rc::new(move || chosen(&val))),
+                                move || pick(&picked),
+                            )
+                        }),
                     )
-                }),
+                    .into_element()
+                },
             );
             let surface = sheet(
                 move || open.get(),
-                Rc::new(move || {
-                    open.set(false);
-                    query.set(SharedString::from(""));
-                }),
+                Rc::new(close),
                 SheetOptions {
                     title: self.label.clone(),
                     ..SheetOptions::default()
@@ -991,40 +1141,238 @@ impl IntoElement for Combobox {
                     .flex_col()
                     .gap(px(t.space.s3))
                     .w_full()
-                    .child(search)
+                    .child(choice_frame(disabled, self.error.is_some()).child(search_input))
                     .child(rows),
             );
             (control, surface)
         } else {
-            let control = field(view())
-                .child(search_input)
-                .child(
-                    nsh_base::button()
-                        .disabled(disabled)
-                        .accessibility_label(said.name)
-                        .expanded(move || Some(open.get()))
-                        .has_popup(true)
-                        .size(px(s.icon_md))
-                        .items_center()
-                        .justify_center()
-                        .on_press(move |(): &()| {
-                            if !disabled {
-                                open.set(!open.get_untracked());
-                            }
+            // The option the keys reached. Without one it is the first while something is typed,
+            // and else the chosen one.
+            let reached = signal(None::<SharedString>);
+            let line_of = move |value: &SharedString| {
+                options.with(|options| {
+                    lines.with(|lines| {
+                        lines.iter().position(|line| {
+                            matches!(line, OptionLine::Option(at)
+                                if options[*at].value == *value && !options[*at].disabled)
                         })
-                        .child(
-                            icon(tokens::Icon::ChevronsUpDown)
-                                .icon_size(IconSize::Sm)
-                                .text_color(token_color(|c| c.text_secondary)),
-                        ),
-                )
+                    })
+                })
+            };
+            let active = computed(move || {
+                let at = reached.get().and_then(|value| line_of(&value));
+                at.or_else(|| {
+                    if typed.with(Option::is_some) {
+                        options.with(|options| {
+                            lines.with(|lines| step_line(options, lines, None, Step::First, false))
+                        })
+                    } else {
+                        line_of(&selected_single.get()?)
+                    }
+                })
+            });
+            // The keys start again where the list does.
+            effect(move || {
+                typed.with(|_| ());
+                open.with(|_| ());
+                reached.set(None);
+            });
+            let within = signal(false);
+            // The pointer resting on the list or its button keeps it, since a press there may
+            // take the focus from the field before it lifts.
+            let over = signal(false);
+            around.on_focus_in(move || within.set(true));
+            around.on_focus_out({
+                let close = close.clone();
+                move || {
+                    within.set(false);
+                    if !over.get_untracked() {
+                        close();
+                    }
+                }
+            });
+            effect(move || {
+                if disabled || !(open.get() || within.get()) {
+                    return;
+                }
+                for (key, step) in STEPS {
+                    // In a closed field they move the caret.
+                    if !open.get() && matches!(step, Step::First | Step::Last) {
+                        continue;
+                    }
+                    let repeat = KeyOptions {
+                        repeat: true,
+                        ..from_field()
+                    };
+                    on_key_with(key, repeat, move |_| {
+                        let from = active.get_untracked();
+                        if !open.get_untracked() {
+                            open.set(true);
+                            if from.is_some() {
+                                // It opens on the chosen option.
+                                return;
+                            }
+                        }
+                        let (options, lines) = (options.get_untracked(), lines.get_untracked());
+                        let to = step_line(&options, &lines, from, step, true);
+                        if let Some(line) = to
+                            && let OptionLine::Option(at) = lines[line]
+                        {
+                            reached.set(Some(options[at].value.clone()));
+                            list.scroll_to_index(line as u32, percentage(0.5), px(0.0), false);
+                            announce_for_accessibility(options[at].label.to_string());
+                        }
+                    });
+                }
+            });
+
+            let invalid = said.invalid;
+            let mut search_input = search_input
+                .role(AccessibilityRole::Combobox)
+                .accessibility_state(move || AccessibilityState {
+                    invalid,
+                    expanded: Some(open.get()),
+                    has_popup: true,
+                    ..AccessibilityState::default()
+                })
+                .element_ref(&field)
+                // Enter chooses, and leaves the focus for what is typed next.
+                .submit_behavior(SubmitBehavior::Submit);
+            if let Some(ph) = self.placeholder {
+                search_input = search_input.placeholder(ph.to_string());
+            }
+            let toggle = {
+                let close = close.clone();
+                nsh_base::button()
+                    .disabled(disabled)
+                    .accessibility_label(said.name)
+                    .expanded(move || Some(open.get()))
+                    .has_popup(true)
+                    .size(px(s.icon_md))
+                    .items_center()
+                    .justify_center()
+                    .on_press(move |(): &()| {
+                        if disabled {
+                            return;
+                        }
+                        if open.get_untracked() {
+                            close();
+                        } else {
+                            open.set(true);
+                        }
+                        field.focus();
+                    })
+                    .child(
+                        icon(tokens::Icon::ChevronsUpDown)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_secondary)),
+                    )
+            };
+            let toggle = view()
+                .on_mouse_enter(move |_: &MouseEvent| over.set(true))
+                .on_mouse_leave(move |_: &MouseEvent| over.set(false))
+                .child(toggle);
+            let frame = choice_frame(disabled, self.error.is_some());
+            let inside = if multiple {
+                let set_values: Rc<dyn Fn(Vec<SharedString>)> = Rc::new(move |values| {
+                    selected_multi.set(values.clone());
+                    if let Some(cb) = &on_values {
+                        cb(values);
+                    }
+                });
+                let remove = {
+                    let set_values = set_values.clone();
+                    move |value: &SharedString| {
+                        let mut values = selected_multi.get_untracked();
+                        values.retain(|known| known != value);
+                        set_values(values);
+                        field.focus();
+                    }
+                };
+                let pills = each(
+                    move || {
+                        selected_multi.with(|values| {
+                            let tag = |value: &SharedString| {
+                                label_of(value).map(|label| (value.clone(), label))
+                            };
+                            values.iter().filter_map(tag).collect::<Vec<_>>()
+                        })
+                    },
+                    |tag: &(SharedString, SharedString)| tag.clone(),
+                    move |tag, _| {
+                        let (value, label) = tag.get();
+                        let remove = remove.clone();
+                        tag_pill(label, &labels().remove_item, disabled, move || {
+                            remove(&value);
+                        })
+                    },
+                );
+                // While there is nothing in the field for the key to remove.
+                let last = when(
+                    move || {
+                        !disabled
+                            && within.get()
+                            && typed.with(|typed| typed.as_deref().is_none_or(str::is_empty))
+                            && selected_multi.with(|values| !values.is_empty())
+                    },
+                    move || {
+                        let set_values = set_values.clone();
+                        on_key_with("backspace", from_field(), move |_| {
+                            let mut values = selected_multi.get_untracked();
+                            values.pop();
+                            set_values(values);
+                        });
+                        view().into_element()
+                    },
+                );
+                view()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(t.space.s1))
+                    .flex_1()
+                    .py(px(t.space.s1))
+                    .child(pills)
+                    .child(search_input.min_w(px(80.0)))
+                    .child(last)
+            } else {
+                view()
+                    .flex_row()
+                    .items_center()
+                    .flex_1()
+                    .child(search_input)
+            };
+            let control = frame
+                .child(inside)
+                .children(clear.filter(|_| !disabled).map(|clear| clear.button(field)))
+                .child(toggle)
                 .into_element();
-            let pick = choose;
-            let row_height = s.control_sm;
+
             let surface = when(
                 move || open.get(),
                 move || {
-                    let pick = pick.clone();
+                    on_key_with("escape", from_field(), {
+                        let close = close.clone();
+                        move |_| close()
+                    });
+                    let enter = choose.clone();
+                    effect(move || {
+                        let Some(line) = active.get() else {
+                            return;
+                        };
+                        let enter = enter.clone();
+                        on_key_with("enter", from_field(), move |_| {
+                            let options = options.get_untracked();
+                            let line = lines.with_untracked(|lines| lines.get(line).cloned());
+                            if let Some(OptionLine::Option(at)) = line {
+                                enter(&options[at]);
+                            }
+                        });
+                    });
+                    cleanup(move || {
+                        over.try_set(false);
+                    });
+                    let pick = choose.clone();
                     view()
                         .w_full()
                         .rounded(px(t.radius.md))
@@ -1032,15 +1380,26 @@ impl IntoElement for Combobox {
                         .border_1()
                         .border_color(token_color(|c| c.border_default))
                         .overflow_hidden()
-                        .child(matches.clone()(
-                            row_height,
-                            |shown| popup_height(shown.iter().copied()),
-                            Rc::new(move |opt: &SelectOption| {
+                        .on_mouse_enter(move |_: &MouseEvent| over.set(true))
+                        .on_mouse_leave(move |_: &MouseEvent| over.set(false))
+                        .child(results(
+                            s.control_sm,
+                            t.space.s3,
+                            popup_height,
+                            Rc::new(move |opt, at| {
                                 let val = opt.value.clone();
                                 let picked = opt.clone();
                                 let pick = pick.clone();
-                                option_row(opt, move || chosen(&val), move || pick(&picked))
-                                    .into_element()
+                                option_row(
+                                    opt,
+                                    move || chosen(&val),
+                                    move || active.get() == Some(at),
+                                    move || {
+                                        pick(&picked);
+                                        field.focus();
+                                    },
+                                )
+                                .into_element()
                             }),
                         ))
                         .into_element()
@@ -1050,7 +1409,11 @@ impl IntoElement for Combobox {
             (control, surface)
         };
 
-        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view()
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s1))
+            .element_ref(&around);
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1309,6 +1672,9 @@ pub struct DatePicker {
     chosen: Option<Signal<Option<NaiveDate>>>,
     opens_on: Option<Signal<Option<NaiveDate>>>,
     allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
+    clear: Option<Clear>,
     style: StyleRefinement,
 }
 
@@ -1331,6 +1697,9 @@ impl DatePicker {
             chosen: None,
             opens_on: None,
             allows: None,
+            clearable: false,
+            on_clear: None,
+            clear: None,
             style: StyleRefinement::default(),
         }
     }
@@ -1389,6 +1758,18 @@ impl DatePicker {
         self.on_change = Some(Rc::new(handler));
         self
     }
+
+    /// Shows a control in the field that takes the day away, while there is one. It calls
+    /// `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Default for DatePicker {
@@ -1426,6 +1807,12 @@ impl DatePicker {
         self
     }
 
+    /// The control that takes away what the component holds, of which this field shows a part.
+    fn clear(mut self, clear: Clear) -> Self {
+        self.clear = Some(clear);
+        self
+    }
+
     /// Whether a day between `min` and `max` can be chosen. What it reads is followed.
     fn allows(mut self, allows: impl Fn(NaiveDate) -> bool + 'static) -> Self {
         self.allows = Some(Rc::new(allows));
@@ -1437,8 +1824,7 @@ styled_root!(DatePicker);
 
 impl IntoElement for DatePicker {
     fn into_element(self) -> AnyElement {
-        let tok = theme();
-        let sz = sizes();
+        let t = theme();
         let lbls = labels();
         let picked = self.chosen.unwrap_or_else(|| signal(self.value));
         let allows = self.allows;
@@ -1467,46 +1853,31 @@ impl IntoElement for DatePicker {
             )
         });
         let title = self.label.clone().or_else(|| said.name.clone());
-        let trigger = said
-            .on_button(nsh_base::button(), shown.clone())
-            .disabled(disabled)
-            .expanded(move || Some(open.get()))
-            .has_popup(true)
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .w_full()
-            .h(px(self.control_height.unwrap_or(sz.control_md)))
-            .px(px(tok.space.s3))
-            .rounded(px(tok.radius.md))
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.field_background)
+        let clear = self.clear.or_else(|| {
+            let on_clear = self.on_clear;
+            self.clearable.then(|| {
+                Clear::new(
+                    self.label.as_ref(),
+                    move || picked.with(Option::is_some),
+                    move || {
+                        picked.set(None);
+                        if let Some(cb) = &on_clear {
+                            cb();
+                        }
+                    },
+                )
             })
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.field_border)
-            })
-            .on_press(move |(): &()| {
-                if !disabled {
-                    open.set(!open.get_untracked());
-                }
-            })
-            .child(
-                text(shown)
-                    .typography(tok.typography.body)
-                    .text_color(token_color(|c| c.text_primary)),
-            )
-            .child(
-                icon(tokens::Icon::Calendar)
-                    .icon_size(IconSize::Sm)
-                    .text_color(token_color(|c| c.text_secondary)),
-            );
-        let t = tok;
-
+        });
+        let trigger = ChoiceField {
+            said,
+            height: self.control_height,
+            disabled,
+            icon: tokens::Icon::Calendar,
+            open,
+            clear,
+            field: element_ref(),
+        }
+        .build(shown, move || open.set(!open.get_untracked()));
         let choose: Rc<dyn Fn(NaiveDate)> = Rc::new(move |day| {
             picked.set(Some(day));
             open.set(false);
@@ -1614,6 +1985,8 @@ pub struct DateRangePicker {
     done_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<DateRange>)>>,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
 }
 
@@ -1689,6 +2062,8 @@ impl DateRangePicker {
             done_label: None,
             disabled: false,
             on_change: None,
+            clearable: false,
+            on_clear: None,
             style: StyleRefinement::default(),
         }
     }
@@ -1774,6 +2149,18 @@ impl DateRangePicker {
         self.on_change = Some(Rc::new(handler));
         self
     }
+
+    /// Shows a control in the field that takes the range away, while there is one. It calls
+    /// `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Default for DateRangePicker {
@@ -1788,7 +2175,6 @@ impl DateRangePicker {
     /// The picker for a finger: one field, and the calendar in a sheet.
     fn into_sheet(self) -> AnyElement {
         let t = theme();
-        let s = sizes();
         let l = labels();
         let disabled = self.disabled;
         let (min, max) = (self.min, self.max);
@@ -2005,47 +2391,31 @@ impl DateRangePicker {
             self.description.as_ref(),
             self.error.as_ref(),
         );
-        let field = said
-            .on_button(nsh_base::button(), shown.clone())
-            .disabled(disabled)
-            .expanded(move || Some(open.get()))
-            .has_popup(true)
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .gap(px(t.space.s2))
-            .w_full()
-            .h(px(s.control_md))
-            .px(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.field_background)
-            })
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.field_border)
-            })
-            .on_press(move |(): &()| {
-                if !disabled {
-                    open.set(true);
-                }
-            })
-            .child(
-                text(shown)
-                    .flex_1()
-                    .truncate()
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.text_primary)),
+        let clear = self.clearable.then(|| {
+            let on_clear = self.on_clear;
+            Clear::new(
+                self.label.as_ref(),
+                move || committed.with(Option::is_some),
+                move || {
+                    committed.set(None);
+                    start.set(None);
+                    end.set(None);
+                    if let Some(cb) = &on_clear {
+                        cb();
+                    }
+                },
             )
-            .child(
-                icon(tokens::Icon::Calendar)
-                    .icon_size(IconSize::Sm)
-                    .text_color(token_color(|c| c.text_secondary)),
-            );
+        });
+        let field = ChoiceField {
+            said,
+            height: None,
+            disabled,
+            icon: tokens::Icon::Calendar,
+            open,
+            clear,
+            field: element_ref(),
+        }
+        .build(shown, move || open.set(true));
 
         let panel = sheet(
             move || open.get(),
@@ -2152,6 +2522,21 @@ impl IntoElement for DateRangePicker {
                     cb(Some(DateRange { start, end }));
                 }
             });
+        if self.clearable {
+            let on_clear = self.on_clear;
+            // One control for the range, at the end of its last field.
+            end_picker = end_picker.clear(Clear::new(
+                self.label.as_ref(),
+                move || start_val.with(Option::is_some) || end_val.with(Option::is_some),
+                move || {
+                    start_val.set(None);
+                    end_val.set(None);
+                    if let Some(cb) = &on_clear {
+                        cb();
+                    }
+                },
+            ));
+        }
         if let Some(placeholder) = self.placeholder {
             start_picker = start_picker.placeholder(placeholder.clone());
             end_picker = end_picker.placeholder(placeholder);
@@ -2221,6 +2606,8 @@ pub struct TimePicker {
     hours24: bool,
     control_height: Option<f32>,
     said: Option<Said>,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
     style: StyleRefinement,
 }
 
@@ -2272,6 +2659,8 @@ impl TimePicker {
             hours24: false,
             control_height: None,
             said: None,
+            clearable: false,
+            on_clear: None,
             style: StyleRefinement::default(),
         }
     }
@@ -2329,6 +2718,18 @@ impl TimePicker {
 
     pub fn on_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Shows a control in the field that takes the time away, while there is one. It calls
+    /// `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
         self
     }
 }
@@ -2390,8 +2791,13 @@ impl IntoElement for TimePicker {
         if let Some(lbl) = self.label {
             sel = sel.label(lbl);
         }
-        if let Some(val) = self.value {
+        // Text that is no time is no choice.
+        if let Some(val) = self.value.filter(|val| parse_time(val).is_some()) {
             sel = sel.value(val);
+        }
+        sel = sel.clearable(self.clearable);
+        if let Some(cb) = self.on_clear {
+            sel = sel.on_clear(move || cb());
         }
         if let Some(desc) = self.description {
             sel = sel.description(desc);

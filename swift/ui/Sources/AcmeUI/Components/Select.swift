@@ -1,10 +1,14 @@
 import SwiftUI
 
-public struct SelectOption<Value: Hashable & Sendable>: Sendable, Identifiable {
+public struct SelectOption<Value: Hashable & Sendable>: Sendable, Equatable, Identifiable {
     public let value: Value
     public let label: String
     public let description: String?
+    /// Shown and not to be chosen.
     public let disabled: Bool
+    /// The name of the group it is listed in. The options of a group are listed together under
+    /// it, the groups in the order they are first given.
+    public let group: String?
 
     public var id: Value { value }
 
@@ -12,16 +16,20 @@ public struct SelectOption<Value: Hashable & Sendable>: Sendable, Identifiable {
         value: Value,
         label: String,
         description: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        group: String? = nil
     ) {
         self.value = value
         self.label = label
         self.description = description
         self.disabled = disabled
+        self.group = group
     }
 }
 
 /// Selection control opening its options as full list rows in a bottom sheet. Supports single or multiple selection.
+/// With `clearable`, a control in the field takes the choice out of the binding, then calls
+/// `onClear`.
 public struct AcmeSelect<Value: Hashable & Sendable>: View {
     private let label: String?
     private let options: [SelectOption<Value>]
@@ -32,6 +40,8 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
     private let description: String?
     private let error: String?
     private let disabled: Bool
+    private let clearable: Bool
+    private let onClear: (() -> Void)?
 
     @State private var isOpen = false
     @Environment(\.acmeTheme) private var theme
@@ -44,7 +54,9 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        clearable: Bool = false,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -55,6 +67,8 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         self.description = description
         self.error = error
         self.disabled = disabled
+        self.clearable = clearable
+        self.onClear = onClear
     }
 
     public init(
@@ -64,7 +78,9 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
-        disabled: Bool = false
+        disabled: Bool = false,
+        clearable: Bool = false,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -75,6 +91,8 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         self.description = description
         self.error = error
         self.disabled = disabled
+        self.clearable = clearable
+        self.onClear = onClear
     }
 
     private var displayText: String? {
@@ -108,6 +126,18 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
         }
     }
 
+    /// What the control in the field does, while there is a choice to take away.
+    private var clear: (() -> Void)? {
+        let hasChoice = multipleValues.map { !$0.wrappedValue.isEmpty }
+            ?? (singleValue?.wrappedValue != nil)
+        guard clearable, hasChoice else { return nil }
+        return {
+            singleValue?.wrappedValue = nil
+            multipleValues?.wrappedValue = []
+            onClear?()
+        }
+    }
+
     public var body: some View {
         let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
@@ -117,7 +147,8 @@ public struct AcmeSelect<Value: Hashable & Sendable>: View {
             description: description,
             error: error,
             disabled: disabled,
-            trailingIcon: .chevronDown
+            trailingIcon: .chevronDown,
+            clear: clear
         ) {
             isOpen = true
         }

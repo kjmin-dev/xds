@@ -19,6 +19,7 @@ use gpui_kit::{
 
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::calendar_locale::CalendarLocale;
+use crate::choices::ClearHandler;
 use crate::components::ControlSize;
 use crate::date_picker::{CalendarField, Choosing};
 use crate::direction::{Direction, DirectionalExt as _};
@@ -331,6 +332,8 @@ pub struct DateRangePicker {
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
     on_change: Option<RangeHandler>,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
     default_open: bool,
 }
 
@@ -356,6 +359,8 @@ impl DateRangePicker {
             previous_label: None,
             next_label: None,
             on_change: None,
+            clearable: false,
+            on_clear: None,
             default_open: false,
         }
     }
@@ -450,6 +455,20 @@ impl DateRangePicker {
         self
     }
 
+    /// Shows a control in the field that takes the range away, while there is one. It calls
+    /// [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the range away with the control of `.clearable(true)`. Takes a
+    /// reference, so `cx.listener` fits.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
     /// Whether the calendar is open when the picker first appears, for a screenshot of the
     /// design preview. After that it opens and closes itself.
     pub(crate) const fn default_open(mut self, open: bool) -> Self {
@@ -477,6 +496,8 @@ impl DateRangePicker {
             previous_label: self.previous_label.unwrap_or(labels.previous_month),
             next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,
+            clearable: self.clearable,
+            on_clear: self.on_clear,
             choosing: Choosing::Range(RangeChoosing {
                 value: self.value,
                 min_length: self.min_length,

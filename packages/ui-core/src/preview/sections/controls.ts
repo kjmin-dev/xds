@@ -42,6 +42,20 @@ const CITIES = [
   { value: "toronto", label: "Toronto" },
 ];
 
+/** The rooms of a building by floor, one of them closed. */
+const ROOMS = [
+  { value: "maple", label: "Maple", group: "First floor" },
+  {
+    value: "cedar",
+    label: "Cedar",
+    description: "Closed for repairs",
+    disabled: true,
+    group: "First floor",
+  },
+  { value: "birch", label: "Birch", group: "Second floor" },
+  { value: "elm", label: "Elm", group: "Second floor" },
+];
+
 /** The days a multiple select chooses reminders on. */
 const WEEKDAYS = [
   { value: "mon", label: "Monday" },
@@ -103,6 +117,14 @@ export const controls = () => [
       values: (state) => state.cities,
       onValuesChange: (_, values) => ({ cities: values }),
       description: "Choose one or more offices.",
+    }),
+    ui.Select({
+      label: "Meeting room",
+      placeholder: "Choose a room",
+      options: ROOMS,
+      ...bind("room"),
+      clearable: true,
+      onClear: () => ({ room: undefined }),
     }),
     ui.Select({
       label: "Currency",

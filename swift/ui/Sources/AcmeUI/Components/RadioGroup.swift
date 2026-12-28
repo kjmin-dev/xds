@@ -112,7 +112,6 @@ public struct AcmeRadioGroup<Value: Hashable & Sendable>: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(rowDisabled)
-                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(option.label)
                     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                 }

@@ -112,6 +112,11 @@ pub struct CommandPaletteProps {
     /// Whether Command and K (Control and K off Apple's platforms) asks to open and to close it,
     /// which it does unless this is false, or the keys that do instead: `"mod+shift+p"`.
     pub shortcut: Prop<Option<PaletteShortcut>>,
+    /// Off, it lists what the app gives, whatever is typed: for an app that searches by itself,
+    /// as `onQueryChange` tells it what is typed.
+    pub filter: Prop<Option<bool>>,
+    /// The app is getting them: an empty list says so, in place of saying that nothing matches.
+    pub loading: Prop<Option<bool>>,
 }
 
 /// The events of a [`CommandPalette`].
@@ -121,6 +126,8 @@ pub enum CommandPaletteEvent {
     OpenChange(bool),
     /// A command was chosen: its id.
     Select(SharedString),
+    /// What is typed changed: the text, or an empty one once the list opens again.
+    QueryChange(SharedString),
 }
 
 /// A keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for filtering and running grouped application commands on pointer clients.
@@ -130,9 +137,17 @@ pub fn CommandPalette(
     cx: Scope<CommandPaletteEvent>,
 ) -> impl IntoElement {
     dynamic(move || {
-        let mut it = c::CommandPalette::new(props.commands.get().into_iter().map(Into::into));
-        // Closed, it still hears its shortcut.
-        it = it.open(props.open.get() == Some(true));
+        // An answer to a search, and its opening, change the one palette: made again, it would
+        // lose what is typed. Closed, it still hears its shortcut.
+        let mut it = c::CommandPalette::new([])
+            .commands(move || -> Vec<c::CommandPaletteItem> {
+                props.commands.get().into_iter().map(Into::into).collect()
+            })
+            .loading(move || props.loading.get() == Some(true))
+            .open(move || props.open.get() == Some(true));
+        if let Some(value) = props.filter.get() {
+            it = it.filter(value);
+        }
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -147,6 +162,7 @@ pub fn CommandPalette(
         }
         it = it.on_open_change(move |value| cx.emit(CommandPaletteEvent::OpenChange(value)));
         it = it.on_select(move |value| cx.emit(CommandPaletteEvent::Select(value)));
+        it = it.on_query_change(move |value| cx.emit(CommandPaletteEvent::QueryChange(value)));
         it.into_element()
     })
 }

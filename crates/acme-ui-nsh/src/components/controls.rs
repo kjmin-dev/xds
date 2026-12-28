@@ -592,11 +592,13 @@ impl IntoElement for RadioGroup {
                         },
                     ));
             if let Some(desc) = opt.description {
-                item = item.child(
-                    text(desc)
-                        .typography(t.typography.detail)
-                        .text_color(token_color(|c| c.text_secondary)),
-                );
+                item = item.child(text(desc).typography(t.typography.detail).text_color(
+                    if opt_disabled {
+                        token_color(|c| c.text_disabled)
+                    } else {
+                        token_color(|c| c.text_secondary)
+                    },
+                ));
             }
             group = group.child(item);
         }

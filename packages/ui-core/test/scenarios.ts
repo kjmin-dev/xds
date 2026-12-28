@@ -11,6 +11,7 @@ import { calendar, calendarMonths } from "./scenarios/calendar.ts";
 import { carousel } from "./scenarios/carousel.ts";
 import { chart } from "./scenarios/chart.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
+import { choices } from "./scenarios/choices.ts";
 import { collapsible } from "./scenarios/collapsible.ts";
 import { colorPicker } from "./scenarios/color-picker.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
@@ -113,6 +114,7 @@ export const SCREENS = {
   carousel: carousel(),
   chart: chart(),
   "checkbox-group": checkboxGroup(),
+  choices: choices(),
   collapsible: collapsible(),
   "color-picker": colorPicker(),
   combobox: comboboxScreen(),

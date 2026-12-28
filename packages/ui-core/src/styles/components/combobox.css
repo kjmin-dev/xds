@@ -167,6 +167,33 @@
     color: var(--acme-color-field-placeholder);
   }
 
+  /* The control that takes the choice away. */
+  .acme-combobox__clear {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-target-min);
+    height: var(--acme-size-target-min);
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-full);
+    background: transparent;
+    color: var(--acme-color-field-placeholder);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .acme-combobox__clear:hover {
+      color: var(--acme-color-field-text);
+    }
+  }
+
+  .acme-combobox__clear:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+  }
+
   .acme-combobox__icon {
     flex: none;
     color: var(--acme-color-field-placeholder);
@@ -247,6 +274,19 @@
     outline: none;
   }
 
+  .acme-combobox__group:not(:first-child) {
+    margin-top: var(--acme-space-1);
+  }
+
+  .acme-combobox__group-label {
+    padding: var(--acme-space-1) var(--acme-space-2);
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    overflow-wrap: break-word;
+  }
+
   /* A compact list row, at least the smallest pressable size on a touch screen. */
   .acme-combobox__item {
     display: flex;
@@ -273,6 +313,16 @@
 
   .acme-combobox__item:active {
     background: var(--acme-color-menu-item-background-pressed);
+  }
+
+  .acme-combobox__item[data-disabled] {
+    color: var(--acme-color-menu-text-disabled);
+    background: none;
+    cursor: not-allowed;
+  }
+
+  .acme-combobox__item[data-disabled] .acme-combobox__item-description {
+    color: inherit;
   }
 
   .acme-combobox__item-words {

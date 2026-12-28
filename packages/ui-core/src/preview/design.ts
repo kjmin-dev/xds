@@ -295,6 +295,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     reminderTime: "09:30",
     results: 4,
     revealed: false,
+    room: "maple",
     saved: true,
     scheduleAt: "2026-03-10T09:30",
     search: "",

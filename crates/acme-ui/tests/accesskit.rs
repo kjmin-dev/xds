@@ -46,6 +46,8 @@ use raw_window_handle::{
 mod ai;
 #[path = "accesskit/charts.rs"]
 mod charts;
+#[path = "accesskit/choices.rs"]
+mod choices;
 #[path = "accesskit/fields.rs"]
 mod fields;
 #[path = "accesskit/layout.rs"]
@@ -3206,7 +3208,7 @@ fn check_a11y_button_click_action(harness: &mut Harness) {
 type Part = (&'static str, fn(&mut Harness));
 
 /// The parts of the check, in the order they run.
-const PARTS: [Part; 14] = [
+const PARTS: [Part; 15] = [
     ("preview", check_full_preview),
     ("overlays", check_preview_overlays),
     ("keyboard", check_keyboard_and_live_behaviors),
@@ -3218,6 +3220,7 @@ const PARTS: [Part; 14] = [
     ("long-lists", check_long_lists),
     ("ai", ai::check),
     ("charts", charts::check),
+    ("choices", choices::check),
     ("fields", fields::check),
     ("layout", layout::check),
     ("table", table::check),

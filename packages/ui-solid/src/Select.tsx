@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -16,13 +16,18 @@ import {
   selectedLabels,
   selectOptionIds,
   underlayLayerStyle,
+  focusClearedField,
+  listedOptions,
+  optionGroupId,
+  optionSections,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createEffect, createMemo, createUniqueId, For, Show } from "solid-js";
+import { createEffect, createMemo, createUniqueId, For, Show, untrack } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -38,6 +43,8 @@ export type SelectProps<Value extends string = string> = SelectBaseProps<Value> 
     onChange?: (value: Value) => void;
     /** Called with the chosen options of a select with `multiple`, in the options' order. */
     onValuesChange?: (values: Value[]) => void;
+    /** Called when the person takes the choice away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -61,6 +68,8 @@ type KeyHandler = (event: KeyboardEvent) => void;
  */
 export function Select<Value extends string = string>(props: SelectProps<Value>) {
   const id = createUniqueId();
+  const labels = useLabels();
+  const options = createMemo(() => listedOptions(props.options));
   const valueId = `${id}-value`;
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
@@ -82,16 +91,17 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   const multiple = () => props.multiple ?? false;
   const collection = createMemo(() =>
     select.collection<SelectOption<Value>>({
-      items: [...props.options],
+      items: [...options()],
       itemToValue: (option) => option.value,
       itemToString: (option) => option.label,
+      isItemDisabled: (option) => option.disabled === true,
     }),
   );
   const scroller = createRowScroller();
-  const virtual = createMemo(() => isVirtual(props.options));
+  const virtual = createMemo(() => isVirtual(options()));
   const hiddenOptions = createMemo(() =>
     hiddenSelectOptions(
-      props.options,
+      options(),
       virtual(),
       multiple() ? values.value() : value.value() === undefined ? [] : [value.value() as Value],
       multiple()
@@ -116,7 +126,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         : [value.value() as Value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple()) {
-        values.set(orderedValues(props.options, details.value as Value[]));
+        values.set(orderedValues(options(), details.value as Value[]));
         return;
       }
       const next = details.value[0];
@@ -198,6 +208,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     () => surface,
     ".acme-select__item",
   );
+  const sections = createMemo(() => optionSections(rows.items(), rows.start(), virtual()));
   const content = mergeProps(
     () => {
       const { onKeyDown: _onKeyDown, ...rest } = api().getContentProps();
@@ -223,20 +234,45 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       <span {...labelProps()} class="acme-select__label">
         {props.label}
       </span>
-      <button
-        {...triggerProps()}
-        aria-labelledby={`${valueId} ${labelProps().id}`}
-        aria-describedby={invalid() ? errorId : props.description ? descriptionId : undefined}
-        class="acme-select__trigger"
-      >
-        {/* The chosen option's label alone: the list's rows also hold a description and a
-            check, which do not belong in the field. */}
-        <span {...api().getValueTextProps()} id={valueId} class="acme-select__value">
-          {(multiple() ? selectedLabels(props.options, values.value()) : api().valueAsString) ||
-            props.placeholder}
-        </span>
-        <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
-      </button>
+      <div class="acme-select__control">
+        <button
+          {...triggerProps()}
+          aria-labelledby={`${valueId} ${labelProps().id}`}
+          aria-describedby={invalid() ? errorId : props.description ? descriptionId : undefined}
+          class="acme-select__trigger"
+        >
+          {/* The chosen option's label alone: the list's rows also hold a description and a
+              check, which do not belong in the field. */}
+          <span {...api().getValueTextProps()} id={valueId} class="acme-select__value">
+            {(multiple() ? selectedLabels(options(), values.value()) : api().valueAsString) ||
+              props.placeholder}
+          </span>
+          <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
+        </button>
+        <Show
+          when={
+            props.clearable &&
+            !props.disabled &&
+            (multiple() ? values.value().length > 0 : value.value() !== undefined)
+          }
+        >
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels().clear}
+            aria-labelledby={`${id}-clear ${labelProps().id}`}
+            onClick={(event) => {
+              if (multiple()) values.set([]);
+              else value.set(undefined);
+              props.onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            class="acme-select__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        </Show>
+      </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}
       <div class="acme-select__footer">
@@ -291,45 +327,72 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
               class="acme-select__content"
             >
               <div {...api().getListProps()} style={rows.style()} class="acme-select__list">
-                <For each={rows.items()}>
-                  {(option, offset) => {
-                    // Where the option is among them all, of which the list may draw only some.
-                    const index = () => rows.start() + offset();
-                    const ids = () => selectOptionIds(id, index());
-                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                    const textProps = createItemProps(() =>
-                      api().getItemTextProps({ item: option }),
-                    );
-                    const selected = createMemo(
-                      () => api().getItemState({ item: option }).selected,
-                    );
-                    return (
-                      // Named by its label alone, as the field shows it; the help line describes it.
-                      <div
-                        {...itemProps()}
-                        aria-labelledby={ids().label}
-                        aria-describedby={option.description ? ids().description : undefined}
-                        aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                        aria-setsize={rows.count()}
-                        class="acme-select__item"
-                      >
-                        <span class="acme-select__item-words">
-                          <span {...textProps()} id={ids().label} class="acme-select__item-label">
-                            {option.label}
-                          </span>
-                          <Show when={option.description}>
-                            <span id={ids().description} class="acme-select__item-description">
-                              {option.description}
-                            </span>
-                          </Show>
-                        </span>
-                        {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
-                        <Show when={selected()}>
-                          <Icon icon={check} size="sm" />
-                        </Show>
-                      </div>
-                    );
-                  }}
+                <For each={sections()} keyed={(section) => section.key}>
+                  {(section) => (
+                    <div
+                      role={section().label === undefined ? "presentation" : "group"}
+                      aria-labelledby={
+                        section().label === undefined ? undefined : optionGroupId(id, section())
+                      }
+                      class="acme-select__group"
+                    >
+                      <Show when={section().label !== undefined}>
+                        <div id={optionGroupId(id, section())} class="acme-select__group-label">
+                          {section().label}
+                        </div>
+                      </Show>
+                      <For each={section().rows} keyed={(row) => row.option}>
+                        {(row) => {
+                          // One row for one option, whatever else the list draws.
+                          const option = untrack(row).option;
+                          const index = () => row().index;
+                          const ids = () => selectOptionIds(id, index());
+                          const itemProps = createItemProps(() =>
+                            api().getItemProps({ item: option }),
+                          );
+                          const textProps = createItemProps(() =>
+                            api().getItemTextProps({ item: option }),
+                          );
+                          const selected = createMemo(
+                            () => api().getItemState({ item: option }).selected,
+                          );
+                          return (
+                            // Named by its label alone, as the field shows it; the help line describes it.
+                            <div
+                              {...itemProps()}
+                              aria-labelledby={ids().label}
+                              aria-describedby={option.description ? ids().description : undefined}
+                              aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                              aria-setsize={rows.count()}
+                              class="acme-select__item"
+                            >
+                              <span class="acme-select__item-words">
+                                <span
+                                  {...textProps()}
+                                  id={ids().label}
+                                  class="acme-select__item-label"
+                                >
+                                  {option.label}
+                                </span>
+                                <Show when={option.description}>
+                                  <span
+                                    id={ids().description}
+                                    class="acme-select__item-description"
+                                  >
+                                    {option.description}
+                                  </span>
+                                </Show>
+                              </span>
+                              {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
+                              <Show when={selected()}>
+                                <Icon icon={check} size="sm" />
+                              </Show>
+                            </div>
+                          );
+                        }}
+                      </For>
+                    </div>
+                  )}
                 </For>
               </div>
             </div>

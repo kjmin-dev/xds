@@ -34,6 +34,11 @@ export type DatePickerBaseProps = {
   previousLabel?: string;
   /** Names the button to the month after, as `previousLabel` does, from `nextMonth`. */
   nextLabel?: string;
+  /**
+   * Shows a control in the field that takes the day away, while there is one. It calls
+   * `onClear`; a field that the app keeps shows what the app then gives it.
+   */
+  clearable?: boolean;
   /** Formats dates and calendar headings in a fixed locale (avoids SSR locale mismatches). */
   locale?: string;
 };

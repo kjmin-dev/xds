@@ -21,6 +21,8 @@ public struct AcmeDateRangePicker: View {
     private let nextLabel: String?
     private let doneLabel: String?
     private let disabled: Bool
+    private let clearable: Bool
+    private let onClear: (() -> Void)?
     private let referenceToday: CalendarDate
 
     @State private var isOpen = false
@@ -48,7 +50,9 @@ public struct AcmeDateRangePicker: View {
         nextLabel: String? = nil,
         doneLabel: String? = nil,
         disabled: Bool = false,
-        today: CalendarDate = .today
+        clearable: Bool = false,
+        today: CalendarDate = .today,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self._value = value
@@ -65,6 +69,8 @@ public struct AcmeDateRangePicker: View {
         self.nextLabel = nextLabel
         self.doneLabel = doneLabel
         self.disabled = disabled
+        self.clearable = clearable
+        self.onClear = onClear
         self.referenceToday = today
     }
 
@@ -99,6 +105,15 @@ public struct AcmeDateRangePicker: View {
         return content
     }
 
+    /// What the control in the field does, while there is a choice to take away.
+    private var clear: (() -> Void)? {
+        guard clearable, value != nil else { return nil }
+        return {
+            value = nil
+            onClear?()
+        }
+    }
+
     public var body: some View {
         let placeholder = self.placeholder ?? labels.choose
         PickerTriggerField(
@@ -108,7 +123,8 @@ public struct AcmeDateRangePicker: View {
             description: description,
             error: error,
             disabled: disabled,
-            trailingIcon: .calendar
+            trailingIcon: .calendar,
+            clear: clear
         ) {
             draft = DateRangeDraft(value)
             opening = openingDay

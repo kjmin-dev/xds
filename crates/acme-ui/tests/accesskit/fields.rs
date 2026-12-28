@@ -19,14 +19,14 @@ use super::{Harness, all_nodes, middle_of};
 
 type Log<T> = Rc<RefCell<Vec<T>>>;
 
-fn press(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) {
+pub fn press(harness: &mut Harness, window: AnyWindowHandle, role: Role, label: &str) {
     let at = middle_of(harness, window, role, label);
     harness.click(window, at, 1);
     harness.settle(window, 2);
 }
 
 /// The names of the nodes of a role, in their order.
-fn named(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> {
+pub fn named(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> {
     let tree = harness.tree(window);
     all_nodes(&tree)
         .into_iter()
@@ -43,7 +43,7 @@ fn compose(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
     harness.settle(window, 2);
 }
 
-fn type_text(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
+pub fn type_text(harness: &mut Harness, window: AnyWindowHandle, text: &str) {
     harness.with_input(window, |field| field.replace_text_in_range(None, text));
     harness.settle(window, 2);
 }

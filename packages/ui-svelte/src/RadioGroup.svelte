@@ -85,7 +85,7 @@
           value={option.value}
           checked={option.value === control.current}
           defaultChecked={option.value === (control.controlled ? control.current : defaultValue)}
-          {disabled}
+          disabled={disabled || option.disabled}
           aria-labelledby={`${id}-${index}`}
           aria-describedby={[
             option.description ? `${id}-${index}-description` : undefined,

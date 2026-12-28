@@ -54,6 +54,13 @@ export type DatePickerProps = {
   error?: string | undefined;
   disabled?: boolean;
   /**
+   * Shows a control in the field that takes the day away, while there is one. It calls
+   * `onClear`; the field shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /** Called when the person takes the day away with the control of `clearable`. */
+  onClear?: (() => void) | undefined;
+  /**
    * Names the button that shows the month before, for a screen reader: `previousMonth` of
    * `Labels` unless set.
    */
@@ -86,6 +93,8 @@ export function DatePicker({
   description,
   error,
   disabled = false,
+  clearable = false,
+  onClear,
   previousLabel: givenPreviousLabel,
   nextLabel: givenNextLabel,
   defaultOpen = false,
@@ -107,6 +116,8 @@ export function DatePicker({
         description={description}
         error={error}
         disabled={disabled}
+        clearable={clearable}
+        onClear={onClear}
         open={calendar.open}
         onOpen={calendar.show}
       />

@@ -405,6 +405,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("menu.danger-text", ["menu.background", "menu.danger-background-hover"], TEXT),
     // On touch a menu is a bottom sheet, so its rows sit on the sheet's surface.
     ...on("menu.text", ["sheet.background"], TEXT),
+    ...on("text.secondary", ["sheet.background"], TEXT),
     ...on("menu.danger-text", ["sheet.background"], TEXT),
     ...on("menu.icon", ["sheet.background"], PART),
   ],

@@ -249,6 +249,7 @@ class FieldInput extends w.StatefulWidget {
     this.onEnter,
     this.onEscape,
     this.keepsFocus = false,
+    this.focusNode,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -290,6 +291,9 @@ class FieldInput extends w.StatefulWidget {
   /// Whether the input keeps the focus after [onSubmit], which a field of one line otherwise
   /// gives up with it.
   final bool keepsFocus;
+
+  /// The input's focus, for an owner that gives it back to the input. Its own otherwise.
+  final w.FocusNode? focusNode;
   @override
   w.State<FieldInput> createState() => _InputState();
 }
@@ -297,7 +301,8 @@ class FieldInput extends w.StatefulWidget {
 class _InputState extends w.State<FieldInput>
     implements w.TextSelectionGestureDetectorBuilderDelegate {
   late final controller = w.TextEditingController(text: widget.value);
-  late final focus = w.FocusNode(canRequestFocus: !widget.disabled)
+  late final focus = (widget.focusNode ?? w.FocusNode())
+    ..canRequestFocus = !widget.disabled
     ..addListener(_focusChanged);
   @override
   final editableTextKey = w.GlobalKey<w.EditableTextState>();
@@ -427,7 +432,7 @@ class _InputState extends w.State<FieldInput>
   @override
   void dispose() {
     focus.removeListener(_focusChanged);
-    focus.dispose();
+    if (focus != widget.focusNode) focus.dispose();
     controller.dispose();
     super.dispose();
   }

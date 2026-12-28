@@ -18,6 +18,16 @@ export type CommandPaletteBaseProps = {
   placeholder?: string;
   empty?: string;
   shortcut?: boolean;
+  /**
+   * False shows the commands as they are given, whatever is typed: for an app that searches by
+   * itself, such as on a server, as `onQueryChange` tells it what is typed.
+   */
+  filter?: boolean;
+  /**
+   * While the app gets the commands: an empty list says so, in place of saying that nothing
+   * matches. Commands that are already listed stay until others come.
+   */
+  loading?: boolean;
 };
 
 export const COMMAND_PALETTE_PARTS = {

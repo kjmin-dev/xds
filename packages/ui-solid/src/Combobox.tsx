@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { check, chevronsUpDown, x } from "@acme/tokens/icons";
+import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
@@ -11,13 +11,19 @@ import {
   isControlled,
   isVirtual,
   keepMatchedHighlight,
-  matchOptions,
   onFormReset,
   readCssPx,
   type SelectOption,
   selectOptionIds,
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
+  comboboxKnownOptions,
+  comboboxOptions,
+  createQueryTeller,
+  focusClearedField,
+  keepChosenLabel,
+  optionGroupId,
+  optionSections,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
@@ -43,6 +49,10 @@ export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Val
   RootProps & {
     onChange?: (value: Value) => void;
     onValuesChange?: (values: Value[]) => void;
+    /** Called when the person takes the choice away with the control of `clearable`. */
+    onClear?: () => void;
+    /** Called with what is in the field each time the person types, and with "" as the list closes. */
+    onQueryChange?: (query: string) => void;
   };
 
 /**
@@ -73,21 +83,37 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     onChange: (next) => props.onValuesChange?.([...next]),
   });
   let element: HTMLDivElement | undefined;
+  const filter = () => props.filter ?? true;
+  // What the chosen options were, for an app that lists only the answers to a search.
+  const known = new Map<string, SelectOption<Value>>();
+  const all = createMemo(() => {
+    const own = value.value();
+    const chosen = multiple() ? values.value() : own === undefined ? [] : [own];
+    return comboboxKnownOptions(props.options, chosen, known, filter());
+  });
   const ordered = createMemo(() =>
-    multiple() ? comboboxOrderedValues(props.options, values.value()) : [],
+    multiple() ? comboboxOrderedValues(all(), values.value()) : [],
   );
   const selectedTags = createMemo(() =>
-    multiple() ? comboboxSelectedOptions(props.options, ordered()) : [],
+    multiple() ? comboboxSelectedOptions(all(), ordered()) : [],
   );
+  const chosenLabel = () =>
+    multiple() ? "" : (all().find((option) => option.value === value.value())?.label ?? "");
   // What the person typed, which narrows the list. Choosing an option puts its label in the
   // field without narrowing it, so the list opens on every option again.
-  const [query, setQuery] = createSignal("");
-  const shown = createMemo(() => matchOptions(props.options, query()));
+  const [query, setOwnQuery] = createSignal("");
+  const tellQuery = createQueryTeller();
+  const setQuery = (next: string) => {
+    setOwnQuery(next);
+    tellQuery(next, props.onQueryChange);
+  };
+  const shown = createMemo(() => comboboxOptions(props.options, query(), filter()));
   const collection = createMemo(() =>
     combobox.collection<SelectOption<Value>>({
       items: shown(),
       itemToValue: (option) => option.value,
       itemToString: (option) => option.label,
+      isItemDisabled: (option) => option.disabled === true,
     }),
   );
   const scroller = createRowScroller();
@@ -110,8 +136,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         ? []
         : [value.value() as Value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      for (const item of details.items) known.set(item.value, item);
       if (multiple()) {
-        values.set(comboboxOrderedValues(props.options, details.value as Value[]));
+        const chosen = details.value as Value[];
+        values.set(
+          comboboxOrderedValues(
+            comboboxKnownOptions(props.options, chosen, known, filter()),
+            chosen,
+          ),
+        );
         setQuery("");
         return;
       }
@@ -152,10 +185,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           value.reset();
         }
       } else {
-        const chosen = isMultiple
-          ? ""
-          : (props.options.find((option) => option.value === untrack(value.value))?.label ?? "");
-        syncComboboxInput(element, chosen);
+        syncComboboxInput(element, untrack(chosenLabel));
         if (isMultiple) combobox.connect(service, normalizeProps).setInputValue("", "script");
       }
     }),
@@ -163,6 +193,12 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   createEffect(
     () => [api().open, api().highlightedValue, shown()] as const,
     () => keepMatchedHighlight(api(), shown()),
+  );
+  createEffect(
+    () => [filter(), api().open, api().inputValue, chosenLabel()] as const,
+    ([own, , , label]) => {
+      if (!own) keepChosenLabel(api(), label);
+    },
   );
   let content: HTMLDivElement | undefined;
   const rows = createVirtualRows(
@@ -173,13 +209,12 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     () => content,
     `.${PARTS.item}`,
   );
+  const sections = createMemo(() => optionSections(rows.items(), rows.start(), virtual()));
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const input = mergeProps(() => api().getInputProps(), {
     onBlur: () => {
-      const chosen = multiple()
-        ? ""
-        : (props.options.find((option) => option.value === value.value())?.label ?? "");
+      const chosen = chosenLabel();
       const now = combobox.connect(service, normalizeProps);
       if (now.inputValue !== chosen) now.setInputValue(chosen, "script");
       if (multiple()) setQuery("");
@@ -241,6 +276,31 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
             {renderInput()}
           </div>
         </Show>
+        <Show
+          when={
+            props.clearable &&
+            !props.disabled &&
+            (multiple() ? ordered().length > 0 : value.value() !== undefined)
+          }
+        >
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels().clear}
+            aria-labelledby={`${id}-clear ${api().getLabelProps().id}`}
+            onClick={(event) => {
+              if (multiple()) values.set([]);
+              else value.set(undefined);
+              setQuery("");
+              props.onClear?.();
+              api().setInputValue("", "script");
+              focusClearedField(event.currentTarget);
+            }}
+            class={PARTS.clear}
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        </Show>
         <Icon icon={chevronsUpDown} size="sm" class={PARTS.icon} />
       </div>
       <div class={PARTS.footer}>
@@ -285,54 +345,78 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
             {/* Keep the live region mounted so screen readers announce "No matches" when the
                 filter empties, and keep the listbox mounted so aria-controls never dangles. */}
             <div {...api().getEmptyProps()} class={shown().length === 0 ? PARTS.empty : "sr-only"}>
-              {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
+              {shown().length > 0
+                ? ""
+                : props.loading
+                  ? labels().stateLoading
+                  : (props.emptyLabel ?? labels().noMatches)}
             </div>
             <div
               {...api().getListProps()}
               aria-multiselectable={multiple() ? "true" : undefined}
+              aria-busy={props.loading ? "true" : undefined}
               hidden={shown().length === 0}
               style={rows.style()}
               class={PARTS.list}
             >
               <Show when={api().open}>
-                <For each={rows.items()}>
-                  {(option, offset) => {
-                    // Where the option is among the ones that match, of which the list may draw
-                    // only some.
-                    const index = () => rows.start() + offset();
-                    const ids = () => selectOptionIds(id, index());
-                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                    const textProps = createItemProps(() =>
-                      api().getItemTextProps({ item: option }),
-                    );
-                    const selected = createMemo(
-                      () => api().getItemState({ item: option }).selected,
-                    );
-                    return (
-                      <div
-                        {...itemProps()}
-                        aria-labelledby={ids().label}
-                        aria-describedby={option.description ? ids().description : undefined}
-                        aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                        aria-setsize={rows.count()}
-                        class={PARTS.item}
-                      >
-                        <span class={PARTS.itemWords}>
-                          <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
-                            {option.label}
-                          </span>
-                          <Show when={option.description}>
-                            <span id={ids().description} class={PARTS.itemDescription}>
-                              {option.description}
-                            </span>
-                          </Show>
-                        </span>
-                        <Show when={selected()}>
-                          <Icon icon={check} size="sm" />
-                        </Show>
-                      </div>
-                    );
-                  }}
+                <For each={sections()} keyed={(section) => section.key}>
+                  {(section) => (
+                    <div
+                      role={section().label === undefined ? "presentation" : "group"}
+                      aria-labelledby={
+                        section().label === undefined ? undefined : optionGroupId(id, section())
+                      }
+                      class={PARTS.group}
+                    >
+                      <Show when={section().label !== undefined}>
+                        <div id={optionGroupId(id, section())} class={PARTS.groupLabel}>
+                          {section().label}
+                        </div>
+                      </Show>
+                      <For each={section().rows} keyed={(row) => row.option}>
+                        {(row) => {
+                          // One row for one option, whatever else the list draws.
+                          const option = untrack(row).option;
+                          const index = () => row().index;
+                          const ids = () => selectOptionIds(id, index());
+                          const itemProps = createItemProps(() =>
+                            api().getItemProps({ item: option }),
+                          );
+                          const textProps = createItemProps(() =>
+                            api().getItemTextProps({ item: option }),
+                          );
+                          const selected = createMemo(
+                            () => api().getItemState({ item: option }).selected,
+                          );
+                          return (
+                            <div
+                              {...itemProps()}
+                              aria-labelledby={ids().label}
+                              aria-describedby={option.description ? ids().description : undefined}
+                              aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                              aria-setsize={rows.count()}
+                              class={PARTS.item}
+                            >
+                              <span class={PARTS.itemWords}>
+                                <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
+                                  {option.label}
+                                </span>
+                                <Show when={option.description}>
+                                  <span id={ids().description} class={PARTS.itemDescription}>
+                                    {option.description}
+                                  </span>
+                                </Show>
+                              </span>
+                              <Show when={selected()}>
+                                <Icon icon={check} size="sm" />
+                              </Show>
+                            </div>
+                          );
+                        }}
+                      </For>
+                    </div>
+                  )}
                 </For>
               </Show>
             </div>

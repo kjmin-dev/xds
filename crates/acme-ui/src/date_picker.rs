@@ -29,6 +29,7 @@ use gpui_kit::{
 
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::calendar_locale::CalendarLocale;
+use crate::choices::{ClearHandler, clear_room, field_clear, with_clear};
 use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 
 use crate::components::{
@@ -239,6 +240,8 @@ pub struct DatePicker {
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
     on_change: Option<DateHandler>,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
     default_open: bool,
     size: ControlSize,
 }
@@ -261,6 +264,8 @@ impl DatePicker {
             previous_label: None,
             next_label: None,
             on_change: None,
+            clearable: false,
+            on_clear: None,
             default_open: false,
             size: ControlSize::Md,
         }
@@ -329,6 +334,20 @@ impl DatePicker {
         self
     }
 
+    /// Shows a control in the field that takes the day away, while there is one. It calls
+    /// [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the day away with the control of `.clearable(true)`. Takes a
+    /// reference, so `cx.listener` fits.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
     /// Whether the calendar is open when the picker first appears, for a screenshot of the
     /// design preview. After that it opens and closes itself.
     pub(crate) const fn default_open(mut self, open: bool) -> Self {
@@ -349,6 +368,7 @@ impl crate::base::DatePickerBaseExt for DatePicker {
 #[derive(IntoElement)]
 struct DateField {
     id: ElementId,
+    focus: FocusHandle,
     label: SharedString,
     shown: Option<SharedString>,
     placeholder: Option<SharedString>,
@@ -356,6 +376,8 @@ struct DateField {
     invalid: bool,
     disabled: bool,
     size: ControlSize,
+    /// Whether the control that takes the choice away is over its end.
+    clearable: bool,
     open: bool,
 }
 
@@ -375,7 +397,7 @@ impl RenderOnce for DateField {
         let t = theme(cx);
         let c = palette(cx);
         let radius = px(t.radius.md);
-        let focus = focus_handle(&self.id, window, cx);
+        let focus = self.focus;
         let focused = !self.disabled && focus.is_focused(window);
         let (text, text_color) = match self.shown {
             Some(shown) => (shown, c.field_text),
@@ -413,6 +435,7 @@ impl RenderOnce for DateField {
                     .text_color(color(text_color))
                     .child(text),
             )
+            .when(self.clearable, |frame| frame.child(clear_room(t)))
             .child(
                 icon(tokens::Icon::Calendar)
                     .icon_size(IconSize::Sm)
@@ -1124,6 +1147,9 @@ pub struct CalendarField {
     pub previous_label: SharedString,
     pub next_label: SharedString,
     pub default_open: bool,
+    /// Whether a control in the field takes the choice away, and who hears of it.
+    pub clearable: bool,
+    pub on_clear: Option<ClearHandler>,
     pub choosing: Choosing,
 }
 
@@ -1134,8 +1160,21 @@ impl CalendarField {
         let c = palette(cx);
         let locale = CalendarLocale::system();
         let today = Local::now().date_naive();
+        let field_id: ElementId = (self.id.clone(), "field").into();
+        // Kept here, where the control over the field can give it the focus too.
+        let field_focus = focus_handle(&field_id, window, cx);
+        let clear = (self.clearable && !self.disabled && self.shown.is_some()).then(|| {
+            let on_clear = self.on_clear;
+            let empty = move |window: &mut Window, cx: &mut App| {
+                if let Some(on_clear) = &on_clear {
+                    on_clear(&(), window, cx);
+                }
+            };
+            field_clear(&self.id, &self.label, &field_focus, empty, window, cx)
+        });
         let field = DateField {
-            id: (self.id.clone(), "field").into(),
+            id: field_id,
+            focus: field_focus,
             label: self.label.clone(),
             shown: self.shown,
             placeholder: self.placeholder,
@@ -1143,6 +1182,7 @@ impl CalendarField {
             invalid: self.error.is_some(),
             disabled: self.disabled,
             size: self.size,
+            clearable: clear.is_some(),
             open: false,
         };
         let note_id: ElementId = (self.id.clone(), "note").into();
@@ -1195,7 +1235,7 @@ impl CalendarField {
             .gap(px(t.space.s1))
             .w_full()
             .child(field_label(self.label, self.disabled, t, c))
-            .child(control)
+            .child(with_clear(control, clear, t, dir))
             .children(field_note(note_id, self.error, self.description, t, c))
     }
 }
@@ -1219,6 +1259,8 @@ impl DatePicker {
             previous_label: self.previous_label.unwrap_or(labels.previous_month),
             next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,
+            clearable: self.clearable,
+            on_clear: self.on_clear,
             choosing: Choosing::Day {
                 value: self.value,
                 on_change: self.on_change,

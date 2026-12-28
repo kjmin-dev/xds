@@ -11,7 +11,7 @@
 // the month buttons and the focused day. The chosen day is selected for assistive technology,
 // and today is the current date.
 import { space } from "@acme/tokens";
-import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
 import {
   DATE_PICKER_NAV_CLASS,
   type DatePickerBaseProps,
@@ -27,6 +27,7 @@ import {
   keepDayFocused,
   readCssPx,
   underlayLayerStyle,
+  focusClearedField,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -48,7 +49,11 @@ type ClickHandler = (event: MouseEvent) => void;
 // out rather than with defineModel, as Select's is: the value may be left out, but a choice is
 // never undefined.
 const props = defineProps<DatePickerProps>();
-const emit = defineEmits<{ "update:value": [value: IsoDate] }>();
+const emit = defineEmits<{
+  "update:value": [value: IsoDate];
+  /** The person took the day away with the control of `clearable`. */
+  clear: [];
+}>();
 
 const id = useId();
 const ids = datePickerIds(id);
@@ -110,6 +115,10 @@ watch(
   () => keepDayFocused(api.value.open, surface.value),
   { flush: "post" },
 );
+const clear = (event: MouseEvent) => {
+  emit("clear");
+  focusClearedField(event.currentTarget as HTMLElement);
+};
 </script>
 
 <template>
@@ -123,6 +132,17 @@ watch(
           {{ value === undefined ? placeholder : formatDay(value, locale) }}
         </span>
         <Icon :icon="calendar" size="sm" class="text-acme-field-placeholder" />
+      </button>
+      <button
+        v-if="clearable && !disabled && value !== undefined"
+        :id="`${id}-clear`"
+        type="button"
+        :aria-label="labels.clear"
+        :aria-labelledby="`${id}-clear ${ids.label}`"
+        class="acme-date-picker__clear"
+        @click="clear"
+      >
+        <Icon :icon="circleX" size="sm" />
       </button>
     </div>
     <!-- One line under the box: the help, or the error in its place. The error stays mounted as

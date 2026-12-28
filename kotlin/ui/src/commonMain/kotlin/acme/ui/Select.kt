@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +48,9 @@ import androidx.compose.ui.unit.dp
  * One option of a [Select].
  *
  * @param description A second line under the label, in the list.
- * @param enabled False shows the option, and pressing it does nothing.
+ * @param enabled False shows the option, and neither a press nor a key chooses it.
+ * @param group The name this option and those of the same group are listed under, together, where
+ *   the first of them is given.
  */
 @Immutable
 class SelectOption<T>(
@@ -57,6 +58,7 @@ class SelectOption<T>(
     val label: String,
     val description: String? = null,
     val enabled: Boolean = true,
+    val group: String? = null,
 )
 
 /**
@@ -71,6 +73,8 @@ class SelectOption<T>(
  * @param placeholder Shown in the field while nothing is chosen.
  * @param description Help shown under the field. Replaced by `error` while there is one.
  * @param error What is wrong and how to fix it. Clear it when the value changes.
+ * @param clearable Shows a control in the field that takes the choice away, while there is one.
+ * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
 @Composable
 fun <T> Select(
@@ -83,8 +87,13 @@ fun <T> Select(
     description: String? = null,
     error: String? = null,
     enabled: Boolean = true,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
-    Select(label, options, value, onValueChange, modifier, placeholder, description, error, enabled, initiallyOpen = false)
+    Select(
+        label, options, value, onValueChange, modifier, placeholder, description, error, enabled,
+        initiallyOpen = false, clearable = clearable, onClear = onClear,
+    )
 }
 
 /**
@@ -95,6 +104,8 @@ fun <T> Select(
  *
  * @param values The `value`s of the chosen options.
  * @param onValuesChange Called with the chosen values, in the options' order.
+ * @param clearable Shows a control in the field that takes the choice away, while there is one.
+ * @param onClear Called when that control is pressed, after `onValuesChange` with no values.
  */
 @Composable
 fun <T> Select(
@@ -107,8 +118,13 @@ fun <T> Select(
     description: String? = null,
     error: String? = null,
     enabled: Boolean = true,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
-    Select(label, options, values, onValuesChange, modifier, placeholder, description, error, enabled, initiallyOpen = false)
+    Select(
+        label, options, values, onValuesChange, modifier, placeholder, description, error, enabled,
+        initiallyOpen = false, clearable = clearable, onClear = onClear,
+    )
 }
 
 /**
@@ -128,10 +144,14 @@ fun <T> SelectPickerField(
     enabled: Boolean,
     initiallyOpen: Boolean = false,
     fieldIcon: IconName = IconName.ChevronsUpDown,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     SelectField(
         label, options, chosen = { it == value }, multiple = false, onChoose = onValueChange,
         modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
+        // A value that names none of the options is a choice too, which can be taken away.
+        onClear = clearing(clearable && value != null, onClear),
     )
 }
 
@@ -152,10 +172,12 @@ internal fun <T> Select(
     enabled: Boolean,
     initiallyOpen: Boolean,
     fieldIcon: IconName = IconName.ChevronsUpDown,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     SelectPickerField(
         label, options, value, onValueChange,
-        modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
+        modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon, clearable, onClear,
     )
 }
 
@@ -172,11 +194,17 @@ internal fun <T> Select(
     error: String?,
     enabled: Boolean,
     initiallyOpen: Boolean,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     SelectField(
         label, options, chosen = { it in values }, multiple = true,
-        onChoose = { option -> onValuesChange(toggledValues(options, values, option)) },
+        onChoose = { option -> onValuesChange(toggledValues(listedOptions(options), values, option)) },
         modifier, placeholder, description, error, enabled, initiallyOpen, IconName.ChevronsUpDown,
+        onClear = clearing(clearable && options.any { it.value in values }) {
+            onValuesChange(emptySet())
+            onClear?.invoke()
+        },
     )
 }
 
@@ -195,11 +223,12 @@ internal fun <T> toggledValues(options: List<SelectOption<T>>, values: Set<T>, o
  * @param chosen Whether an option's value is chosen.
  * @param multiple Each option is a check box, and choosing one leaves the list open.
  * @param onChoose Called with the value of the option pressed.
+ * @param onClear Takes the choice away. Null while there is nothing to take away.
  */
 @Composable
 private fun <T> SelectField(
     label: String,
-    options: List<SelectOption<T>>,
+    given: List<SelectOption<T>>,
     chosen: (T) -> Boolean,
     multiple: Boolean,
     onChoose: (T) -> Unit,
@@ -210,7 +239,9 @@ private fun <T> SelectField(
     enabled: Boolean,
     initiallyOpen: Boolean,
     fieldIcon: IconName,
+    onClear: (() -> Unit)?,
 ) {
+    val options = remember(given) { listedOptions(given) }
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     val density = LocalDensity.current
@@ -243,7 +274,17 @@ private fun <T> SelectField(
         // The field carries the label for a screen reader, which would otherwise hear it twice.
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
         // The list's popup lines up with this box, so it holds the field and nothing else.
-        Box(Modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) {
+        ClearableField(
+            label = label,
+            onClear = onClear?.takeIf { enabled }?.let { clear ->
+                {
+                    // The control goes with the choice, and the focus with it.
+                    runCatching { triggerFocus.requestFocus() }
+                    clear()
+                }
+            },
+            modifier = Modifier.onSizeChanged { width = with(density) { it.width.toDp() } },
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -284,12 +325,20 @@ private fun <T> SelectField(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
+                if (onClear != null && enabled) ClearRoom()
                 Icon(fieldIcon, size = IconSize.Sm, color = colors.fieldPlaceholder)
             }
-            val enabledItems = remember(options) { options.map { it.enabled } }
+            val lines = remember(options) { listLines(options) }
+            // The keys stop at the options that can be chosen, and at no group's name.
+            val enabledItems = remember(options, lines) {
+                lines.map { it is ListLine.Option && options[it.place].enabled }
+            }
             val selected = options.map { chosen(it.value) }
             val initialFocus = remember(options, selected) {
-                initialFocusedIndex(enabled = enabledItems, selected = selected)
+                initialFocusedIndex(
+                    enabled = enabledItems,
+                    selected = lines.map { it is ListLine.Option && selected[it.place] },
+                )
             }
             // A list of options, each selected or not, rather than a menu of buttons. One of
             // several check boxes is not one of a group of which a single one is selected.
@@ -304,7 +353,14 @@ private fun <T> SelectField(
                 initialFocus = initialFocus,
                 width = width,
                 listModifier = listModifier,
-            ) { index, compact, rowModifier ->
+            ) { line, compact, rowModifier ->
+                val index = when (val at = lines[line]) {
+                    is ListLine.Option -> at.place
+                    is ListLine.Group -> {
+                        GroupLine(at.name, first = line == 0, compact, rowModifier)
+                        return@MenuList
+                    }
+                }
                 val option = options[index]
                 MenuRow(
                     label = option.label,

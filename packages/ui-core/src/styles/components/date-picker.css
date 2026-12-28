@@ -110,6 +110,46 @@
     color: var(--acme-color-field-placeholder);
   }
 
+  .acme-date-picker__control {
+    position: relative;
+  }
+
+  /* The control that takes the choice away, over the field's end, before its icon. */
+  .acme-date-picker__clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--acme-space-3) + var(--acme-size-icon-sm) + var(--acme-space-1));
+    margin-block: auto;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-target-min);
+    height: var(--acme-size-target-min);
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-full);
+    background: transparent;
+    color: var(--acme-color-field-placeholder);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .acme-date-picker__clear:hover {
+      color: var(--acme-color-field-text);
+    }
+  }
+
+  .acme-date-picker__clear:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+  }
+
+  /* Room for it at the end of what the field shows. */
+  .acme-date-picker__control:has(> .acme-date-picker__clear) .acme-date-picker__value {
+    margin-inline-end: calc(var(--acme-size-target-min) + var(--acme-space-1));
+  }
+
   .acme-date-picker__footer {
     display: flex;
     align-items: baseline;

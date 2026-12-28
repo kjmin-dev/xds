@@ -2,6 +2,7 @@
 //! share, the pointer's own and the finger's own.
 
 pub mod buttons;
+mod choices;
 pub mod controls;
 pub mod data_nav;
 pub mod feedback;

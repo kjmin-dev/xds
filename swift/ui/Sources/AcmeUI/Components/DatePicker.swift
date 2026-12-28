@@ -65,6 +65,8 @@ public struct AcmeDatePicker: View {
     private let previousLabel: String?
     private let nextLabel: String?
     private let disabled: Bool
+    private let clearable: Bool
+    private let onClear: (() -> Void)?
     private let referenceToday: CalendarDate
 
     @State private var isOpen = false
@@ -86,7 +88,9 @@ public struct AcmeDatePicker: View {
         previousLabel: String? = nil,
         nextLabel: String? = nil,
         disabled: Bool = false,
-        today: CalendarDate = .today
+        clearable: Bool = false,
+        today: CalendarDate = .today,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self._value = value
@@ -98,10 +102,21 @@ public struct AcmeDatePicker: View {
         self.previousLabel = previousLabel
         self.nextLabel = nextLabel
         self.disabled = disabled
+        self.clearable = clearable
+        self.onClear = onClear
         self.referenceToday = today
         self._displayedMonth = State(
             initialValue: (value.wrappedValue ?? today).clamped(min: min, max: max)
         )
+    }
+
+    /// What the control in the field does, while there is a choice to take away.
+    private var clear: (() -> Void)? {
+        guard clearable, value != nil else { return nil }
+        return {
+            value = nil
+            onClear?()
+        }
     }
 
     public var body: some View {
@@ -113,7 +128,8 @@ public struct AcmeDatePicker: View {
             description: description,
             error: error,
             disabled: disabled,
-            trailingIcon: .calendar
+            trailingIcon: .calendar,
+            clear: clear
         ) {
             displayedMonth = (value ?? referenceToday).clamped(min: minDate, max: maxDate)
             isOpen = true

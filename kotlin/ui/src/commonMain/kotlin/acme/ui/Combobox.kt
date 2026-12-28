@@ -89,6 +89,15 @@ import androidx.compose.ui.window.PopupProperties
  * @param description Help shown under the field. Replaced by `error` while there is one.
  * @param error What is wrong and how to fix it. Clear it when the value changes.
  * @param emptyLabel Said in the list when no option matches: `noMatches` of [Labels] unless set.
+ * @param clearable Shows a control in the field that takes the choice away, while there is one.
+ * @param onClear Called when that control is pressed. The app is the one that takes it away.
+ * @param filter False lists the options as they are given, whatever is typed, for an app that
+ *   searches by itself, such as on a server. An option chosen from an earlier answer keeps its
+ *   label in the field.
+ * @param loading While the app gets the options: an empty list says so, with `stateLoading` of
+ *   [Labels], in place of saying that nothing matches. Options already listed stay.
+ * @param onQueryChange Called with what is typed, once each time it changes, and with "" once the
+ *   list has closed.
  */
 @Composable
 fun <T> Combobox(
@@ -102,8 +111,18 @@ fun <T> Combobox(
     error: String? = null,
     enabled: Boolean = true,
     emptyLabel: String = LocalLabels.current.noMatches,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
+    filter: Boolean = true,
+    loading: Boolean = false,
+    onQueryChange: ((String) -> Unit)? = null,
 ) {
-    Combobox(label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyLabel, initialQuery = null)
+    Combobox(
+        label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyLabel,
+        initialQuery = null,
+        clear = clearing(clearable && value != null, onClear),
+        search = ComboboxSearch(filter, loading, onQueryChange),
+    )
 }
 
 /**
@@ -113,6 +132,15 @@ fun <T> Combobox(
  * @param values The `value`s of the chosen options.
  * @param onValuesChange Called with the chosen values, in [options]' order.
  * @param emptyLabel Said in the list when no option matches: `noMatches` of [Labels] unless set.
+ * @param clearable Shows a control in the field that takes the choice away, while there is one.
+ * @param onClear Called when that control is pressed, after `onValuesChange` with no values.
+ * @param filter False lists the options as they are given, whatever is typed, for an app that
+ *   searches by itself, such as on a server. An option chosen from an earlier answer keeps its
+ *   label in the field, and the values are in the order they were chosen.
+ * @param loading While the app gets the options: an empty list says so, with `stateLoading` of
+ *   [Labels], in place of saying that nothing matches. Options already listed stay.
+ * @param onQueryChange Called with what is typed, once each time it changes, and with "" once the
+ *   list has closed.
  */
 @Composable
 fun <T> Combobox(
@@ -126,6 +154,11 @@ fun <T> Combobox(
     error: String? = null,
     emptyLabel: String? = null,
     enabled: Boolean = true,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
+    filter: Boolean = true,
+    loading: Boolean = false,
+    onQueryChange: ((String) -> Unit)? = null,
 ) {
     val resolvedEmptyLabel = emptyLabel ?: LocalLabels.current.noMatches
     Combobox(
@@ -140,7 +173,72 @@ fun <T> Combobox(
         emptyLabel = resolvedEmptyLabel,
         enabled = enabled,
         initialQuery = null,
+        clear = clearing(clearable && values.isNotEmpty()) {
+            onValuesChange(emptyList())
+            onClear?.invoke()
+        },
+        search = ComboboxSearch(filter, loading, onQueryChange),
     )
+}
+
+/**
+ * How a combobox's options are searched.
+ *
+ * @param filter Whether the list does it. Otherwise the app does, as [onQueryChange] tells it.
+ */
+class ComboboxSearch(
+    val filter: Boolean = true,
+    val loading: Boolean = false,
+    val onQueryChange: ((String) -> Unit)? = null,
+)
+
+/** What a combobox keeps of the app's search while it is shown. */
+class ComboboxMemory<T> {
+    // What the options chosen from an earlier answer were.
+    private val known = mutableMapOf<T, SelectOption<T>>()
+
+    // What the app was last told is typed.
+    private var told = ""
+
+    fun choose(option: SelectOption<T>) {
+        known[option.value] = option
+    }
+
+    /**
+     * The options behind the chosen [values]. With [filter] they are among [options], in their
+     * order. Without it the app lists only what answers a search, so they are in the order they
+     * were chosen, and one that is no longer listed is what it was; one that never was is named by
+     * its value. The same as the web's `comboboxKnownOptions`.
+     */
+    fun chosen(options: List<SelectOption<T>>, values: List<T>, filter: Boolean): List<SelectOption<T>> {
+        if (filter) return options.filter { it.value in values }
+        return values.distinct().map { value ->
+            options.firstOrNull { it.value == value }?.also(::choose)
+                ?: known[value]
+                ?: SelectOption(value, value.toString())
+        }
+    }
+
+    /** Tells the app what is typed, once each time it changes. */
+    fun tell(query: String, onQueryChange: ((String) -> Unit)?) {
+        if (query == told) return
+        told = query
+        onQueryChange?.invoke(query)
+    }
+}
+
+/** What the list shows for what is typed: the options that match, or all where the app searches. */
+private fun <T> comboboxOptions(options: List<SelectOption<T>>, query: String, filter: Boolean): List<SelectOption<T>> =
+    listedOptions(if (filter) matchOptions(options, query) else options)
+
+/**
+ * Where the option that Enter chooses is among [shown]: the one the keys have [reached], or while
+ * the person is [typing] the first that can be chosen, also of an answer that comes later.
+ */
+private fun <T> activeOption(shown: List<SelectOption<T>>, reached: SelectOption<T>?, typing: Boolean): Int? {
+    val place = if (reached == null) -1 else shown.indexOfFirst { it.enabled && it.value == reached.value }
+    return place.takeIf { it >= 0 }
+        ?: if (typing) shown.indexOfFirst { it.enabled }.takeIf { it >= 0 } else null
 }
 
 /** @param initialQuery Starts with this typed and the list open, for drawing it into an image. */
@@ -157,11 +255,21 @@ internal fun <T> Combobox(
     enabled: Boolean,
     emptyLabel: String,
     initialQuery: String?,
+    clear: (() -> Unit)? = null,
+    search: ComboboxSearch = ComboboxSearch(),
 ) {
+    val emptyText = if (search.loading) LocalLabels.current.stateLoading else emptyLabel
+    val clearEnabled = clear?.takeIf { enabled }
     if (LocalInput.current == Input.Pointer) {
-        TypedCombobox(label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyLabel, initialQuery)
+        TypedCombobox(
+            label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyText,
+            initialQuery, clearEnabled, search,
+        )
     } else {
-        SheetCombobox(label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyLabel, initialQuery)
+        SheetCombobox(
+            label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyText,
+            initialQuery, clearEnabled, search,
+        )
     }
 }
 
@@ -179,20 +287,35 @@ internal fun <T> Combobox(
     emptyLabel: String,
     enabled: Boolean,
     initialQuery: String?,
+    clear: (() -> Unit)? = null,
+    search: ComboboxSearch = ComboboxSearch(),
 ) {
+    val emptyText = if (search.loading) LocalLabels.current.stateLoading else emptyLabel
+    val clearEnabled = clear?.takeIf { enabled }
     if (LocalInput.current == Input.Pointer) {
-        TypedMultiCombobox(label, options, values, onValuesChange, modifier, placeholder, description, error, emptyLabel, enabled, initialQuery)
+        TypedMultiCombobox(
+            label, options, values, onValuesChange, modifier, placeholder, description, error, emptyText, enabled,
+            initialQuery, clearEnabled, search,
+        )
     } else {
-        SheetMultiCombobox(label, options, values, onValuesChange, modifier, placeholder, description, error, emptyLabel, enabled, initialQuery)
+        SheetMultiCombobox(
+            label, options, values, onValuesChange, modifier, placeholder, description, error, emptyText, enabled,
+            initialQuery, clearEnabled, search,
+        )
     }
 }
 
-/** Returns [values] with [value] toggled in [options]' order. */
+/**
+ * Returns [values] with [value] toggled in [options]' order, or without [filter] in the order they
+ * were chosen: the app may not list them all.
+ */
 internal fun <T> toggleComboboxValues(
     options: List<SelectOption<T>>,
     values: List<T>,
     value: T,
+    filter: Boolean = true,
 ): List<T> {
+    if (!filter) return if (value in values) values - value else values + value
     val current = values.toSet()
     val next = if (value in current) current - value else current + value
     return options.map { it.value }.distinct().filter { it in next }
@@ -241,32 +364,42 @@ private fun <T> TypedCombobox(
     enabled: Boolean,
     emptyLabel: String,
     initialQuery: String?,
+    clear: (() -> Unit)?,
+    search: ComboboxSearch,
 ) {
     val colors = LocalColors.current
     val density = LocalDensity.current
-    val chosenLabel = options.firstOrNull { it.value == value }?.label.orEmpty()
-    // What the field holds: the chosen label, until the person types. Typing narrows the list.
-    var text by remember(chosenLabel) { mutableStateOf(initialQuery ?: chosenLabel) }
+    val memory = remember { ComboboxMemory<T>() }
+    val chosenLabel = remember(options, value, search.filter) {
+        memory.chosen(options, listOfNotNull(value), search.filter).firstOrNull()?.label.orEmpty()
+    }
+    // What the person typed, which the field holds in place of the chosen label until it loses the
+    // focus or an option is chosen.
+    var typed by remember { mutableStateOf(initialQuery) }
+    val text = typed ?: chosenLabel
     val edit = remember { FieldEdit(text) }
+    // Whether what is typed narrows the list: not once the list has closed.
     var typing by remember { mutableStateOf(initialQuery != null) }
     var open by remember { mutableStateOf(initialQuery != null) }
-    var highlighted by remember { mutableStateOf<Int?>(null) }
+    var highlighted by remember { mutableStateOf<SelectOption<T>?>(null) }
+    val field = remember { FocusRequester() }
     var hadFocus by remember { mutableStateOf(false) }
     var width by remember { mutableStateOf(0.dp) }
     LaunchedEffect(enabled) {
         if (!enabled) open = false
     }
-    val shown = remember(options, text, typing) { if (typing) matchOptions(options, text) else options }
-    // As the person types, the first match is the one Enter chooses.
-    val active = highlighted?.takeIf { it in shown.indices && shown[it].enabled }
-        ?: if (typing) shown.indexOfFirst { it.enabled }.takeIf { it >= 0 } else null
-    val choose = { option: SelectOption<T> ->
-        onValueChange(option.value)
-        text = option.label
-        typing = false
-        open = false
-        highlighted = null
+    // Once the list has closed, and not as it closes: a press in the field closes the popup and
+    // opens it again, and what is typed goes on narrowing it.
+    LaunchedEffect(open) {
+        if (!open) {
+            typing = false
+            memory.tell("", search.onQueryChange)
+        }
     }
+    val query = if (typing) text else ""
+    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    // As the person types, the first match is the one Enter chooses.
+    val active = activeOption(shown, highlighted, typing)
     val close = {
         open = false
         highlighted = null
@@ -274,17 +407,23 @@ private fun <T> TypedCombobox(
     val restore = {
         close()
         typing = false
-        text = chosenLabel
+        typed = null
+    }
+    val choose = { option: SelectOption<T> ->
+        memory.choose(option)
+        onValueChange(option.value)
+        restore()
     }
 
     FieldFrame(
         label = label,
         value = text,
         onValueChange = { next ->
-            text = next
+            typed = next
             typing = true
             open = true
             highlighted = null
+            memory.tell(next, search.onQueryChange)
         },
         modifier = modifier.onSizeChanged { width = with(density) { it.width.toDp() } },
         labelShown = true,
@@ -297,13 +436,27 @@ private fun <T> TypedCombobox(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         onSubmit = { active?.let { choose(shown[it]) } },
         leading = null,
-        trailing = { Icon(IconName.ChevronsUpDown, size = IconSize.Sm) },
+        trailing = {
+            FieldEnd(
+                label,
+                clear?.let {
+                    {
+                        restore()
+                        // The control goes with the choice, and the focus with it.
+                        field.requestFocus()
+                        it()
+                    }
+                },
+                onPress = close,
+            )
+        },
         multiline = false,
         rows = 1,
         maxLength = null,
         accessibleState = active?.takeIf { open && it in shown.indices }?.let { shown[it].label }
             ?: chosenLabel.takeIf { it.isNotEmpty() },
         inputModifier = Modifier
+            .focusRequester(field)
             .onFocusChanged {
                 // Compose reports the state as the field first appears too: only leaving counts.
                 if (hadFocus && !it.hasFocus) restore()
@@ -329,7 +482,7 @@ private fun <T> TypedCombobox(
                             open = true
                         } else {
                             val step = if (event.key == Key.DirectionDown) FocusStep.Next else FocusStep.Previous
-                            highlighted = moveEnabledIndex(active, enabledRows, step) ?: active
+                            highlighted = (moveEnabledIndex(active, enabledRows, step) ?: active)?.let(shown::get)
                         }
                         true
                     }
@@ -387,6 +540,33 @@ private fun <T> TypedCombobox(
     )
 }
 
+/**
+ * What is at the end of a field that opens its list on a press: the control that empties it, while
+ * there is a [clear], and the icon.
+ *
+ * @param onPress Undoes what the field did for a press on the control, which it hears first.
+ */
+@Composable
+private fun FieldEnd(label: String, clear: (() -> Unit)?, onPress: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s1), verticalAlignment = Alignment.CenterVertically) {
+        if (clear != null) {
+            ClearControl(
+                label = label,
+                onClick = clear,
+                modifier = Modifier.pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Press) onPress()
+                        }
+                    }
+                },
+            )
+        }
+        Icon(IconName.ChevronsUpDown, size = IconSize.Sm)
+    }
+}
+
 /** The rows of the matches, or what says there are none, on a menu's surface. */
 @Composable
 private fun <T> ComboboxList(
@@ -431,7 +611,11 @@ private fun <T> ComboboxList(
                 style = Typography.detail.resolved(colors.textSecondary),
             )
         }
-        shown.forEachIndexed { index, option ->
+        listLines(shown).forEachIndexed { line, at ->
+            if (at is ListLine.Group) GroupLine(at.name, first = line == 0, compact)
+            if (at !is ListLine.Option) return@forEachIndexed
+            val index = at.place
+            val option = shown[index]
             MenuRow(
                 label = option.label,
                 onClick = { onChoose(option) },
@@ -463,69 +647,83 @@ private fun <T> SheetCombobox(
     enabled: Boolean,
     emptyLabel: String,
     initialQuery: String?,
+    clear: (() -> Unit)?,
+    search: ComboboxSearch,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     var open by remember { mutableStateOf(initialQuery != null) }
     var query by remember { mutableStateOf(initialQuery.orEmpty()) }
-    LaunchedEffect(enabled) {
-        if (!enabled) open = false
-    }
+    val memory = remember { ComboboxMemory<T>() }
     val close = {
         open = false
         // The sheet opens on every option again.
         query = ""
+        memory.tell("", search.onQueryChange)
     }
-    val chosenLabel = options.firstOrNull { it.value == value }?.label
-    val shown = remember(options, query) { matchOptions(options, query) }
-    val search = remember { FocusRequester() }
+    LaunchedEffect(enabled) {
+        if (!enabled) close()
+    }
+    val chosenLabel = remember(options, value, search.filter) {
+        memory.chosen(options, listOfNotNull(value), search.filter).firstOrNull()?.label
+    }
+    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val choose = { option: SelectOption<T> ->
+        memory.choose(option)
+        onValueChange(option.value)
+        close()
+    }
+    val searchFocus = remember { FocusRequester() }
     LaunchedEffect(open) {
         // Not for an image of it: there is no keyboard to bring up.
-        if (open && initialQuery == null) search.requestFocus()
+        if (open && initialQuery == null) searchFocus.requestFocus()
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = sizes.controlMd)
-                .fieldBox(colors, RoundedCornerShape(Radius.md), enabled, open, invalid = error != null)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.DropdownList,
-                    onClick = { open = true },
-                )
-                .clearAndSetSemantics {
-                    desktopAccessibleDescription(label, state = chosenLabel, error = error)
-                    if (chosenLabel != null) stateDescription = chosenLabel
-                    if (open) {
-                        collapse { close(); true }
-                    } else if (enabled) {
-                        expand { open = true; true }
+        ClearableField(label, clear) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = sizes.controlMd)
+                    .fieldBox(colors, RoundedCornerShape(Radius.md), enabled, open, invalid = error != null)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.DropdownList,
+                        onClick = { open = true },
+                    )
+                    .clearAndSetSemantics {
+                        desktopAccessibleDescription(label, state = chosenLabel, error = error)
+                        if (chosenLabel != null) stateDescription = chosenLabel
+                        if (open) {
+                            collapse { close(); true }
+                        } else if (enabled) {
+                            expand { open = true; true }
+                        }
+                        if (error != null) error(error)
                     }
-                    if (error != null) error(error)
-                }
-                .padding(horizontal = Space.s3),
-            horizontalArrangement = Arrangement.spacedBy(Space.s2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                text = chosenLabel ?: placeholder.orEmpty(),
-                modifier = Modifier.weight(1f),
-                style = Typography.body.resolved(
-                    when {
-                        chosenLabel == null -> colors.fieldPlaceholder
-                        enabled -> colors.fieldText
-                        else -> colors.textDisabled
-                    },
-                ),
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
-            Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                    .padding(horizontal = Space.s3),
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = chosenLabel ?: placeholder.orEmpty(),
+                    modifier = Modifier.weight(1f),
+                    style = Typography.body.resolved(
+                        when {
+                            chosenLabel == null -> colors.fieldPlaceholder
+                            enabled -> colors.fieldText
+                            else -> colors.textDisabled
+                        },
+                    ),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+                if (clear != null) ClearRoom()
+                Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+            }
         }
         FieldHelp(error, description)
     }
@@ -533,14 +731,14 @@ private fun <T> SheetCombobox(
         SearchField(
             label = label,
             value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.focusRequester(search),
+            onValueChange = {
+                query = it
+                memory.tell(it, search.onQueryChange)
+            },
+            modifier = Modifier.focusRequester(searchFocus),
             placeholder = placeholder,
             onSubmit = {
-                shown.firstOrNull { it.enabled }?.let {
-                    onValueChange(it.value)
-                    close()
-                }
+                shown.firstOrNull { it.enabled }?.let(choose)
             },
         )
         ComboboxList(
@@ -551,10 +749,7 @@ private fun <T> SheetCombobox(
             highlighted = null,
             compact = false,
             multiple = false,
-            onChoose = {
-                onValueChange(it.value)
-                close()
-            },
+            onChoose = choose,
         )
     }
 }
@@ -572,24 +767,38 @@ private fun <T> TypedMultiCombobox(
     emptyLabel: String,
     enabled: Boolean,
     initialQuery: String?,
+    clear: (() -> Unit)?,
+    search: ComboboxSearch,
 ) {
     val density = LocalDensity.current
-    val chosenOptions = options.filter { it.value in values }
+    val memory = remember { ComboboxMemory<T>() }
+    val chosenOptions = remember(options, values, search.filter) { memory.chosen(options, values, search.filter) }
     val chosenLabels = chosenOptions.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
-    var query by remember { mutableStateOf(initialQuery.orEmpty()) }
-    val edit = remember { FieldEdit(query) }
+    var text by remember { mutableStateOf(initialQuery.orEmpty()) }
+    val edit = remember { FieldEdit(text) }
+    // Whether what is typed narrows the list: not once the list has closed.
+    var typing by remember { mutableStateOf(initialQuery != null) }
     var open by remember { mutableStateOf(initialQuery != null) }
-    var highlighted by remember { mutableStateOf<Int?>(null) }
+    var highlighted by remember { mutableStateOf<SelectOption<T>?>(null) }
+    val field = remember { FocusRequester() }
     var hadFocus by remember { mutableStateOf(false) }
     var width by remember { mutableStateOf(0.dp) }
     LaunchedEffect(enabled) {
         if (!enabled) open = false
     }
-    val shown = remember(options, query) { matchOptions(options, query) }
-    val active = highlighted?.takeIf { it in shown.indices && shown[it].enabled }
-        ?: if (query.isNotEmpty()) shown.indexOfFirst { it.enabled }.takeIf { it >= 0 } else null
+    // As in a combobox of one: once the list has closed, and not as it closes.
+    LaunchedEffect(open) {
+        if (!open) {
+            typing = false
+            memory.tell("", search.onQueryChange)
+        }
+    }
+    val query = if (typing) text else ""
+    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val active = activeOption(shown, highlighted, typing = query.isNotEmpty())
     val toggleOption = { option: SelectOption<T> ->
-        onValuesChange(toggleComboboxValues(options, values, option.value))
+        memory.choose(option)
+        onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
     }
     val close = {
         open = false
@@ -597,7 +806,7 @@ private fun <T> TypedMultiCombobox(
     }
     val reset = {
         close()
-        query = ""
+        text = ""
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
@@ -607,17 +816,19 @@ private fun <T> TypedMultiCombobox(
                 chosen = chosenOptions,
                 enabled = enabled,
                 onRemove = { removed ->
-                    onValuesChange(options.map { it.value }.distinct().filter { it in values && it != removed.value })
+                    onValuesChange(chosenOptions.map { it.value }.distinct() - removed.value)
                 },
             )
         }
         FieldFrame(
             label = label,
-            value = query,
+            value = text,
             onValueChange = { next ->
-                query = next
+                text = next
+                typing = true
                 open = true
                 highlighted = null
+                memory.tell(next, search.onQueryChange)
             },
             modifier = Modifier.onSizeChanged { width = with(density) { it.width.toDp() } },
             labelShown = false,
@@ -630,13 +841,27 @@ private fun <T> TypedMultiCombobox(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onSubmit = { active?.let { toggleOption(shown[it]) } },
             leading = null,
-            trailing = { Icon(IconName.ChevronsUpDown, size = IconSize.Sm) },
+            trailing = {
+                FieldEnd(
+                    label,
+                    clear?.let {
+                        {
+                            reset()
+                            // The control goes with the choice, and the focus with it.
+                            field.requestFocus()
+                            it()
+                        }
+                    },
+                    onPress = close,
+                )
+            },
             multiline = false,
             rows = 1,
             maxLength = null,
             accessibleState = active?.takeIf { open && it in shown.indices }?.let { shown[it].label }
                 ?: chosenLabels,
             inputModifier = Modifier
+                .focusRequester(field)
                 .onFocusChanged {
                     if (hadFocus && !it.hasFocus) reset()
                     hadFocus = it.hasFocus
@@ -659,7 +884,7 @@ private fun <T> TypedMultiCombobox(
                                 open = true
                             } else {
                                 val step = if (event.key == Key.DirectionDown) FocusStep.Next else FocusStep.Previous
-                                highlighted = moveEnabledIndex(active, enabledRows, step) ?: active
+                                highlighted = (moveEnabledIndex(active, enabledRows, step) ?: active)?.let(shown::get)
                             }
                             true
                         }
@@ -728,78 +953,86 @@ private fun <T> SheetMultiCombobox(
     emptyLabel: String,
     enabled: Boolean,
     initialQuery: String?,
+    clear: (() -> Unit)?,
+    search: ComboboxSearch,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     var open by remember { mutableStateOf(initialQuery != null) }
     var query by remember { mutableStateOf(initialQuery.orEmpty()) }
-    LaunchedEffect(enabled) {
-        if (!enabled) open = false
-    }
+    val memory = remember { ComboboxMemory<T>() }
     val close = {
         open = false
         query = ""
+        memory.tell("", search.onQueryChange)
     }
-    val chosenOptions = options.filter { it.value in values }
+    LaunchedEffect(enabled) {
+        if (!enabled) close()
+    }
+    val chosenOptions = remember(options, values, search.filter) { memory.chosen(options, values, search.filter) }
     val chosenLabels = chosenOptions.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
-    val shown = remember(options, query) { matchOptions(options, query) }
-    val search = remember { FocusRequester() }
+    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val searchFocus = remember { FocusRequester() }
     val toggleOption = { option: SelectOption<T> ->
-        onValuesChange(toggleComboboxValues(options, values, option.value))
+        memory.choose(option)
+        onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
     }
     LaunchedEffect(open) {
-        if (open && initialQuery == null) search.requestFocus()
+        if (open && initialQuery == null) searchFocus.requestFocus()
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = sizes.controlMd)
-                .fieldBox(colors, RoundedCornerShape(Radius.md), enabled, open, invalid = error != null)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.DropdownList,
-                    onClick = { open = true },
-                )
-                .clearAndSetSemantics {
-                    desktopAccessibleDescription(label, state = chosenLabels, error = error)
-                    if (chosenLabels != null) stateDescription = chosenLabels
-                    if (open) {
-                        collapse { close(); true }
-                    } else if (enabled) {
-                        expand { open = true; true }
+        ClearableField(label, clear) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = sizes.controlMd)
+                    .fieldBox(colors, RoundedCornerShape(Radius.md), enabled, open, invalid = error != null)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.DropdownList,
+                        onClick = { open = true },
+                    )
+                    .clearAndSetSemantics {
+                        desktopAccessibleDescription(label, state = chosenLabels, error = error)
+                        if (chosenLabels != null) stateDescription = chosenLabels
+                        if (open) {
+                            collapse { close(); true }
+                        } else if (enabled) {
+                            expand { open = true; true }
+                        }
+                        if (error != null) error(error)
                     }
-                    if (error != null) error(error)
-                }
-                .padding(horizontal = Space.s3),
-            horizontalArrangement = Arrangement.spacedBy(Space.s2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                text = chosenLabels ?: placeholder.orEmpty(),
-                modifier = Modifier.weight(1f),
-                style = Typography.body.resolved(
-                    when {
-                        chosenLabels == null -> colors.fieldPlaceholder
-                        enabled -> colors.fieldText
-                        else -> colors.textDisabled
-                    },
-                ),
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
-            Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                    .padding(horizontal = Space.s3),
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = chosenLabels ?: placeholder.orEmpty(),
+                    modifier = Modifier.weight(1f),
+                    style = Typography.body.resolved(
+                        when {
+                            chosenLabels == null -> colors.fieldPlaceholder
+                            enabled -> colors.fieldText
+                            else -> colors.textDisabled
+                        },
+                    ),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+                if (clear != null) ClearRoom()
+                Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+            }
         }
         if (chosenOptions.isNotEmpty()) {
             ComboboxTags(
                 chosen = chosenOptions,
                 enabled = enabled,
                 onRemove = { removed ->
-                    onValuesChange(options.map { it.value }.distinct().filter { it in values && it != removed.value })
+                    onValuesChange(chosenOptions.map { it.value }.distinct() - removed.value)
                 },
             )
         }
@@ -809,8 +1042,11 @@ private fun <T> SheetMultiCombobox(
         SearchField(
             label = label,
             value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.focusRequester(search),
+            onValueChange = {
+                query = it
+                memory.tell(it, search.onQueryChange)
+            },
+            modifier = Modifier.focusRequester(searchFocus),
             placeholder = placeholder,
             onSubmit = {
                 shown.firstOrNull { it.enabled }?.let { toggleOption(it) }

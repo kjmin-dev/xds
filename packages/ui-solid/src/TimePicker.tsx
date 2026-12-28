@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { check, clock } from "@acme/tokens/icons";
+import { check, circleX, clock } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -15,6 +15,7 @@ import {
   timePickerIds,
   timePickerLocale,
   underlayLayerStyle,
+  focusClearedField,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
@@ -22,6 +23,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { createControllable, resetWithForm } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -36,6 +38,8 @@ export type TimePickerProps = TimePickerBaseProps &
   RootProps & {
     /** Called with the chosen time, as `HH:MM` on a 24-hour clock. */
     onChange?: (value: IsoTime) => void;
+    /** Called when the person takes the time away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -52,6 +56,7 @@ type KeyHandler = (event: KeyboardEvent) => void;
  */
 export function TimePicker(props: TimePickerProps) {
   const id = createUniqueId();
+  const labels = useLabels();
   const ids = timePickerIds(id);
   const invalid = () => props.error !== undefined;
   const controlled = () => isControlled(props, "value");
@@ -180,17 +185,35 @@ export function TimePicker(props: TimePickerProps) {
       <span {...labelProps()} class="acme-time-picker__label">
         {props.label}
       </span>
-      <button
-        {...triggerProps()}
-        aria-labelledby={`${ids.value} ${labelProps().id}`}
-        aria-describedby={invalid() ? ids.error : props.description ? ids.description : undefined}
-        class="acme-time-picker__trigger"
-      >
-        <span {...api().getValueTextProps()} id={ids.value} class="acme-time-picker__value">
-          {api().valueAsString || props.placeholder}
-        </span>
-        <Icon icon={clock} size="sm" class="text-acme-field-placeholder" />
-      </button>
+      <div class="acme-time-picker__control">
+        <button
+          {...triggerProps()}
+          aria-labelledby={`${ids.value} ${labelProps().id}`}
+          aria-describedby={invalid() ? ids.error : props.description ? ids.description : undefined}
+          class="acme-time-picker__trigger"
+        >
+          <span {...api().getValueTextProps()} id={ids.value} class="acme-time-picker__value">
+            {api().valueAsString || props.placeholder}
+          </span>
+          <Icon icon={clock} size="sm" class="text-acme-field-placeholder" />
+        </button>
+        <Show when={props.clearable && !props.disabled && value.value() !== undefined}>
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels().clear}
+            aria-labelledby={`${id}-clear ${labelProps().id}`}
+            onClick={(event) => {
+              value.set(undefined);
+              props.onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            class="acme-time-picker__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        </Show>
+      </div>
       <div class="acme-time-picker__footer">
         <Show when={!invalid() && props.description}>
           <span id={ids.description} class="acme-time-picker__description">

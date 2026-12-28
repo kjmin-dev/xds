@@ -238,10 +238,14 @@ export {
 export {
   COMBOBOX_PARTS,
   type ComboboxBaseProps,
+  comboboxKnownOptions,
+  comboboxOptions,
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
+  createQueryTeller,
   foldText,
+  keepChosenLabel,
   keepMatchedHighlight,
   matchOptions,
   shouldRemoveLastComboboxTag,
@@ -394,6 +398,7 @@ export {
 } from "./file-upload.ts";
 export {
   captureFocusOrigin,
+  focusClearedField,
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
@@ -630,6 +635,10 @@ export {
 export {
   hiddenSelectOptions,
   keepSubmittedAfterReset,
+  listedOptions,
+  optionGroupId,
+  type OptionSection,
+  optionSections,
   orderedValues,
   type SelectBaseProps,
   type SelectOption,

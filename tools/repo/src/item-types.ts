@@ -91,9 +91,15 @@ export const CLIENTS: Client[] = [
   { id: "rust-nsh", roots: ["crates/acme-ui-nsh/src/components"], files: /\.rs$/, read: rust },
 ];
 
-/** The fields a client's type does not have as the contract does, by `<client> <type>`. */
+/**
+ * Where a client's type is not the contract's, by `<client> <type>`: a field it lacks or has
+ * besides, or a name of its own, `as`.
+ */
 export type Gaps = Readonly<
-  Record<string, { missing?: readonly string[]; more?: readonly string[]; why: string }>
+  Record<
+    string,
+    { as?: string; missing?: readonly string[]; more?: readonly string[]; why: string }
+  >
 >;
 
 export function typeProblems(
@@ -107,13 +113,13 @@ export function typeProblems(
       for (const { id, read } of CLIENTS) {
         const has = id === "web" ? "web-react" in component.clients : id in component.clients;
         if (!has) continue;
-        const { missing = [], more = [] } = gaps[`${id} ${type}`] ?? {};
+        const { as = type, missing = [], more = [] } = gaps[`${id} ${type}`] ?? {};
         const expected = [
           ...Object.keys(fields).filter((field) => !missing.includes(field)),
           ...more,
         ].toSorted();
-        const actual = read(sources[id] ?? "", type)?.toSorted();
-        if (!actual) problems.push(`${id} has no type ${type} (${component.name})`);
+        const actual = read(sources[id] ?? "", as)?.toSorted();
+        if (!actual) problems.push(`${id} has no type ${as} (${component.name})`);
         else if (actual.join() !== expected.join()) {
           problems.push(
             `${id} ${type} has ${actual.join(", ")}; the contract ${expected.join(", ")}`,

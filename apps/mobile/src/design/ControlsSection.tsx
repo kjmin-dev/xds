@@ -53,6 +53,20 @@ const LANGUAGES = [
   { value: "ja", label: "日本語" },
 ] as const;
 
+// The rooms of a building by floor, one of them closed.
+const ROOMS = [
+  { value: "maple", label: "Maple", group: "First floor" },
+  {
+    value: "cedar",
+    label: "Cedar",
+    description: "Closed for repairs",
+    disabled: true,
+    group: "First floor",
+  },
+  { value: "birch", label: "Birch", group: "Second floor" },
+  { value: "elm", label: "Elm", group: "Second floor" },
+];
+
 const TIME_ZONES = [
   { value: "seoul", label: "Seoul", description: "UTC+9" },
   { value: "berlin", label: "Berlin", description: "UTC+1" },
@@ -86,6 +100,7 @@ export function ControlsSection({
   const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
   const [city, setCity] = useState<string>("lisbon");
   const [destinations, setDestinations] = useState<readonly string[]>(["berlin", "seoul"]);
+  const [room, setRoom] = useState<string | undefined>("maple");
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
   // not change from one day to the next.
   const [due, setDue] = useState<IsoDate>("2026-03-10");
@@ -147,6 +162,15 @@ export function ControlsSection({
         multiple
         values={destinations}
         onValuesChange={setDestinations}
+      />
+      <Select
+        label="Meeting room"
+        placeholder="Choose a room"
+        options={ROOMS}
+        value={room}
+        onChange={setRoom}
+        clearable
+        onClear={() => setRoom(undefined)}
       />
       <Select label="Currency" options={CURRENCIES} value="krw" onChange={() => {}} disabled />
       <DatePicker

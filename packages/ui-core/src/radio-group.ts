@@ -3,6 +3,8 @@ export type RadioOption<Value extends string = string> = {
   label: string;
   /** A line of help under the label. */
   description?: string;
+  /** Shown and not to be chosen; the arrow keys pass over it. */
+  disabled?: boolean;
 };
 
 /** RadioGroup's props in every framework, short of `onChange`. */

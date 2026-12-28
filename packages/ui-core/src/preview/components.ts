@@ -180,10 +180,13 @@ interface Own<N, At> {
   Combobox: ComboboxBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;
+    onClear?: () => void;
+    onQueryChange?: (query: string) => void;
   };
   CommandPalette: CommandPaletteBaseProps & {
     onOpenChange?: (open: boolean) => void;
     onSelect?: (id: string) => void;
+    onQueryChange?: (query: string) => void;
   };
   Conversation: ConversationBaseProps & {
     children?: N;
@@ -193,8 +196,14 @@ interface Own<N, At> {
   };
   CopyButton: CopyButtonBaseProps & { onCopy?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
-  DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
-  DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
+  DatePicker: DatePickerBaseProps & {
+    onChange: (value: IsoDate) => void;
+    onClear?: () => void;
+  };
+  DateRangePicker: DateRangePickerBaseProps & {
+    onChange: (value: DateRange) => void;
+    onClear?: () => void;
+  };
   DateTimePicker: DateTimePickerBaseProps & { onValueChange?: (value: string) => void };
   DescriptionList: DescriptionListBaseProps;
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
@@ -272,6 +281,7 @@ interface Own<N, At> {
   Select: SelectBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;
+    onClear?: () => void;
   };
   Sidebar: SidebarBaseProps & { onChange: (value: string) => void; header?: N; footer?: N };
   Skeleton: SkeletonBaseProps;
@@ -313,7 +323,10 @@ interface Own<N, At> {
       trailing?: N;
     };
   Thumbnail: ThumbnailBaseProps;
-  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
+  TimePicker: TimePickerBaseProps & {
+    onChange?: (value: IsoTime) => void;
+    onClear?: () => void;
+  };
   Timeline: TimelineBaseProps;
   Toast: ToastBaseProps & { onClose: () => void };
   // The data's toasts have no action: an action's handler would be a function in the state.

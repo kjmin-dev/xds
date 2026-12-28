@@ -1,7 +1,8 @@
 import { space } from "@acme/tokens";
-import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
 import {
   classes,
+  focusClearedField,
   DATE_PICKER_NAV_CLASS,
   type DatePickerBaseProps,
   datePickerContentAttrs,
@@ -34,6 +35,8 @@ export type { IsoDate } from "@acme/ui-core";
 export type DatePickerProps = DatePickerBaseProps &
   RootProps & {
     onChange: (value: IsoDate) => void;
+    /** Called when the person takes the day away with the control of `clearable`. */
+    onClear?: () => void;
   };
 
 /**
@@ -49,8 +52,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * the month buttons and the focused day. The chosen day is selected for assistive technology,
  * and today is the current date.
  */
-export function DatePicker({ onChange, className, style, ...props }: DatePickerProps) {
-  const { label, value, placeholder, description, error, name, disabled } = props;
+export function DatePicker({ onChange, onClear, className, style, ...props }: DatePickerProps) {
+  const { label, value, placeholder, description, error, name, disabled, clearable } = props;
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
@@ -109,6 +112,21 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
           </span>
           <Icon icon={calendar} size="sm" className="text-acme-field-placeholder" />
         </button>
+        {clearable && !disabled && value !== undefined && (
+          <button
+            type="button"
+            id={`${id}-clear`}
+            aria-label={labels.clear}
+            aria-labelledby={`${id}-clear ${ids.label}`}
+            onClick={(event) => {
+              onClear?.();
+              focusClearedField(event.currentTarget);
+            }}
+            className="acme-date-picker__clear"
+          >
+            <Icon icon={circleX} size="sm" />
+          </button>
+        )}
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}

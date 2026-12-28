@@ -16,6 +16,7 @@ import {
   revealCommand,
   rootPart,
   trackPointerFocus,
+  createQueryTeller,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -40,6 +41,11 @@ export type CommandPaletteProps = CommandPaletteBaseProps &
   RootProps & {
     onOpenChange?: (open: boolean) => void;
     onSelect?: (id: string) => void;
+    /**
+     * Called with what is in the field each time the person types, and with "" as the palette
+     * opens again, where its field is empty.
+     */
+    onQueryChange?: (query: string) => void;
   };
 
 const ROOT = rootPart("CommandPalette");
@@ -51,6 +57,7 @@ const ROOT = rootPart("CommandPalette");
 export function CommandPalette(props: CommandPaletteProps) {
   const labels = useLabels();
   const [query, setQuery] = createSignal("");
+  const tellQuery = createQueryTeller();
   const [activeIndex, setActiveIndex] = createSignal(0);
   const listId = createUniqueId();
   const id = createUniqueId();
@@ -58,8 +65,11 @@ export function CommandPalette(props: CommandPaletteProps) {
   let surface: HTMLDivElement | undefined;
   let opener: HTMLElement | null = null;
 
-  const emptyText = () => props.empty ?? labels().noMatches;
-  const filtered = createMemo(() => (props.open ? filterCommands(props.commands, query()) : []));
+  const emptyText = () =>
+    props.loading ? labels().stateLoading : (props.empty ?? labels().noMatches);
+  const filtered = createMemo(() =>
+    props.open ? filterCommands(props.commands, (props.filter ?? true) ? query() : "") : [],
+  );
   const groups = createMemo(() => (props.open ? groupCommands(filtered()) : []));
   // Key groups by their primitive label so filtering keeps existing group and item DOM nodes
   // mounted instead of recreating them when `groupCommands` returns fresh wrapper objects.
@@ -109,6 +119,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       if (!isOpen) return;
       opener = captureFocusOrigin(surface);
       setQuery("");
+      tellQuery("", props.onQueryChange);
       setActiveIndex(firstEnabledCommandIndex(props.commands));
       return keepComposedEscape();
     },
@@ -179,6 +190,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                   value={query()}
                   onInput={(event) => {
                     setQuery(event.currentTarget.value);
+                    tellQuery(event.currentTarget.value, props.onQueryChange);
                     setActiveIndex(0);
                     revealCommand(listId);
                   }}
@@ -188,6 +200,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                 id={listId}
                 role="listbox"
                 aria-label={props.label}
+                aria-busy={props.loading ? "true" : undefined}
                 class={COMMAND_PALETTE_PARTS.list}
               >
                 <Show

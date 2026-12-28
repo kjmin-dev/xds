@@ -3819,10 +3819,19 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "multiple": {
             "type": "boolean"
           },
           "defaultOpen": {
+            "type": "boolean"
+          },
+          "filter": {
+            "type": "boolean"
+          },
+          "loading": {
             "type": "boolean"
           }
         },
@@ -3832,6 +3841,33 @@
           },
           "onValuesChange": {
             "type": "(values: string[]) => void"
+          },
+          "onClear": {
+            "type": "() => void"
+          },
+          "onQueryChange": {
+            "type": "(query: string) => void"
+          }
+        },
+        "types": {
+          "SelectOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "group": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3995,6 +4031,24 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "adapts",
+          "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -4078,6 +4132,18 @@
             "web"
           ],
           "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
+        },
+        "clears": {
+          "note": "A control in the field takes the choice away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
+        "leavesTheSearchToTheApp": {
+          "note": "With `filter` off it lists what the app gives, whatever is typed, and `onQueryChange` tells the app what is typed, once each time it changes. An empty list says `stateLoading` from Labels while `loading`, and that nothing matches otherwise. It is \"\" again once the list closes. An option that was chosen from an earlier answer keeps its name in the field."
+        },
+        "groupsOptions": {
+          "note": "The options with the same `group` are listed together under its name, where the first of them is given, and assistive technology hears the group. Those without one have no name over them."
+        },
+        "skipsDisabledOptions": {
+          "note": "A disabled option is shown, is said to be disabled, cannot be chosen, and is passed over by the keys."
         }
       }
     },
@@ -4118,6 +4184,12 @@
           },
           "shortcut": {
             "type": "boolean"
+          },
+          "filter": {
+            "type": "boolean"
+          },
+          "loading": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -4126,6 +4198,9 @@
           },
           "onSelect": {
             "type": "(id: string) => void"
+          },
+          "onQueryChange": {
+            "type": "(query: string) => void"
           }
         },
         "types": {
@@ -4293,6 +4368,9 @@
             "web"
           ],
           "note": "As the arrow keys move the highlight out of view the list follows it, and a pointer at rest over the list does not take it back."
+        },
+        "leavesTheSearchToTheApp": {
+          "note": "With `filter` off it lists what the app gives, whatever is typed, and `onQueryChange` tells the app what is typed, once each time it changes. An empty list says `stateLoading` from Labels while `loading`, and that nothing matches otherwise. It is \"\" again as the palette opens."
         }
       },
       "differences": [
@@ -4787,6 +4865,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "defaultOpen": {
             "type": "boolean"
           },
@@ -4797,6 +4878,9 @@
         "events": {
           "onChange": {
             "type": "(value: date) => void"
+          },
+          "onClear": {
+            "type": "() => void"
           }
         }
       },
@@ -4864,6 +4948,9 @@
             "web"
           ],
           "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
+        },
+        "clears": {
+          "note": "A control in the field takes the day away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
         }
       },
       "differences": [
@@ -4926,6 +5013,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -5052,6 +5147,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "defaultOpen": {
             "type": "boolean"
           },
@@ -5062,6 +5160,9 @@
         "events": {
           "onChange": {
             "type": "(value: dateRange) => void"
+          },
+          "onClear": {
+            "type": "() => void"
           }
         }
       },
@@ -5227,6 +5328,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -5327,6 +5436,9 @@
             "dart-flutter",
             "ios-swiftui"
           ]
+        },
+        "clears": {
+          "note": "A control in the field takes the range away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
         }
       }
     },
@@ -10816,6 +10928,24 @@
           "onChange": {
             "type": "(value: string) => void"
           }
+        },
+        "types": {
+          "RadioOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "states": [
@@ -10911,6 +11041,11 @@
         },
         "value": "value",
         "checks": "error"
+      },
+      "behaviors": {
+        "skipsDisabledOptions": {
+          "note": "A disabled option is shown, is said to be disabled, cannot be chosen, and is passed over by the keys."
+        }
       },
       "differences": [
         {
@@ -12002,6 +12137,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "multiple": {
             "type": "boolean"
           },
@@ -12015,6 +12153,30 @@
           },
           "onValuesChange": {
             "type": "(values: string[]) => void"
+          },
+          "onClear": {
+            "type": "() => void"
+          }
+        },
+        "types": {
+          "SelectOption": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "description": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "group": {
+              "type": "string"
+            }
           }
         }
       },
@@ -12073,6 +12235,17 @@
         "ios-swiftui": {
           "source": "swift/ui/Sources/AcmeUI/Components/Select.swift",
           "symbol": "AcmeSelect"
+        }
+      },
+      "behaviors": {
+        "clears": {
+          "note": "A control in the field takes the choice away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
+        "groupsOptions": {
+          "note": "The options with the same `group` are listed together under its name, where the first of them is given, and assistive technology hears the group. Those without one have no name over them."
+        },
+        "skipsDisabledOptions": {
+          "note": "A disabled option is shown, is said to be disabled, cannot be chosen, and is passed over by the keys."
         }
       },
       "differences": [
@@ -12174,6 +12347,24 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "adapts",
+          "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -16502,6 +16693,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "defaultOpen": {
             "type": "boolean"
           }
@@ -16509,6 +16703,9 @@
         "events": {
           "onChange": {
             "type": "(value: time) => void"
+          },
+          "onClear": {
+            "type": "() => void"
           }
         }
       },
@@ -16575,6 +16772,9 @@
             "web"
           ],
           "note": "A form submits nothing for it while it is `disabled`, as for a disabled field of the browser."
+        },
+        "clears": {
+          "note": "A control in the field takes the time away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
         }
       },
       "differences": [
@@ -16668,6 +16868,14 @@
           ],
           "kind": "adapts",
           "note": "Without one of the app's own, the field shows `choose` from Labels on SwiftUI, and how a value is written on NSH (`YYYY-MM-DD`, `HH:MM`), until something is chosen. Elsewhere it is empty."
+        },
+        {
+          "option": "clearable",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
         }
       ],
       "a2ui": {
@@ -18308,7 +18516,12 @@
     "clear": {
       "default": "Clear",
       "components": [
-        "SearchField"
+        "Combobox",
+        "DatePicker",
+        "DateRangePicker",
+        "SearchField",
+        "Select",
+        "TimePicker"
       ]
     },
     "close": {
@@ -18759,6 +18972,8 @@
       "default": "Loading",
       "components": [
         "Button",
+        "Combobox",
+        "CommandPalette",
         "IconButton"
       ]
     },

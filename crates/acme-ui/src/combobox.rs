@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -21,9 +22,18 @@ use gpui_kit::{
 };
 
 use crate::a11y::NodeFlags;
+use crate::a11y::a11y_disabled;
 use crate::a11y::a11y_flags;
 use crate::a11y::a11y_live;
 use crate::base::ext::*;
+use crate::choices::ClearHandler;
+use crate::choices::ListLine;
+use crate::choices::ListLines;
+use crate::choices::clear_control;
+use crate::choices::clear_name;
+use crate::choices::group_line;
+use crate::choices::sort_by_group;
+use crate::choices::step_options;
 use crate::components::ControlSize;
 use crate::components::TextField;
 use crate::components::field_frame;
@@ -36,7 +46,6 @@ use crate::controls::Step;
 use crate::controls::ValueHandler;
 use crate::controls::composes;
 use crate::controls::icon;
-use crate::controls::move_index;
 use crate::controls::removable_tag;
 use crate::direction::DirectionalExt as _;
 use crate::direction::direction;
@@ -162,26 +171,56 @@ impl Matches {
     }
 }
 
-/// Selected values normalized to `options` order, deduplicated and filtered to known options.
-fn ordered_values(options: &[SelectOption], values: &[SharedString]) -> Vec<SharedString> {
-    if values.is_empty() {
-        return Vec::new();
+/// The options behind the chosen `values`. With `filter` they are among `options`, in their
+/// order. Without it the app lists only what answers a search, so they are in the order they were
+/// chosen, and one that is no longer listed is as `known` has it, from when it was; one that never
+/// was is named by its value. The same as the web's `comboboxKnownOptions`.
+fn chosen_options(
+    options: &[SelectOption],
+    values: &[SharedString],
+    known: &mut HashMap<SharedString, SelectOption>,
+    filter: bool,
+) -> Vec<SelectOption> {
+    if filter {
+        let chosen: HashSet<&SharedString> = values.iter().collect();
+        return options
+            .iter()
+            .filter(|option| chosen.contains(option.option_value()))
+            .cloned()
+            .collect();
     }
-    let chosen: HashSet<&SharedString> = values.iter().collect();
-    options
+    values
         .iter()
-        .filter(|option| chosen.contains(option.option_value()))
-        .map(|option| option.option_value().clone())
+        .map(|value| {
+            let listed = options.iter().find(|option| option.option_value() == value);
+            if let Some(option) = listed {
+                known.insert(value.clone(), option.clone());
+            }
+            listed
+                .or_else(|| known.get(value))
+                .cloned()
+                .unwrap_or_else(|| SelectOption::new(value.clone(), value.clone()))
+        })
         .collect()
 }
 
-/// Toggles `value` inside `values`, returning the updated selection in `options` order.
+/// Toggles `value` inside `values`, returning the updated selection in `options` order, or
+/// without `filter` in the order they were chosen: the app may not list them all.
 fn toggle_value(
     options: &[SelectOption],
     values: &[SharedString],
     value: &SharedString,
+    filter: bool,
 ) -> Vec<SharedString> {
     let had = values.contains(value);
+    if !filter {
+        return values
+            .iter()
+            .filter(|chosen| *chosen != value)
+            .chain((!had).then_some(value))
+            .cloned()
+            .collect();
+    }
     let mut chosen: HashSet<&SharedString> = values.iter().collect();
     if had {
         chosen.remove(value);
@@ -201,8 +240,8 @@ struct ComboState {
     /// The person has typed since the field last showed the chosen label: the list is narrowed.
     typing: bool,
     open: bool,
-    /// The row the arrow keys reached, by its place among those shown.
-    highlighted: Option<usize>,
+    /// The option the arrow keys reached, by its value: its place changes with what is listed.
+    highlighted: Option<SharedString>,
     /// The chosen option's label, which the field goes back to.
     chosen: SharedString,
     /// Where the field was last drawn, which the list is placed under and as wide as.
@@ -211,35 +250,96 @@ struct ComboState {
     matches: RefCell<Matches>,
     /// Where the rows of a long list are, which draws only those in view (`virtual_rows`).
     rows: VirtualList,
+    /// Whether the list searches by itself.
+    filter: bool,
+    /// What the options chosen from an earlier answer of the app's search were.
+    known: HashMap<SharedString, SelectOption>,
+    on_query_change: Option<ValueHandler>,
+    /// What the app was last told is typed.
+    told: SharedString,
     _subscription: Subscription,
 }
 
 impl ComboState {
-    /// The places of the options the list shows, and the row among them that Enter chooses: the
-    /// one the arrow keys reached, or the first match while the person types. Read when a key is
+    /// The places of the options the list shows, group by group, and the row among them that Enter
+    /// chooses: the one the arrow keys reached, or the first that can be chosen while the person
+    /// types. Read when a key is
     /// pressed, since a key can come before the frame that shows what the last one did.
     fn rows(&self, options: &[SelectOption], cx: &App) -> (Rc<[usize]>, Option<usize>) {
         let query = self.input.read(cx).value();
-        let shown = self
+        let searches = self.typing && self.filter;
+        let mut shown = self
             .matches
             .borrow_mut()
-            .of(options, if self.typing { &query } else { "" });
-        let active = self
-            .highlighted
-            .filter(|row| *row < shown.len())
-            .or_else(|| (self.typing && !shown.is_empty()).then_some(0));
+            .of(options, if searches { &query } else { "" });
+        if options.iter().any(|option| option.option_group().is_some()) {
+            let mut listed = shown.to_vec();
+            sort_by_group(&mut listed, |&index| options[index].option_group().cloned());
+            shown = listed.into();
+        }
+        let reached = self.highlighted.as_ref().and_then(|value| {
+            shown.iter().position(|&index| {
+                let option = &options[index];
+                option.option_value() == value && !option.option_disabled()
+            })
+        });
+        let active = reached.or_else(|| {
+            self.typing
+                .then(|| step_options(options, &shown, None, Step::First))
+                .flatten()
+        });
         (shown, active)
     }
 
-    /// Scrolls the list to the row the highlight moved to, among `shown` rows.
-    fn reveal(&self, row: usize, shown: usize, cx: &App) {
-        if shown >= VIRTUAL_ROWS_FROM {
+    /// Opens the list, or moves the highlight of an open one and scrolls to it.
+    fn step(&mut self, options: &[SelectOption], step: Step, cx: &mut Context<Self>) {
+        cx.notify();
+        if !self.open {
+            self.open = true;
+            return;
+        }
+        let (shown, active) = self.rows(options, cx);
+        let Some(row) = step_options(options, &shown, active, step) else {
+            return;
+        };
+        self.highlighted = Some(options[shown[row]].option_value().clone());
+        let line = ListLines::new(shown.iter().map(|&index| options[index].option_group()));
+        let line = line.line_of(row);
+        if shown.len() >= VIRTUAL_ROWS_FROM {
             let t = theme(cx);
             self.rows
-                .reveal(row, &self.scroll, px(t.space.s1 + t.border.width_thin));
+                .reveal(line, &self.scroll, px(t.space.s1 + t.border.width_thin));
         } else {
-            self.scroll.scroll_to_item(row);
+            self.scroll.scroll_to_item(line);
         }
+    }
+
+    /// Tells the app what is typed, once each time it changes: nothing, once the list closed or
+    /// an option was chosen. After what is going on has ended, so that the app may read and
+    /// change anything, also when this is called while the field is drawn.
+    fn tell(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let query = if self.typing {
+            self.input.read(cx).value()
+        } else {
+            SharedString::default()
+        };
+        if query == self.told {
+            return;
+        }
+        self.told = query.clone();
+        if let Some(handler) = self.on_query_change.clone() {
+            window.defer(cx, move |window, cx| handler(&query, window, cx));
+        }
+    }
+
+    /// Empties the field, whether the list is open or not.
+    fn empty(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.typing = false;
+        self.highlighted = None;
+        self.input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.tell(window, cx);
+        cx.notify();
     }
 
     fn restore(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -249,6 +349,7 @@ impl ComboState {
         let chosen = self.chosen.clone();
         self.input
             .update(cx, |input, cx| input.set_value(chosen, window, cx));
+        self.tell(window, cx);
         cx.notify();
     }
 }
@@ -262,6 +363,13 @@ impl ComboState {
 /// and leaving the field puts back the chosen option's label (or clears the search query in
 /// multiple mode): only an option can be chosen. When nothing matches, the list says so, with
 /// `no_matches` from the registered labels unless given `.empty_label`.
+///
+/// Options with the same [`group`](SelectOption::group) are listed together under its name, among
+/// those that match, and a [`disabled`](SelectOption::disabled) one is shown and passed over.
+///
+/// An app that searches by itself, such as on a server, turns [`filter`](Self::filter) off, gives
+/// the options that answer what [`on_query_change`](Self::on_query_change) told it, and says with
+/// [`loading`](Self::loading) that an answer is on its way.
 ///
 /// The combobox keeps its own input state, keyed by its id.
 #[derive(IntoElement)]
@@ -280,6 +388,11 @@ pub struct Combobox {
     disabled: bool,
     on_change: Option<ValueHandler>,
     on_values_change: Option<ValuesHandler>,
+    clearable: bool,
+    on_clear: Option<ClearHandler>,
+    filter: bool,
+    loading: bool,
+    on_query_change: Option<ValueHandler>,
 }
 
 impl Combobox {
@@ -304,6 +417,11 @@ impl Combobox {
             disabled: false,
             on_change: None,
             on_values_change: None,
+            clearable: false,
+            on_clear: None,
+            filter: true,
+            loading: false,
+            on_query_change: None,
         }
     }
 
@@ -379,6 +497,46 @@ impl Combobox {
         self.on_values_change = Some(Rc::new(handler));
         self
     }
+
+    /// Shows a control in the field that takes the choice away, while there is one. It calls
+    /// [`on_clear`](Self::on_clear).
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    /// Called when the person takes the choice away with the control of `.clearable(true)`,
+    /// after `on_values_change` with no values in a combobox of several. The handler decides, so
+    /// it is the one that stops giving a value. Takes a reference, so `cx.listener` fits.
+    pub fn on_clear(mut self, handler: impl Fn(&(), &mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
+    }
+
+    /// `false` lists the options as they are given, whatever is typed, for an app that searches
+    /// by itself. An option chosen from an earlier answer then keeps its label in the field, and
+    /// its place among the values, which are in the order they were chosen.
+    pub const fn filter(mut self, filter: bool) -> Self {
+        self.filter = filter;
+        self
+    }
+
+    /// While the app gets the options: an empty list says so, with `state_loading` from the
+    /// labels, in place of saying that nothing matches. Options already listed stay.
+    pub const fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Called with what is typed, once each time it changes, and with nothing once the list has
+    /// closed. Takes a reference, so `cx.listener` fits.
+    pub fn on_query_change(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_query_change = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Styled for Combobox {
@@ -398,26 +556,10 @@ impl RenderOnce for Combobox {
         let c = palette(cx);
         let current_labels = labels(cx);
         let multiple = self.multiple;
-        let selected_values = Rc::new(ordered_values(&self.options, &self.values));
-        let chosen: SharedString = if multiple {
-            SharedString::default()
-        } else {
-            self.value
-                .as_ref()
-                .and_then(|value| {
-                    self.options
-                        .iter()
-                        .find(|option| option.option_value() == value)
-                })
-                .map_or_default(|option| option.option_label().clone())
-        };
+        let filter = self.filter;
         let placeholder = self.placeholder.clone().unwrap_or_default();
         let state = window.use_keyed_state((self.id.clone(), "combobox"), cx, |window, cx| {
-            let input = cx.new(|cx| {
-                InputState::new(window, cx)
-                    .placeholder(placeholder)
-                    .default_value(chosen.clone())
-            });
+            let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
             let subscription = cx.subscribe_in(
                 &input,
                 window,
@@ -428,6 +570,7 @@ impl RenderOnce for Combobox {
                         state.highlighted = None;
                         // The first match, which Enter chooses, in view.
                         state.scroll.set_offset(Point::default());
+                        state.tell(window, cx);
                         cx.notify();
                     }
                     InputEvent::Blur => state.restore(window, cx),
@@ -439,14 +582,38 @@ impl RenderOnce for Combobox {
                 typing: false,
                 open: false,
                 highlighted: None,
-                chosen: chosen.clone(),
+                chosen: SharedString::default(),
                 field: Rc::new(Cell::new(Bounds::default())),
                 scroll: ScrollHandle::new(),
                 matches: RefCell::default(),
                 rows: VirtualList::default(),
+                filter,
+                known: HashMap::new(),
+                on_query_change: None,
+                told: SharedString::default(),
                 _subscription: subscription,
             }
         });
+        let values = if multiple {
+            &self.values[..]
+        } else {
+            self.value.as_slice()
+        };
+        let chosen_options = state.update(cx, |state, _| {
+            state.filter = filter;
+            state.on_query_change = self.on_query_change;
+            chosen_options(&self.options, values, &mut state.known, filter)
+        });
+        let chosen: SharedString = chosen_options
+            .first()
+            .filter(|_| !multiple)
+            .map_or_default(|option| option.option_label().clone());
+        let selected_values: Rc<Vec<SharedString>> = Rc::new(
+            chosen_options
+                .iter()
+                .map(|option| option.option_value().clone())
+                .collect(),
+        );
         // A choice made elsewhere shows in the field unless the person is typing.
         let (open, input, field) = state.update(cx, |state, cx| {
             if state.chosen != chosen {
@@ -458,13 +625,23 @@ impl RenderOnce for Combobox {
                         .update(cx, |input, cx| input.set_value(chosen, window, cx));
                 }
             }
-            if self.disabled {
-                state.open = false;
+            if self.disabled && state.open {
+                state.restore(window, cx);
             }
             (state.open, state.input.clone(), state.field.clone())
         });
         let options = Rc::new(self.options);
-        let (shown, active) = state.read(cx).rows(&options, cx);
+        let (shown, active) = state.update(cx, |state, cx| {
+            let (shown, active) = state.rows(&options, cx);
+            let reached = active.map(|row| options[shown[row]].option_value());
+            // Another answer of the app's search may not list the option the keys had reached:
+            // they start again from the first, in view.
+            if state.highlighted.is_some() && state.highlighted.as_ref() != reached {
+                state.highlighted = None;
+                state.scroll.set_offset(Point::default());
+            }
+            (shown, active)
+        });
         let on_change = self.on_change.clone();
         let on_values_change = self.on_values_change.clone();
         let choose = {
@@ -480,19 +657,22 @@ impl RenderOnce for Combobox {
                 let Some(option) = shown.get(row).and_then(|index| options.get(*index)) else {
                     return;
                 };
+                if option.option_disabled() {
+                    return;
+                }
+                state.update(cx, |state, _| {
+                    let value = option.option_value().clone();
+                    state.known.insert(value, option.clone());
+                });
                 if multiple {
-                    let next = toggle_value(&options, &selected_values, option.option_value());
+                    let value = option.option_value();
+                    let next = toggle_value(&options, &selected_values, value, filter);
                     if let Some(on_values_change) = &on_values_change {
                         on_values_change(&next, window, cx);
                     }
                     state.update(cx, |state, cx| {
-                        state.typing = false;
-                        state.highlighted = None;
                         state.open = true;
-                        state
-                            .input
-                            .update(cx, |input, cx| input.set_value("", window, cx));
-                        cx.notify();
+                        state.empty(window, cx);
                     });
                 } else {
                     if let Some(on_change) = &on_change {
@@ -507,10 +687,52 @@ impl RenderOnce for Combobox {
             })
         };
 
+        let has_choice = !selected_values.is_empty() || (!multiple && self.value.is_some());
+        let clear = (self.clearable && !self.disabled && has_choice).then(|| {
+            let (state, on_clear) = (state.clone(), self.on_clear);
+            let on_values_change = self.on_values_change;
+            let empty = move |window: &mut Window, cx: &mut App| {
+                state.update(cx, |state, cx| {
+                    // An app that keeps the choice has its label put back by the next frame.
+                    state.chosen = SharedString::default();
+                    state.empty(window, cx);
+                    state.input.update(cx, |input, cx| input.focus(window, cx));
+                });
+                if multiple && let Some(on_values_change) = &on_values_change {
+                    on_values_change(&[], window, cx);
+                }
+                if let Some(on_clear) = &on_clear {
+                    on_clear(&(), window, cx);
+                }
+            };
+            clear_control(
+                (self.id.clone(), "clear").into(),
+                clear_name(&self.label, cx),
+                empty,
+                window,
+                cx,
+            )
+        });
+        let field_end = div()
+            .flex()
+            .flex_none()
+            .flex_row_in(dir)
+            .items_center()
+            .gap(px(t.space.s1))
+            .children(clear)
+            .child(
+                icon(tokens::Icon::ChevronsUpDown)
+                    .icon_size(IconSize::Sm)
+                    .text_color(color(c.field_placeholder)),
+            );
+
         let list = (open && !self.disabled).then(|| {
-            let empty_label = self
-                .empty_label
-                .unwrap_or_else(|| current_labels.no_matches.clone());
+            let empty_label = if self.loading {
+                current_labels.state_loading.clone()
+            } else {
+                self.empty_label
+                    .unwrap_or_else(|| current_labels.no_matches.clone())
+            };
             let chosen_value = self.value.clone();
             let scroll = state.read(cx).scroll.clone();
             let surface = div()
@@ -559,11 +781,20 @@ impl RenderOnce for Combobox {
                 });
             let count = shown.len();
             let long = count >= VIRTUAL_ROWS_FROM;
+            let lines = ListLines::new(shown.iter().map(|&index| options[index].option_group()));
             let draw = {
+                let lines = lines.clone();
                 let (id, options, shown) = (self.id.clone(), options.clone(), shown.clone());
                 let (selected_values, choose) = (selected_values.clone(), choose.clone());
-                move |row: usize| {
+                move |line: usize| {
+                    let row = match lines.get(line) {
+                        ListLine::Option(row) => *row,
+                        ListLine::Group(name) => {
+                            return group_line(&id, line, name.as_ref(), t, c, dir);
+                        }
+                    };
                     let option = &options[shown[row]];
+                    let disabled = option.option_disabled();
                     let selected = if multiple {
                         selected_values.contains(option.option_value())
                     } else {
@@ -571,7 +802,7 @@ impl RenderOnce for Combobox {
                     };
                     let highlighted = active == Some(row);
                     let choose = choose.clone();
-                    div()
+                    let row = div()
                         .id((id.clone(), format!("option-{}", option.option_value())))
                         .role(Role::ListBoxOption)
                         .aria_label(option.option_label().clone())
@@ -594,16 +825,23 @@ impl RenderOnce for Combobox {
                         .py(px(t.space.s1))
                         .rounded(px(t.radius.sm))
                         .typography(t.typography.detail)
-                        .text_color(color(c.menu_text))
-                        .cursor_pointer()
-                        .when(highlighted, |row| {
-                            row.bg(color(c.menu_item_background_hover))
-                        })
-                        .hover(|row| row.bg(color(c.menu_item_background_hover)))
-                        .active(|row| row.bg(color(c.menu_item_background_pressed)))
+                        .text_color(color(if disabled {
+                            c.menu_text_disabled
+                        } else {
+                            c.menu_text
+                        }))
                         // The focus stays in the field, where the person types.
                         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                        .on_click(move |_, window, cx| choose(row, window, cx))
+                        .when(!disabled, |option| {
+                            option
+                                .cursor_pointer()
+                                .when(highlighted, |row| {
+                                    row.bg(color(c.menu_item_background_hover))
+                                })
+                                .hover(|row| row.bg(color(c.menu_item_background_hover)))
+                                .active(|row| row.bg(color(c.menu_item_background_pressed)))
+                                .on_click(move |_, window, cx| choose(row, window, cx))
+                        })
                         .child(
                             div()
                                 .flex()
@@ -618,7 +856,11 @@ impl RenderOnce for Combobox {
                                             div()
                                                 .truncate()
                                                 .typography(t.typography.footnote)
-                                                .text_color(color(c.text_secondary))
+                                                .text_color(color(if disabled {
+                                                    c.menu_text_disabled
+                                                } else {
+                                                    c.text_secondary
+                                                }))
                                                 .child(description),
                                         )
                                     },
@@ -626,40 +868,31 @@ impl RenderOnce for Combobox {
                         )
                         .when(selected, |row| {
                             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
-                        })
-                        .into_any_element()
+                        });
+                    a11y_disabled(row, disabled).into_any_element()
                 }
             };
             let surface = if long {
                 let (kinds, shown) = (options.clone(), shown.clone());
-                let plain = t
-                    .pointer
-                    .list_row_compact
-                    .max(t.typography.detail.line_height_px() + t.space.s1 * 2.0);
-                let described = t.pointer.list_row_compact.max(
-                    t.typography.detail.line_height_px()
-                        + t.typography.footnote.line_height_px()
-                        + t.space.s1 * 2.0,
-                );
+                let estimate = px(t.pointer.list_row_compact);
+                let rows = &state.read(cx).rows;
                 surface.child(
-                    VirtualRows::new(&state.read(cx).rows, count, px(plain), move |row, _, _| {
-                        draw(row)
-                    })
-                    // A row is one line or, with a description, two.
-                    .kinds(move |row| {
-                        match kinds[shown[row]].option_description() {
-                            None => (0, plain),
-                            Some(_) => (1, described),
-                        }
-                    }),
+                    VirtualRows::new(rows, lines.count(), estimate, move |line, _, _| draw(line))
+                        // A row is one line or, with a description, two, or a group's name.
+                        .kinds(move |line| {
+                            let described =
+                                |row: usize| kinds[shown[row]].option_description().is_some();
+                            lines.kind(line, described, t)
+                        }),
                 )
             } else {
-                surface.children((0..count).map(draw))
+                surface.children((0..lines.count()).map(draw))
             };
             let surface = a11y_flags(
                 surface,
                 NodeFlags {
                     multiselectable: multiple,
+                    busy: self.loading,
                     ..NodeFlags::default()
                 },
             );
@@ -686,15 +919,13 @@ impl RenderOnce for Combobox {
             let focus = input.read(cx).focus_handle(cx);
             let focused = !self.disabled && focus.is_focused(window);
             let disabled = self.disabled;
-            let tags = options
+            let tags = chosen_options
                 .iter()
-                .filter(|option| selected_values.contains(option.option_value()))
                 .map(|option| {
                     let name: SharedString = current_labels
                         .remove_item
                         .replace("{name}", option.option_label().as_ref())
                         .into();
-                    let options = options.clone();
                     let values = selected_values.clone();
                     let value = option.option_value().clone();
                     let handler = on_values_change.clone();
@@ -705,7 +936,12 @@ impl RenderOnce for Combobox {
                         disabled,
                         move |window, cx| {
                             if let Some(handler) = &handler {
-                                handler(&toggle_value(&options, &values, &value), window, cx);
+                                let rest: Vec<SharedString> = values
+                                    .iter()
+                                    .filter(|chosen| **chosen != value)
+                                    .cloned()
+                                    .collect();
+                                handler(&rest, window, cx);
                             }
                         },
                         window,
@@ -760,11 +996,7 @@ impl RenderOnce for Combobox {
                         .children(tags)
                         .child(input_control),
                 )
-                .child(
-                    icon(tokens::Icon::ChevronsUpDown)
-                        .icon_size(IconSize::Sm)
-                        .text_color(color(c.field_placeholder)),
-                );
+                .child(field_end);
             let frame = a11y_flags(
                 frame,
                 NodeFlags {
@@ -801,11 +1033,7 @@ impl RenderOnce for Combobox {
                 .when_some(self.description, TextField::description)
                 .error(self.error)
                 .disabled(self.disabled)
-                .trailing(
-                    icon(tokens::Icon::ChevronsUpDown)
-                        .icon_size(IconSize::Sm)
-                        .text_color(color(c.field_placeholder)),
-                )
+                .trailing(field_end)
                 .when_some(list, TextField::below)
                 .into_any_element()
         };
@@ -817,35 +1045,13 @@ impl RenderOnce for Combobox {
             .capture_action({
                 let (state, options) = (state.clone(), options.clone());
                 move |_: &MoveDown, _, cx| {
-                    state.update(cx, |state, cx| {
-                        if state.open {
-                            let (shown, active) = state.rows(&options, cx);
-                            state.highlighted = move_index(active, shown.len(), Step::Next);
-                            if let Some(row) = state.highlighted {
-                                state.reveal(row, shown.len(), cx);
-                            }
-                        } else {
-                            state.open = true;
-                        }
-                        cx.notify();
-                    });
+                    state.update(cx, |state, cx| state.step(&options, Step::Next, cx));
                 }
             })
             .capture_action({
                 let (state, options) = (state.clone(), options.clone());
                 move |_: &MoveUp, _, cx| {
-                    state.update(cx, |state, cx| {
-                        if state.open {
-                            let (shown, active) = state.rows(&options, cx);
-                            state.highlighted = move_index(active, shown.len(), Step::Previous);
-                            if let Some(row) = state.highlighted {
-                                state.reveal(row, shown.len(), cx);
-                            }
-                        } else {
-                            state.open = true;
-                        }
-                        cx.notify();
-                    });
+                    state.update(cx, |state, cx| state.step(&options, Step::Previous, cx));
                 }
             })
             .capture_action({
@@ -864,8 +1070,11 @@ impl RenderOnce for Combobox {
                     }
                     cx.stop_propagation();
                     state.update(cx, |state, cx| {
+                        // The text stays until the field loses the focus, and narrows nothing.
                         state.open = false;
+                        state.typing = false;
                         state.highlighted = None;
+                        state.tell(window, cx);
                         cx.notify();
                     });
                 }

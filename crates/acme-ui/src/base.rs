@@ -29,6 +29,10 @@ pub use crate::button_variants::{
     resolve_chip_appearance, resolve_text_appearance, resolve_tooltip_appearance,
 };
 pub use crate::calendar_locale::CalendarLocale;
+pub use crate::choices::{
+    ClearHandler, ListLine, ListLines, clear_control, clear_name, clear_room, field_clear,
+    group_line, sort_by_group, step_options, with_clear,
+};
 pub use crate::combobox::fold_text;
 pub use crate::components::{
     count_text, field_frame, field_label, field_note, field_outline, shadow,
@@ -292,6 +296,8 @@ pub trait SelectOptionBaseExt {
     fn option_value(&self) -> &SharedString;
     fn option_label(&self) -> &SharedString;
     fn option_description(&self) -> Option<&SharedString>;
+    fn option_group(&self) -> Option<&SharedString>;
+    fn option_disabled(&self) -> bool;
 }
 
 /// Unpacked row storage for [`TableRows`](crate::TableRows).

@@ -68,6 +68,13 @@ export type DateRangePickerProps = {
   error?: string | undefined;
   disabled?: boolean;
   /**
+   * Shows a control in the field that takes the range away, while there is one. It calls
+   * `onClear`; the field shows what the app then gives it.
+   */
+  clearable?: boolean;
+  /** Called when the person takes the range away with the control of `clearable`. */
+  onClear?: (() => void) | undefined;
+  /**
    * Names the first day, over the months and for a screen reader: "Check-in". `start` of
    * `Labels` unless set.
    */
@@ -114,6 +121,8 @@ export function DateRangePicker({
   description,
   error,
   disabled = false,
+  clearable = false,
+  onClear,
   startLabel,
   endLabel,
   doneLabel,
@@ -133,6 +142,8 @@ export function DateRangePicker({
         description={description}
         error={error}
         disabled={disabled}
+        clearable={clearable}
+        onClear={onClear}
         open={calendar.open}
         onOpen={calendar.show}
       />

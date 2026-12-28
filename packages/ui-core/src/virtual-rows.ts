@@ -192,13 +192,20 @@ export function isVirtualTable(rows: readonly unknown[]): boolean {
  */
 export function pageRowValue(
   scroller: RowScroller,
-  options: readonly { readonly value: string }[],
+  options: readonly { readonly value: string; readonly disabled?: boolean | undefined }[],
   highlighted: string | null,
   direction: 1 | -1,
 ): string | undefined {
   const index =
     highlighted === null ? -1 : options.findIndex((option) => option.value === highlighted);
-  return options[scroller.page(index, direction)]?.value;
+  let target = scroller.page(index, direction);
+  // On to one that can be chosen, or back where there is none further on.
+  while (options[target]?.disabled) target += direction;
+  if (!options[target]) {
+    target = scroller.page(index, direction);
+    while (options[target]?.disabled) target -= direction;
+  }
+  return options[target]?.value;
 }
 
 /**

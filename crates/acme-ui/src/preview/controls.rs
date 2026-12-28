@@ -29,6 +29,19 @@ const COUNTRIES: [(&str, &str); 6] = [
     ("kr", "South Korea"),
 ];
 
+/// The rooms of a building by floor, one of them closed.
+fn rooms() -> [SelectOption; 4] {
+    [
+        SelectOption::new("maple", "Maple").group("First floor"),
+        SelectOption::new("cedar", "Cedar")
+            .description("Closed for repairs")
+            .disabled(true)
+            .group("First floor"),
+        SelectOption::new("birch", "Birch").group("Second floor"),
+        SelectOption::new("elm", "Elm").group("Second floor"),
+    ]
+}
+
 /// More than the list shows at once, so it scrolls, with the chosen one near the end.
 const TIME_ZONES: [(&str, &str, &str); 12] = [
     ("honolulu", "Honolulu", "UTC−10"),
@@ -92,6 +105,7 @@ const fn day(year: i32, month: u32, day: u32) -> NaiveDate {
 pub(super) struct State {
     time_zone: SharedString,
     country: Option<SharedString>,
+    room: Option<SharedString>,
     reminder_days: Vec<SharedString>,
     city: SharedString,
     tags: Vec<SharedString>,
@@ -111,6 +125,7 @@ impl Default for State {
         Self {
             time_zone: "seoul".into(),
             country: None,
+            room: Some("maple".into()),
             reminder_days: vec!["mon".into(), "thu".into()],
             city: "lisbon".into(),
             tags: vec!["design".into(), "a11y".into()],
@@ -232,6 +247,20 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                         )),
                     ),
                 )
+                .child(field(
+                    Select::new("room", "Meeting room", rooms())
+                        .placeholder("Choose a room")
+                        .when_some(state.room.clone(), |select, value| select.value(value))
+                        .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                            this.controls.room = Some(value.clone());
+                            cx.notify();
+                        }))
+                        .clearable(true)
+                        .on_clear(cx.listener(|this, (): &(), _, cx| {
+                            this.controls.room = None;
+                            cx.notify();
+                        })),
+                ))
                 .child(field(
                     Select::new("region", "Region", countries())
                         .value("kr")

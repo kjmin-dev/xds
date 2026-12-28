@@ -24,6 +24,14 @@ private val Languages = listOf(
     SelectOption("zh", "中文", description = "Chinese, simplified"),
 )
 
+/** The rooms of a building by floor, one of them closed. */
+private val Rooms = listOf(
+    SelectOption("maple", "Maple", group = "First floor"),
+    SelectOption("cedar", "Cedar", description = "Closed for repairs", enabled = false, group = "First floor"),
+    SelectOption("birch", "Birch", group = "Second floor"),
+    SelectOption("elm", "Elm", group = "Second floor"),
+)
+
 /** The cities the combobox finds by typing; one has an accent that typing can leave out. */
 private val Cities = listOf(
     SelectOption("berlin", "Berlin"),
@@ -111,6 +119,16 @@ internal fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateR
             onValuesChange = { destinations = it },
             placeholder = "Add destinations",
             description = "Choose several cities; remove any tag to clear it.",
+        )
+        var room by remember { mutableStateOf<String?>("maple") }
+        Select(
+            label = "Meeting room",
+            options = Rooms,
+            value = room,
+            onValueChange = { room = it },
+            placeholder = "Choose a room",
+            clearable = true,
+            onClear = { room = null },
         )
         Select(
             label = "Currency",

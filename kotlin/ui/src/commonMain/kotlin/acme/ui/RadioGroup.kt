@@ -52,12 +52,14 @@ import androidx.compose.ui.unit.LayoutDirection
  * One option of a [RadioGroup].
  *
  * @param description A second line under the label.
+ * @param enabled False shows the option, and neither a press nor a key chooses it.
  */
 @Immutable
 class RadioOption<T>(
     val value: T,
     val label: String,
     val description: String? = null,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -84,6 +86,10 @@ fun <T> RadioGroup(
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
     var focusedIndex by remember(options.size) { mutableStateOf<Int?>(null) }
     val selectedIndex = options.indexOfFirst { it.value == value }.takeIf { it >= 0 }
+    val stops = options.map { it.enabled }
+    // Where Tab enters the group: a disabled choice does not take the focus. Asked for each time,
+    // since the keys move the focus in the frame in which they move the choice.
+    fun stop(): Int = listOf(focusedIndex, selectedIndex).firstOrNull { it != null && stops[it] } ?: stops.indexOf(true)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         // The group carries the legend for a screen reader, which would otherwise hear it twice.
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
@@ -109,7 +115,7 @@ fun <T> RadioGroup(
                         else -> return@onPreviewKeyEvent false
                     }
                     val current = focusedIndex ?: selectedIndex
-                    val next = moveIndex(current, options.size, step) ?: return@onPreviewKeyEvent false
+                    val next = moveEnabledIndex(current, stops, step) ?: return@onPreviewKeyEvent false
                     focusedIndex = next
                     onValueChange(options[next].value)
                     requesters[next].requestFocus()
@@ -121,13 +127,13 @@ fun <T> RadioGroup(
                 Radio(
                     option = option,
                     selected = option.value == value,
-                    enabled = enabled,
+                    enabled = enabled && option.enabled,
                     error = error,
                     modifier = Modifier
                         .focusRequester(requesters[index])
                         // Roving tabindex: Tab enters the group at a single stop (the selected
                         // or first radio) and leaves the group in one press.
-                        .focusProperties { canFocus = enabled && index == (focusedIndex ?: selectedIndex ?: 0) }
+                        .focusProperties { canFocus = enabled && index == stop() }
                         .onFocusChanged { if (it.isFocused) focusedIndex = index }
                         .semantics {
                             collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)

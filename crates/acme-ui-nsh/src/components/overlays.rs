@@ -1401,34 +1401,64 @@ impl CommandPaletteShortcut {
 /// Commands to search and run, over the whole window, each under the name of its group. The arrow
 /// keys go through those that can be chosen and Enter chooses. While it is mounted, open or not, its shortcut asks the app to open or to close it.
 pub struct CommandPalette {
-    open: bool,
+    open: Reactive<bool>,
     label: Option<SharedString>,
-    commands: Vec<CommandPaletteItem>,
+    commands: Reactive<Vec<CommandPaletteItem>>,
     placeholder: Option<SharedString>,
     empty: Option<SharedString>,
     shortcut: CommandPaletteShortcut,
+    filter: bool,
+    loading: Reactive<bool>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
     on_select: Option<Rc<dyn Fn(SharedString)>>,
+    on_query_change: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
 }
 
 impl CommandPalette {
     pub fn new(commands: impl IntoIterator<Item = CommandPaletteItem>) -> Self {
         Self {
-            open: true,
+            open: Reactive::Static(true),
             label: None,
-            commands: commands.into_iter().collect(),
+            commands: Reactive::Static(commands.into_iter().collect()),
             placeholder: None,
             empty: None,
             shortcut: CommandPaletteShortcut::Standard,
+            filter: true,
+            loading: Reactive::Static(false),
             on_open_change: None,
             on_select: None,
+            on_query_change: None,
             style: StyleRefinement::default(),
         }
     }
 
-    pub const fn open(mut self, open: bool) -> Self {
-        self.open = open;
+    /// Whether it shows. A signal or a closure opens and closes the one palette, which
+    /// `on_query_change` needs to tell that its field is empty again; a plain value only decides
+    /// once.
+    pub fn open(mut self, open: impl IntoReactive<bool>) -> Self {
+        self.open = open.into_reactive();
+        self
+    }
+
+    /// The commands as a signal or a closure gives them, in place of those of `new`: for an app
+    /// that searches by itself, whose answers come while the palette is open.
+    pub fn commands(mut self, commands: impl IntoReactive<Vec<CommandPaletteItem>>) -> Self {
+        self.commands = commands.into_reactive();
+        self
+    }
+
+    /// Off, the commands show as they are given, whatever is typed: for an app that searches by
+    /// itself, such as on a server, as `on_query_change` tells it what is typed.
+    pub const fn filter(mut self, filter: bool) -> Self {
+        self.filter = filter;
+        self
+    }
+
+    /// While the app gets the commands: an empty list says so, in place of saying that nothing
+    /// matches. Commands that are already listed stay until others come.
+    pub fn loading(mut self, loading: impl IntoReactive<bool>) -> Self {
+        self.loading = loading.into_reactive();
         self
     }
 
@@ -1463,14 +1493,21 @@ impl CommandPalette {
         self.on_select = Some(Rc::new(handler));
         self
     }
+
+    /// Hears what is typed each time it changes, and that it is empty as the palette opens again.
+    pub fn on_query_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_query_change = Some(Rc::new(handler));
+        self
+    }
 }
 
 styled_root!(CommandPalette);
 
 impl IntoElement for CommandPalette {
     fn into_element(self) -> AnyElement {
+        let open = self.open;
         if let (Some(keys), Some(ask)) = (self.shortcut.keystroke(), &self.on_open_change) {
-            let (ask, open) = (ask.clone(), self.open);
+            let (ask, open) = (ask.clone(), open.clone());
             on_key_with(
                 keys,
                 KeyOptions {
@@ -1478,25 +1515,89 @@ impl IntoElement for CommandPalette {
                     when: When::Always,
                     ..KeyOptions::default()
                 },
-                move |_| ask(!open),
+                move |_| ask(!untracked(|| open.get())),
             );
         }
-        if !self.open {
-            return view().into_element();
+        let query = signal(SharedString::from(""));
+        // Tells the app once each time what is typed changes.
+        let search: Rc<dyn Fn(SharedString)> = {
+            let on_query_change = self.on_query_change;
+            Rc::new(move |next| {
+                if query.get_untracked() == next {
+                    return;
+                }
+                query.set(next.clone());
+                if let Some(cb) = &on_query_change {
+                    cb(next);
+                }
+            })
+        };
+        {
+            let (open, search) = (open.clone(), search.clone());
+            effect(move || {
+                if open.get() {
+                    untracked(|| search(SharedString::from("")));
+                }
+            });
         }
+        let palette = Rc::new(PaletteBody {
+            query,
+            search,
+            commands: self.commands,
+            filter: self.filter,
+            loading: self.loading,
+            label: self.label,
+            placeholder: self.placeholder,
+            empty: self.empty,
+            on_open_change: self.on_open_change,
+            on_select: self.on_select,
+            style: self.style,
+        });
+        when(move || open.get(), move || palette.build()).into_element()
+    }
+}
+
+/// What an open [`CommandPalette`] shows, made again each time it opens.
+struct PaletteBody {
+    query: Signal<SharedString>,
+    search: Rc<dyn Fn(SharedString)>,
+    commands: Reactive<Vec<CommandPaletteItem>>,
+    filter: bool,
+    loading: Reactive<bool>,
+    label: Option<SharedString>,
+    placeholder: Option<SharedString>,
+    empty: Option<SharedString>,
+    on_open_change: Option<Rc<dyn Fn(bool)>>,
+    on_select: Option<Rc<dyn Fn(SharedString)>>,
+    style: StyleRefinement,
+}
+
+impl PaletteBody {
+    fn build(&self) -> AnyElement {
         let t = theme();
         let s = sizes();
         let l = labels();
-        let cmds: Rc<[CommandPaletteItem]> = Rc::from(self.commands);
-        let query = signal(SharedString::from(""));
-        let empty_text = self.empty.unwrap_or(l.no_matches);
-        let on_open_change = self.on_open_change;
-        let on_select = self.on_select;
+        let (query, filter) = (self.query, self.filter);
+        let cmds = {
+            let given = self.commands.clone();
+            computed(move || -> Rc<[CommandPaletteItem]> { Rc::from(given.get()) })
+        };
+        let empty_text = self.empty.clone().unwrap_or(l.no_matches);
+        let on_open_change = self.on_open_change.clone();
+        let on_select = self.on_select.clone();
 
-        let folded: Rc<[String]> = cmds.iter().map(|c| fold_search(&c.label)).collect();
+        let folded = computed(move || -> Rc<[String]> {
+            let folded = |cmd: &CommandPaletteItem| fold_search(&cmd.label);
+            cmds.with(|cmds| cmds.iter().map(folded).collect())
+        });
         let filtered = {
-            let cmds = cmds.clone();
             computed(move || {
+                let cmds = cmds.get();
+                if !filter {
+                    let all: Vec<usize> = (0..cmds.len()).collect();
+                    return Rc::new(command_lines(&cmds, &all));
+                }
+                let folded = folded.get();
                 let typed = fold_search(&query.get());
                 let words: Vec<&str> = typed.split_whitespace().collect();
                 let needle = words.join(" ");
@@ -1513,9 +1614,8 @@ impl IntoElement for CommandPalette {
         // The command the arrow keys reached. Without one, Enter chooses the first.
         let reached = signal(None::<SharedString>);
         let active = {
-            let cmds = cmds.clone();
             computed(move || {
-                let lines = filtered.get();
+                let (cmds, lines) = (cmds.get(), filtered.get());
                 let chosen = reached.get().and_then(|id| {
                     lines.iter().position(|line| {
                         matches!(line, CommandLine::Command(at)
@@ -1544,9 +1644,8 @@ impl IntoElement for CommandPalette {
             ..KeyOptions::default()
         };
         for (key, back) in [("down", false), ("up", true)] {
-            let cmds = cmds.clone();
             on_key_with(key, from_field(), move |_| {
-                let lines = filtered.get_untracked();
+                let (cmds, lines) = (cmds.get_untracked(), filtered.get_untracked());
                 let Some(line) = step_command(&cmds, &lines, active.get_untracked(), back) else {
                     return;
                 };
@@ -1558,21 +1657,22 @@ impl IntoElement for CommandPalette {
             });
         }
         {
-            let (cmds, choose) = (cmds.clone(), choose.clone());
+            let choose = choose.clone();
             let once = KeyOptions {
                 repeat: false,
                 ..from_field()
             };
             on_key_with("enter", once, move |_| {
                 let line = active.get_untracked();
-                let lines = filtered.get_untracked();
+                let (cmds, lines) = (cmds.get_untracked(), filtered.get_untracked());
                 if let Some(CommandLine::Command(at)) = line.and_then(|line| lines.get(line)) {
                     choose(&cmds[*at].id);
                 }
             });
         }
 
-        let mut search = nsh_base::input()
+        let search = self.search.clone();
+        let mut field = nsh_base::input()
             .optional_label(self.label.clone())
             .value(move || query.get().to_string())
             .auto_focus(true)
@@ -1582,17 +1682,17 @@ impl IntoElement for CommandPalette {
             .placeholder_color(move || active_hsla(|c| c.text_tertiary))
             .on_change(move |raw: &str| {
                 reached.set(None);
-                query.set(SharedString::from(raw.to_owned()));
+                search(SharedString::from(raw.to_owned()));
             });
-        if let Some(ph) = self.placeholder {
-            search = search.placeholder(ph.to_string());
+        if let Some(ph) = &self.placeholder {
+            field = field.placeholder(ph.to_string());
         }
 
         let heading_h = t.typography.footnote.line_height_px() + t.space.s1 * 2.0;
         let results_list = rows_of(
             move || filtered.get().len(),
             move |pos: Position| {
-                let lines = filtered.get();
+                let (cmds, lines) = (cmds.get(), filtered.get());
                 let cmd_idx = match lines.get(pos.index()) {
                     None => return view().into_element(),
                     Some(CommandLine::Heading(group)) => {
@@ -1610,7 +1710,9 @@ impl IntoElement for CommandPalette {
                     }
                     Some(CommandLine::Command(at)) => *at,
                 };
-                let item = &cmds[cmd_idx];
+                let Some(item) = cmds.get(cmd_idx) else {
+                    return view().into_element();
+                };
                 let id = item.id.clone();
                 let disabled = item.disabled;
                 let choose = choose.clone();
@@ -1668,14 +1770,22 @@ impl IntoElement for CommandPalette {
         })
         .style_when(move || filtered.get().is_empty(), |st| st.hidden());
 
+        let loading = self.loading.clone();
         let empty_view = view()
             .p(px(t.space.s4))
             .items_center()
             .style_when(move || !filtered.get().is_empty(), |st| st.hidden())
             .child(
-                text(empty_text)
-                    .typography(t.typography.detail)
-                    .text_color(token_color(|c| c.text_secondary)),
+                text(move || {
+                    if loading.get() {
+                        l.state_loading.clone()
+                    } else {
+                        empty_text.clone()
+                    }
+                })
+                .role(AccessibilityRole::Status)
+                .typography(t.typography.detail)
+                .text_color(token_color(|c| c.text_secondary)),
             );
 
         let mut panel = view()
@@ -1700,16 +1810,16 @@ impl IntoElement for CommandPalette {
                             .icon_size(IconSize::Sm)
                             .text_color(token_color(|c| c.text_tertiary)),
                     )
-                    .child(search),
+                    .child(field),
             )
             .child(empty_view)
             .child(results_list);
 
-        if let Some(lbl) = self.label {
+        if let Some(lbl) = self.label.clone() {
             panel = panel.label(lbl);
         }
 
-        let panel = apply_style(panel, self.style);
+        let panel = apply_style(panel, self.style.clone());
         let outside = on_open_change
             .clone()
             .map(|ask| -> Rc<dyn Fn()> { Rc::new(move || ask(false)) });

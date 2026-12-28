@@ -15,7 +15,7 @@
 // shown. Each month is a grid named by its month; every day of the range is selected, and the
 // two ends are named by `startLabel` and `endLabel` before the day.
 import { space } from "@acme/tokens";
-import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight, circleX } from "@acme/tokens/icons";
 import {
   createItemPropsCache,
   DATE_PICKER_NAV_CLASS,
@@ -42,6 +42,7 @@ import {
   readCssPx,
   shownRange,
   underlayLayerStyle,
+  focusClearedField,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -65,7 +66,11 @@ type DateValue = RangeMonth["visibleRange"]["start"];
 // out rather than with defineModel, as DatePicker's is: the value may be left out, but a choice
 // is never undefined.
 const props = defineProps<DateRangePickerProps>();
-const emit = defineEmits<{ "update:value": [value: DateRange] }>();
+const emit = defineEmits<{
+  "update:value": [value: DateRange];
+  /** The person took the range away with the control of `clearable`. */
+  clear: [];
+}>();
 
 const id = useId();
 const ids = datePickerIds(id);
@@ -207,6 +212,10 @@ watch(
   () => keepRangePreview(service, shown.value, api.value.open),
   { flush: "post" },
 );
+const clear = (event: MouseEvent) => {
+  emit("clear");
+  focusClearedField(event.currentTarget as HTMLElement);
+};
 </script>
 
 <template>
@@ -220,6 +229,17 @@ watch(
           {{ value === undefined ? placeholder : formatRange(value, locale) }}
         </span>
         <Icon :icon="calendar" size="sm" class="text-acme-field-placeholder" />
+      </button>
+      <button
+        v-if="clearable && !disabled && value !== undefined"
+        :id="`${id}-clear`"
+        type="button"
+        :aria-label="labels.clear"
+        :aria-labelledby="`${id}-clear ${ids.label}`"
+        class="acme-date-picker__clear"
+        @click="clear"
+      >
+        <Icon :icon="circleX" size="sm" />
       </button>
     </div>
     <!-- One line under the box: the help, or the error in its place. The error stays mounted as

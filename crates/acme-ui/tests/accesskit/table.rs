@@ -411,6 +411,52 @@ fn check_selection(harness: &mut Harness) {
     }
 }
 
+fn check_groups_and_details(harness: &mut Harness) {
+    // The app's own order of the expanded rows, one of them on no page here.
+    let expanded = ["4", "elsewhere", "1", "2", "0"].map(SharedString::from);
+    let expanded = Rc::new(RefCell::new(expanded.to_vec()));
+    let window = {
+        let expanded = expanded.clone();
+        stage(harness, move |_, _| {
+            let changed = expanded.clone();
+            let rows = (0..5).map(|index| {
+                let cells = [format!("Ada{index}"), CITIES[index % 3].to_owned()];
+                TableRow::new(index.to_string(), cells).details("Joined early.")
+            });
+            let columns = [
+                TableColumn::new("name", "Name"),
+                TableColumn::new("city", "City"),
+            ];
+            Table::new("people", "People", columns)
+                .rows(rows)
+                .group_by("city")
+                .expandable(true)
+                .expanded_rows(expanded.borrow().clone())
+                .expand_row_label("Open")
+                .collapse_row_label("Close")
+                .on_expanded_rows_change(move |rows, _, _| {
+                    *changed.borrow_mut() = rows.to_vec();
+                })
+        })
+    };
+    // The rows of a city together, where the first of them is.
+    let mut names = labels_of(harness, window, Role::Cell);
+    names.retain(|name| name.starts_with("Ada"));
+    assert_eq!(names, ["Ada0", "Ada3", "Ada1", "Ada4", "Ada2"]);
+    let buttons = |harness: &Harness| labels_of(harness, window, Role::Button);
+    assert_eq!(
+        buttons(harness),
+        ["Close", "Open", "Close", "Close", "Close"]
+    );
+    press(harness, window, Role::Button, "Open");
+    assert_eq!(
+        *expanded.borrow(),
+        ["4", "elsewhere", "1", "2", "0", "3"].map(SharedString::from)
+    );
+    assert_eq!(buttons(harness), ["Close"; 5]);
+    harness.close(window);
+}
+
 fn check_pages(harness: &mut Harness) {
     // behavior: Table.paginates
     let asked = Rc::new(RefCell::new(Vec::new()));
@@ -703,6 +749,7 @@ pub fn check(harness: &mut Harness) {
     check_columns_decide(harness);
     check_edits(harness);
     check_selection(harness);
+    check_groups_and_details(harness);
     check_pages(harness);
     check_resizing(harness);
     check_own_scroll(harness);

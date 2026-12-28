@@ -145,9 +145,10 @@ const resolvedFilterColumnLabel = computed(
 const resolvedColumnsLabel = computed(() => props.columnsLabel ?? labels.value.columns);
 const resolvedEditCellLabel = computed(() => props.editCellLabel ?? labels.value.editCell);
 
-const isRowSelected = (id: string) => Boolean(props.selectable && props.selectedRows?.includes(id));
-const isRowExpanded = (id: string) =>
-  Boolean(props.expandable && activeExpandedRows.value.includes(id));
+const selectedSet = computed(() => new Set(props.selectedRows));
+const expandedSet = computed(() => new Set(activeExpandedRows.value));
+const isRowSelected = (id: string) => Boolean(props.selectable && selectedSet.value.has(id));
+const isRowExpanded = (id: string) => Boolean(props.expandable && expandedSet.value.has(id));
 const isColumnVisible = (key: string) => !activeHiddenColumns.value.includes(key);
 const isCellEditing = (rowId: string, column: TableColumn) =>
   tableColumnHas(column, "editable", props.editable) &&

@@ -3,7 +3,7 @@ import { builder } from "../../src/preview/model.ts";
 type State = {
   open: boolean;
   picked: string;
-  loaded: "some" | "more" | "one" | "mixed" | "described" | "many";
+  loaded: "some" | "more" | "one" | "mixed" | "described" | "many" | "thousands";
   summoned: boolean;
   editing: boolean;
   inserting: boolean;
@@ -16,6 +16,10 @@ const COMMANDS = [
   { id: "disabled", label: "Disabled action", disabled: true, group: "Files" },
   { id: "deploy", label: "Deploy app", group: "Ops" },
 ];
+
+export const COMMAND_COUNT = 1200;
+/** The place of the command whose texts do not fit on their lines. */
+export const WIDE = 700;
 
 /** The commands an app has at first, and those that come or go while the palette is open. */
 const LOADED = {
@@ -31,6 +35,15 @@ const LOADED = {
   ],
   // More than fit the list.
   many: Array.from({ length: 40 }, (_, at) => ({ id: `go-${at}`, label: `Go to ${at}` })),
+  // Enough for the list to draw only the rows in view (`VIRTUAL_ROWS_FROM`): of one line, of two
+  // and with a shortcut, under names, and one whose texts are wider than the palette.
+  thousands: Array.from({ length: COMMAND_COUNT }, (_, at) => ({
+    id: `page-${at}`,
+    label: at === WIDE ? `Wide page ${"of many words ".repeat(20)}` : `Page ${at}`,
+    group: `Chapter ${Math.floor(at / 300) + 1}`,
+    ...(at % 7 === 0 ? { description: at === WIDE ? "With help ".repeat(40) : "Help" } : {}),
+    ...(at % 5 === 0 ? { shortcut: `G ${at}` } : {}),
+  })),
 };
 
 export function commandPalette() {
@@ -53,6 +66,7 @@ export function commandPalette() {
       ui.Button({ onPress: () => ({ loaded: "mixed" }) }, "Mix groups"),
       ui.Button({ onPress: () => ({ loaded: "described" }) }, "Describe"),
       ui.Button({ onPress: () => ({ loaded: "many" }) }, "Load many"),
+      ui.Button({ onPress: () => ({ loaded: "thousands" }) }, "Load thousands"),
       ui.Text({}, (s) => s.picked),
       ui.CommandPalette({
         open: (s) => s.open,

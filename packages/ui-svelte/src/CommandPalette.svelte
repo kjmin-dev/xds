@@ -2,6 +2,9 @@
   @component
   Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus goes
   to its field and stays inside, and returns to where it was when it closes.
+
+  With very many commands (`VIRTUAL_ROWS_FROM`) the list draws only the rows in view, each on lines
+  that do not wrap, and each says where it is among the ones that match.
 -->
 <script module lang="ts">
   import type { CommandPaletteBaseProps } from "@acme/ui-core";
@@ -25,18 +28,24 @@
   import { search } from "@acme/tokens/icons";
   import {
     COMMAND_PALETTE_PARTS,
+    COMMAND_PALETTE_ROWS,
+    type CommandPaletteItem,
     captureFocusOrigin,
     classes,
     commandIndexMap,
+    commandLines,
     commandPaletteKey,
     commandPaletteOptions,
+    createCommandScroller,
+    drawnCommandGroups,
     filterCommands,
     firstEnabledCommandIndex,
     focusPaletteField,
-    groupCommands,
+    isVirtual,
     keepComposedEscape,
     pointerMoved,
     revealCommand,
+    revealCommandLine,
     rootAttributes,
     rootPart,
     trackPointerFocus,
@@ -49,6 +58,7 @@
   import Kbd from "./Kbd.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import Portal from "./Portal.svelte";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   let {
     open,
@@ -75,11 +85,25 @@
   let activeIndex = $state(0);
   let inputEl = $state<HTMLInputElement>();
   let surface = $state<HTMLDivElement>();
+  let list = $state<HTMLDivElement>();
   let opener: HTMLElement | null = null;
 
   const emptyText = $derived(loading ? labels().stateLoading : (empty ?? labels().noMatches));
   const filtered = $derived(open ? filterCommands(commands, filter ? query : "") : []);
-  const groups = $derived(open ? groupCommands(filtered) : []);
+  const lines = $derived(commandLines(filtered));
+  const scroller = createCommandScroller();
+  // By all the commands, not the ones that match: the list is drawn one way however far what the
+  // person typed has narrowed it.
+  const virtual = $derived(isVirtual(commands));
+  const rows = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => lines,
+    () => open,
+    () => list,
+    COMMAND_PALETTE_ROWS,
+  );
+  const groups = $derived(drawnCommandGroups(rows.items));
   const indexByItem = $derived(commandIndexMap(filtered));
   const clampedActive = $derived(
     activeIndex >= 0 && activeIndex < filtered.length && !filtered[activeIndex]?.disabled
@@ -127,6 +151,11 @@
     onOpenChange?.(false);
   }
 
+  function reveal(command?: CommandPaletteItem) {
+    if (virtual) revealCommandLine(scroller, lines, command);
+    else revealCommand(listId, command?.id);
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     const action = commandPaletteKey(event, filtered, clampedActive);
     if (!action) return;
@@ -136,7 +165,7 @@
       return;
     }
     activeIndex = action.index;
-    revealCommand(listId, filtered[action.index]?.id);
+    reveal(filtered[action.index]);
     // The field names the highlighted command to assistive technology.
     inputEl?.focus();
   }
@@ -170,15 +199,19 @@
                 query = event.currentTarget.value;
                 tellQuery(query, onQueryChange);
                 activeIndex = 0;
-                revealCommand(listId);
+                reveal();
               }}
             />
           </div>
           <div
+            bind:this={list}
             id={listId}
             role="listbox"
             aria-label={label}
             aria-busy={loading || undefined}
+            data-virtual={virtual ? "" : undefined}
+            style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+            style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
             class={COMMAND_PALETTE_PARTS.list}
           >
             {#if filtered.length === 0}
@@ -190,8 +223,10 @@
                   aria-label={group.label}
                   class={COMMAND_PALETTE_PARTS.group}
                 >
-                  {#if group.label}
-                    <div class={COMMAND_PALETTE_PARTS.groupLabel}>{group.label}</div>
+                  {#if group.named}
+                    <div data-row="heading" class={COMMAND_PALETTE_PARTS.groupLabel}>
+                      {group.label}
+                    </div>
                   {/if}
                   {#each group.items as item (item.id)}
                     {@const flatIndex = indexByItem.get(item) ?? -1}
@@ -204,6 +239,9 @@
                       tabindex={-1}
                       aria-selected={isActive}
                       aria-disabled={item.disabled || undefined}
+                      aria-setsize={virtual ? filtered.length : undefined}
+                      aria-posinset={virtual ? flatIndex + 1 : undefined}
+                      data-row={item.description ? "described" : undefined}
                       data-active={isActive ? "true" : undefined}
                       class={COMMAND_PALETTE_PARTS.item}
                       onmousemove={(event) => {

@@ -107,7 +107,7 @@ Inspect the design preview in both light and dark modes on every client you modi
 | GPUI desktop | `cargo run --package acme-desktop -- --design --dark --scroll 800` (`--more-contrast`, `--rtl`, `--open <overlay>`); `mise run //desktop:render` draws PNGs into `target/preview` |
 | NSH | `cargo run --package acme-nsh -- --design --dark` (`--more-contrast`, `--rtl`); the toolbar's Pointer / Touch switch draws the touch form on a desktop; `mise run //nsh:ios` and `//nsh:android` run it on a phone (after `mise run //nsh:setup`) |
 | NSH in TSX | `mise run //nsh-ts:design` (pass `--dark`, `--more-contrast`, `--compact`, `--rtl`, `--touch` via `ACME_LAUNCH_ARGS`) or `mise run //nsh-ts:dev`; `mise run //nsh-ts:test` presses through it headless as a desktop and as a phone |
-| React Native | `/design?section=<key>` (`?from=<n>`, `?contrast=more`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, `?toast=1`); `/bench?case=rerender\|accordion\|select\|calendar` measures render cost |
+| React Native | `/design?section=<key>` (`?from=<n>`, `?contrast=more`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, `?toast=1`); `/bench?case=rerender\|accordion\|select\|calendar\|table` measures render cost |
 | Flutter | `mise run //flutter:render` renders phone screens; open `/design` to interact; Linux goldens run in CI |
 | Compose | `mise run //kotlin:render` writes preview & overlay PNGs to `kotlin/build/preview` |
 | SwiftUI | `mise run //swift:render` writes preview, overlay, and glass PNGs to `swift/build/preview`; `mise run //swift:ios` launches `AcmeApp` in the iOS Simulator |

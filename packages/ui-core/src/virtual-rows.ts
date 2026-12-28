@@ -4,7 +4,7 @@
 // rows in view and a few around them, with the room of the others kept as padding, so the list
 // scrolls as if they were all there. A row is one line or, with a description, two, and never
 // wraps, so where each row is follows from the two heights, which are measured from the rows
-// drawn. The machine moves the highlight and searches by typing in the options, not in the page,
+// drawn. The names a CommandPalette writes over its groups are rows of a third height. The machine moves the highlight and searches by typing in the options, not in the page,
 // so both reach a row that is not drawn; `reveal` then scrolls to it.
 
 import { size, space, typography } from "@acme/tokens";
@@ -38,11 +38,28 @@ const OVERSCAN = 10;
  */
 const STEP = 5;
 
-/** The height of a row of one line, and of a row with a description under its label. */
-export type RowHeights = { readonly plain: number; readonly described: number };
+/**
+ * The height of a row of one line, of a row with a description under its label and, in a list that
+ * writes them among its rows, of the name of a group.
+ */
+export type RowHeights = {
+  readonly plain: number;
+  readonly described: number;
+  readonly heading?: number;
+};
 
-/** What a row is laid out by: whether it has a second line. */
-type Describable = { readonly description?: string | undefined };
+type RowKind = keyof RowHeights;
+
+/** What a row is laid out by: whether it has a second line, or is the name of a group. */
+type RowContent = { readonly description?: string | undefined; readonly heading?: string };
+
+function rowKind(option: unknown, heights: RowHeights): RowKind {
+  if (option === null || typeof option !== "object") return "plain";
+  const { description, heading } = option as RowContent;
+  // Only of a list that has such rows: an app's own data may have a field of that name.
+  if (heights.heading !== undefined && heading !== undefined) return "heading";
+  return description ? "described" : "plain";
+}
 
 /**
  * Where each row starts, from the top of the first: `offsets[index]` is the top of a row, and
@@ -54,9 +71,7 @@ export function rowOffsets(options: readonly unknown[], heights: RowHeights): Fl
   let index = 0;
   for (const option of options) {
     offsets[index] = top;
-    const described =
-      option !== null && typeof option === "object" && Boolean((option as Describable).description);
-    top += described ? heights.described : heights.plain;
+    top += heights[rowKind(option, heights)] ?? heights.plain;
     index += 1;
   }
   offsets[index] = top;
@@ -248,6 +263,10 @@ const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
 export type RowScrollerOptions = {
   /** Initial row height in px before the first row is measured. */
   rowHeight?: number;
+  /** The same for a list whose rows are not a Select's, with the gap between two rows. */
+  heights?: RowHeights;
+  /** For a list with a gap between its rows (`row-gap`), which then counts to their heights. */
+  gaps?: boolean;
   /**
    * When true, tracks the nearest vertically scrollable ancestor (or `window`) when the attached
    * element does not scroll vertically itself — used by `Table`.
@@ -279,7 +298,7 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   const initialHeights: RowHeights =
     options?.rowHeight !== undefined
       ? { plain: options.rowHeight, described: options.rowHeight }
-      : TOKEN_HEIGHTS;
+      : (options?.heights ?? TOKEN_HEIGHTS);
   const followAncestor = options?.followAncestor === true;
   // Until the scroller has a size, the tallest it could be: a first draw then has rows to
   // measure, whatever room the list is given.
@@ -296,11 +315,10 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   let rowSelector = "";
   let observer: ResizeObserver | undefined;
   let measured = false;
-  let measuredPlain = false;
-  let measuredDescribed = false;
+  let measuredKinds = new Set<RowKind>();
   // One drawn row of each kind, whose height is watched: a density, a theme or a font size
   // changes the rows' heights and need not change the list's own size.
-  let samples: { plain?: HTMLElement | undefined; described?: HTMLElement | undefined } = {};
+  let samples = new Map<RowKind, HTMLElement>();
   let sampleHeights = new WeakMap<Element, number>();
   // A row to scroll to that could not be reached yet: the list was hidden, or its rows not yet
   // measured, so the place worked out for it was only close.
@@ -370,30 +388,31 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
     return drawnAt < 0 ? undefined : shown.start + drawnAt;
   };
 
-  // A row with a description points at it, which is how the two kinds are told apart.
-  const isDescribed = (row: Element) => row.hasAttribute("aria-describedby");
+  // A row with a description points at it, or says of itself what it is (`data-row`), which is how
+  // the kinds are told apart.
+  const kindOf = (row: HTMLElement): RowKind => {
+    if (row.hasAttribute("aria-describedby")) return "described";
+    const kind = row.hasAttribute("data-row") ? row.getAttribute("data-row") : null;
+    return kind === "heading" || kind === "described" ? kind : "plain";
+  };
 
   /** Watches a drawn row of each kind, in place of one that has gone as the list scrolled. */
   const sampleRows = () => {
     if (!element || !observer) return;
-    const { plain: plainRow, described: describedRow } = samples;
-    const plainStays = plainRow?.isConnected === true;
-    const describedStays = describedRow?.isConnected === true;
-    if ((plainStays || !measuredPlain) && (describedStays || !measuredDescribed)) return;
-    if (plainRow && !plainStays) observer.unobserve(plainRow);
-    if (describedRow && !describedStays) observer.unobserve(describedRow);
-    const next: typeof samples = {
-      plain: plainStays ? plainRow : undefined,
-      described: describedStays ? describedRow : undefined,
-    };
-    for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
-      const kind = isDescribed(row) ? "described" : "plain";
-      if (next[kind]) continue;
-      next[kind] = row;
-      observer.observe(row);
-      if (next.plain && next.described) break;
+    const missing = [...measuredKinds].filter((kind) => samples.get(kind)?.isConnected !== true);
+    if (missing.length === 0) return;
+    for (const [kind, row] of samples) {
+      if (row.isConnected) continue;
+      observer.unobserve(row);
+      samples.delete(kind);
     }
-    samples = next;
+    for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
+      const kind = kindOf(row);
+      if (samples.has(kind)) continue;
+      samples.set(kind, row);
+      observer.observe(row);
+      if (missing.every((wantedKind) => samples.has(wantedKind))) break;
+    }
   };
 
   /**
@@ -403,8 +422,9 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
    */
   const sampleResized = (entries: readonly ResizeObserverEntry[]) => {
     let resized = false;
+    const watched = new Set<Element>(samples.values());
     for (const { target, borderBoxSize } of entries) {
-      if (target !== samples.plain && target !== samples.described) continue;
+      if (!watched.has(target)) continue;
       const height = borderBoxSize[0]?.blockSize ?? 0;
       // Nothing while the list is hidden.
       if (height === 0) continue;
@@ -417,8 +437,7 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
 
   const forgetMeasures = () => {
     measured = false;
-    measuredPlain = false;
-    measuredDescribed = false;
+    measuredKinds = new Set();
   };
 
   /**
@@ -427,11 +446,10 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
    */
   const measure = (): boolean => {
     if (!element || (!followAncestor && element.clientHeight === 0)) return false;
-    let { plain: plainHeight, described } = view.heights;
+    const found = new Map<RowKind, number>();
+    let gap = 0;
     let lead = view.lead;
     let first = true;
-    let foundPlain = false;
-    let foundDescribed = false;
     const scroller = element.getBoundingClientRect();
     // A list grows as it opens, and its boxes are measured as drawn, scaled: this is by how much.
     const scale = element.offsetHeight > 0 ? scroller.height / element.offsetHeight || 1 : 1;
@@ -450,31 +468,28 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
         } else {
           lead = 0;
         }
+        if (options?.gaps && row.parentElement) {
+          gap = Number.parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+        }
         first = false;
       }
-      if (isDescribed(row)) {
-        if (!foundDescribed) described = box.height / scale;
-        foundDescribed = true;
-      } else {
-        if (!foundPlain) plainHeight = box.height / scale;
-        foundPlain = true;
-      }
-      if (foundPlain && foundDescribed) break;
+      const kind = kindOf(row);
+      if (!found.has(kind)) found.set(kind, box.height / scale + gap);
+      if (found.size === Object.keys(view.heights).length) break;
     }
     if (first) return false;
     measured = true;
-    if (foundPlain) measuredPlain = true;
-    if (foundDescribed) measuredDescribed = true;
+    for (const kind of found.keys()) measuredKinds.add(kind);
     sampleRows();
+    const heights: RowHeights = { ...view.heights, ...Object.fromEntries(found) };
     if (
-      same(plainHeight, view.heights.plain) &&
-      same(described, view.heights.described) &&
+      [...found].every(([kind, height]) => same(height, view.heights[kind] ?? 0)) &&
       same(lead, view.lead)
     ) {
       scrollToWanted();
       return false;
     }
-    set({ ...view, ...readScrollMetrics(), heights: { plain: plainHeight, described }, lead });
+    set({ ...view, ...readScrollMetrics(), heights, lead });
     return true;
   };
 
@@ -519,7 +534,7 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
         }
         wanted = undefined;
         forgetMeasures();
-        samples = {};
+        samples = new Map();
         sampleHeights = new WeakMap();
       };
     },
@@ -530,12 +545,13 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
         // Nothing of the page is read here, as most draws change only which rows are drawn, and
         // a size read just after them would lay the page out at once.
         sampleRows();
-        const windowCount = nextShown.end - nextShown.start;
-        const windowHeight = at(nextOffsets, nextShown.end) - at(nextOffsets, nextShown.start);
-        const { plain: plainHeight, described } = view.heights;
-        const hasDescribed = Math.abs(windowHeight - windowCount * plainHeight) > 0.5;
-        const hasPlain = Math.abs(windowHeight - windowCount * described) > 0.5;
-        if ((measuredPlain || !hasPlain) && (measuredDescribed || !hasDescribed)) {
+        const known = [...measuredKinds].map((kind) => view.heights[kind] ?? 0);
+        let allKnown = true;
+        for (let index = nextShown.start; allKnown && index < nextShown.end; index += 1) {
+          const height = at(nextOffsets, index + 1) - at(nextOffsets, index);
+          allKnown = known.some((measuredHeight) => same(height, measuredHeight));
+        }
+        if (allKnown) {
           scrollToWanted();
           return;
         }

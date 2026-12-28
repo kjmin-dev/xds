@@ -4371,6 +4371,12 @@
         },
         "leavesTheSearchToTheApp": {
           "note": "With `filter` off it lists what the app gives, whatever is typed, and `onQueryChange` tells the app what is typed, once each time it changes. An empty list says `stateLoading` from Labels while `loading`, and that nothing matches otherwise. It is \"\" again as the palette opens."
+        },
+        "drawsRowsInView": {
+          "clients": [
+            "web"
+          ],
+          "note": "A list of 500 commands or more draws only the rows in view and keeps the room of the others, under the names of their groups. The keys reach every command, each row tells assistive technology where it is among those that match, and a text that does not fit ends in an ellipsis where it would wrap in a shorter list."
         }
       },
       "differences": [
@@ -15356,6 +15362,12 @@
         },
         "wordsStayWhole": {
           "note": "A column is never narrower than its longest word, so no word of a cell breaks."
+        },
+        "drawsRowsInView": {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "note": "A table of 100 rows or more draws only those near the view of the scroll view it is in, or of its own, and keeps the room of the others. A cell that is edited stays as it is scrolled away. In no scroll view it draws them all."
         }
       }
     },

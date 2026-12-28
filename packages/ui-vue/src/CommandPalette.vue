@@ -1,21 +1,30 @@
 <script setup lang="ts">
 // Keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for pointer clients. The focus
 // goes to its field and stays inside, and returns to where it was when it closes.
+//
+// With very many commands (`VIRTUAL_ROWS_FROM`) the list draws only the rows in view, each on
+// lines that do not wrap, and each says where it is among the ones that match.
 import { search } from "@acme/tokens/icons";
 import {
   COMMAND_PALETTE_PARTS,
+  COMMAND_PALETTE_ROWS,
   type CommandPaletteBaseProps,
+  type CommandPaletteItem,
   captureFocusOrigin,
   commandIndexMap,
+  commandLines,
   commandPaletteKey,
   commandPaletteOptions,
+  createCommandScroller,
+  drawnCommandGroups,
   filterCommands,
   firstEnabledCommandIndex,
   focusPaletteField,
-  groupCommands,
+  isVirtual,
   keepComposedEscape,
   pointerMoved,
   revealCommand,
+  revealCommandLine,
   rootPart,
   trackPointerFocus,
   createQueryTeller,
@@ -27,6 +36,7 @@ import Icon from "./Icon.vue";
 import Kbd from "./Kbd.vue";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { CommandPaletteItem } from "@acme/ui-core";
 export type CommandPaletteProps = CommandPaletteBaseProps;
@@ -60,6 +70,7 @@ const listId = useId();
 const id = useId();
 const inputEl = useTemplateRef<HTMLInputElement>("inputEl");
 const surface = useTemplateRef<HTMLDivElement>("surface");
+const list = useTemplateRef<HTMLDivElement>("list");
 let opener: HTMLElement | null = null;
 
 const emptyText = computed(() =>
@@ -68,7 +79,20 @@ const emptyText = computed(() =>
 const filtered = computed(() =>
   props.open ? filterCommands(props.commands, props.filter ? query.value : "") : [],
 );
-const groups = computed(() => (props.open ? groupCommands(filtered.value) : []));
+const lines = computed(() => commandLines(filtered.value));
+const scroller = createCommandScroller();
+// By all the commands, not the ones that match: the list is drawn one way however far what the
+// person typed has narrowed it.
+const virtual = computed(() => isVirtual(props.commands));
+const { items: drawnLines, style: rowsStyle } = useVirtualRows(
+  scroller,
+  () => virtual.value,
+  () => lines.value,
+  () => props.open,
+  () => list.value,
+  COMMAND_PALETTE_ROWS,
+);
+const groups = computed(() => drawnCommandGroups(drawnLines.value));
 const indexByItem = computed(() => commandIndexMap(filtered.value));
 const clampedActive = computed(() => {
   const items = filtered.value;
@@ -144,6 +168,11 @@ const choose = (id: string) => {
   emit("openChange", false);
 };
 
+const reveal = (command?: CommandPaletteItem) => {
+  if (virtual.value) revealCommandLine(scroller, lines.value, command);
+  else revealCommand(listId, command?.id);
+};
+
 const onKeyDown = (event: KeyboardEvent) => {
   const action = commandPaletteKey(event, filtered.value, clampedActive.value);
   if (!action) return;
@@ -153,7 +182,7 @@ const onKeyDown = (event: KeyboardEvent) => {
     return;
   }
   activeIndex.value = action.index;
-  revealCommand(listId, filtered.value[action.index]?.id);
+  reveal(filtered.value[action.index]);
   // The field names the highlighted command to assistive technology.
   inputEl.value?.focus();
 };
@@ -186,15 +215,18 @@ const onKeyDown = (event: KeyboardEvent) => {
               @input="
                 setQuery(($event.target as HTMLInputElement).value);
                 activeIndex = 0;
-                revealCommand(listId);
+                reveal();
               "
             />
           </div>
           <div
             :id="listId"
+            ref="list"
             role="listbox"
             :aria-label="label"
             :aria-busy="loading || undefined"
+            :data-virtual="virtual ? '' : undefined"
+            :style="rowsStyle"
             :class="COMMAND_PALETTE_PARTS.list"
           >
             <div v-if="filtered.length === 0" :class="COMMAND_PALETTE_PARTS.empty">
@@ -208,7 +240,11 @@ const onKeyDown = (event: KeyboardEvent) => {
                 :aria-label="group.label"
                 :class="COMMAND_PALETTE_PARTS.group"
               >
-                <div v-if="group.label" :class="COMMAND_PALETTE_PARTS.groupLabel">
+                <div
+                  v-if="group.named"
+                  data-row="heading"
+                  :class="COMMAND_PALETTE_PARTS.groupLabel"
+                >
                   {{ group.label }}
                 </div>
                 <!-- No tab stop: the arrow keys reach it, from the field. -->
@@ -221,6 +257,9 @@ const onKeyDown = (event: KeyboardEvent) => {
                   tabindex="-1"
                   :aria-selected="indexByItem.get(item) === clampedActive"
                   :aria-disabled="item.disabled || undefined"
+                  :aria-setsize="virtual ? filtered.length : undefined"
+                  :aria-posinset="virtual ? (indexByItem.get(item) ?? -1) + 1 : undefined"
+                  :data-row="item.description ? 'described' : undefined"
                   :data-active="indexByItem.get(item) === clampedActive ? 'true' : undefined"
                   :class="COMMAND_PALETTE_PARTS.item"
                   @mousemove="

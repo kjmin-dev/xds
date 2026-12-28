@@ -199,6 +199,11 @@ export {
   type NativeSelectSize,
 } from "./NativeSelect.tsx";
 export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
+export {
+  OverlayContainer,
+  type OverlayContainerProps,
+  type OverlayContainerTarget,
+} from "./OverlayContainer.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";

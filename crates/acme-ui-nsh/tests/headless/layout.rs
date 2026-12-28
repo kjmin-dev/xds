@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use acme_ui_nsh::{
-    AppShell, AppShellSizeClass, FormWizard, FormWizardStep, HapticKind, Lightbox, LightboxItem,
-    Menubar, MenubarItem, MenubarMenu, PullToRefresh, ScrollArea, ScrollOrientation, SortableList,
-    SortableListItem, SwipeAction, SwipeableRow, TextField, Toolbar, ToolbarOrientation, Tour,
-    TourStep, WheelOption, WheelPicker, icon_button, tour_target, trigger_haptic,
+    AppShell, AppShellSizeClass, Dialog, Drawer, FormWizard, FormWizardStep, HapticKind, Lightbox,
+    LightboxItem, Menubar, MenubarItem, MenubarMenu, PullToRefresh, ScrollArea, ScrollOrientation,
+    SortableList, SortableListItem, SwipeAction, SwipeableRow, TextField, Toolbar,
+    ToolbarOrientation, Tour, TourStep, WheelOption, WheelPicker, icon_button, tour_target,
+    trigger_haptic,
 };
 use nsh_core::scroll::fading_edges;
 use nsh_core::{Command, FadingEdge, PayloadValue};
@@ -101,6 +102,51 @@ fn stays_inside(app: &mut Headless, inside: &str, behind: &Arc<Mutex<Vec<&'stati
         }
         app.press_key("enter").expect("press what has the focus");
         assert_eq!(told(behind), Vec::<&str>::new(), "{stops} stops in");
+    }
+}
+
+#[test]
+fn a_press_outside_closes_a_dialog_unless_it_is_told_to_stay() {
+    // behavior: Dialog.staysOnPressOutside
+    // behavior: Drawer.staysOnPressOutside
+    let _guard = serial();
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        for drawer in [false, true] {
+            for stays in [false, true] {
+                let (closed, on_close) = journal::<bool>();
+                let mut app = mount_on(device, move || {
+                    let on_close = on_close.clone();
+                    if drawer {
+                        Drawer::new("Filters")
+                            .dismiss_on_press_outside(!stays)
+                            .on_close(move || on_close(true))
+                            .child(text("Inside"))
+                            .into_element()
+                    } else {
+                        Dialog::new("Rename")
+                            .dismiss_on_press_outside(!stays)
+                            .on_close(move || on_close(true))
+                            .child(text("Inside"))
+                            .into_element()
+                    }
+                });
+                let case = format!("{device:?}, drawer: {drawer}, stays: {stays}");
+                let asked = usize::from(!stays);
+                // On the panel it is no press outside.
+                let inside = app.press("text:Inside");
+                assert!(inside.is_err(), "nothing there takes a press: {case}");
+                assert_eq!(told(&closed).len(), 0, "{case}");
+                // A scrim that takes no press is none the harness can find to press.
+                let outside = app.press_at("id:scrim", point(px(370.0), px(4.0)));
+                assert_eq!(outside.is_err(), stays, "{case}: {outside:?}");
+                assert_eq!(told(&closed).len(), asked, "{case}");
+                match device {
+                    Device::Phone(Os::Android) => app.back().expect("the back gesture"),
+                    _ => app.press_key("escape").expect("leave it"),
+                }
+                assert_eq!(told(&closed).len(), asked + 1, "{case}");
+            }
+        }
     }
 }
 

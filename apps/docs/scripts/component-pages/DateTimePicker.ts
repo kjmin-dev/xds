@@ -23,6 +23,11 @@ export const DateTimePickerPage: Component = {
     { name: "description", type: "string", description: "Helper text shown below the inputs." },
     { name: "error", type: "string", description: "Validation error message." },
     { name: "disabled", type: "boolean", description: "Disables both pickers." },
+    {
+      name: "name",
+      type: "string",
+      description: "Web only. The name it is submitted under with a form, as `YYYY-MM-DDTHH:mm`.",
+    },
     { name: "size", type: '"sm" | "md"', description: "Defaults to `md`." },
     {
       name: "onValueChange",

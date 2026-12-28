@@ -15,8 +15,9 @@ import {
   TAG_INPUT_PARTS,
   type TagInputBaseProps,
 } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 import Chip from "./Chip.vue";
+import { useFormReset } from "./controlled.ts";
 import { useDefaults } from "./defaults.ts";
 import { useLabels } from "./labels.ts";
 
@@ -27,6 +28,7 @@ const props = withDefaults(defineProps<TagInputProps>(), {
   values: undefined,
   defaultValues: () => [],
   allowDuplicates: false,
+  name: undefined,
   disabled: false,
 });
 const emit = defineEmits<{
@@ -36,6 +38,12 @@ const emit = defineEmits<{
 const defaults = useDefaults("TagInput", () => ({ size: props.size }));
 const labels = useLabels();
 const uncontrolled = ref<string[]>([...props.defaultValues]);
+const root = useTemplateRef<HTMLDivElement>("root");
+useFormReset(
+  () => root.value,
+  () => props.values !== undefined,
+  () => (uncontrolled.value = [...props.defaultValues]),
+);
 const draft = ref("");
 const CLOSED: TagSuggestionState = { open: false, active: -1 };
 const OPEN: TagSuggestionState = { open: true, active: -1 };
@@ -119,6 +127,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 
 <template>
   <div
+    ref="root"
     :data-size="resolvedSize"
     :data-invalid="error ? 'true' : undefined"
     :data-disabled="disabled ? 'true' : undefined"
@@ -158,6 +167,17 @@ const onKeyDown = (event: KeyboardEvent) => {
         @keydown="onKeyDown"
       />
     </div>
+    <!-- What a form submits: every tag, and nothing of the text that is not one yet. -->
+    <template v-if="name !== undefined">
+      <input
+        v-for="(tag, index) in current"
+        :key="`${tag}-${index}`"
+        type="hidden"
+        :name="name"
+        :value="tag"
+        :disabled="disabled"
+      />
+    </template>
     <div
       v-if="shown.length > 0"
       :id="listId"

@@ -25,6 +25,7 @@
     buttonClass,
     captureFocusOrigin,
     classes,
+    focusOnClose,
     rootAttributes,
     rootPart,
     trackPointerFocus,
@@ -44,6 +45,7 @@
     confirmLabel,
     cancelLabel,
     loading = false,
+    returnFocus,
     onConfirm,
     onCancel,
     onOpenChange,
@@ -74,7 +76,7 @@
     ...alertDialogOptions({ open, loading, cancel: handleCancel }),
     initialFocusEl: () => cancelButton ?? null,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
-    finalFocusEl: () => (opener?.isConnected ? opener : null),
+    finalFocusEl: () => focusOnClose(opener, returnFocus),
   }));
   const api = $derived(dialog.connect(service, normalizeProps));
 

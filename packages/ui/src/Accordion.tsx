@@ -6,14 +6,12 @@ import {
   classes,
   moveRovingFocus,
   rootAttributes,
-  setPanelOpen,
   toggleAccordionValue,
 } from "@acme/ui-core";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { Icon } from "./Icon.tsx";
+import { usePanel } from "./panel.ts";
 import type { RootProps } from "./root.ts";
-
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export type AccordionItem<Value extends string = string> = AccordionItemBase<Value> & {
   /** The body, shown under the title while the item is open. */
@@ -119,33 +117,7 @@ function Panel({
   onFind: () => void;
   children: ReactNode;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  // What the panel was last set to. A change animates; the first setting, and the same one
-  // again when StrictMode runs the effect twice, do not.
-  const shown = useRef<boolean>(undefined);
-  // A page rendered on the server shows the panel before the effect below can run, so a
-  // closed one starts hidden. The value never changes, so React leaves the attribute to the
-  // effect from then on.
-  const [closedAtFirst] = useState(!open);
-  // Before the browser paints, so a closed panel never shows for a frame.
-  useIsomorphicLayoutEffect(() => {
-    if (!panel.current) return;
-    const stop = setPanelOpen(
-      panel.current,
-      open,
-      shown.current !== undefined && shown.current !== open,
-    );
-    shown.current = open;
-    // The next toggle takes over from this one.
-    return stop;
-  }, [open]);
-  // Opens a collapsed panel when browser Find-in-Page matches text inside `hidden="until-found"`.
-  useEffect(() => {
-    const element = panel.current;
-    if (!element) return;
-    element.addEventListener("beforematch", onFind);
-    return () => element.removeEventListener("beforematch", onFind);
-  }, [onFind]);
+  const { panelRef, hidden } = usePanel(open, onFind);
   // A group: a region is a landmark, and a page of accordions would fill the list of
   // landmarks. A closed one is left out of the accessibility tree as soon as it starts closing;
   // `hidden="until-found"` alone leaves the empty group in it.
@@ -153,8 +125,8 @@ function Panel({
     // A group, not a fieldset: it is the body of a disclosure, not a set of form fields.
     <div
       id={id}
-      ref={panel}
-      hidden={closedAtFirst || undefined}
+      ref={panelRef}
+      hidden={hidden}
       role="group"
       aria-labelledby={labelledBy}
       aria-hidden={open ? undefined : true}

@@ -31,6 +31,11 @@ export type DialogProps = {
    * that must be answered with one of the `actions`.
    */
   dismissible?: boolean;
+  /**
+   * Whether a tap outside closes it, while it is `dismissible`. Turn it off for a form that a stray
+   * tap should not lose: the back button and a screen reader's gesture still close it.
+   */
+  dismissOnPressOutside?: boolean;
   /** Put on the dialog's panel, after its own look. How it fades and grows stays its own. */
   style?: StyleProp<ViewStyle>;
 };
@@ -47,6 +52,7 @@ export function Dialog({
   children,
   actions,
   dismissible = true,
+  dismissOnPressOutside = true,
   style,
 }: DialogProps) {
   const styles = useStyles();
@@ -120,7 +126,7 @@ export function Dialog({
         <Pressable
           accessible={false}
           importantForAccessibility="no"
-          onPress={dismiss}
+          onPress={dismissOnPressOutside ? dismiss : undefined}
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>

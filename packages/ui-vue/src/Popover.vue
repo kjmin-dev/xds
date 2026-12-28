@@ -6,6 +6,7 @@
 import { space } from "@acme/tokens";
 import { x } from "@acme/tokens/icons";
 import {
+  focusOnOpen,
   leaveEscapeToFields,
   POPOVER_PARTS,
   type PopoverBaseProps,
@@ -70,7 +71,7 @@ const service = useMachine(
     onEscapeKeyDown: leaveEscapeToFields,
     // The surface itself rather than its first control: a screen reader then reads the title
     // first, and the close button is the next stop.
-    initialFocusEl: () => content.value,
+    initialFocusEl: () => focusOnOpen(content.value),
   })),
 );
 const api = computed(() => popover.connect(service, normalizeProps));

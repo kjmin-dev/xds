@@ -1,8 +1,11 @@
 <script setup lang="ts">
+// Single-region disclosure toggled by a header button. A closed body is hidden, but the browser's
+// find in page still opens it unless it is `disabled`.
 import { chevronDown } from "@acme/tokens/icons";
 import { COLLAPSIBLE_PARTS, type CollapsibleBaseProps, rootPart } from "@acme/ui-core";
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 import Icon from "./Icon.vue";
+import { usePanel } from "./panel.ts";
 
 export type CollapsibleProps = CollapsibleBaseProps;
 
@@ -26,6 +29,15 @@ const toggle = () => {
   if (props.open === undefined) uncontrolledOpen.value = next;
   emit("openChange", next);
 };
+const panel = useTemplateRef<HTMLDivElement>("panel");
+const { hidden } = usePanel(
+  () => panel.value,
+  () => isOpen.value,
+  () => {
+    if (!isOpen.value) toggle();
+  },
+  () => !props.disabled,
+);
 </script>
 
 <template>
@@ -44,11 +56,15 @@ const toggle = () => {
         <Icon :icon="chevronDown" size="sm" />
       </span>
     </button>
+    <!-- A group and not a region, as an Accordion's body is: a page of these would fill the list of
+         landmarks. -->
     <div
-      v-if="isOpen"
       :id="panelId"
-      role="region"
+      ref="panel"
+      :hidden="hidden"
+      role="group"
       :aria-labelledby="triggerId"
+      :aria-hidden="isOpen ? undefined : 'true'"
       :class="COLLAPSIBLE_PARTS.panel"
     >
       <div :class="COLLAPSIBLE_PARTS.content">

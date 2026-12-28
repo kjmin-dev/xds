@@ -41,6 +41,18 @@ export const DrawerPage: Component = {
         "Whether Escape, the scrim and close button may request dismissal; defaults to true.",
     },
     {
+      name: "dismissOnPressOutside",
+      type: "boolean",
+      description:
+        "Defaults to `true`. Set to `false` to keep a press on the backdrop alone from closing it, for a form that a stray press should not lose.",
+    },
+    {
+      name: "returnFocus",
+      type: "() => HTMLElement | null | undefined",
+      description:
+        "Web only. Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control: `() => nextRow.current`.",
+    },
+    {
       name: "closeLabel",
       type: "string",
       description: "Overrides the close action name from Labels.",

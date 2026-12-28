@@ -233,6 +233,11 @@ export {
   type NativeSelectSize,
 } from "./NativeSelect.svelte";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.svelte";
+export {
+  default as OverlayContainer,
+  type OverlayContainerProps,
+  type OverlayContainerTarget,
+} from "./OverlayContainer.svelte";
 export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
 export { default as PinInput, type PinInputProps } from "./PinInput.svelte";
 export { default as Popover, type PopoverProps } from "./Popover.svelte";

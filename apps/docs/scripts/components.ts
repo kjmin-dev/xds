@@ -581,6 +581,11 @@ export const COMPONENTS: Component[] = [
         description: "Accessible name when no visible label is provided.",
       },
       { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "name",
+        type: "string",
+        description: "Web only. The name it is submitted under with a form: `on` while it is on.",
+      },
     ],
     demo: "web",
     preview: "Selection",
@@ -1342,7 +1347,9 @@ import { bell, heart, search } from "@acme/ui/icons";
       "Frame the title as a clear question and the actions as direct answers (`Delete weekly report?`, `Cancel`, `Delete`), with the primary action last.",
       "Controlled via `open`. Pressing Escape, Back, or the backdrop calls `onClose`.",
       "Set `dismissible={false}` only when an explicit choice is required; Escape and backdrop clicks are then ignored.",
-      "Traps focus while open and restores focus to the previous element on close.",
+      "Set `dismissOnPressOutside={false}` for a form: a stray press on the backdrop leaves it open, and Escape still closes it.",
+      "Traps focus while open and restores focus to the previous element on close. A `TextField` with `autoFocus` inside takes the focus as it opens.",
+      "When the dialog removes the control that opened it, such as a row's delete button, give the next one with `returnFocus`.",
     ],
     example: `import { Button, Dialog } from "@acme/ui";
 
@@ -1382,6 +1389,18 @@ import { bell, heart, search } from "@acme/ui/icons";
         name: "dismissible",
         type: "boolean",
         description: "Defaults to `true`. Set to `false` to disable Escape and backdrop dismissal.",
+      },
+      {
+        name: "dismissOnPressOutside",
+        type: "boolean",
+        description:
+          "Defaults to `true`. Set to `false` to keep a press on the backdrop alone from closing it, for a form that a stray press should not lose.",
+      },
+      {
+        name: "returnFocus",
+        type: "() => HTMLElement | null | undefined",
+        description:
+          "Web only. Gives the element that takes the focus as it closes, in place of the control that opened it, for a dialog that removes that control: `() => nextRow.current`.",
       },
     ],
     demo: "web",
@@ -1566,6 +1585,11 @@ const archive = (report: Report) =>
       { name: "label", type: "string", description: "Required. The accessible name." },
       { name: "placeholder", type: "string", description: "" },
       { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "name",
+        type: "string",
+        description: "Web only. The name it is submitted under with a form.",
+      },
       {
         name: "clearLabel",
         type: "string",

@@ -25,6 +25,7 @@
     rootPart,
   } from "@acme/ui-core";
   import { untrack } from "svelte";
+  import { followFormReset } from "./controllable.svelte.ts";
   import DatePicker from "./DatePicker.svelte";
   import { useDefaults } from "./defaults.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
@@ -41,6 +42,7 @@
     placeholder,
     description,
     error,
+    name,
     disabled = false,
     size,
     onValueChange,
@@ -52,6 +54,13 @@
   const defaults = useDefaults("DateTimePicker");
   const labels = useLabels();
   let uncontrolled = $state(untrack(() => defaultValue));
+  let root = $state<HTMLDivElement>();
+  followFormReset(() => root, {
+    get controlled() {
+      return value !== undefined;
+    },
+    reset: () => (uncontrolled = defaultValue),
+  });
   const baseId = $props.id();
   const labelId = `${baseId}-label`;
   const descriptionId = `${baseId}-desc`;
@@ -74,6 +83,7 @@
 
 <div
   {...rootAttributes(rest)}
+  bind:this={root}
   role="group"
   aria-labelledby={labelId}
   aria-describedby={describedBy}
@@ -109,6 +119,9 @@
       />
     </div>
   </div>
+  {#if name !== undefined}
+    <input type="hidden" {name} value={current} {disabled} />
+  {/if}
   {#if description && !error}
     <p id={descriptionId} class={DATE_TIME_PICKER_PARTS.description}>{description}</p>
   {/if}

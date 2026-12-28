@@ -85,6 +85,30 @@ export function describeUncontrolled(mount: Mount) {
       await expect.element(title).toHaveValue(`${KEPT}!`);
     });
 
+    test("a form's reset puts back the tags and the moment it submits", async () => {
+      await mount("uncontrolled");
+      const topics = page.getByRole("textbox", { name: "Topics" });
+      const form = topics.element().closest("form");
+      if (!form) throw new Error("the tags are not in a form");
+      const submitted = () => {
+        const data = new FormData(form);
+        return [...data.getAll("topics"), data.get("launch")];
+      };
+      expect(submitted()).toEqual(["news", "2026-03-10T09:30"]);
+      await topics.click();
+      await userEvent.keyboard("maps{Enter}half");
+      // What is not a tag yet is not submitted.
+      await expect.poll(submitted).toEqual(["news", "maps", "2026-03-10T09:30"]);
+      const time = page
+        .getByRole("group", { name: "Launch" })
+        .getByRole("button", { name: /9:30/ });
+      await time.click();
+      await page.getByRole("option", { name: /^10:30 AM/ }).click();
+      await expect.poll(submitted).toEqual(["news", "maps", "2026-03-10T10:30"]);
+      await page.getByRole("button", { name: "Reset" }).click();
+      await expect.poll(submitted).toEqual(["news", "2026-03-10T09:30"]);
+    });
+
     test("a select submits its choice, and after a reset its default again", async () => {
       await mount("uncontrolled");
       const plan = selectField("Plan");

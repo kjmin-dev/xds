@@ -32,6 +32,7 @@ const {
   defaultChecked = false,
   label,
   ariaLabel,
+  name,
   disabled = false,
 } = defineProps<SwitchProps>();
 const emit = defineEmits<{
@@ -74,6 +75,7 @@ function change(event: Event) {
       class="peer sr-only"
       :checked="checked"
       v-bind="formDefault({ defaultChecked: checked })"
+      :name="name"
       :disabled="disabled"
       @change="change"
       @focus="emit('focus', $event)"

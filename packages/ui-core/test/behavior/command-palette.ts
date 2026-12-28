@@ -25,6 +25,24 @@ export function describeCommandPalette(mount: Mount) {
       await expect.element(page.getByText("Picked: deploy")).toBeVisible();
     });
 
+    // behavior: CommandPalette.ranksCommands
+    test("words are found in any order, and a command by its name before one by its help", async () => {
+      await mount("command-palette");
+      await page.getByRole("button", { name: "Describe" }).click();
+      await page.getByRole("button", { name: "Open palette" }).click();
+      const input = page.getByRole("combobox", { name: "Command palette" });
+      await input.fill("deploy");
+      const labels = ["Deploy app", "Open the log"];
+      const names = () =>
+        page
+          .getByRole("option")
+          .elements()
+          .map(({ textContent }) => labels.find((label) => textContent?.includes(label)));
+      await expect.poll(names).toEqual(labels);
+      await input.fill("app deploy");
+      await expect.poll(names).toEqual(["Deploy app"]);
+    });
+
     test("its shortcut opens it, closes it, and opens it again", async () => {
       await mount("command-palette");
       const palette = page.getByRole("dialog", { name: "Summoned" });

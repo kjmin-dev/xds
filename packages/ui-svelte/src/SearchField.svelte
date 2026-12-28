@@ -38,6 +38,7 @@
     readOnly,
     label,
     placeholder,
+    name,
     disabled,
     clearLabel,
     onChange,
@@ -102,6 +103,7 @@
       value={control.current}
       defaultValue={control.controlled ? control.current : defaultValue}
       readonly={readOnly}
+      {name}
       {disabled}
       data-uses-escape={clearable ? "" : undefined}
       oninput={(event) => {

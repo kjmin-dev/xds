@@ -2,7 +2,8 @@
   @component
   Text that takes the person somewhere, in the type of the text around it. It is underlined, so
   it does not depend on color. With `href` it is a native link; without one, a button that
-  assistive technology hears as a link.
+  assistive technology hears as a link. It also opens a HoverCard or a Tooltip it is the trigger
+  of: their props reach it through context.
 
   `focus()`, `blur()` and `element()` on the instance reach the native element.
 -->
@@ -33,6 +34,7 @@
     rootPart,
   } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
+  import { withTrigger } from "./trigger.svelte.ts";
 
   let {
     href,
@@ -49,6 +51,15 @@
 
   const shape = $derived(linkElement({ href, external, disabled }));
   let root = $state<HTMLElement>();
+  const attributes = withTrigger(() => ({
+    class: classes(rootPart("Link"), className),
+    style,
+    onclick: () => {
+      if (!disabled) onPress?.();
+    },
+    onfocus: onFocus,
+    onblur: onBlur,
+  }));
 
   /** Moves the focus to the native element. */
   export function focus(options?: FocusOptions) {
@@ -70,14 +81,8 @@
   this={shape.tag}
   bind:this={root}
   {...rootAttributes(rest)}
+  {...attributes()}
   {...shape.attributes}
-  class={classes(rootPart("Link"), className)}
-  {style}
-  onclick={() => {
-    if (!disabled) onPress?.();
-  }}
-  onfocus={onFocus}
-  onblur={onBlur}
   >{@render children()}{#if external}<Icon
       icon={LINK_ICON.icon}
       size={LINK_ICON.size}

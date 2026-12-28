@@ -204,6 +204,36 @@ enum Line {
     Command(usize),
 }
 
+/// How well a command answers `words`, those of the query `needle`, from 0, the best: its label
+/// starts with the query, words of its label start with every one, its label holds every one, or
+/// they are in `all` it is searched by. `None` where one is in none of them. The same as the web's
+/// `commandRank`.
+fn command_rank(label: &str, all: &str, needle: &str, words: &[&str]) -> Option<usize> {
+    // A word of the label starts after anything but a letter or a digit.
+    let starts_word = |word: &str| {
+        label.match_indices(word).any(|(at, _)| {
+            !label[..at]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+        })
+    };
+    if !words.iter().all(|word| all.contains(word)) {
+        return None;
+    }
+    if label.starts_with(needle) {
+        return Some(0);
+    }
+    if words.iter().all(|word| starts_word(word)) {
+        return Some(1);
+    }
+    Some(if words.iter().all(|word| label.contains(word)) {
+        2
+    } else {
+        3
+    })
+}
+
 /// Everything a command is found by, as the search compares it.
 fn haystack(item: &CommandPaletteItem) -> String {
     let texts = [
@@ -221,7 +251,7 @@ fn haystack(item: &CommandPaletteItem) -> String {
 }
 
 /// The commands at `found`, group by group: the groups and the commands of each in the order they
-/// were given, and those without a group together, where the first of them is. The same as the
+/// are in there, and those without a group together, where the first of them is. The same as the
 /// web's `groupCommands`.
 fn group_commands(
     commands: &[CommandPaletteItem],
@@ -254,14 +284,23 @@ fn step_to(
     move_index(current, enabled.len(), step).map(|place| enabled[place])
 }
 
+/// What a command is searched by.
+#[derive(Default)]
+struct Folded {
+    /// The text it was folded from.
+    source: String,
+    label: String,
+    all: String,
+}
+
 /// What the palette keeps from frame to frame, and what it was last given.
 struct PaletteState {
     input: Entity<InputState>,
     placeholder: SharedString,
     open: bool,
     commands: Rc<[CommandPaletteItem]>,
-    /// What each command is found by, and the same folded, from when it was last searched.
-    folded: Vec<(String, String)>,
+    /// What each command is found by, from when it was last searched.
+    folded: Vec<Folded>,
     /// The commands that hold what was typed, in the order they are listed.
     shown: Rc<[usize]>,
     /// The command the arrow keys or the pointer reached.
@@ -322,7 +361,8 @@ impl PaletteState {
         }
     }
 
-    /// The commands that hold `query`, by their places.
+    /// The commands that hold every word of `query`, in any order, by their places: the best
+    /// answers first, and those that answer as well as each other in the order they were given.
     fn matching(&mut self, query: &str) -> Vec<usize> {
         let query = fold_text(query);
         if query.is_empty() {
@@ -330,18 +370,22 @@ impl PaletteState {
         }
         self.folded
             .resize_with(self.commands.len(), Default::default);
-        self.commands
-            .iter()
-            .zip(&mut self.folded)
-            .enumerate()
-            .filter_map(|(index, (item, kept))| {
-                let source = haystack(item);
-                if kept.0 != source {
-                    *kept = (source.clone(), fold_text(&source));
-                }
-                kept.1.contains(&query).then_some(index)
-            })
-            .collect()
+        let words: Vec<&str> = query.split(' ').collect();
+        let mut ranked: [Vec<usize>; 4] = Default::default();
+        for (index, (item, kept)) in self.commands.iter().zip(&mut self.folded).enumerate() {
+            let source = haystack(item);
+            if kept.source != source {
+                *kept = Folded {
+                    label: fold_text(&item.label),
+                    all: fold_text(&source),
+                    source,
+                };
+            }
+            if let Some(rank) = command_rank(&kept.label, &kept.all, &query, &words) {
+                ranked[rank].push(index);
+            }
+        }
+        ranked.concat()
     }
 
     /// The place among those shown of the command Enter chooses: the one reached, or the first
@@ -741,6 +785,22 @@ mod tests {
             ]
         );
         assert_eq!(group_commands(&commands, &[]), []);
+    }
+
+    #[test]
+    fn a_command_by_its_name_comes_before_one_by_its_help() {
+        // behavior: CommandPalette.ranksCommands
+        let rank = |label: &str, help: &str, query: &str| {
+            let words: Vec<&str> = query.split(' ').collect();
+            command_rank(label, &format!("{label} {help}"), query, &words)
+        };
+        assert_eq!(rank("issue templates", "", "issue"), Some(0));
+        assert_eq!(rank("new issue", "", "issue"), Some(1));
+        assert_eq!(rank("reissue invoice", "", "issue"), Some(2));
+        assert_eq!(rank("open board", "see every issue", "issue"), Some(3));
+        assert_eq!(rank("set color theme", "", "theme set"), Some(1));
+        assert_eq!(rank("set color theme", "dark", "dark color"), Some(3));
+        assert_eq!(rank("set color theme", "", "set issue"), None);
     }
 
     #[test]

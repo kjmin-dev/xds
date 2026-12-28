@@ -123,5 +123,24 @@ export function describeHoverCard(mount: Mount) {
       await wait(100);
       await expect.element(page.getByText("Never shown.")).not.toBeInTheDocument();
     });
+
+    // behavior: HoverCard.opensFromLink
+    test("a link opens it, for the pointer and the keyboard, and stays a link", async () => {
+      await mount("hover-card");
+      const mention = page.getByRole("link", { name: "@ada" });
+      const follow = page.getByRole("link", { name: "Follow Ada" });
+      await expect.element(mention).toHaveAttribute("href", "#ada");
+      await mention.hover();
+      await expect.element(follow).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(follow).not.toBeInTheDocument();
+      page.getByRole("button", { name: "Kept shut" }).element().focus();
+      await tab();
+      await expect.element(mention).toHaveFocus();
+      await expect.element(follow).toBeVisible();
+      await wait(50);
+      await tab();
+      await expect.element(follow).toHaveFocus();
+    });
   });
 }

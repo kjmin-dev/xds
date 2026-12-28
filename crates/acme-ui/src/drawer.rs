@@ -45,6 +45,12 @@ impl Drawer {
         self.inner = self.inner.dismissible(dismissible);
         self
     }
+    /// Whether a press on the scrim asks to close, while the drawer is `dismissible`. Escape and the
+    /// close button still do when it is off.
+    pub fn dismiss_on_press_outside(mut self, dismiss: bool) -> Self {
+        self.inner = self.inner.dismiss_on_press_outside(dismiss);
+        self
+    }
     pub const fn side(mut self, side: DrawerSide) -> Self {
         self.side = side;
         self

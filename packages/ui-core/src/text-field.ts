@@ -62,6 +62,8 @@ export type SearchFieldBaseProps = {
   /** The accessible name. It is not shown: the search icon says what the field is for. */
   label: string;
   placeholder?: string;
+  /** The name the query is submitted under with a form. */
+  name?: string;
   disabled?: boolean;
   /**
    * Names the control that empties the field, for assistive technology. The `clear` label of a

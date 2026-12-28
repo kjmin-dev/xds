@@ -102,6 +102,10 @@ export function holdFrames(): () => void {
   };
 }
 
+/** Presses the corner of the page, which a modal in the middle or at the end edge does not cover. */
+export const pressOutside = () =>
+  userEvent.click(document.documentElement, { position: { x: 4, y: 4 } });
+
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);
 

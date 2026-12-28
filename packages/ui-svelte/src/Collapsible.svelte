@@ -1,3 +1,8 @@
+<!--
+  @component
+  Single-region disclosure toggled by a header button. A closed body is hidden, but the browser's
+  find in page still opens it unless it is `disabled`.
+-->
 <script module lang="ts">
   import type { CollapsibleBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
@@ -15,6 +20,7 @@
   import { COLLAPSIBLE_PARTS, classes, rootAttributes, rootPart } from "@acme/ui-core";
   import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
+  import { createPanel } from "./panel.svelte.ts";
 
   let {
     title,
@@ -40,6 +46,14 @@
     if (open === undefined) uncontrolledOpen = next;
     onOpenChange?.(next);
   }
+
+  const panel = createPanel(
+    () => isOpen,
+    () => {
+      if (!isOpen) toggle();
+    },
+    () => !disabled,
+  );
 </script>
 
 <div
@@ -62,11 +76,20 @@
       <Icon icon={chevronDown} size="sm" />
     </span>
   </button>
-  {#if isOpen}
-    <div id={panelId} role="region" aria-labelledby={triggerId} class={COLLAPSIBLE_PARTS.panel}>
-      <div class={COLLAPSIBLE_PARTS.content}>
-        {@render children?.()}
-      </div>
+  <!-- A group and not a region, as an Accordion's body is: a page of these would fill the list of
+       landmarks. -->
+  <div
+    id={panelId}
+    {@attach panel.toggle}
+    {@attach panel.find}
+    hidden={panel.hidden}
+    role="group"
+    aria-labelledby={triggerId}
+    aria-hidden={isOpen ? undefined : "true"}
+    class={COLLAPSIBLE_PARTS.panel}
+  >
+    <div class={COLLAPSIBLE_PARTS.content}>
+      {@render children?.()}
     </div>
-  {/if}
+  </div>
 </div>

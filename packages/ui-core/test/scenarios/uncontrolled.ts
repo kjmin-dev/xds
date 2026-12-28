@@ -38,6 +38,8 @@ export function uncontrolled(): Screen {
         onChange: report("Plan"),
       }),
       ui.Slider({ label: "Volume", defaultValue: 30, showValue: true }),
+      ui.TagInput({ label: "Topics", defaultValues: ["news"], name: "topics" }),
+      ui.DateTimePicker({ label: "Launch", defaultValue: "2026-03-10T09:30", name: "launch" }),
       // Given, even as `undefined`: controlled, and nothing chosen however it is pressed.
       ui.RadioGroup({ label: "Fit", options: SIZES, value: undefined, onChange: keep }),
       ui.Button({ type: "reset" }, "Reset"),

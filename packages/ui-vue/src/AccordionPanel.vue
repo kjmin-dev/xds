@@ -1,35 +1,17 @@
 <script setup lang="ts">
 // An item's body. Its height moves between zero and the height of what it holds, and it is
 // hidden only once it has finished closing. Only for Accordion: the index does not export it.
-import { setPanelOpen } from "@acme/ui-core";
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from "vue";
+import { useTemplateRef } from "vue";
+import { usePanel } from "./panel.ts";
 
 const { id, labelledBy, open } = defineProps<{ id: string; labelledBy: string; open: boolean }>();
 const emit = defineEmits<{ find: [] }>();
 defineSlots<{ default(): unknown }>();
 const panel = useTemplateRef<HTMLDivElement>("panel");
-// A page rendered on the server shows the panel before onMounted can run, so a closed one starts
-// hidden. Read once so setPanelOpen owns `hidden` from then on.
-const closedAtFirst = !open;
-const onBeforeMatch = () => emit("find");
-
-// Set before the browser paints, so a closed panel never shows for a frame. Only a change
-// animates.
-onMounted(() => {
-  if (!panel.value) return;
-  setPanelOpen(panel.value, open, false);
-  panel.value.addEventListener("beforematch", onBeforeMatch);
-});
-onBeforeUnmount(() => {
-  panel.value?.removeEventListener("beforematch", onBeforeMatch);
-});
-watch(
+const { hidden } = usePanel(
+  () => panel.value,
   () => open,
-  (isOpen, _, onCleanup) => {
-    // The next toggle takes over from this one.
-    if (panel.value) onCleanup(setPanelOpen(panel.value, isOpen, true));
-  },
-  { flush: "post" },
+  () => emit("find"),
 );
 </script>
 
@@ -41,7 +23,7 @@ watch(
   <div
     :id="id"
     ref="panel"
-    :hidden="closedAtFirst || undefined"
+    :hidden="hidden"
     role="group"
     :aria-labelledby="labelledBy"
     :aria-hidden="open ? undefined : 'true'"

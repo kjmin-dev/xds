@@ -288,6 +288,50 @@ fn a_command_palette_lists_groups_and_the_keys_go_through_them() {
 }
 
 #[test]
+fn a_command_palette_puts_what_starts_with_the_words_first() {
+    // behavior: CommandPalette.ranksCommands
+    let _guard = serial();
+    let (picked, on_select) = recorder::<SharedString>();
+    let mut app = mount(move || {
+        CommandPalette::new([
+            CommandPaletteItem::new("reissue", "Reissue invoice"),
+            CommandPaletteItem::new("new", "New issue"),
+            CommandPaletteItem::new("templates", "Issue templates"),
+            CommandPaletteItem::new("cafe", "Open Caf\u{e9}"),
+        ])
+        .placeholder("Find")
+        .on_select(on_select.clone())
+        .into_element()
+    });
+    app.type_text("text:Find", "issue").expect("search");
+    let tops = ["Issue templates", "New issue", "Reissue invoice"]
+        .map(|said| at(&app, &format!("text:{said}")).origin.y);
+    assert!(tops.windows(2).all(|pair| pair[0] < pair[1]), "{tops:?}");
+    assert!(!app.screen().shows("Open Caf\u{e9}"));
+    app.press_key("enter").expect("choose");
+    assert_eq!(recorded(&picked), Some("templates".into()));
+}
+
+#[test]
+fn a_command_palette_finds_words_in_any_order_and_without_accents() {
+    let _guard = serial();
+    for (typed, found) in [("issue new", "New issue"), ("CAFE open", "Open Caf\u{e9}")] {
+        let mut app = mount(|| {
+            CommandPalette::new([
+                CommandPaletteItem::new("new", "New issue"),
+                CommandPaletteItem::new("cafe", "Open Caf\u{e9}"),
+            ])
+            .placeholder("Find")
+            .into_element()
+        });
+        app.type_text("text:Find", typed).expect("search");
+        let shown = ["New issue", "Open Caf\u{e9}"].map(|said| app.screen().shows(said));
+        assert_eq!(shown.map(usize::from).iter().sum::<usize>(), 1, "{typed}");
+        assert!(app.screen().shows(found), "{typed}");
+    }
+}
+
+#[test]
 fn a_splitters_pane_is_no_smaller_than_its_least() {
     let _guard = serial();
     let mut app = mount(|| {

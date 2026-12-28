@@ -21,6 +21,7 @@ export { createConversationFeed } from "./conversation-feed.svelte.ts";
 export { useDefaults } from "./defaults.svelte.ts";
 export { useLabels } from "./labels.svelte.ts";
 export { modalPopover } from "./modal-popover.svelte.ts";
+export { createPanel } from "./panel.svelte.ts";
 export { createPicture } from "./picture.svelte.ts";
 export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
@@ -80,6 +81,8 @@ export {
   countLabel,
   createItemPropsCache,
   DEFAULT_LABELS,
+  focusOnClose,
+  focusOnOpen,
   focusWithoutRing,
   type IconSize,
   initials,

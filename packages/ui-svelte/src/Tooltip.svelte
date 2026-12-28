@@ -28,7 +28,7 @@
   /** Its root is the tooltip, while it shows, not the control it describes. */
   export type TooltipProps = TooltipBaseProps &
     RootProps & {
-      /** The control it describes: a Button or an IconButton. */
+      /** The control it describes: a Button, an IconButton or a Link. */
       children: Snippet;
     };
 </script>

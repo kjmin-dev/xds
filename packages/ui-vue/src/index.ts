@@ -164,6 +164,7 @@ export {
   type NativeSelectSize,
 } from "./NativeSelect.vue";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.vue";
+export { default as OverlayContainer, type OverlayContainerProps } from "./OverlayContainer.vue";
 export { default as Pagination, type PaginationProps } from "./Pagination.vue";
 export { default as PinInput, type PinInputProps } from "./PinInput.vue";
 export { default as Popover, type PopoverProps } from "./Popover.vue";

@@ -33,3 +33,50 @@ export function dialog(): Screen {
     }),
   ]);
 }
+
+type Focus = { naming: boolean; filtering: boolean; deleting: boolean; deleted: boolean };
+
+/**
+ * Overlays whose focus the app has a say in: a dialog and a drawer that start in a field and stay
+ * at a press outside, and a question that takes away the button that asked it.
+ */
+export function dialogFocus(): Screen {
+  const { ui, show, screen } = builder<Focus>();
+  const next = () => document.getElementById("delete-second");
+  return screen({ naming: false, filtering: false, deleting: false, deleted: false }, [
+    ui.Button({ onPress: () => ({ naming: true }) }, "Rename"),
+    ui.Dialog(
+      {
+        open: (state) => state.naming,
+        onClose: () => ({ naming: false }),
+        title: "Rename the report",
+        dismissOnPressOutside: false,
+      },
+      ui.TextField({ label: "Name", autoFocus: true }),
+    ),
+    ui.Button({ onPress: () => ({ filtering: true }) }, "Filter"),
+    ui.Drawer(
+      {
+        open: (state) => state.filtering,
+        onClose: () => ({ filtering: false }),
+        title: "Filters",
+        dismissOnPressOutside: false,
+        returnFocus: next,
+      },
+      ui.TextField({ label: "Owner", autoFocus: true }),
+    ),
+    show(
+      (state) => !state.deleted,
+      ui.Button({ onPress: () => ({ deleting: true }) }, "Delete the first"),
+    ),
+    ui.Button({ id: "delete-second" }, "Delete the second"),
+    ui.AlertDialog({
+      open: (state) => state.deleting,
+      title: "Delete it?",
+      confirmLabel: "Delete",
+      onConfirm: () => ({ deleting: false, deleted: true }),
+      onCancel: () => ({ deleting: false }),
+      returnFocus: next,
+    }),
+  ]);
+}

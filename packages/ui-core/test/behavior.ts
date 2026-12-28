@@ -48,6 +48,7 @@ import { describeMessage } from "./behavior/message.ts";
 import { describeMeter } from "./behavior/meter.ts";
 import { describeNativeSelect } from "./behavior/native-select.ts";
 import { describeNumberField } from "./behavior/number-field.ts";
+import { describeOverlayContainer } from "./behavior/overlay-container.ts";
 import { describePagination } from "./behavior/pagination.ts";
 import { describePinInput } from "./behavior/pin-input.ts";
 import { describePopover } from "./behavior/popover.ts";
@@ -142,6 +143,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeMeter,
   describeNativeSelect,
   describeNumberField,
+  describeOverlayContainer,
   describePagination,
   describePinInput,
   describePopover,

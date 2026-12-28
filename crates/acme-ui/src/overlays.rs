@@ -28,11 +28,11 @@ use gpui_kit::component::{Selectable, ThemeStyled as _, scroll::ScrollableElemen
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, Animation, AnimationExt as _, AnyElement, App, AvailableSpace, Bounds, BoxShadow,
-    ClickEvent, DispatchPhase, Div, Element, ElementId, Entity, FocusHandle, GlobalElementId,
-    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId, MouseButton,
-    ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString, Stateful,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window, accesskit, anchored,
-    canvas, deferred, div, point, px, size,
+    ClickEvent, Context, DispatchPhase, Div, Element, ElementId, Entity, FocusHandle,
+    GlobalElementId, InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
+    LayoutId, MouseButton, ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle,
+    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window,
+    accesskit, anchored, canvas, deferred, div, point, px, size,
 };
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
@@ -1658,6 +1658,7 @@ pub struct Dialog {
     description: Option<SharedString>,
     open: bool,
     dismissible: bool,
+    dismiss_on_press_outside: bool,
     on_close: Option<CloseHandler>,
     body: Vec<AnyElement>,
     actions: Vec<AnyElement>,
@@ -1674,6 +1675,7 @@ impl Dialog {
             description: None,
             open: false,
             dismissible: true,
+            dismiss_on_press_outside: true,
             on_close: None,
             body: Vec::new(),
             actions: Vec::new(),
@@ -1700,6 +1702,13 @@ impl Dialog {
     /// must be answered.
     pub const fn dismissible(mut self, dismissible: bool) -> Self {
         self.dismissible = dismissible;
+        self
+    }
+
+    /// Whether a press on the scrim asks to close, while the dialog is `dismissible`. Turn it off
+    /// for a form that a stray press should not lose: Escape still asks.
+    pub const fn dismiss_on_press_outside(mut self, dismiss: bool) -> Self {
+        self.dismiss_on_press_outside = dismiss;
         self
     }
 
@@ -1865,7 +1874,7 @@ impl Dialog {
             label: self.title,
             focus: handle,
             scrim: scrim.into_any_element(),
-            on_press_outside: on_close.clone(),
+            on_press_outside: on_close.clone().filter(|_| self.dismiss_on_press_outside),
             on_escape: on_close,
         }
         .draw(window, |host| {
@@ -2137,14 +2146,41 @@ pub enum TooltipPlacement {
 #[derive(Default)]
 struct TooltipState {
     hovered: bool,
+    /// The pointer went on from the control to the tooltip, which stays while it is there.
+    on_popup: bool,
     /// The pointer has rested on the control for the delay.
     rested: bool,
     /// A press or Escape hid the tooltip. It stays hidden until the pointer and the focus
     /// have both left the control.
     dismissed: bool,
+    /// What shows it after a wait, or hides it once the pointer has had the time to cross the gap
+    /// between the control and the tooltip.
     delay: Option<Task<()>>,
     /// Where the control was last drawn, which is where the tooltip is placed.
     bounds: Rc<Cell<Bounds<Pixels>>>,
+}
+
+impl TooltipState {
+    /// Follows the pointer onto the control or the tooltip, and off them.
+    fn point(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let pointed = self.hovered || self.on_popup;
+        // Shown already, or hidden and not to be: nothing waits.
+        self.delay = (pointed != self.rested).then(|| {
+            let motion = &theme(cx).motion;
+            let wait = if pointed {
+                motion.duration_tooltip_delay
+            } else {
+                motion.duration_fast
+            };
+            cx.spawn_in(window, async move |state, cx| {
+                cx.background_executor().timer(wait).await;
+                let _ = state.update_in(cx, |state, _, cx| {
+                    state.rested = pointed;
+                    cx.notify();
+                });
+            })
+        });
+    }
 }
 
 // What the web says with `aria-describedby`. GPUI's nodes have a description but no relation to
@@ -2294,7 +2330,7 @@ impl Tooltip {
         // At once when the keyboard brought the focus; a click that left it there says nothing.
         let focused = focus.contains_focused(window, cx) && window.last_input_was_keyboard();
         let (visible, bounds) = state.update(cx, |state, _| {
-            if !state.hovered && !focused {
+            if !state.hovered && !state.on_popup && !focused {
                 state.dismissed = false;
             }
             (
@@ -2317,25 +2353,9 @@ impl Tooltip {
             .on_hover({
                 let state = state.clone();
                 move |hovered, window, cx| {
-                    let hovered = *hovered;
                     state.update(cx, |state, cx| {
-                        let was_visible = !state.dismissed && state.rested;
-                        state.hovered = hovered;
-                        state.rested = false;
-                        state.delay = hovered.then(|| {
-                            cx.spawn_in(window, async move |state, cx| {
-                                cx.background_executor()
-                                    .timer(t.motion.duration_tooltip_delay)
-                                    .await;
-                                let _ = state.update_in(cx, |state, _, cx| {
-                                    state.rested = true;
-                                    cx.notify();
-                                });
-                            })
-                        });
-                        if was_visible {
-                            cx.notify();
-                        }
+                        state.hovered = *hovered;
+                        state.point(window, cx);
                     });
                 }
             })
@@ -2346,6 +2366,7 @@ impl Tooltip {
                     state.update(cx, |state, cx| {
                         let was_visible = !state.dismissed && state.rested;
                         state.dismissed = true;
+                        state.rested = false;
                         state.delay = None;
                         if was_visible {
                             cx.notify();
@@ -2385,7 +2406,7 @@ impl Tooltip {
             crate::theme::contrast(cx),
         );
         let hairline = px(t.border.width_thin);
-        let mut popup = TooltipPopup::new(popup_id)
+        let mut popup = TooltipPopup::new(popup_id.clone())
             .flex()
             .flex_row_in(dir)
             .items_center()
@@ -2415,13 +2436,19 @@ impl Tooltip {
         // An overlay takes the app's style on its surface.
         popup.style().refine(&self.style);
         let gap = px(t.space.s1);
-        let placed = Positioner::side(bounds.get())
-            .placement(match self.placement {
-                TooltipPlacement::Top => Placement::Top,
-                TooltipPlacement::Bottom => Placement::Bottom,
+        // Whoever enlarges the screen reads a tooltip by moving over it (WCAG 1.4.13).
+        let popup = div()
+            .id((popup_id, "pointer"))
+            .debug_selector(|| "tooltip".to_owned())
+            .on_hover({
+                let state = state.clone();
+                move |hovered, window, cx| {
+                    state.update(cx, |state, cx| {
+                        state.on_popup = *hovered;
+                        state.point(window, cx);
+                    });
+                }
             })
-            .offset(gap)
-            .margin(gap)
             .child(a11y_flags(
                 popup.render(window, cx).into_element(),
                 NodeFlags {
@@ -2430,6 +2457,14 @@ impl Tooltip {
                     ..NodeFlags::default()
                 },
             ));
+        let placed = Positioner::side(bounds.get())
+            .placement(match self.placement {
+                TooltipPlacement::Top => Placement::Top,
+                TooltipPlacement::Bottom => Placement::Bottom,
+            })
+            .offset(gap)
+            .margin(gap)
+            .child(popup);
         // Escape hides the tooltip wherever the focus is, so it is heard at the window.
         let escape = canvas(|_, _, _| {}, {
             let state = state.downgrade();
@@ -2439,6 +2474,10 @@ impl Tooltip {
                         cx.stop_propagation();
                         let _ = state.update(cx, |state, cx| {
                             state.dismissed = true;
+                            state.rested = false;
+                            // It goes from under the pointer, which is then not heard to leave it.
+                            state.on_popup = false;
+                            state.delay = None;
                             cx.notify();
                         });
                     }
@@ -2467,16 +2506,18 @@ impl RenderOnce for Tooltip {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
+    use std::time::Duration;
 
+    use gpui_kit::prelude::FluentBuilder as _;
     use gpui_kit::{
-        App, Context, Element, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-        RenderOnce, Role, SharedString, StatefulInteractiveElement as _, TestAppContext, Window,
-        accesskit, div,
+        App, Context, Element, InteractiveElement as _, IntoElement, Modifiers, ParentElement as _,
+        Render, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+        TestAppContext, VisualTestContext, Window, accesskit, div, point, px,
     };
 
-    use super::{SelectOption, toggled_values, tooltip};
+    use super::{Dialog, SelectOption, toggled_values, tooltip};
     use crate::base::{Described, take_tooltip_description};
 
     type Taken = Rc<RefCell<Vec<(&'static str, Option<SharedString>)>>>;
@@ -2543,6 +2584,132 @@ mod tests {
                 ("after", None),
             ]
         );
+    }
+
+    struct Tipped;
+
+    impl Render for Tipped {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            // Room above the control for the tooltip.
+            div()
+                .size_full()
+                .pt(px(100.0))
+                .pl(px(100.0))
+                .child(div().flex().child(tooltip(
+                    "tip",
+                    "Export as a spreadsheet",
+                    div().w(px(80.0)).h(px(32.0)),
+                )))
+        }
+    }
+
+    #[gpui_kit::test]
+    fn the_pointer_can_go_onto_a_tooltip_and_it_goes_once_the_pointer_left_both(
+        cx: &mut TestAppContext,
+    ) {
+        // behavior: Tooltip.staysUnderPointer
+        cx.update(crate::init);
+        let (_, window) = cx.add_window_view(|_, _| Tipped);
+        let mut window = window.clone();
+        let motion = window.update(|_, cx| crate::theme::theme(cx).motion);
+        let rest = motion.duration_fast * 2;
+        let go = |window: &mut VisualTestContext, x: f32, y: f32| {
+            window.simulate_mouse_move(point(px(x), px(y)), None, Modifiers::default());
+            window.run_until_parked();
+        };
+        let wait = |window: &mut VisualTestContext, time: Duration| {
+            window.executor().advance_clock(time);
+            window.run_until_parked();
+        };
+        go(&mut window, 120.0, 116.0);
+        assert!(window.debug_bounds("tooltip").is_none(), "it waits first");
+        wait(&mut window, motion.duration_tooltip_delay * 2);
+        let tip = window.debug_bounds("tooltip").expect("it shows");
+        assert!(tip.bottom() < px(100.0), "above the control");
+
+        go(&mut window, 120.0, tip.center().y.into());
+        wait(&mut window, rest);
+        assert!(
+            window.debug_bounds("tooltip").is_some(),
+            "under the pointer"
+        );
+        // Back over the gap, and away.
+        go(&mut window, 120.0, 116.0);
+        wait(&mut window, rest);
+        assert!(window.debug_bounds("tooltip").is_some(), "on the control");
+        go(&mut window, 400.0, 400.0);
+        wait(&mut window, rest);
+        assert!(window.debug_bounds("tooltip").is_none(), "it has gone");
+
+        // Escape hides it from under the pointer, and the control shows it again.
+        go(&mut window, 120.0, 116.0);
+        wait(&mut window, motion.duration_tooltip_delay * 2);
+        go(&mut window, 120.0, tip.center().y.into());
+        window.simulate_keystrokes("escape");
+        wait(&mut window, rest);
+        assert!(window.debug_bounds("tooltip").is_none(), "Escape hides it");
+        go(&mut window, 400.0, 400.0);
+        assert!(
+            window.debug_bounds("tooltip").is_none(),
+            "and it stays away"
+        );
+        go(&mut window, 120.0, 116.0);
+        wait(&mut window, motion.duration_tooltip_delay * 2);
+        assert!(window.debug_bounds("tooltip").is_some(), "it shows again");
+    }
+
+    struct Asking {
+        drawer: bool,
+        stays: bool,
+        closed: Rc<Cell<usize>>,
+    }
+
+    impl Render for Asking {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let closed = self.closed.clone();
+            let on_close = move |(): &(), _: &mut Window, _: &mut App| closed.set(closed.get() + 1);
+            div().size_full().map(|page| {
+                if self.drawer {
+                    page.child(
+                        crate::Drawer::new("ask", "Filters")
+                            .open(true)
+                            .dismiss_on_press_outside(!self.stays)
+                            .on_close(on_close),
+                    )
+                } else {
+                    page.child(
+                        Dialog::new("ask", "Rename")
+                            .open(true)
+                            .dismiss_on_press_outside(!self.stays)
+                            .on_close(on_close),
+                    )
+                }
+            })
+        }
+    }
+
+    #[gpui_kit::test]
+    fn a_press_outside_closes_a_dialog_unless_it_is_told_to_stay(cx: &mut TestAppContext) {
+        // behavior: Dialog.staysOnPressOutside
+        // behavior: Drawer.staysOnPressOutside
+        cx.update(crate::init);
+        for (drawer, stays) in [(false, false), (false, true), (true, false), (true, true)] {
+            let closed = Rc::new(Cell::new(0));
+            let (_, window) = cx.add_window_view(|_, _| Asking {
+                drawer,
+                stays,
+                closed: closed.clone(),
+            });
+            let mut window = window.clone();
+            window.run_until_parked();
+            window.simulate_click(point(px(4.0), px(4.0)), Modifiers::default());
+            window.run_until_parked();
+            let asked = usize::from(!stays);
+            assert_eq!(closed.get(), asked, "drawer: {drawer}, stays: {stays}");
+            window.simulate_keystrokes("escape");
+            window.run_until_parked();
+            assert_eq!(closed.get(), asked + 1, "drawer: {drawer}, stays: {stays}");
+        }
     }
 
     #[test]

@@ -1,0 +1,1 @@
+- **Collapsible** — In the web libraries, the browser's find in page finds what a closed Collapsible holds and opens it, as it does an Accordion's body. In Solid it now opens an Accordion's too. A closed body is in the page, hidden, where it was not drawn before.

@@ -61,6 +61,7 @@ import type { MessageBaseProps, MessageFeedback } from "../message.ts";
 import type { MeterBaseProps } from "../meter.ts";
 import type { NativeSelectBaseProps } from "../native-select.ts";
 import type { NumberFieldBaseProps } from "../number-field.ts";
+import type { OverlayContainerTarget } from "../overlay-container.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
 import type { PinInputBaseProps } from "../pin-input.ts";
 import type { PopoverBaseProps } from "../popover.ts";
@@ -365,6 +366,8 @@ export type Components<N, At = RenderAt<N>> = {
     value?: Partial<ComponentLabels>;
     children: N;
   };
+  /** Where the overlays of the components inside are drawn. */
+  OverlayContainer: { container: OverlayContainerTarget; children: N };
 };
 
 export type ComponentName = keyof Components<unknown>;

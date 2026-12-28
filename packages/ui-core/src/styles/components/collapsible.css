@@ -64,6 +64,13 @@
     border-top: var(--acme-border-width-thin) solid var(--acme-color-accordion-border);
   }
 
+  /* Closed, what it holds is skipped but its own box is not: the hairline goes, and with it what
+     WebKit would still tell assistive technology (see accordion.css). */
+  .acme-collapsible__panel[hidden] {
+    border-top-width: 0;
+    visibility: hidden;
+  }
+
   .acme-collapsible__content {
     padding: var(--acme-space-3);
     color: var(--acme-color-text-primary);

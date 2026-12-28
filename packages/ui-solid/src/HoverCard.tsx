@@ -19,7 +19,7 @@ import { withStyle } from "./zag-style.ts";
 /** `class` and `style` are for the hover card's surface, not for its trigger. */
 export type HoverCardProps = HoverCardBaseProps &
   RootProps & {
-    /** The control that opens it: a Button or an IconButton. */
+    /** The control that opens it: a Button, an IconButton or a Link. */
     trigger: Element;
     /** Called with whether it is open, as it opens and closes. */
     onOpenChange?: (open: boolean) => void;

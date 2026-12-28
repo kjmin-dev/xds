@@ -1,5 +1,3 @@
-import { afterAnimations } from "./animation.ts";
-
 /** An item of an Accordion in every framework, short of its body. */
 export type AccordionItemBase<Value extends string = string> = {
   value: Value;
@@ -34,25 +32,4 @@ export function toggleAccordionValue<Value extends string>(
 ): Value[] {
   if (expanded.includes(value)) return expanded.filter((item) => item !== value);
   return multiple ? [...expanded, value] : [value];
-}
-
-/**
- * Opens or closes an item's panel (`.acme-accordion__panel`): the stylesheet transitions its grid
- * row (`0fr` ↔ `1fr`), the room under it and its opacity on `[data-state="open"]`, with nothing
- * measured here. It is hidden only once it has finished closing, with `hidden="until-found"`, so
- * the browser's find in page still opens it. Call it on every change of `open`, with `animate`
- * false the first time, when there is nothing to move from. Returns the function that stops the
- * change from settling: call it before the next change, which takes over.
- */
-export function setPanelOpen(panel: HTMLElement, open: boolean, animate: boolean): () => void {
-  if (!animate) {
-    if (open) panel.removeAttribute("hidden");
-    else panel.setAttribute("hidden", "until-found");
-    return () => {};
-  }
-  if (open) {
-    panel.removeAttribute("hidden");
-    return () => {};
-  }
-  return afterAnimations([panel], () => panel.setAttribute("hidden", "until-found"));
 }

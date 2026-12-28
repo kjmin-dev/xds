@@ -1,11 +1,16 @@
 import SwiftUI
 
 /// Centered modal dialog with title, optional description, body content, and action buttons.
+///
+/// A tap outside closes it unless `dismissOnPressOutside` is off, for a form that a stray tap should
+/// not lose; its close button and VoiceOver's escape gesture still do. With `dismissible` off
+/// nothing but its actions closes it.
 public struct AcmeDialog<Content: View, Actions: View>: View {
     @Binding private var open: Bool
     private let title: String
     private let description: String?
     private let dismissible: Bool
+    private let dismissOnPressOutside: Bool
     private let onClose: (() -> Void)?
     private let content: () -> Content
     private let actions: () -> Actions
@@ -24,6 +29,7 @@ public struct AcmeDialog<Content: View, Actions: View>: View {
         title: String,
         description: String? = nil,
         dismissible: Bool = true,
+        dismissOnPressOutside: Bool = true,
         onClose: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder actions: @escaping () -> Actions
@@ -32,6 +38,7 @@ public struct AcmeDialog<Content: View, Actions: View>: View {
         self.title = title
         self.description = description
         self.dismissible = dismissible
+        self.dismissOnPressOutside = dismissOnPressOutside
         self.onClose = onClose
         self.content = content
         self.actions = actions
@@ -60,6 +67,7 @@ public struct AcmeDialog<Content: View, Actions: View>: View {
                     title: title,
                     description: description,
                     dismissible: dismissible,
+                    dismissOnPressOutside: dismissOnPressOutside,
                     closeLabel: labels.close,
                     onClose: close,
                     content: content,
@@ -73,6 +81,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
     private let title: String
     private let description: String?
     private let dismissible: Bool
+    private let dismissOnPressOutside: Bool
     private let closeLabel: String?
     private let onClose: () -> Void
     private let content: () -> Content
@@ -85,6 +94,7 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
         title: String,
         description: String? = nil,
         dismissible: Bool = true,
+        dismissOnPressOutside: Bool = true,
         closeLabel: String? = nil,
         onClose: @escaping () -> Void,
         @ViewBuilder content: @escaping () -> Content,
@@ -93,10 +103,18 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
         self.title = title
         self.description = description
         self.dismissible = dismissible
+        self.dismissOnPressOutside = dismissOnPressOutside
         self.closeLabel = closeLabel
         self.onClose = onClose
         self.content = content
         self.actions = actions
+    }
+
+    private var closesOutside: Bool { dismissible && dismissOnPressOutside }
+
+    /// What a tap on the scrim does.
+    func pressOutside() {
+        if closesOutside { onClose() }
     }
 
     public var body: some View {
@@ -106,12 +124,10 @@ public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
         ZStack {
             c.scrim
                 .ignoresSafeArea()
-                .onTapGesture {
-                    if dismissible { onClose() }
-                }
+                .onTapGesture(perform: pressOutside)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(dismissible ? closeLabel ?? labels.close : "")
-                .accessibilityHidden(!dismissible)
+                .accessibilityLabel(closesOutside ? closeLabel ?? labels.close : "")
+                .accessibilityHidden(!closesOutside)
 
             VStack(alignment: .leading, spacing: theme.space.s3) {
                 HStack(alignment: .top, spacing: theme.space.s2) {
@@ -165,6 +181,7 @@ public extension AcmeDialog where Content == EmptyView {
         title: String,
         description: String? = nil,
         dismissible: Bool = true,
+        dismissOnPressOutside: Bool = true,
         onClose: (() -> Void)? = nil,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
@@ -172,6 +189,7 @@ public extension AcmeDialog where Content == EmptyView {
         self.title = title
         self.description = description
         self.dismissible = dismissible
+        self.dismissOnPressOutside = dismissOnPressOutside
         self.onClose = onClose
         self.content = { EmptyView() }
         self.actions = actions

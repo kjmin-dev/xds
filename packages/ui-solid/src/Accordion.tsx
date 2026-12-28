@@ -5,11 +5,11 @@ import {
   type AccordionItemBase,
   classes,
   moveRovingFocus,
-  setPanelOpen,
   toggleAccordionValue,
 } from "@acme/ui-core";
-import { createEffect, createUniqueId, type Element, For, Show } from "solid-js";
+import { createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
+import { createPanel } from "./panel.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type AccordionItem<Value extends string = string> = AccordionItemBase<Value> & {
@@ -122,29 +122,9 @@ function Panel(props: {
   onFind: () => void;
   children: Element;
 }) {
-  let panel!: HTMLDivElement;
-  let rendered = false;
-  // A page rendered on the server shows the panel before the effect below can run, so a closed
-  // one starts hidden. Read once so the effect owns `hidden` from then on.
-  const closedAtFirst = !props.open;
-  createEffect(
+  const panel = createPanel(
     () => props.open,
-    (open) => {
-      const stop = setPanelOpen(panel, open, rendered);
-      rendered = true;
-      // The next toggle takes over from this one.
-      return stop;
-    },
-  );
-  // Opens a collapsed panel when browser Find-in-Page matches text inside `hidden="until-found"`.
-  createEffect(
-    () => panel,
-    (element) => {
-      if (!element) return;
-      const onBeforeMatch = () => props.onFind();
-      element.addEventListener("beforematch", onBeforeMatch);
-      return () => element.removeEventListener("beforematch", onBeforeMatch);
-    },
+    () => props.onFind(),
   );
   // A group: a region is a landmark, and a page of accordions would fill the list of
   // landmarks. A closed one is left out of the accessibility tree as soon as it starts closing;
@@ -153,8 +133,8 @@ function Panel(props: {
     // A group, not a fieldset: it is the body of a disclosure, not a set of form fields.
     <div
       id={props.id}
-      ref={(element) => (panel = element)}
-      hidden={closedAtFirst || undefined}
+      ref={panel.ref}
+      hidden={panel.hidden}
       role="group"
       aria-labelledby={props.labelledBy}
       aria-hidden={props.open ? undefined : "true"}

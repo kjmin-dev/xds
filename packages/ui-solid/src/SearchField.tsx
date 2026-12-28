@@ -74,6 +74,7 @@ export function SearchField(props: SearchFieldProps) {
           placeholder={props.placeholder}
           value={value.value()}
           defaultValue={controlled() ? value.value() : defaultValue()}
+          name={props.name}
           disabled={props.disabled}
           readonly={props.readOnly}
           // Escape clears only while there is something to clear; an empty field lets Escape

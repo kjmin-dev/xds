@@ -11,6 +11,7 @@ import { createMemo, type Element, Show } from "solid-js";
 import { composeRefs } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { withTrigger } from "./trigger.ts";
 
 export type LinkProps = LinkBaseProps &
   RootProps & {
@@ -30,6 +31,8 @@ const ROOT = rootPart("Link");
  * Text that takes the person somewhere, in the type of the text around it. It is underlined, so
  * it does not depend on color. With `href` it is a native link; without one, a button that
  * assistive technology hears as a link.
+ *
+ * It also opens a HoverCard or a Tooltip it is the trigger of: their props reach it through context.
  */
 export function Link(props: LinkProps) {
   const element = createMemo(() =>
@@ -43,19 +46,21 @@ export function Link(props: LinkProps) {
     () => props.ref,
   );
   type Focus = FocusEvent & { currentTarget: HTMLElement; target: globalThis.Element };
-  return (
-    <Tag
-      ref={ref}
-      {...rootAttributes(props)}
-      {...element().attributes}
-      class={classes(ROOT, props.class)}
-      style={props.style}
-      onClick={() => {
+  const attributes = withTrigger(
+    createMemo(() => ({
+      class: classes(ROOT, props.class),
+      style: props.style,
+      onClick: () => {
         if (!props.disabled) props.onPress?.();
-      }}
-      onFocus={(event: Focus) => props.onFocus?.(event)}
-      onBlur={(event: Focus) => props.onBlur?.(event)}
-    >
+      },
+      onFocus: (event: Focus) => props.onFocus?.(event),
+      onBlur: (event: Focus) => props.onBlur?.(event),
+    })),
+    undefined,
+    rootAttributes(props),
+  );
+  return (
+    <Tag ref={ref} {...attributes} {...element().attributes}>
       {props.children}
       <Show when={props.external}>
         <Icon icon={LINK_ICON.icon} size={LINK_ICON.size} class={LINK_PARTS.icon} />

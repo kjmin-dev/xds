@@ -99,6 +99,16 @@ export function describeAccordion(mount: Mount) {
       expect(Math.abs(height(panels.opening) - open)).toBeLessThan(1);
     });
 
+    test("find in page opens a closed body", async () => {
+      await mount("accordion");
+      const cancel = page.getByRole("button", { name: QUESTIONS[0].title });
+      await expect.element(panelOf(cancel)).toHaveAttribute("hidden", "until-found");
+      // What the browser sends a hidden element it is about to show.
+      panelOf(cancel).dispatchEvent(new Event("beforematch", { bubbles: true }));
+      await expect.element(cancel).toHaveAttribute("aria-expanded", "true");
+      await expect.element(page.getByText(QUESTIONS[0].content)).toBeVisible();
+    });
+
     test("with less motion, a body is open or closed at once", async () => {
       await mount("accordion");
       document.documentElement.dataset.motion = "reduced";

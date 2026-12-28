@@ -12,7 +12,6 @@ export {
   ACCORDION_PARTS,
   type AccordionBaseProps,
   type AccordionItemBase,
-  setPanelOpen,
   toggleAccordionValue,
 } from "./accordion.ts";
 export {
@@ -387,6 +386,8 @@ export {
 } from "./file-upload.ts";
 export {
   captureFocusOrigin,
+  focusOnClose,
+  focusOnOpen,
   focusWithoutRing,
   moveRovingFocus,
   trackPointerFocus,
@@ -518,6 +519,12 @@ export {
   onNumberFieldFormReset,
   syncNumberFieldInputs,
 } from "./number-field.ts";
+export {
+  type OverlayContainerFinder,
+  overlayContainerFinder,
+  type OverlayContainerTarget,
+  pageBody,
+} from "./overlay-container.ts";
 export { keepListKeys, pageTarget } from "./page-keys.ts";
 export {
   clampPage,
@@ -527,6 +534,7 @@ export {
   type PaginationEntry,
   paginationEntries,
 } from "./pagination.ts";
+export { setPanelOpen } from "./panel.ts";
 export { classes, rootPart } from "./parts.ts";
 export {
   deletePinSlot,

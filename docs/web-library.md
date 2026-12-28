@@ -119,6 +119,22 @@ Built-in presets are included for `ar` (`rtl`), `de`, `en`, `es`, `fr`, `ja`, `k
 
 `Labels` gives the components inside it the names of their own parts in the app's language, such as a Banner's dismiss button or a Tour's Next. `labels` in `design/components.json` lists every key with its English default and the components that use it, the same on every client. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. Each library has it under the same name (`<Labels :value>` in Vue).
 
+### Overlay container
+
+Menus, dialogs, tooltips and the lists of fields are drawn at the end of the page's body, above everything else. The browser hides the body behind an element in fullscreen and behind a native dialog opened with `showModal()`, and the overlays with it. There, `OverlayContainer` has the components inside it draw their overlays in an element of the app's instead:
+
+```tsx
+const [stage, setStage] = useState<HTMLElement | null>(null);
+
+<div ref={setStage}>
+  <OverlayContainer container={stage}>
+    <Editor />
+  </OverlayContainer>
+</div>;
+```
+
+`container` is an element, or a function that gives one as an overlay opens. While there is none the overlays go to the closest `OverlayContainer` outside it, and otherwise to the body. The element has to be in the page's own tree: the overlays do not work inside a shadow root. Each library has it under the same name (`<OverlayContainer :container>` in Vue).
+
 ### Parts
 
 Each component's root element has the class `xds-` followed by the component name in kebab case: `xds-button`, `xds-icon-button`, `xds-date-range-picker`. For an overlay, the root element is its surface: the dialog panel, the menu, the tooltip, or the toast. Components with their own stylesheet also have documented inner parts, which follow the BEM naming pattern (`xds-dialog__title`, `xds-select__trigger`). States are visible through the native pseudo-classes, the `aria-*` attributes and Zag.js's `data-state`. Anything else, including the Tailwind utilities on an element, is internal and can change in any release.
@@ -149,6 +165,8 @@ The controls an app focuses or measures hand it their native element, and report
 TextField and SearchField take `readOnly`: the native `readonly` attribute, so the text can be selected and copied but not changed, and a read-only field still takes the focus and is submitted with its form. A read-only SearchField shows no clear control.
 
 TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Select and Slider are controlled while the app gives their `value` (`checked` for Checkbox and Switch), even as `undefined`. Without it, a control keeps its own, from `defaultValue` (`defaultChecked`), and still reports each change to `onChange`; a form's reset puts it back to its default.
+
+Every control that holds a value takes a `name` and is submitted with its form under it: a DateTimePicker as `YYYY-MM-DDTHH:mm`, a Switch as `on` while it is on, and a control of several values, such as a TagInput, once for each. A form submits nothing for one that is `disabled`.
 
 ```tsx
 <TextField label="Title" defaultValue="Weekly report" name="title" />

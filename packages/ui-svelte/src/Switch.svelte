@@ -40,6 +40,7 @@
     defaultChecked = false,
     label,
     "aria-label": ariaLabel,
+    name,
     disabled,
     onChange,
     onFocus,
@@ -89,6 +90,7 @@
     class="peer sr-only"
     checked={control.current}
     defaultChecked={control.controlled ? control.current : defaultChecked}
+    {name}
     {disabled}
     onchange={(event) => {
       control.set(event.currentTarget.checked);

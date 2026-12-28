@@ -15,6 +15,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -33,6 +34,8 @@ export function Calendar(props: CalendarProps) {
   const id = useId();
   const locale = datePickerLocale(props.locale);
   const labels = useLabels();
+  const root = useRef<HTMLDivElement>(null);
+  const dir = useDirection(root);
   const service = useMachine(datePicker.machine, {
     ...datePickerMachineProps(props, {
       id,
@@ -40,13 +43,13 @@ export function Calendar(props: CalendarProps) {
       onChange: (next) => onChange?.(next),
       gutter: 0,
       labels,
+      dir,
     }),
     inline: true,
     open: true,
     closeOnSelect: false,
   });
   const api = datePicker.connect(service, normalizeProps);
-  const root = useRef<HTMLDivElement>(null);
   const [focus] = useState(createCalendarFocus);
   useEffect(() => (root.current ? focus.follow(root.current) : undefined), [focus]);
   // oxlint-disable-next-line react/exhaustive-deps -- only once the app has set another day

@@ -21,6 +21,7 @@
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
   import { controllable } from "./controllable.svelte.ts";
+  import { createDirection } from "./direction.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
   let {
     defaultValue,
@@ -41,8 +42,10 @@
   let resetting = false;
   const id = $props.id();
   const labels = useLabels();
+  const direction = createDirection();
   const service = useMachine(numberInput.machine, () => ({
     ...numberFieldMachineProps({ ...rest, defaultValue }, labels()),
+    dir: direction.current,
     id,
     ids: { root: rest.id },
     value: control.current,
@@ -66,6 +69,7 @@
 </script>
 
 <div
+  {@attach direction.track}
   {...mergeProps(api.getRootProps(), {
     ...rootAttributes(rest),
     class: classes("acme-number-field", className),

@@ -23,6 +23,7 @@ import {
   VIRTUAL_ROWS_FROM,
 } from "@acme/ui-core";
 import { computed, useId, useTemplateRef } from "vue";
+import { useDirection } from "./direction.ts";
 import Icon from "./Icon.vue";
 import PlaceRow from "./PlaceRow.vue";
 import SidebarRailButton from "./SidebarRailButton.vue";
@@ -52,6 +53,7 @@ const flatEntries = computed(() =>
 );
 const scroller = createRowScroller({ rowHeight: 36 });
 const places = useTemplateRef<HTMLDivElement>("places");
+const direction = useDirection(places);
 const drawn = useVirtualRows(
   scroller,
   () => virtual.value,
@@ -85,7 +87,7 @@ const drawn = useVirtualRows(
               v-if="collapsed"
               variant="standard"
               :label="entry.item.label"
-              :placement="tooltipEndSide()"
+              :placement="tooltipEndSide(direction)"
             >
               <SidebarRailButton
                 :label="entry.item.label"
@@ -136,7 +138,7 @@ const drawn = useVirtualRows(
                 v-if="collapsed"
                 variant="standard"
                 :label="item.label"
-                :placement="tooltipEndSide()"
+                :placement="tooltipEndSide(direction)"
               >
                 <SidebarRailButton
                   :label="item.label"

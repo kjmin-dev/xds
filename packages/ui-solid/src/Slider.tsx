@@ -17,6 +17,7 @@ import * as slider from "@zag-js/slider";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, Show, untrack } from "solid-js";
 import { createControllable } from "./controllable.ts";
+import { createDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { withStyle } from "./zag-style.ts";
@@ -68,7 +69,9 @@ export function Slider(props: SliderProps) {
         syncSliderInputs(rootElement, untrack(range) ? untrack(bounds) : [untrack(single.value)]),
     }),
   );
+  const { direction, directionRef } = createDirection();
   const service = useMachine(slider.machine, () => ({
+    dir: direction(),
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
@@ -169,6 +172,7 @@ export function Slider(props: SliderProps) {
       data-range={range() ? "" : undefined}
       ref={(element) => {
         rootElement = element;
+        directionRef(element);
       }}
       role="group"
       aria-labelledby={api().getLabelProps().id}

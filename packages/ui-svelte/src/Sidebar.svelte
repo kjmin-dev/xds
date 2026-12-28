@@ -41,6 +41,7 @@
     tooltipEndSide,
     VIRTUAL_ROWS_FROM,
   } from "@acme/ui-core";
+  import { createDirection } from "./direction.svelte.ts";
   import Icon from "./Icon.svelte";
   import PlaceRow from "./PlaceRow.svelte";
   import SidebarRailButton from "./SidebarRailButton.svelte";
@@ -65,6 +66,7 @@
   const flatEntries = $derived(virtual ? flattenSidebarSections(sections, collapsed) : []);
   const scroller = createRowScroller({ rowHeight: 36 });
   let places = $state<HTMLDivElement>();
+  const direction = createDirection();
   const drawn = createVirtualRows(
     scroller,
     () => virtual,
@@ -85,7 +87,7 @@
     <div class={SIDEBAR_PARTS.edge}>{@render header()}</div>
   {/if}
   <!-- The places scroll when there are more than fit; the header and footer stay. -->
-  <div bind:this={places} class={SIDEBAR_PARTS.places}>
+  <div bind:this={places} {@attach direction.track} class={SIDEBAR_PARTS.places}>
     {#if virtual}
       <div
         class={SIDEBAR_PARTS.list}
@@ -101,7 +103,11 @@
             {@const selected = item.value === value}
             <div data-sidebar-entry="" class={SIDEBAR_PARTS.item}>
               {#if collapsed}
-                <TooltipOverlay variant="standard" label={item.label} placement={tooltipEndSide}>
+                <TooltipOverlay
+                  variant="standard"
+                  label={item.label}
+                  placement={() => tooltipEndSide(direction.current)}
+                >
                   <SidebarRailButton
                     label={item.label}
                     icon={item.icon}
@@ -153,7 +159,11 @@
               {@const selected = item.value === value}
               <li class={SIDEBAR_PARTS.item}>
                 {#if collapsed}
-                  <TooltipOverlay variant="standard" label={item.label} placement={tooltipEndSide}>
+                  <TooltipOverlay
+                    variant="standard"
+                    label={item.label}
+                    placement={() => tooltipEndSide(direction.current)}
+                  >
                     <SidebarRailButton
                       label={item.label}
                       icon={item.icon}

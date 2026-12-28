@@ -17,6 +17,7 @@ import {
   VIRTUAL_ROWS_FROM,
 } from "@acme/ui-core";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { useDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { PlaceRow } from "./ListRow.tsx";
 import type { RootProps } from "./root.ts";
@@ -64,6 +65,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
   );
   const [scroller] = useState(() => createRowScroller({ rowHeight: 36 }));
   const placesRef = useRef<HTMLDivElement>(null);
+  const direction = useDirection(placesRef);
   const drawn = useVirtualRows(
     scroller,
     virtual,
@@ -105,7 +107,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
               return (
                 <div key={entry.key} data-sidebar-entry="" className={SIDEBAR_PARTS.item}>
                   {collapsed ? (
-                    <TooltipBeside label={item.label}>
+                    <TooltipBeside label={item.label} direction={direction}>
                       <RailButton
                         label={item.label}
                         icon={item.icon}
@@ -161,7 +163,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
                     return (
                       <li key={item.value} className={SIDEBAR_PARTS.item}>
                         {collapsed ? (
-                          <TooltipBeside label={item.label}>
+                          <TooltipBeside label={item.label} direction={direction}>
                             <RailButton
                               label={item.label}
                               icon={item.icon}

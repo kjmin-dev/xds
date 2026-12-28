@@ -36,7 +36,6 @@ export function treeOptions(
   supplied: object = props,
 ): Omit<tree.Props<TreeNode>, "id"> {
   return {
-    dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
     translations: { treeLabel: props.label },
     selectionMode: props.multiple ? "multiple" : "single",
     expandedValue: isControlled(supplied, "expanded") ? [...(props.expanded ?? [])] : undefined,

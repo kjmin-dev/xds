@@ -32,6 +32,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { type MouseEvent, memo, useEffect, useId, useRef, useState } from "react";
+import { useDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { useModalPopover } from "./modal-popover.ts";
@@ -93,6 +94,8 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   const [draft, setDraft] = useState<RangeDraft | null>(null);
   const [months, setMonths] = useState(1);
   const shown = shownRange(value, draft);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dir = useDirection(rootRef);
   const service = useMachine(
     datePicker.machine,
     dateRangeMachineProps(props, shown, {
@@ -103,6 +106,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       labels,
+      dir,
     }),
   );
   const api = datePicker.connect(service, normalizeProps);
@@ -156,6 +160,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
         className: classes("acme-date-picker acme-date-range-picker", className),
         style,
       })}
+      ref={rootRef}
     >
       {/* A span: the field is a button, which a <label> cannot point at. */}
       <span id={ids.label} className="acme-date-picker__label">

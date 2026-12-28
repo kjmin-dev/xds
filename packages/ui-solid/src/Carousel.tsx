@@ -3,6 +3,7 @@ import { classes, type CarouselBaseProps, carouselOptions, carouselMachine } fro
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For, Show, type Element } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -13,9 +14,11 @@ export type CarouselProps = CarouselBaseProps<Element> &
 export function Carousel(props: CarouselProps) {
   const labels = useLabels();
   const id = createUniqueId();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(carouselMachine, () => ({
     id,
     ...carouselOptions(props, labels()),
+    dir: direction(),
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
   }));
   const api = createMemo(() => machine.connect(service, normalizeProps));
@@ -27,6 +30,7 @@ export function Carousel(props: CarouselProps) {
   return (
     <div
       {...root}
+      ref={directionRef}
       class={classes("acme-carousel", props.class)}
       role="region"
       aria-roledescription={undefined}

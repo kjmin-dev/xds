@@ -2,6 +2,7 @@ import { space } from "@acme/tokens";
 import { type DateValue, getLocalTimeZone, parseDate, today } from "@internationalized/date";
 import type * as datePicker from "@zag-js/date-picker";
 import { buttonClass } from "./button.ts";
+import type { WritingDirection } from "./direction.ts";
 import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** A day of the calendar without a time or a time zone, as `YYYY-MM-DD`. */
@@ -120,6 +121,8 @@ export function datePickerMachineProps(
     gutter?: number;
     /** The labels of the closest `Labels` provider, for those the props leave out. */
     labels?: ComponentLabels;
+    /** The direction around the field: the arrow keys go the way they point. */
+    dir?: WritingDirection;
   },
 ): datePicker.Props {
   const value = parseIsoDate(props.value);
@@ -128,6 +131,7 @@ export function datePickerMachineProps(
   return {
     id: options.id,
     locale: options.locale,
+    dir: options.dir,
     // Today is the day where the page runs; Zag's own is the day in UTC.
     timeZone: getLocalTimeZone(),
     value: value === undefined ? [] : [value],

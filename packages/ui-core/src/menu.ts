@@ -168,9 +168,8 @@ export function contextMenuKey(
   event.preventDefault();
   const rect = region.getBoundingClientRect();
   // The menu hangs from a point with its own start or end edge on it, and that edge is its right
-  // one where text runs from right to left. The menu is drawn in the body, whose direction it
-  // takes, whatever the region's is.
-  const rtl = getComputedStyle(document.body).direction === "rtl";
+  // one where text runs from right to left. The menu takes the direction of its region.
+  const rtl = getComputedStyle(region).direction === "rtl";
   region.dispatchEvent(
     new MouseEvent("contextmenu", {
       bubbles: true,

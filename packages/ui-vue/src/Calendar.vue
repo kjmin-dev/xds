@@ -16,6 +16,7 @@ import {
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef, watch } from "vue";
+import { useDirection } from "./direction.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 
@@ -27,6 +28,8 @@ const emit = defineEmits<{ "update:value": [value: IsoDate] }>();
 const id = useId();
 const locale = computed(() => datePickerLocale(props.locale));
 const labels = useLabels();
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   datePicker.machine,
   computed(() => ({
@@ -36,6 +39,7 @@ const service = useMachine(
       onChange: (value) => emit("update:value", value),
       gutter: 0,
       labels: labels.value,
+      dir: direction.value,
     }),
     inline: true,
     open: true,
@@ -43,7 +47,6 @@ const service = useMachine(
   })),
 );
 const api = computed(() => datePicker.connect(service, normalizeProps));
-const root = useTemplateRef<HTMLDivElement>("root");
 const focus = createCalendarFocus();
 let unfollow: (() => void) | undefined;
 onMounted(() => {

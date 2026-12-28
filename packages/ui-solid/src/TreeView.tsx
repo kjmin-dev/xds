@@ -13,6 +13,7 @@ import {
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/solid";
 import * as tree from "@zag-js/tree-view";
 import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -33,9 +34,11 @@ export function TreeView(props: TreeViewProps) {
   const scroller = createRowScroller({ rowHeight: 36 });
   const ranges = treeSelection();
   const [root, setRoot] = createSignal<HTMLDivElement>();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(tree.machine, () => ({
     id,
     ...treeOptions(props),
+    dir: direction(),
     collection: collection(),
     onExpandedChange: (details: tree.ExpandedChangeDetails<TreeNode>) =>
       props.onExpandedChange?.(details.expandedValue),
@@ -104,7 +107,10 @@ export function TreeView(props: TreeViewProps) {
     <div
       {...api().getTreeProps()}
       {...rootAttributes(props)}
-      ref={setRoot}
+      ref={(element) => {
+        setRoot(element);
+        directionRef(element);
+      }}
       role="tree"
       aria-label={props.label}
       aria-labelledby={undefined}

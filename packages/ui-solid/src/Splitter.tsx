@@ -2,6 +2,7 @@ import { classes, splitterOptions, type SplitterBaseProps } from "@acme/ui-core"
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import * as splitter from "@zag-js/splitter";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { withStyle } from "./zag-style.ts";
@@ -11,9 +12,11 @@ export type SplitterProps = SplitterBaseProps<Element> &
 export function Splitter(props: SplitterProps) {
   const labels = useLabels();
   const id = createUniqueId();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(splitter.machine, () => ({
     id,
     ...splitterOptions(props),
+    dir: direction(),
     onResize: (d: splitter.ResizeDetails) => props.onSizesChange?.(d.size),
   }));
   const api = createMemo(() => splitter.connect(service, normalizeProps));
@@ -25,6 +28,7 @@ export function Splitter(props: SplitterProps) {
   return (
     <div
       {...root}
+      ref={directionRef}
       role="group"
       aria-label={props.label}
       class={classes("acme-splitter", props.class)}

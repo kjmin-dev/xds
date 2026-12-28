@@ -35,6 +35,7 @@ import { defaults } from "./scenarios/defaults.ts";
 import { descriptionList } from "./scenarios/description-list.ts";
 import { dialog, dialogFocus } from "./scenarios/dialog.ts";
 import { diffView } from "./scenarios/diff-view.ts";
+import { direction } from "./scenarios/direction.ts";
 import { disabledFields } from "./scenarios/disabled-fields.ts";
 import { drawer } from "./scenarios/drawer.ts";
 import { fileUpload } from "./scenarios/file-upload.ts";
@@ -131,6 +132,7 @@ export const SCREENS = {
   dialog: dialog(),
   "dialog-focus": dialogFocus(),
   "diff-view": diffView(),
+  direction: direction(),
   "disabled-fields": disabledFields(),
   drawer: drawer(),
   "file-upload": fileUpload(),

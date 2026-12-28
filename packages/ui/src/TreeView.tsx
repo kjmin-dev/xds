@@ -24,6 +24,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useDirection } from "./direction.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -42,9 +43,11 @@ export function TreeView(props: TreeViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const visibleNodesRef = useRef<readonly { node: TreeNode }[]>([]);
   const collection = useMemo(() => treeCollection(props.nodes), [props.nodes]);
+  const dir = useDirection(rootRef);
   const service = useMachine(tree.machine, {
     id: useId(),
     ...treeOptions(props),
+    dir,
     collection,
     onExpandedChange: (details) => props.onExpandedChange?.(details.expandedValue),
     onSelectionChange: (details) => props.onSelectedChange?.(details.selectedValue),

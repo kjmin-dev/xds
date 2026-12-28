@@ -26,6 +26,7 @@
   } from "@acme/ui-core";
   import { normalizeProps, useMachine, type PropTypes } from "@zag-js/svelte";
   import * as tree from "@zag-js/tree-view";
+  import { createDirection } from "./direction.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import { createVirtualRows } from "./virtual-rows.svelte.ts";
@@ -36,9 +37,11 @@
   const collection = $derived(treeCollection(props.nodes));
   const scroller = createRowScroller({ rowHeight: 36 });
   let rootEl = $state<HTMLDivElement>();
+  const direction = createDirection();
   const service = useMachine(tree.machine, () => ({
     id,
     ...treeOptions(props),
+    dir: direction.current,
     collection,
     onExpandedChange: (d: tree.ExpandedChangeDetails<TreeNode>) =>
       props.onExpandedChange?.(d.expandedValue),
@@ -99,6 +102,7 @@
 
 <div
   bind:this={rootEl}
+  {@attach direction.track}
   {...api.getTreeProps()}
   {...rootAttributes(props)}
   role="tree"

@@ -9,6 +9,7 @@ import {
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { shallowRef, computed, useId, useTemplateRef, getCurrentInstance, watch } from "vue";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
 export type ColorPickerProps = ColorPickerBaseProps;
@@ -20,11 +21,14 @@ const labels = useLabels();
 const draft = shallowRef<picker.Color>();
 const field = useTemplateRef<HTMLInputElement>("field");
 const edits = colorPickerEdits();
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   picker.machine,
   computed(() => ({
     id,
     ...colorPickerOptions(props, draft.value, instance?.vnode.props ?? {}),
+    dir: direction.value,
     ...edits.events({
       change: (value, hex) => {
         draft.value = value;
@@ -43,7 +47,7 @@ watch(field, (input, _, onCleanup) => {
 });
 </script>
 <template>
-  <div v-bind="api.getRootProps()" class="acme-color-picker">
+  <div ref="root" v-bind="api.getRootProps()" class="acme-color-picker">
     <label v-bind="api.getLabelProps()">{{ label }}</label>
     <div v-bind="api.getControlProps()">
       <button

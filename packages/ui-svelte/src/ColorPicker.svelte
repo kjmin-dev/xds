@@ -16,6 +16,7 @@
   } from "@acme/ui-core";
   import * as picker from "@zag-js/color-picker";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
+  import { createDirection } from "./direction.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
   import Portal from "./Portal.svelte";
   let props: ColorPickerProps = $props();
@@ -23,9 +24,11 @@
   const id = $props.id();
   let draft = $state.raw<picker.Color>();
   const edits = colorPickerEdits();
+  const direction = createDirection();
   const service = useMachine(picker.machine, () => ({
     id,
     ...colorPickerOptions(props, draft),
+    dir: direction.current,
     ...edits.events({
       change: (value, hex) => {
         draft = value;
@@ -44,6 +47,7 @@
 </script>
 
 <div
+  {@attach direction.track}
   {...api.getRootProps()}
   {...rootAttributes(props)}
   class={classes("acme-color-picker", props.class)}

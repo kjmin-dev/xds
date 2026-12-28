@@ -10,6 +10,7 @@ import * as numberInput from "@zag-js/number-input";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 import { useControllable } from "./controlled.ts";
+import { useDirection } from "./direction.ts";
 import { useLabels } from "./labels.ts";
 export type NumberFieldProps = NumberFieldBaseProps;
 const props = defineProps<NumberFieldProps & { id?: string }>();
@@ -23,14 +24,16 @@ const state = useControllable<number | null>(
   () => props.defaultValue ?? null,
   (next) => emit("update:value", next),
 );
-const root = useTemplateRef<HTMLDivElement>("root");
 let resetting = false;
 const machineId = useId();
 const labels = useLabels();
+const root = useTemplateRef<HTMLDivElement>("root");
+const direction = useDirection(root);
 const service = useMachine(
   numberInput.machine,
   computed(() => ({
     ...numberFieldMachineProps(props, labels.value),
+    dir: direction.value,
     id: machineId,
     ids: { root: props.id },
     value: state.value.value,

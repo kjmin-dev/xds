@@ -9,6 +9,7 @@ import {
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, createSignal, For, Show } from "solid-js";
+import { createDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -20,9 +21,11 @@ export function ColorPicker(props: ColorPickerProps) {
   const [draft, setDraft] = createSignal<picker.Color>();
   const [field, setField] = createSignal<HTMLInputElement>();
   const edits = colorPickerEdits();
+  const { direction, directionRef } = createDirection();
   const service = useMachine(picker.machine, () => ({
     id,
     ...colorPickerOptions(props, draft()),
+    dir: direction(),
     ...edits.events({
       change: (value, hex) => {
         setDraft(value);
@@ -44,6 +47,7 @@ export function ColorPicker(props: ColorPickerProps) {
   return (
     <div
       {...api().getRootProps()}
+      ref={directionRef}
       {...rootAttributes(props)}
       class={classes("acme-color-picker", props.class)}
       style={props.style}

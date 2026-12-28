@@ -364,6 +364,12 @@ export {
   diffStats,
   splitDiffRows,
 } from "./diff-view.ts";
+export {
+  directionAround,
+  pageDirection,
+  watchDirection,
+  type WritingDirection,
+} from "./direction.ts";
 export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";

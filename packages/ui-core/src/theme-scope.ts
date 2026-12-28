@@ -3,6 +3,7 @@ const THEME_ATTR = "data-acme-theme";
 const CONTRAST_ATTR = "data-contrast";
 const DENSITY_ATTR = "data-density";
 const MOTION_ATTR = "data-motion";
+const DIRECTION_ATTR = "dir";
 
 export type ThemeScope = {
   mode?: string;
@@ -10,10 +11,11 @@ export type ThemeScope = {
   contrast?: string;
   density?: string;
   motion?: string;
+  dir?: string;
 };
 
 /**
- * Finds the nearest subtree color mode, theme, contrast, density and motion attributes around
+ * Finds the nearest subtree color mode, theme, contrast, density, motion and `dir` around
  * `origin`, ignoring attributes on `<html>` because those already inherit into `document.body`.
  */
 export function readThemeScope(origin: Element | null | undefined): ThemeScope {
@@ -29,12 +31,13 @@ export function readThemeScope(origin: Element | null | undefined): ThemeScope {
     contrast: read(CONTRAST_ATTR),
     density: read(DENSITY_ATTR),
     motion: read(MOTION_ATTR),
+    dir: read(DIRECTION_ATTR),
   };
 }
 
 /**
  * Mirrors the nearest subtree `[data-theme]`, `[data-acme-theme]`, `[data-contrast]`,
- * `[data-density]` and `[data-motion]` onto `target` (typically a portaled overlay wrapper in
+ * `[data-density]`, `[data-motion]` and `[dir]` onto `target` (typically a portaled overlay wrapper in
  * `document.body`) and keeps them synchronized when ancestors change.
  */
 export function syncThemeScope(
@@ -50,6 +53,7 @@ export function syncThemeScope(
       [CONTRAST_ATTR, scope.contrast],
       [DENSITY_ATTR, scope.density],
       [MOTION_ATTR, scope.motion],
+      [DIRECTION_ATTR, scope.dir],
     ] as const) {
       if (value !== undefined) target.setAttribute(name, value);
       else target.removeAttribute(name);
@@ -62,7 +66,14 @@ export function syncThemeScope(
   while (node && node !== document.documentElement) {
     observer.observe(node, {
       attributes: true,
-      attributeFilter: [MODE_ATTR, THEME_ATTR, CONTRAST_ATTR, DENSITY_ATTR, MOTION_ATTR],
+      attributeFilter: [
+        MODE_ATTR,
+        THEME_ATTR,
+        CONTRAST_ATTR,
+        DENSITY_ATTR,
+        MOTION_ATTR,
+        DIRECTION_ATTR,
+      ],
     });
     node = node.parentElement;
   }

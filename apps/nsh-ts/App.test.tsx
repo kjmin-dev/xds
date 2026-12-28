@@ -111,6 +111,19 @@ test("a choice that is cleared goes from the app's state and from the field", as
   }
 });
 
+test("a day and its time go together, with one control in the field of the day", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await preview(device);
+    const shown = (field: string) => controls(app.accessibility(), field)[0]?.value;
+    const [day, time] = [shown("Release slot date"), shown("Release slot time")];
+    expect(day).toContain("2026");
+    await app.press("label:Clear Release slot date");
+    expect(shown("Release slot date")).not.toBe(day);
+    expect(shown("Release slot time")).not.toBe(time);
+    expect(controls(app.accessibility(), "Clear Release slot date")).toHaveLength(0);
+  }
+});
+
 test("under a finger a menu and a sheet come up from the bottom edge", async () => {
   const app = await preview(PHONE);
   await app.press("Menu");

@@ -18,6 +18,8 @@ class _DateTimePickerSpecimenState extends State<DateTimePickerSpecimen> {
       value: value,
       description: 'Scheduled in your local time zone.',
       onValueChanged: (next) => setState(() => value = next),
+      clearable: true,
+      onClear: () => setState(() => value = ''),
     ),
   ]);
 }

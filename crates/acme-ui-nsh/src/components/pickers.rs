@@ -2833,6 +2833,8 @@ pub struct DateTimePicker {
     description: Option<SharedString>,
     error: Option<SharedString>,
     disabled: bool,
+    clearable: bool,
+    on_clear: Option<Rc<dyn Fn()>>,
     size: Option<DateTimePickerSize>,
     on_value_change: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
@@ -2852,6 +2854,8 @@ impl DateTimePicker {
             description: None,
             error: None,
             disabled: false,
+            clearable: false,
+            on_clear: None,
             size: None,
             on_value_change: None,
             style: StyleRefinement::default(),
@@ -2921,6 +2925,18 @@ impl DateTimePicker {
 
     pub fn on_value_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
         self.on_value_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Shows a control in the field of the day that takes the day and the time away, while there
+    /// is a day. It calls `on_clear`.
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
+    pub fn on_clear(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
         self
     }
 }
@@ -3025,7 +3041,25 @@ impl IntoElement for DateTimePicker {
             self.description.as_ref(),
             self.error.as_ref(),
         );
-        dp = dp.said(said.named(part(&labels().date_field)));
+        let date_name = part(&labels().date_field);
+        if self.clearable {
+            let on_clear = self.on_clear;
+            // One control for both: there is no time without a day.
+            let clear = Clear::new(
+                date_name.as_ref(),
+                move || date_sig.with(Option::is_some),
+                move || {
+                    date_sig.set(None);
+                    time_sig.set(None);
+                    if let Some(cb) = &on_clear {
+                        cb();
+                    }
+                },
+            );
+            // The field shares its row with the one of the time.
+            dp = dp.clear(clear.over_icon());
+        }
+        dp = dp.said(said.named(date_name));
         let said_time = said.named(part(&labels().time_field));
 
         let (step, disabled, hours24) = (self.step, self.disabled, self.use24_hour);

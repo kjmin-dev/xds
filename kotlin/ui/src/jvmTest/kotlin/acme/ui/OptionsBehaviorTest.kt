@@ -7,14 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -145,6 +149,47 @@ class OptionsBehaviorTest {
         assertEquals("2026-03-12T16:00", dateTimeOf(LocalDate(2026, 3, 12), "18:30", today, min, max))
         // A bound that is a day alone holds all of it.
         assertEquals("2026-03-12T23:00", dateTimeOf(LocalDate(2026, 3, 12), "23:00", today, null, "2026-03-12"))
+    }
+
+    // behavior: DateTimePicker.clears
+    @Test
+    fun oneControlTakesTheDayAndTheTimeAway() {
+        for (input in Input.entries) for (kept in listOf(true, false)) {
+            runComposeUiTest {
+                var value by mutableStateOf<String?>(null)
+                var cleared = 0
+                show(input) {
+                    DateTimePicker(
+                        "Publish", if (kept) value else null, use24Hour = true, placeholder = "No day",
+                        onValueChange = { value = it }, clearable = true, onClear = { cleared++; value = null },
+                    )
+                }
+                val clear = onNode(hasContentDescription("Clear", substring = true))
+                clear.assertDoesNotExist()
+                openField("Publish time")
+                onNodeWithText("00:30").performClick()
+                waitForIdle()
+                val day = "${Clock.System.todayIn(TimeZone.currentSystemDefault())}"
+                assertEquals("${day}T00:30", value)
+                onNodeWithContentDescription("Clear Publish date").performClick()
+                waitForIdle()
+                assertEquals(1, cleared)
+                clear.assertDoesNotExist()
+                onNodeWithText("00:30").assertDoesNotExist()
+                // The field says what is chosen as its state, and has none now.
+                val field = onNodeWithContentDescription("Publish date", substring = true)
+                field.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)) {
+                    "$input, kept by the app: $kept"
+                }
+                if (input == Input.Pointer) field.assertIsFocused()
+                // Only what was chosen goes: the calendar did not open.
+                onNode(isPopup() or isDialog()).assertDoesNotExist()
+            }
+        }
+        runComposeUiTest {
+            show { DateTimePicker("Publish", "2026-03-10T09:30", enabled = false, clearable = true) }
+            onNode(hasContentDescription("Clear", substring = true)).assertDoesNotExist()
+        }
     }
 
     // behavior: DateTimePicker.hourCycle

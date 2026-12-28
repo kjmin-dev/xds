@@ -553,6 +553,55 @@ fn a_date_time_picker_keeps_to_its_bounds_and_shows_its_options() {
 }
 
 #[test]
+fn one_control_takes_the_day_and_the_time_of_a_picker_away() {
+    // behavior: DateTimePicker.clears
+    let _guard = serial();
+    let clear = "role:button[Clear Release date]";
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let (value, on_change) = recorder::<SharedString>();
+        let (cleared, on_clear) = recorder::<()>();
+        let mut app = mount_on(device, move || {
+            let on_clear = on_clear.clone();
+            DateTimePicker::new()
+                .label("Release")
+                .value("2026-06-15T14:30")
+                .placeholder("No day")
+                .use24_hour(true)
+                .clearable(true)
+                .on_value_change(on_change.clone())
+                .on_clear(move || on_clear(()))
+                .into_element()
+        });
+        assert_eq!(app.screen().count("role:button[Clear Release time]"), Ok(0));
+        app.press(clear).expect("clear it");
+        app.wait_for_gone(clear, SECOND).expect("it goes with them");
+        assert_eq!(recorded(&cleared), Some(()));
+        assert_eq!(recorded(&value), None, "an empty value is not reported");
+        assert!(app.screen().shows("No day"), "{:?}", app.screen().texts());
+        assert!(!app.screen().shows("14:30"), "{:?}", app.screen().texts());
+        assert_eq!(
+            app.screen().count("label:Next month"),
+            Ok(0),
+            "it is closed"
+        );
+        if matches!(device, Device::Desktop) {
+            app.press_key("enter").expect("the field has the focus");
+            app.wait_for("label:Next month").expect("its calendar");
+        }
+
+        let app = mount_on(device, || {
+            DateTimePicker::new()
+                .label("Release")
+                .value("2026-06-15T14:30")
+                .clearable(true)
+                .disabled(true)
+                .into_element()
+        });
+        assert_eq!(app.screen().count(clear), Ok(0), "it is disabled");
+    }
+}
+
+#[test]
 fn the_containers_say_what_they_are_and_their_label() {
     let _guard = serial();
     let mut app = mount(|| {

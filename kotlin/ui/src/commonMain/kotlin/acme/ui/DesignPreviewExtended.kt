@@ -46,6 +46,8 @@ internal fun ExtendedComponentsSection() {
                 label = "Publish window",
                 value = scheduleAt,
                 onValueChange = { scheduleAt = it },
+                clearable = true,
+                onClear = { scheduleAt = "" },
                 description = "Scheduled in your local time zone.",
             )
             FormField(

@@ -39,7 +39,9 @@ struct ExtendedComponentsSection: View {
                     label: "Publish window",
                     value: scheduleAt,
                     description: "Scheduled in your local time zone.",
-                    onValueChange: { scheduleAt = $0 }
+                    clearable: true,
+                    onValueChange: { scheduleAt = $0 },
+                    onClear: { scheduleAt = "" }
                 )
                 AcmeFormField(
                     label: "Workspace slug",

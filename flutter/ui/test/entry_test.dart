@@ -228,6 +228,80 @@ void main() {
       expect(picked, ['2026-03-10T15:00']);
     });
 
+    // behavior: DateTimePicker.clears
+    for (final input in Input.values) {
+      for (final kept in [true, false]) {
+        testWidgets('one control takes the day and the time away '
+            '(${input.name}, ${kept ? 'the app' : 'the picker'} keeps them)', (
+          tester,
+        ) async {
+          final semantics = tester.ensureSemantics();
+          String? value;
+          var cleared = 0;
+          await tester.pumpWidget(
+            _host(
+              input: input,
+              w.SizedBox(
+                width: 500,
+                child: w.StatefulBuilder(
+                  builder: (context, setState) => DateTimePicker(
+                    label: 'Starts',
+                    value: kept ? value : null,
+                    placeholder: 'No day',
+                    use24Hour: true,
+                    clearable: true,
+                    onValueChanged: (next) => setState(() => value = next),
+                    onClear: () => setState(() {
+                      cleared++;
+                      value = null;
+                    }),
+                  ),
+                ),
+              ),
+            ),
+          );
+          final clear = find.bySemanticsLabel(RegExp('^Clear'));
+          expect(clear, findsNothing);
+          await open(tester, TimePicker);
+          await tester.tap(find.text('00:30'));
+          await tester.pumpAndSettle();
+          expect(value, endsWith('T00:30'));
+          expect(find.text('00:30'), findsOneWidget);
+          expect(find.bySemanticsLabel('Clear Starts date'), findsOneWidget);
+          await tester.tap(clear);
+          await tester.pumpAndSettle();
+          expect(cleared, 1);
+          expect(clear, findsNothing);
+          expect(find.text('00:30'), findsNothing);
+          expect(find.text('No day'), findsOneWidget);
+          // Only what was chosen goes: the calendar did not open.
+          expect(find.text('17'), findsNothing);
+          final focused = w.FocusManager.instance.primaryFocus?.context;
+          expect(
+            focused?.findAncestorWidgetOfExactType<DatePicker>(),
+            isNotNull,
+          );
+          semantics.dispose();
+        });
+      }
+    }
+
+    testWidgets('a disabled one cannot be cleared', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const DateTimePicker(
+            label: 'Starts',
+            defaultValue: '2026-03-10T14:30',
+            disabled: true,
+            clearable: true,
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel(RegExp('^Clear')), findsNothing);
+      semantics.dispose();
+    });
+
     testWidgets('shows 24 hours in a sheet too', (tester) async {
       await tester.pumpWidget(
         _host(

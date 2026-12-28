@@ -13,7 +13,7 @@ import {
 import { nameLabel } from "./labels-core.ts";
 import { useLabels } from "./labels.ts";
 import { PartText as Text } from "./Text.tsx";
-import { FieldHint } from "./theme.ts";
+import { ClearOverIcon, FieldHint } from "./theme.ts";
 import { TimePicker } from "./TimePicker.tsx";
 
 export type DateTimePickerSize = "sm" | "md";
@@ -35,8 +35,15 @@ export type DateTimePickerProps = {
   description?: string;
   error?: string;
   disabled?: boolean;
+  /**
+   * Shows a control in the field of the day that takes the day and the time away, while there is
+   * a day. It calls `onClear`; a value that the app keeps is what the app then gives.
+   */
+  clearable?: boolean;
   size?: DateTimePickerSize;
   onValueChange?: (value: string) => void;
+  /** Called when the person takes the day and the time away with the control of `clearable`. */
+  onClear?: (() => void) | undefined;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -48,7 +55,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: space[2],
   },
-  slot: {
+  // The day takes more words than the time.
+  day: {
+    flex: 1.3,
+  },
+  time: {
     flex: 1,
   },
 });
@@ -71,7 +82,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
     description,
     error,
     disabled = false,
+    clearable = false,
     onValueChange,
+    onClear,
     style,
   } = props;
   const controlled = props.value !== undefined;
@@ -85,24 +98,34 @@ export function DateTimePicker(props: DateTimePickerProps) {
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
   };
+  const clear = () => {
+    // Also while the app keeps the value: one that clears it to `undefined` leaves it to the
+    // picker, which may still hold what was chosen before the app gave any.
+    setUncontrolled("");
+    onClear?.();
+  };
 
   return (
     <View style={[styles.root, style]}>
       <Text variant="label">{label}</Text>
       <FieldHint value={error ?? description}>
         <View style={styles.row}>
-          <View style={styles.slot}>
-            <DatePicker
-              label={nameLabel(labels.dateField, label)}
-              value={day}
-              min={dateTimeParts(min).day}
-              max={dateTimeParts(max).day}
-              placeholder={placeholder}
-              disabled={disabled}
-              onChange={(next) => update(withDay(current, next, range))}
-            />
+          <View style={styles.day}>
+            <ClearOverIcon value>
+              <DatePicker
+                label={nameLabel(labels.dateField, label)}
+                value={day}
+                min={dateTimeParts(min).day}
+                max={dateTimeParts(max).day}
+                placeholder={placeholder}
+                disabled={disabled}
+                clearable={clearable}
+                onChange={(next) => update(withDay(current, next, range))}
+                onClear={clear}
+              />
+            </ClearOverIcon>
           </View>
-          <View style={styles.slot}>
+          <View style={styles.time}>
             <TimePicker
               label={nameLabel(labels.timeField, label)}
               value={time}

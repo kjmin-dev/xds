@@ -91,6 +91,63 @@ final class EntryTests: XCTestCase {
         }
     }
 
+    private final class Kept: ObservableObject {
+        @Published var value: String?
+        var cleared = 0
+    }
+
+    private struct PickerOnScreen: View {
+        @ObservedObject var kept: Kept
+        let byTheApp: Bool
+
+        var body: some View {
+            AcmeTheme {
+                AcmeDateTimePicker(
+                    label: "Start", value: byTheApp ? kept.value : nil, min: "2026-03-10T00:00",
+                    max: "2026-03-20T23:30", use24Hour: true, clearable: true,
+                    onValueChange: { kept.value = $0 },
+                    onClear: {
+                        kept.cleared += 1
+                        kept.value = nil
+                    })
+            }
+        }
+    }
+
+    // behavior: DateTimePicker.clears
+    func testOneControlTakesTheDayAndTheTimeAway() throws {
+        for byTheApp in [true, false] {
+            let kept = Kept()
+            let hosted = HostedView(PickerOnScreen(kept: kept, byTheApp: byTheApp))
+            let values = { hosted.elements.compactMap(\.accessibilityValue) }
+            XCTAssertNil(hosted.element("Clear Start date"))
+            // A day, since what a scroll view holds, as the rows of the times, is out of reach here.
+            let field = try XCTUnwrap(
+                hosted.elements.first {
+                    $0.accessibilityLabel == "Start date" && $0.accessibilityTraits.contains(.button)
+                })
+            XCTAssertTrue(field.accessibilityActivate())
+            hosted.settle()
+            let day = CalendarDate(year: 2026, month: 3, day: 12).formattedMedium(locale: .current)
+            try hosted.overlay().press(day)
+            hosted.settle()
+            XCTAssertEqual(kept.value, "2026-03-12T09:00")
+            XCTAssertTrue(waits { values().contains("09:00") && values().contains(day) })
+            XCTAssertNil(hosted.element("Clear Start time"), "one control, in the field of the day")
+            try hosted.press("Clear Start date")
+            XCTAssertEqual(kept.cleared, 1)
+            XCTAssertNil(hosted.element("Clear Start date"))
+            XCTAssertFalse(values().contains("09:00"), "kept by the app: \(byTheApp)")
+            XCTAssertFalse(values().contains(day), "kept by the app: \(byTheApp)")
+        }
+        let disabled = HostedView(
+            AcmeTheme {
+                AcmeDateTimePicker(
+                    label: "Start", value: "2026-03-12T14:30", disabled: true, clearable: true)
+            })
+        XCTAssertNil(disabled.element("Clear Start date"))
+    }
+
     func testATimeIsOnTheClockOfItsLocale() {
         let time = TimeOfDay(hour: 14, minute: 5)
         XCTAssertEqual(time.formatted(locale: Locale(identifier: "en_US")), "2:05 PM")

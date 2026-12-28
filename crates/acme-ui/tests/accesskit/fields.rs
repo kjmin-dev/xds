@@ -12,6 +12,7 @@ use acme_ui::{
 };
 use gpui_kit::accesskit::Role;
 use gpui_kit::component::input::InputState;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{AnyWindowHandle, ParentElement as _, SharedString, Styled as _, div, px};
 
 use super::layout::{drawn, enter, focused, rect, stage, walk};
@@ -195,6 +196,77 @@ fn check_date_time_picker(harness: &mut Harness) {
         )
     });
     assert_eq!(open_times(harness, window), Vec::<String>::new());
+    harness.close(window);
+}
+
+fn check_clearing_a_date_time_picker(harness: &mut Harness) {
+    // behavior: DateTimePicker.clears
+    for kept in [true, false] {
+        // Empty at first, so that what is chosen is the picker's own until the app gives it.
+        let value = Rc::new(RefCell::new(None::<SharedString>));
+        let window = {
+            let value = value.clone();
+            stage(harness, move |_, _| {
+                let (chosen, cleared) = (value.clone(), value.clone());
+                div().w(px(520.0)).child(
+                    DateTimePicker::new("publish", "Publish")
+                        .placeholder("No day")
+                        .use24_hour(true)
+                        .when_some(
+                            value.borrow().clone().filter(|_| kept),
+                            DateTimePicker::value,
+                        )
+                        .on_value_change(move |value, _, _| {
+                            *chosen.borrow_mut() = Some(value.clone());
+                        })
+                        .clearable(true)
+                        .on_clear(move |(), _, _| *cleared.borrow_mut() = None),
+                )
+            })
+        };
+        let clears = |harness: &Harness| {
+            let names = named(harness, window, Role::Button).into_iter();
+            names
+                .filter(|name| name.starts_with("Clear"))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(clears(harness), Vec::<String>::new());
+        open_times(harness, window);
+        walk(harness, window, &["home", "down", "enter"]);
+        assert!(
+            value
+                .borrow()
+                .as_ref()
+                .is_some_and(|value| value.ends_with("T00:30"))
+        );
+        assert_eq!(clears(harness), ["Clear Publish date"]);
+        press(harness, window, Role::Button, "Clear Publish date");
+        assert_eq!(clears(harness), Vec::<String>::new());
+        assert!(value.borrow().is_none(), "the app heard of it");
+        // Its name begins with the day while there is one.
+        assert_eq!(focused(harness, window), "No day, Publish date");
+        // No time is chosen either: one after the first would be checked, and the list on it.
+        open_times(harness, window);
+        walk(harness, window, &["enter"]);
+        assert!(
+            value
+                .borrow()
+                .as_ref()
+                .is_some_and(|value| value.ends_with("T00:00"))
+        );
+        harness.close(window);
+    }
+
+    let window = stage(harness, |_, _| {
+        div().w(px(520.0)).child(
+            DateTimePicker::new("publish", "Publish")
+                .value("2026-03-11T20:00")
+                .clearable(true)
+                .disabled(true),
+        )
+    });
+    let names = named(harness, window, Role::Button);
+    assert!(names.iter().all(|name| !name.starts_with("Clear")));
     harness.close(window);
 }
 
@@ -768,6 +840,7 @@ pub fn check(harness: &mut Harness) {
     check_copy_button(harness);
     check_collapsible(harness);
     check_date_time_picker(harness);
+    check_clearing_a_date_time_picker(harness);
     check_tag_input(harness);
     check_dialog_escape(harness);
     check_composition(harness);

@@ -87,6 +87,8 @@ export function Pickers() {
         label="Release slot"
         value={release()}
         onValueChange={(event) => release.set(event.value)}
+        clearable
+        onClear={() => release.set("")}
       />
       <ColorPicker
         label="Brand accent"

@@ -16,6 +16,11 @@ export type DateTimePickerBaseProps = {
   /** The name the value is submitted under with a form, as `YYYY-MM-DDTHH:mm`. */
   name?: string;
   disabled?: boolean;
+  /**
+   * Shows a control in the field of the day that takes the day and the time away, while there is
+   * a day. It calls `onClear`; a value that the app keeps is what the app then gives.
+   */
+  clearable?: boolean;
   size?: DateTimePickerSize;
 };
 

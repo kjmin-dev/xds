@@ -10,6 +10,9 @@ import tomllib
 import urllib.request
 root = Path('/source')
 version = tomllib.loads((root / 'mise.toml').read_text())['tools']['flutter']
+# A table where the tool has options beside its version, as a postinstall step.
+if isinstance(version, dict):
+    version = version['version']
 config = root / 'mise.lock'
 locked = tomllib.loads(config.read_text()).get('tools', {}).get('flutter', []) if config.is_file() else []
 for entry in locked:

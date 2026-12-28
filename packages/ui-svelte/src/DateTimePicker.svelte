@@ -7,6 +7,8 @@
   export type DateTimePickerProps = DateTimePickerBaseProps &
     RootProps & {
       onValueChange?: (value: string) => void;
+      /** Called when the person takes the day and the time away with the control of `clearable`. */
+      onClear?: () => void;
     };
 </script>
 
@@ -44,8 +46,10 @@
     error,
     name,
     disabled = false,
+    clearable,
     size,
     onValueChange,
+    onClear,
     class: className,
     style,
     ...rest
@@ -79,6 +83,12 @@
     if (value === undefined) uncontrolled = next;
     onValueChange?.(next);
   }
+  function clear() {
+    // Also while the app keeps the value: one that clears it to `undefined` leaves it to the
+    // picker, which may still hold what was chosen before the app gave any.
+    uncontrolled = "";
+    onClear?.();
+  }
 </script>
 
 <div
@@ -103,7 +113,9 @@
         max={(maxParts.date || undefined) as IsoDate | undefined}
         {placeholder}
         {disabled}
+        {clearable}
         onChange={(date) => update({ date })}
+        onClear={clear}
       />
     </div>
     <div class={DATE_TIME_PICKER_PARTS.slot}>

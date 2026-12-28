@@ -5504,6 +5504,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "clearable": {
+            "type": "boolean"
+          },
           "size": {
             "type": "enum"
           }
@@ -5511,6 +5514,9 @@
         "events": {
           "onValueChange": {
             "type": "(value: string) => void"
+          },
+          "onClear": {
+            "type": "() => void"
           }
         }
       },
@@ -5611,6 +5617,9 @@
         "checks": "error"
       },
       "behaviors": {
+        "clears": {
+          "note": "There is no time without a day, so one control, in the field of the day, takes both away while there is a day. It is not there while there is none or the picker is disabled. It is named by `clear` from Labels and the label of that field, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
         "hourCycle": {
           "note": "`use24Hour` shows the times on a 24-hour clock in the field and in the list. Without it they are on the locale's own clock."
         },

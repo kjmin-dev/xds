@@ -519,6 +519,8 @@ class _ChoiceFieldState extends State<ChoiceField> {
     final theme = AcmeTheme.of(context), c = theme.colors;
     final value = widget.value, disabled = widget.disabled;
     final clears = widget.onClear != null && !disabled;
+    final overIcon = clears && ClearOverIcon.of(context);
+    final sizes = theme.sizes;
     return FieldFrame(
       label: widget.label,
       description: widget.description,
@@ -562,12 +564,19 @@ class _ChoiceFieldState extends State<ChoiceField> {
                           ),
                         ),
                       ),
-                      if (clears) SizedBox(width: theme.sizes.targetMin),
-                      Icon(
-                        widget.icon,
-                        size: IconSize.sm,
-                        color: c.fieldPlaceholder,
-                      ),
+                      if (clears && !overIcon) SizedBox(width: sizes.targetMin),
+                      if (overIcon)
+                        SizedBox(
+                          width:
+                              (sizes.targetMin + sizes.iconSm) / 2 -
+                              theme.space.s1,
+                        )
+                      else
+                        Icon(
+                          widget.icon,
+                          size: IconSize.sm,
+                          color: c.fieldPlaceholder,
+                        ),
                     ],
                   ),
                 ),
@@ -578,8 +587,10 @@ class _ChoiceFieldState extends State<ChoiceField> {
             PositionedDirectional(
               top: 0,
               bottom: 0,
-              // Over the room the field leaves for it before its icon.
-              end: theme.space.s3 + theme.sizes.iconSm + theme.space.s2,
+              // Over the room the field leaves for it before its icon, or in its place.
+              end: overIcon
+                  ? theme.space.s3 + (sizes.iconSm - sizes.targetMin) / 2
+                  : theme.space.s3 + sizes.iconSm + theme.space.s2,
               child: Center(
                 child: ClearControl(label: widget.label, onPressed: _clear),
               ),

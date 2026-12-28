@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
 });
 const emit = defineEmits<{
   valueChange: [value: string];
+  /** The person took the day and the time away with the control of `clearable`. */
+  clear: [];
 }>();
 
 const defaults = useDefaults("DateTimePicker", () => ({ size: props.size }));
@@ -60,6 +62,12 @@ const update = (chosen: Partial<DateTimeParts>) => {
   if (props.value === undefined) uncontrolled.value = next;
   emit("valueChange", next);
 };
+const clear = () => {
+  // Also while the app keeps the value: one that clears it to `undefined` leaves it to the picker,
+  // which may still hold what was chosen before the app gave any.
+  uncontrolled.value = "";
+  emit("clear");
+};
 </script>
 
 <template>
@@ -83,7 +91,9 @@ const update = (chosen: Partial<DateTimeParts>) => {
           :max="(maxParts.date || undefined) as IsoDate | undefined"
           :placeholder="placeholder"
           :disabled="disabled"
+          :clearable="clearable"
           @update:value="update({ date: $event })"
+          @clear="clear"
         />
       </div>
       <div :class="DATE_TIME_PICKER_PARTS.slot">

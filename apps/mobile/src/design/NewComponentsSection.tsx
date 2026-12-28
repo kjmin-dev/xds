@@ -52,6 +52,8 @@ export function NewComponentsSection() {
           label="Publish window"
           value={scheduleAt}
           onValueChange={setScheduleAt}
+          clearable
+          onClear={() => setScheduleAt("")}
           description="Scheduled in your local time zone."
         />
         <FormField

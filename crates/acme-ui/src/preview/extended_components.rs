@@ -31,6 +31,7 @@ pub(super) fn render(preview: &DesignPreview, cx: &mut Context<DesignPreview>) -
         .child(
             DateTimePicker::new("preview-datetime", "Publish window")
                 .default_value("2026-03-10T09:30")
+                .clearable(true)
                 .description("Scheduled in your local time zone."),
         )
         .child(

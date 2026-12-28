@@ -60,6 +60,10 @@ enum class DateTimePickerSize { Sm, Md }
  * @param max The last moment that can be chosen, in the same way.
  * @param step Minutes from one time offered to the next.
  * @param use24Hour Writes the times on a 24-hour clock, whatever the platform's locale does.
+ * @param clearable Shows a control in the field of the day that takes the day and the time away,
+ *   while there is a day.
+ * @param onClear Called when that control is pressed. Where the app keeps the value, it is the one
+ *   that takes it away.
  */
 
 @Composable
@@ -78,6 +82,8 @@ fun DateTimePicker(
     size: DateTimePickerSize = LocalComponentDefaults.current.dateTimePicker.size ?: DateTimePickerSize.Md,
     onValueChange: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val labels = LocalLabels.current
@@ -107,7 +113,7 @@ fun DateTimePicker(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
-            DatePicker(
+            DatePickerField(
                 label = formatNameLabel(labels.dateField, label),
                 value = day,
                 onValueChange = { update(it, time) },
@@ -116,6 +122,19 @@ fun DateTimePicker(
                 placeholder = placeholder ?: labels.choose,
                 enabled = enabled,
                 modifier = Modifier.weight(1.3f),
+                clearable = clearable,
+                onClear = {
+                    // Also while the app keeps the value: one that clears it to `null` leaves it to
+                    // the picker, which may still hold what was chosen before the app gave any.
+                    uncontrolled = ""
+                    onClear?.invoke()
+                },
+                description = null,
+                error = null,
+                previousLabel = labels.previousMonth,
+                nextLabel = labels.nextMonth,
+                // The field shares its row with the one of the time.
+                clearOverIcon = true,
             )
             TimePickerField(
                 label = formatNameLabel(labels.timeField, label),

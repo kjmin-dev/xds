@@ -78,7 +78,9 @@ struct DateTimeValue: Equatable, Comparable {
 
 /// Composes `AcmeDatePicker` and `AcmeTimePicker` to select an ISO `YYYY-MM-DDTHH:MM` value. On
 /// the first and the last day the times end where `min` and `max` do, and what is reported is
-/// never outside them. `use24Hour` shows the times on a 24-hour clock in any locale.
+/// never outside them. `use24Hour` shows the times on a 24-hour clock in any locale. `clearable`
+/// shows a control in the field of the day that takes the day and the time away and calls
+/// `onClear`; a `value` that the app keeps is what the app then gives.
 public struct AcmeDateTimePicker: View {
     private let label: String
     private let value: String?
@@ -91,8 +93,10 @@ public struct AcmeDateTimePicker: View {
     private let description: String?
     private let error: String?
     private let disabled: Bool
+    private let clearable: Bool
     private let size: DateTimePickerSize?
     private let onValueChange: ((String) -> Void)?
+    private let onClear: (() -> Void)?
 
     @State private var uncontrolled: String
     @Environment(\.acmeTheme) private var theme
@@ -111,8 +115,10 @@ public struct AcmeDateTimePicker: View {
         description: String? = nil,
         error: String? = nil,
         disabled: Bool = false,
+        clearable: Bool = false,
         size: DateTimePickerSize? = nil,
-        onValueChange: ((String) -> Void)? = nil
+        onValueChange: ((String) -> Void)? = nil,
+        onClear: (() -> Void)? = nil
     ) {
         self.label = label
         self.value = value
@@ -125,8 +131,10 @@ public struct AcmeDateTimePicker: View {
         self.description = description
         self.error = error
         self.disabled = disabled
+        self.clearable = clearable
         self.size = size
         self.onValueChange = onValueChange
+        self.onClear = onClear
         self._uncontrolled = State(initialValue: defaultValue)
     }
 
@@ -139,6 +147,13 @@ public struct AcmeDateTimePicker: View {
             uncontrolled = next
         }
         onValueChange?(next)
+    }
+
+    private func clear() {
+        // Also while the app keeps the value: one that clears it to `nil` leaves it to the picker,
+        // which may still hold what was chosen before the app gave any.
+        uncontrolled = ""
+        onClear?()
     }
 
     /// The locale of the times.
@@ -177,8 +192,11 @@ public struct AcmeDateTimePicker: View {
                     min: DateTimeValue.parts(min).day,
                     max: DateTimeValue.parts(max).day,
                     placeholder: placeholder,
-                    disabled: disabled
+                    disabled: disabled,
+                    clearable: clearable,
+                    onClear: clear
                 )
+                .environment(\.acmeClearOverIcon, true)
                 AcmeTimePicker(
                     label: labels.timeField.replacingOccurrences(of: "{name}", with: label),
                     value: timeBinding,

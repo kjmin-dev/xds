@@ -24,6 +24,12 @@ export const DateTimePickerPage: Component = {
     { name: "error", type: "string", description: "Validation error message." },
     { name: "disabled", type: "boolean", description: "Disables both pickers." },
     {
+      name: "clearable",
+      type: "boolean",
+      description:
+        "Shows one control, in the field of the day, that takes the day and the time away.",
+    },
+    {
       name: "name",
       type: "string",
       description: "Web only. The name it is submitted under with a form, as `YYYY-MM-DDTHH:mm`.",
@@ -33,6 +39,12 @@ export const DateTimePickerPage: Component = {
       name: "onValueChange",
       type: "(value: string) => void",
       description: "Called with the updated ISO date-time string.",
+    },
+    {
+      name: "onClear",
+      type: "() => void",
+      description:
+        "Called when the control of `clearable` is used. A `value` the app keeps is what the app then gives.",
     },
   ],
   demo: "web",

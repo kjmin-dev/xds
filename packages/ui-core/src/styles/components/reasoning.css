@@ -86,6 +86,12 @@
     padding: var(--acme-space-3);
   }
 
+  /* Closed, what it holds is skipped but its own box is not (see collapsible.css). */
+  .acme-reasoning__panel[hidden] {
+    border-top-width: 0;
+    padding-block: 0;
+  }
+
   .acme-reasoning__list {
     margin: 0;
     padding: 0;

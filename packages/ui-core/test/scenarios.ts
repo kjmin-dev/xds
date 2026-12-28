@@ -40,6 +40,7 @@ import { disabledFields } from "./scenarios/disabled-fields.ts";
 import { drawer } from "./scenarios/drawer.ts";
 import { fileUpload } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
+import { formField } from "./scenarios/form-field.ts";
 import { formWizard } from "./scenarios/form-wizard.ts";
 import { hoverCard } from "./scenarios/hover-card.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
@@ -137,6 +138,7 @@ export const SCREENS = {
   drawer: drawer(),
   "file-upload": fileUpload(),
   focus: focus(),
+  "form-field": formField(),
   "form-wizard": formWizard(),
   "hover-card": hoverCard(),
   indeterminate: indeterminate(),

@@ -263,6 +263,8 @@ export {
   keepComposedEscape,
   lastEnabledCommandIndex,
   nextEnabledCommandIndex,
+  pointerMoved,
+  revealCommand,
 } from "./command-palette.ts";
 export { type CompositionKey, isCompositionKey } from "./composition.ts";
 export {
@@ -398,7 +400,12 @@ export {
   moveRovingFocus,
   trackPointerFocus,
 } from "./focus.ts";
-export { FORM_FIELD_PARTS, type FormFieldBaseProps } from "./form-field.ts";
+export {
+  FORM_FIELD_PARTS,
+  type FormControlLink,
+  type FormFieldBaseProps,
+  linkFormControl,
+} from "./form-field.ts";
 export {
   clampWizardStep,
   FORM_WIZARD_PARTS,

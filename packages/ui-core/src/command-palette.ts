@@ -251,3 +251,25 @@ export function focusPaletteField(
     });
   };
 }
+
+/**
+ * Brings the highlighted command into view, once it is drawn. The first one, and the first answer
+ * to a new search, which gives no `id`, bring the start of the list with the name of its group.
+ */
+export function revealCommand(listId: string, id?: string): void {
+  requestAnimationFrame(() => {
+    const list = document.getElementById(listId);
+    const command = id === undefined ? null : document.getElementById(`${listId}-${id}`);
+    if (!list) return;
+    if (!command || command === list.querySelector('[role="option"]')) list.scrollTop = 0;
+    else command.scrollIntoView({ block: "nearest" });
+  });
+}
+
+/**
+ * Whether the pointer itself moved. As the list scrolls under a still pointer, the browser tells
+ * the row that comes under it of a pointer too, which must not take the highlight from the keys.
+ */
+export function pointerMoved(event: { movementX: number; movementY: number }): boolean {
+  return event.movementX !== 0 || event.movementY !== 0;
+}

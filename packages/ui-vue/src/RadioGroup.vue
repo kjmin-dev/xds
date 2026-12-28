@@ -83,6 +83,7 @@ function choose(option: Value) {
           type="radio"
           class="acme-radio-group__input sr-only"
           :name="name ?? id"
+          :form="name === undefined ? '' : undefined"
           :value="option.value"
           :checked="option.value === value"
           v-bind="formDefault({ defaultChecked: option.value === value })"

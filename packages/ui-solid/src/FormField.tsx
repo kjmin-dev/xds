@@ -1,5 +1,11 @@
-import { FORM_FIELD_PARTS, type FormFieldBaseProps, classes, rootPart } from "@acme/ui-core";
-import { createUniqueId, type Element, Show } from "solid-js";
+import {
+  FORM_FIELD_PARTS,
+  type FormFieldBaseProps,
+  classes,
+  linkFormControl,
+  rootPart,
+} from "@acme/ui-core";
+import { createEffect, createUniqueId, type Element, Show } from "solid-js";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type FormFieldProps = FormFieldBaseProps &
@@ -12,16 +18,31 @@ const ROOT = rootPart("FormField");
 export function FormField(props: FormFieldProps) {
   const descriptionId = createUniqueId();
   const errorId = createUniqueId();
+  const labelId = createUniqueId();
+  let root!: HTMLDivElement;
+  createEffect(
+    () => ({
+      htmlFor: props.htmlFor,
+      labelledBy: labelId,
+      describedBy: props.error ? errorId : props.description ? descriptionId : undefined,
+      required: props.required ?? false,
+      invalid: Boolean(props.error),
+    }),
+    (link) => linkFormControl(root, link),
+  );
 
   return (
     <div
       {...rootAttributes(props)}
+      ref={(element) => {
+        root = element;
+      }}
       data-disabled={props.disabled ? "true" : undefined}
       data-invalid={props.error ? "true" : undefined}
       class={classes(ROOT, props.class)}
       style={props.style}
     >
-      <label for={props.htmlFor} class={FORM_FIELD_PARTS.label}>
+      <label id={labelId} for={props.htmlFor} class={FORM_FIELD_PARTS.label}>
         <span>{props.label}</span>
         <Show when={props.required}>
           <span class={FORM_FIELD_PARTS.required} aria-hidden="true">

@@ -74,6 +74,8 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
               className="acme-radio-group__input sr-only"
               // Radios group by name, which is what makes the arrow keys move between them.
               name={name ?? id}
+              // Outside every form, a form submits nothing under a name the app did not give.
+              form={name === undefined ? "" : undefined}
               value={option.value}
               checked={option.value === value}
               disabled={disabled}

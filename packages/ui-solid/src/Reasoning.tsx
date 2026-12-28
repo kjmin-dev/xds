@@ -12,6 +12,7 @@ import {
 import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { createPanel } from "./panel.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ReasoningStep, ReasoningStepStatus } from "@acme/ui-core";
@@ -39,6 +40,9 @@ export function Reasoning(props: ReasoningProps) {
     if (!isControlled(props, "open")) setUncontrolledOpen(next);
     props.onOpenChange?.(next);
   };
+  const panel = createPanel(open, () => {
+    if (!open()) toggle();
+  });
 
   return (
     <div
@@ -75,28 +79,34 @@ export function Reasoning(props: ReasoningProps) {
           <Icon icon={chevronDown} size="sm" />
         </span>
       </button>
-      <Show when={open()}>
-        <div id={panelId} role="region" aria-labelledby={triggerId} class={REASONING_PARTS.panel}>
-          <ol class={REASONING_PARTS.list}>
-            <For each={props.steps}>
-              {(step) => (
-                <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
-                  <span class={REASONING_PARTS.stepDot} aria-hidden="true" />
-                  <span class={REASONING_PARTS.stepText}>
-                    <span class="sr-only">
-                      {reasoningStatusLabel(step.status ?? "done", labels())}{" "}
-                    </span>
-                    {step.label}
-                    <Show when={step.detail}>
-                      {(detail) => <span class={REASONING_PARTS.stepDetail}>{detail()}</span>}
-                    </Show>
+      <div
+        id={panelId}
+        ref={panel.ref}
+        hidden={panel.hidden}
+        role="group"
+        aria-labelledby={triggerId}
+        aria-hidden={open() ? undefined : "true"}
+        class={REASONING_PARTS.panel}
+      >
+        <ol class={REASONING_PARTS.list}>
+          <For each={props.steps}>
+            {(step) => (
+              <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
+                <span class={REASONING_PARTS.stepDot} aria-hidden="true" />
+                <span class={REASONING_PARTS.stepText}>
+                  <span class="sr-only">
+                    {reasoningStatusLabel(step.status ?? "done", labels())}{" "}
                   </span>
-                </li>
-              )}
-            </For>
-          </ol>
-        </div>
-      </Show>
+                  {step.label}
+                  <Show when={step.detail}>
+                    {(detail) => <span class={REASONING_PARTS.stepDetail}>{detail()}</span>}
+                  </Show>
+                </span>
+              </li>
+            )}
+          </For>
+        </ol>
+      </div>
     </div>
   );
 }

@@ -15,6 +15,7 @@
 </script>
 
 <hr
+  role="presentation"
   {...rootAttributes(rest)}
   class={classes(rootPart("Divider"), dividerClass, className)}
   {style}

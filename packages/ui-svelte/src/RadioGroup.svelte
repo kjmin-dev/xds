@@ -81,6 +81,7 @@
           type="radio"
           class="acme-radio-group__input sr-only"
           name={name ?? id}
+          form={name === undefined ? "" : undefined}
           value={option.value}
           checked={option.value === control.current}
           defaultChecked={option.value === (control.controlled ? control.current : defaultValue)}

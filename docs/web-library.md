@@ -164,7 +164,7 @@ The controls an app focuses or measures hand it their native element, and report
 
 TextField and SearchField take `readOnly`: the native `readonly` attribute, so the text can be selected and copied but not changed, and a read-only field still takes the focus and is submitted with its form. A read-only SearchField shows no clear control.
 
-TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Select and Slider are controlled while the app gives their `value` (`checked` for Checkbox and Switch), even as `undefined`. Without it, a control keeps its own, from `defaultValue` (`defaultChecked`), and still reports each change to `onChange`; a form's reset puts it back to its default.
+TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Select and Slider are controlled while the app gives their `value` (`checked` for Checkbox and Switch), even as `undefined`. Without it, a control keeps its own, from `defaultValue` (`defaultChecked`), and still reports each change to `onChange`; a form's reset puts it back to its default, short of SegmentedControl and Tabs, which choose a view and stay on it.
 
 Every control that holds a value takes a `name` and is submitted with its form under it: a DateTimePicker as `YYYY-MM-DDTHH:mm`, a Switch as `on` while it is on, and a control of several values, such as a TagInput, once for each. A form submits nothing for one that is `disabled`.
 

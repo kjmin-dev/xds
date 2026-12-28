@@ -85,6 +85,26 @@ export function describeUncontrolled(mount: Mount) {
       await expect.element(title).toHaveValue(`${KEPT}!`);
     });
 
+    test("a control with no name is not submitted, and still follows its form's reset", async () => {
+      await mount("uncontrolled");
+      const express = page.getByRole("radio", { name: "Express" });
+      const form = express.element().closest("form");
+      if (!form) throw new Error("the radios are not in a form");
+      const names = [...new Set(new FormData(form).keys())];
+      expect(names).toEqual(["plan", "topics", "launch"]);
+      // They are one group for the arrow keys all the same.
+      express.element().focus();
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.element(express).not.toBeChecked();
+      const size = page.getByRole("radiogroup", { name: "Size" });
+      await size.getByText("Large").click();
+      await expect.element(size.getByRole("radio", { name: "Large" })).toBeChecked();
+      await page.getByRole("button", { name: "Reset" }).click();
+      await expect.element(express).toBeChecked();
+      // It chooses a view, which the reset of what was entered leaves alone.
+      await expect.element(size.getByRole("radio", { name: "Large" })).toBeChecked();
+    });
+
     test("a form's reset puts back the tags and the moment it submits", async () => {
       await mount("uncontrolled");
       const topics = page.getByRole("textbox", { name: "Topics" });

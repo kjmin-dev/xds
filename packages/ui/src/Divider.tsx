@@ -8,6 +8,7 @@ export function Divider(props: DividerProps) {
   const { className, style } = props;
   return (
     <hr
+      role="presentation"
       {...rootAttributes(props)}
       className={classes(rootPart("Divider"), dividerClass, className)}
       style={style}

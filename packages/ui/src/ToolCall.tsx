@@ -12,6 +12,7 @@ import {
 import { useId, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { usePanel } from "./panel.ts";
 import type { RootProps } from "./root.ts";
 
 export type { ToolCallStatus } from "@acme/ui-core";
@@ -46,6 +47,9 @@ export function ToolCall(props: ToolCallProps) {
     if (!controlled) setUncontrolledOpen(next);
     onOpenChange?.(next);
   };
+  const { panelRef, hidden } = usePanel(open, () => {
+    if (!open) toggle();
+  });
 
   return (
     <div
@@ -76,27 +80,28 @@ export function ToolCall(props: ToolCallProps) {
           </span>
         </span>
       </button>
-      {open && (
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={triggerId}
-          className={TOOL_CALL_PARTS.panel}
-        >
-          {input && (
-            <div className={TOOL_CALL_PARTS.section}>
-              <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolInput}</span>
-              <pre className={TOOL_CALL_PARTS.code}>{input}</pre>
-            </div>
-          )}
-          {output && (
-            <div className={TOOL_CALL_PARTS.section}>
-              <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolOutput}</span>
-              <pre className={TOOL_CALL_PARTS.code}>{output}</pre>
-            </div>
-          )}
-        </div>
-      )}
+      <div
+        id={panelId}
+        ref={panelRef}
+        hidden={hidden}
+        role="group"
+        aria-labelledby={triggerId}
+        aria-hidden={open ? undefined : true}
+        className={TOOL_CALL_PARTS.panel}
+      >
+        {input && (
+          <div className={TOOL_CALL_PARTS.section}>
+            <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolInput}</span>
+            <pre className={TOOL_CALL_PARTS.code}>{input}</pre>
+          </div>
+        )}
+        {output && (
+          <div className={TOOL_CALL_PARTS.section}>
+            <span className={TOOL_CALL_PARTS.sectionLabel}>{labels.toolOutput}</span>
+            <pre className={TOOL_CALL_PARTS.code}>{output}</pre>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

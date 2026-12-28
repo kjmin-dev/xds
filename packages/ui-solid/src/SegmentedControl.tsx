@@ -53,6 +53,8 @@ export function SegmentedControl<Value extends string>(props: SegmentedControlPr
             <input
               type="radio"
               name={name}
+              // The name only groups them. Outside every form, none submits it.
+              form=""
               value={option.value}
               class="peer sr-only"
               checked={option.value === value.value()}

@@ -10,7 +10,13 @@
 </script>
 
 <script lang="ts">
-  import { FORM_FIELD_PARTS, classes, rootAttributes, rootPart } from "@acme/ui-core";
+  import {
+    FORM_FIELD_PARTS,
+    classes,
+    linkFormControl,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
 
   let {
     label,
@@ -28,16 +34,21 @@
   const baseId = $props.id();
   const descriptionId = `${baseId}-desc`;
   const errorId = `${baseId}-err`;
+  const labelId = `${baseId}-label`;
+  const invalid = $derived(Boolean(error));
+  const describedBy = $derived(invalid ? errorId : description ? descriptionId : undefined);
 </script>
 
 <div
   {...rootAttributes(rest)}
+  {@attach (root) =>
+    linkFormControl(root, { htmlFor, labelledBy: labelId, describedBy, required, invalid })}
   data-disabled={disabled ? "true" : undefined}
   data-invalid={error ? "true" : undefined}
   class={classes(rootPart("FormField"), className)}
   {style}
 >
-  <label for={htmlFor} class={FORM_FIELD_PARTS.label}>
+  <label id={labelId} for={htmlFor} class={FORM_FIELD_PARTS.label}>
     <span>{label}</span>
     {#if required}
       <span class={FORM_FIELD_PARTS.required} aria-hidden="true">*</span>

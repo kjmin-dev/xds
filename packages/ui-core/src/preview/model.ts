@@ -85,6 +85,7 @@ export type ElementProps<S> = {
   /** CSS properties by their CSS names, such as `border-radius`. */
   style?: Readonly<Record<string, string>>;
   id?: string;
+  dir?: "ltr" | "rtl";
   role?: string;
   "aria-label"?: string;
   href?: string;

@@ -24,6 +24,7 @@
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import { createPanel } from "./panel.svelte.ts";
 
   // `open` stays in the rest, where whether it is given at all can be asked.
   let {
@@ -51,6 +52,12 @@
   const baseId = $props.id();
   const triggerId = `${baseId}-trigger`;
   const panelId = `${baseId}-panel`;
+  const panel = createPanel(
+    () => isOpen,
+    () => {
+      if (!isOpen) control.set(true);
+    },
+  );
 
   const counts = $derived(streaming && durationMs === undefined);
   let seconds = $state<number>();
@@ -90,22 +97,29 @@
       <Icon icon={chevronDown} size="sm" />
     </span>
   </button>
-  {#if isOpen}
-    <div id={panelId} role="region" aria-labelledby={triggerId} class={REASONING_PARTS.panel}>
-      <ol class={REASONING_PARTS.list}>
-        {#each steps as step (step.id)}
-          <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
-            <span class={REASONING_PARTS.stepDot} aria-hidden="true"></span>
-            <span class={REASONING_PARTS.stepText}>
-              <span class="sr-only">{reasoningStatusLabel(step.status ?? "done", labels())}</span>
-              {step.label}
-              {#if step.detail}
-                <span class={REASONING_PARTS.stepDetail}>{step.detail}</span>
-              {/if}
-            </span>
-          </li>
-        {/each}
-      </ol>
-    </div>
-  {/if}
+  <div
+    id={panelId}
+    {@attach panel.toggle}
+    {@attach panel.find}
+    hidden={panel.hidden}
+    role="group"
+    aria-labelledby={triggerId}
+    aria-hidden={isOpen ? undefined : "true"}
+    class={REASONING_PARTS.panel}
+  >
+    <ol class={REASONING_PARTS.list}>
+      {#each steps as step (step.id)}
+        <li class={REASONING_PARTS.step} data-status={step.status ?? "done"}>
+          <span class={REASONING_PARTS.stepDot} aria-hidden="true"></span>
+          <span class={REASONING_PARTS.stepText}>
+            <span class="sr-only">{reasoningStatusLabel(step.status ?? "done", labels())}</span>
+            {step.label}
+            {#if step.detail}
+              <span class={REASONING_PARTS.stepDetail}>{step.detail}</span>
+            {/if}
+          </span>
+        </li>
+      {/each}
+    </ol>
+  </div>
 </div>

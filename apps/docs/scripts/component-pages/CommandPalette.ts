@@ -10,7 +10,7 @@ export const CommandPalettePage: Component = {
     "Arrow keys, Home, and End navigate enabled commands; Enter selects and closes; Escape closes.",
   ],
   example:
-    'import { CommandPalette } from "@acme/ui";\n\n<CommandPalette\n  open={open}\n  onOpenChange={setOpen}\n  label="Command palette"\n  commands={[\n    { id: "doctor", label: "Run doctor", group: "CLI", shortcut: "⌘D" },\n    { id: "theme", label: "Switch theme", group: "Appearance" },\n  ]}\n  onSelect={(cmd) => run(cmd.id)}\n/>',
+    'import { CommandPalette } from "@acme/ui";\n\n<CommandPalette\n  open={open}\n  onOpenChange={setOpen}\n  label="Command palette"\n  commands={[\n    { id: "doctor", label: "Run doctor", group: "CLI", shortcut: "⌘D" },\n    { id: "theme", label: "Switch theme", group: "Appearance" },\n  ]}\n  onSelect={(id) => run(id)}\n/>',
   exampleLanguage: "tsx",
   props: [
     { name: "open", type: "boolean", description: "Controlled visibility." },

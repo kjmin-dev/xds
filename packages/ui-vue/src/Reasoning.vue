@@ -8,10 +8,11 @@ import {
   reasoningStatusLabel,
   rootPart,
 } from "@acme/ui-core";
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
+import { usePanel } from "./panel.ts";
 
 export type { ReasoningStep, ReasoningStepStatus } from "@acme/ui-core";
 
@@ -46,6 +47,14 @@ const triggerId = useId();
 const panelId = useId();
 
 const toggle = () => setOpen(!isOpen.value);
+const panel = useTemplateRef<HTMLDivElement>("panel");
+const { hidden } = usePanel(
+  () => panel.value,
+  () => isOpen.value ?? false,
+  () => {
+    if (!isOpen.value) toggle();
+  },
+);
 
 const counts = computed(() => props.streaming && props.durationMs === undefined);
 const seconds = ref<number>();
@@ -94,10 +103,12 @@ const duration = computed(() => reasoningDuration(props.durationMs, seconds.valu
       </span>
     </button>
     <div
-      v-if="isOpen"
       :id="panelId"
-      role="region"
+      ref="panel"
+      :hidden="hidden"
+      role="group"
       :aria-labelledby="triggerId"
+      :aria-hidden="isOpen ? undefined : 'true'"
       :class="REASONING_PARTS.panel"
     >
       <ol :class="REASONING_PARTS.list">

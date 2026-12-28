@@ -75,6 +75,8 @@ export {
   x,
 } from "@acme/tokens/icons";
 export {
+  createQueryTeller,
+  focusClearedField,
   isCompositionKey,
   isControlled,
   AVATAR_SIZE,
@@ -96,10 +98,13 @@ export {
   type IsoTime,
   keepListKeys,
   leaveEscapeToFields,
+  listedOptions,
   moveRovingFocus,
   nameLabel,
   onFormReset,
   opensOnPress,
+  optionGroupId,
+  optionSections,
   pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,

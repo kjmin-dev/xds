@@ -62,26 +62,30 @@ fn read(code: &str, rules: &CodeLanguage) -> Vec<(Range<usize>, CodeTokenKind)> 
     let mut before = '\n';
     while let Some(char) = code[at..].chars().next() {
         let rest = &code[at..];
+        // On their own, since the crate's Rust has no `let` in the middle of a condition.
+        let block = match rules.block_comment {
+            &[open, close] if rest.starts_with(open) => Some((open, close)),
+            _ => None,
+        };
+        // A `#` in a word is part of it: `$#` in a shell, a fragment in an address.
+        let line_comment =
+            opens(rules.line_comments, rest).filter(|open| *open != "#" || before.is_whitespace());
+        let tag = rest
+            .strip_prefix("</")
+            .or_else(|| rest.strip_prefix('<'))
+            .filter(|name| rules.tags && name.starts_with(|char: char| char.is_ascii_alphabetic()));
         // Where the part that starts here ends, and its kind where it is colored.
-        let (end, kind) = if let &[open, close] = rules.block_comment
-            && rest.starts_with(open)
-        {
+        let (end, kind) = if let Some((open, close)) = block {
             let end = rest[open.len()..]
                 .find(close)
                 .map_or(code.len(), |length| at + open.len() + length + close.len());
             (end, Some(CodeTokenKind::Comment))
-        } else if let Some(open) = opens(rules.line_comments, rest)
-            // A `#` in a word is part of it: `$#` in a shell, a fragment in an address.
-            && (open != "#" || before.is_whitespace())
-        {
+        } else if line_comment.is_some() {
             let line = rest.split('\n').next().unwrap_or(rest);
             // A line that ends as on Windows keeps its end out of the comment.
             let line = line.strip_suffix('\r').unwrap_or(line);
             (at + line.len(), Some(CodeTokenKind::Comment))
-        } else if rules.tags
-            && let Some(name) = rest.strip_prefix("</").or_else(|| rest.strip_prefix('<'))
-            && name.starts_with(|char: char| char.is_ascii_alphabetic())
-        {
+        } else if let Some(name) = tag {
             in_tag = true;
             let from = code.len() - name.len();
             let end = word_end(code, from, "-:.");

@@ -7,10 +7,12 @@
  * `.acme-menu__underlay` (over the page while the menu is open), `.acme-menu__positioner` (placed by
  * Zag), `.acme-menu` (the surface, role="menu"), `.acme-menu__list` (what scrolls in it),
  * `.acme-menu__item` with `.acme-menu__item--danger`, `.acme-menu__item-icon`,
- * `.acme-menu__separator`.
+ * `.acme-menu__chevron` (an icon at the end of a row that opens a submenu),
+ * `.acme-menu__separator`. A submenu is another positioner, surface and list beside its row.
  * States: `[aria-expanded="true"]` on the trigger while open, `:focus-visible` and
  * `[data-touch]` (the last press on it was a finger's or a pen's) on the region, `[data-highlighted]` on the row
  * the arrow keys or the pointer are on (focus stays on the menu, so it is the only sign of it),
+ * `[aria-expanded="true"]` on the row whose submenu is open,
  * `:active` while pressed, `[data-disabled]`, `[data-side]` on the surface for the side it
  * opened on, and `[data-state="closed"]` on it while it animates out.
  */
@@ -109,6 +111,16 @@
     animation: acme-menu-enter-up var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
   }
 
+  /* A submenu, which grows from its row. */
+  .acme-menu[data-side="right"] {
+    animation: acme-menu-enter-right var(--acme-motion-duration-fast)
+      var(--acme-motion-easing-enter);
+  }
+
+  .acme-menu[data-side="left"] {
+    animation: acme-menu-enter-left var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
+  }
+
   /* After the rules above, which it replaces. A closing menu takes no more presses. */
   .acme-menu[data-state="closed"] {
     animation: acme-overlay-exit var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
@@ -152,9 +164,16 @@
     color: var(--acme-color-menu-icon);
   }
 
+  /* It points to where the submenu opens. */
+  .acme-menu__chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
   /* The pointer moves the same highlight as the arrow keys, so one rule draws both. The
-     highlight is a fill, which shows inside the menu where a focus ring would be clipped. */
-  .acme-menu__item[data-highlighted] {
+     highlight is a fill, which shows inside the menu where a focus ring would be clipped. The row
+     of an open submenu keeps it, which ties the submenu to it. */
+  .acme-menu__item[data-highlighted],
+  .acme-menu__item[aria-expanded="true"] {
     background: var(--acme-color-menu-item-background-hover);
   }
 
@@ -197,13 +216,15 @@
      which would hide the highlight's text, so these keep their colors, which are the system's. */
   @media (forced-colors: active) {
     .acme-menu__item[data-highlighted],
+    .acme-menu__item[aria-expanded="true"],
     .acme-menu__item--danger[data-highlighted] {
       forced-color-adjust: none;
       background-color: Highlight;
       color: HighlightText;
     }
 
-    .acme-menu__item[data-highlighted] * {
+    .acme-menu__item[data-highlighted] *,
+    .acme-menu__item[aria-expanded="true"] * {
       color: inherit;
     }
   }
@@ -222,5 +243,19 @@
   from {
     opacity: 0;
     transform: translate3d(0, 0.25rem, 0) scale(0.9);
+  }
+}
+
+@keyframes acme-menu-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(-0.25rem, 0, 0) scale(0.9);
+  }
+}
+
+@keyframes acme-menu-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(0.25rem, 0, 0) scale(0.9);
   }
 }

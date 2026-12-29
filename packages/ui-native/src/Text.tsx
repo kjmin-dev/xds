@@ -1,5 +1,11 @@
-import { type ReactNode, useContext } from "react";
-import { Text as NativeText, Platform, type StyleProp, type TextStyle } from "react-native";
+import { type ReactNode, type Ref, useContext } from "react";
+import {
+  type HostInstance,
+  Text as NativeText,
+  Platform,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
 import {
   type CustomTextVariant,
   defineTextVariant,
@@ -123,7 +129,8 @@ export function PartText({
   allowFontScaling,
   style,
   children,
-}: TextProps & { allowFontScaling?: boolean }) {
+  ref,
+}: TextProps & { allowFontScaling?: boolean; ref?: Ref<HostInstance> | undefined }) {
   const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
   const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
@@ -136,6 +143,7 @@ export function PartText({
   const color = tone ? toneColor(colors, tone) : (custom?.color ?? inherited ?? colors.textPrimary);
   return (
     <NativeText
+      {...(ref && { ref })}
       {...(heading ? { role: "heading" as const } : {})}
       {...(numberOfLines ? { numberOfLines } : {})}
       {...(allowFontScaling === undefined ? {} : { allowFontScaling })}

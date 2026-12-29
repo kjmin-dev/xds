@@ -16,7 +16,8 @@ use super::*;
 const SECOND: Duration = Duration::from_secs(1);
 
 /// Everything a callback was given, in order.
-fn journal<T: Clone + Send + 'static>() -> (Arc<Mutex<Vec<T>>>, impl Fn(T) + Clone + Send + Sync) {
+pub(crate) fn journal<T: Clone + Send + 'static>()
+-> (Arc<Mutex<Vec<T>>>, impl Fn(T) + Clone + Send + Sync) {
     let all = Arc::new(Mutex::new(Vec::new()));
     let writer = Arc::clone(&all);
     (all, move |value| {
@@ -24,7 +25,7 @@ fn journal<T: Clone + Send + 'static>() -> (Arc<Mutex<Vec<T>>>, impl Fn(T) + Clo
     })
 }
 
-fn told<T: Clone>(all: &Arc<Mutex<Vec<T>>>) -> Vec<T> {
+pub(crate) fn told<T: Clone>(all: &Arc<Mutex<Vec<T>>>) -> Vec<T> {
     all.lock().expect("journal lock").clone()
 }
 
@@ -39,7 +40,7 @@ fn haptics(app: &Headless) -> Vec<Haptic> {
         .collect()
 }
 
-fn at(app: &Headless, selector: &str) -> Bounds<Points> {
+pub(crate) fn at(app: &Headless, selector: &str) -> Bounds<Points> {
     let place = app.screen().layout(selector).expect(selector);
     place.expect(selector).bounds
 }

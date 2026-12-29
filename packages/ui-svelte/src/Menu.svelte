@@ -4,7 +4,7 @@
   the menu; a press outside or Escape closes it too, and focus goes back to the trigger.
 
   The trigger reports that it opens a menu and whether the menu is open. The arrow keys move the
-  highlight and Enter chooses.
+  highlight and Enter chooses. An item with `items` opens them in a menu beside its row.
 -->
 <script module lang="ts">
   import type { MenuBaseProps } from "@acme/ui-core";
@@ -23,26 +23,25 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
-  import { check } from "@acme/tokens/icons";
   import {
+    chooseMenuItem,
     classes,
-    createItemPropsCache,
     contextMenuKey,
     contextRegionPress,
     firstMenuValue,
     keepListKeys,
     layoutRect,
     leaveEscapeToFields,
-    menuItemClass,
+    menuDirection,
     opensOnPress,
+    pageDirection,
     readCssPx,
     rootAttributes,
     underlayLayerStyle,
   } from "@acme/ui-core";
   import * as menu from "@zag-js/menu";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
-  import Icon from "./Icon.svelte";
-  import { useLabels } from "./labels.svelte.ts";
+  import MenuRows from "./MenuRows.svelte";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
@@ -59,11 +58,11 @@
     ...rest
   }: MenuProps = $props();
 
-  const labels = useLabels();
-
   const id = $props.id();
+  let dir = $state(pageDirection());
   const service = useMachine(menu.machine, () => ({
     id,
+    dir,
     // The app's id names the menu, and the trigger's aria-controls points there.
     ids: { content: rest.id, contextTrigger: `${id}:context` },
     finalFocusEl: () =>
@@ -74,24 +73,22 @@
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
-    onSelect: (details: menu.SelectionDetails) => {
-      // The values are positions, because two items may have the same label.
-      const item = items[Number(details.value)];
-      if (item && item !== "separator") item.onSelect();
+    onOpenChange: ({ open }: menu.OpenChangeDetails) => {
+      if (open) dir = menuDirection(id);
     },
+    onSelect: ({ value }: menu.SelectionDetails) => chooseMenuItem(items, value),
     dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   }));
   const api = $derived(menu.connect(service, normalizeProps));
-  // The items' props as they last were while they draw the same, so that a step of the highlight
-  // sets the attributes and the handlers of the two items it moves between, not of every item.
-  const keep = createItemPropsCache();
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   let pressOpened = false;
   provideTrigger(() => {
     if (triggerMode === "context") return {};
-    return mergeProps(api.getTriggerProps() as TriggerProps, {
+    // The trigger keeps the page's own direction: `dir` is of when the menu last opened.
+    const { dir: _dir, ...triggerProps } = api.getTriggerProps() as TriggerProps;
+    return mergeProps(triggerProps, {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       class: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click, as
@@ -115,7 +112,7 @@
         // After the machine has opened the menu.
         requestAnimationFrame(() => {
           if (!api.open) return;
-          const first = firstMenuValue(items);
+          const first = firstMenuValue(id, items);
           if (first !== undefined) api.setHighlightedValue(first);
         });
       },
@@ -126,7 +123,9 @@
     // for the sake of a long press, which the stylesheet sees to for a finger alone. In the
     // browser Zag gives the style as an attachment, under a symbol, which is the only one of
     // these props: the entries are those under names.
-    const named = Object.entries(api.getContextTriggerProps()).filter(([key]) => key !== "style");
+    const named = Object.entries(api.getContextTriggerProps()).filter(
+      ([key]) => key !== "style" && key !== "dir",
+    );
     return mergeProps(Object.fromEntries(named), {
       class: "acme-menu__region",
       onpointerdown: contextRegionPress,
@@ -188,29 +187,7 @@
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
       <div {...content} bind:this={surface} hidden={false}>
         <div {...api.getListProps()} bind:this={list} class="acme-menu__list">
-          {#each items as item, index (index)}
-            {#if item === "separator"}
-              <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
-            {:else}
-              <div
-                {...keep(
-                  `item:${index}`,
-                  api.getItemProps({ value: String(index), disabled: item.disabled }),
-                )}
-                class={menuItemClass(item.danger)}
-              >
-                {#if item.icon}
-                  <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
-                {/if}
-                <span class="flex-1">{item.label}</span>
-                {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
-                <!-- Named, so a screen reader hears the state that the check shows. -->
-                {#if item.selected}
-                  <Icon icon={check} size="sm" label={labels().stateSelected} />
-                {/if}
-              </div>
-            {/if}
-          {/each}
+          <MenuRows {id} {items} {service} />
         </div>
       </div>
     </div>

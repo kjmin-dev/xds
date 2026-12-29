@@ -1,4 +1,5 @@
 import type { IconGlyph } from "@acme/tokens";
+import { submenuId, submenuRowId } from "./submenu.ts";
 
 export type MenuItem =
   | "separator"
@@ -12,6 +13,21 @@ export type MenuItem =
       disabled?: boolean;
       /** The current choice among its neighbours. Marked with a check at the end of the row. */
       selected?: boolean;
+      items?: undefined;
+    }
+  | {
+      label: string;
+      icon?: IconGlyph;
+      /**
+       * More items, which open in a menu of their own beside the row. It has these in place of an
+       * `onSelect`, and any of them may have `items` again.
+       */
+      items: readonly MenuItem[];
+      disabled?: boolean;
+      onSelect?: undefined;
+      shortcut?: undefined;
+      danger?: undefined;
+      selected?: undefined;
     };
 
 /** Menu's props in every framework, short of its trigger. */
@@ -78,13 +94,30 @@ export function opensOnPress(event: {
 }
 
 /**
- * The value of the first item that can be chosen, by position as the rows are: where the
- * highlight goes when a screen reader or a script opens the menu with a click, as the keyboard
- * puts it there, so the next key works the list at once.
+ * The value of the row at `index` of the menu `id`: its position, because two items may have the
+ * same label, or the id of the row where it opens a submenu.
  */
-export function firstMenuValue(items: readonly MenuItem[]): string | undefined {
+export function menuItemValue(id: string, items: readonly MenuItem[], index: number): string {
+  const item = items[index];
+  return typeof item === "object" && item.items && !item.disabled
+    ? submenuRowId(submenuId(id, index))
+    : String(index);
+}
+
+/** Runs the item whose row has `value`. */
+export function chooseMenuItem(items: readonly MenuItem[], value: string): void {
+  const item = items[Number(value)];
+  if (typeof item === "object") item.onSelect?.();
+}
+
+/**
+ * The value of the first item of the menu `id` that can be used: where the highlight goes when a
+ * screen reader or a script opens the menu with a click, as the keyboard puts it there, so the
+ * next key works the list at once.
+ */
+export function firstMenuValue(id: string, items: readonly MenuItem[]): string | undefined {
   const first = items.findIndex((item) => item !== "separator" && !item.disabled);
-  return first >= 0 ? String(first) : undefined;
+  return first >= 0 ? menuItemValue(id, items, first) : undefined;
 }
 
 /**

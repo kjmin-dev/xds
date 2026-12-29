@@ -27,6 +27,7 @@ export { Portal } from "./portal.tsx";
 export { createPresence } from "./presence.ts";
 export { layStyle, type RootProps, rootAttributes } from "./root.ts";
 export { createItemProps } from "./rows.ts";
+export { createSubmenu } from "./submenu.ts";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
 export { createVirtualRows } from "./virtual-rows.ts";
 export { withStyle } from "./zag-style.ts";
@@ -77,6 +78,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -95,12 +98,14 @@ export {
   initials,
   isCompositionKey,
   isControlled,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -119,6 +124,8 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

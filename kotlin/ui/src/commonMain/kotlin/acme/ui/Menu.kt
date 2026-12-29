@@ -1,34 +1,17 @@
 package acme.ui
 
-import acme.tokens.Input
 import acme.tokens.Border
 import acme.tokens.IconName
+import acme.tokens.Input
 import acme.tokens.Radius
 import acme.tokens.Shadow
 import acme.tokens.Space
 import acme.tokens.Typography
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEvent
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -58,11 +41,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -73,21 +60,45 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -100,14 +111,20 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 
-/** One entry of a [Menu]: an [Action] or a [Separator]. */
+/** One entry of a [Menu]: an [Action], a [Submenu] or a [Separator]. */
 @Immutable
 sealed interface MenuItem {
     /**
@@ -129,6 +146,22 @@ sealed interface MenuItem {
         val enabled: Boolean = true,
         val selected: Boolean = false,
         val shortcut: String? = null,
+    ) : MenuItem
+
+    /**
+     * More items under one name. With a pointer they open in a menu of their own beside the row; on
+     * touch the sheet shows them in place of the others, with a way back. Any of them may be a
+     * submenu again.
+     *
+     * @param icon Drawn before the label.
+     * @param enabled False shows the item, and pressing it does nothing.
+     */
+    @Immutable
+    class Submenu(
+        val label: String,
+        val items: List<MenuItem>,
+        val icon: IconName? = null,
+        val enabled: Boolean = true,
     ) : MenuItem
 
     /** A line between two groups of items. */
@@ -195,18 +228,6 @@ internal fun Menu(
         wasOpen = open
     }
     val close = { open = false }
-    val enabledItems = remember(items) { items.map { it is MenuItem.Action && it.enabled } }
-    // A separator is no row to a screen reader, which counts the actions alone.
-    val actionRows = remember(items) {
-        var actions = 0
-        items.map { if (it is MenuItem.Action) actions++ else null }
-    }
-    val initialFocus = remember(items) {
-        initialFocusedIndex(
-            enabled = enabledItems,
-            selected = items.map { it is MenuItem.Action && it.selected },
-        )
-    }
     Box(modifier) {
         val context = triggerMode == MenuTriggerMode.Context
         val region = if (context) Modifier.contextRequests(label) { open = true } else Modifier
@@ -216,28 +237,394 @@ internal fun Menu(
                 trigger { if (!context) open = true }
             }
         }
-        MenuList(
-            label = label,
-            open = open,
-            onClose = close,
-            enabledItems = enabledItems,
-            initialFocus = initialFocus,
-            align = align,
-            width = if (open && longList(items.size) && LocalInput.current == Input.Pointer) menuWidth(items) else null,
-            listModifier = Modifier.semantics {
-                collectionInfo = CollectionInfo(rowCount = actionRows.count { it != null }, columnCount = 1)
-            },
-        ) { index, compact, rowModifier ->
-            val actionRow = actionRows[index]
-            val itemModifier = if (actionRow != null) {
-                rowModifier.semantics {
-                    collectionItemInfo = CollectionItemInfo(rowIndex = actionRow, rowSpan = 1, columnIndex = 0, columnSpan = 1)
-                }
-            } else {
-                rowModifier
-            }
-            MenuEntry(items[index], compact, onChosen = close, modifier = itemModifier)
+        // The form goes with the sizes, as in a MenuList.
+        if (LocalInput.current == Input.Touch) {
+            MenuSheet(label, items, open, close)
+        } else if (open) {
+            MenuCascade(label, items, align, close)
         }
+    }
+}
+
+/** What the items of a menu are to the keys and to a screen reader. */
+@Immutable
+private class MenuRows(val items: List<MenuItem>) {
+    /** Whether the keys stop at each. */
+    val enabled = items.map {
+        when (it) {
+            is MenuItem.Action -> it.enabled
+            is MenuItem.Submenu -> it.enabled
+            MenuItem.Separator -> false
+        }
+    }
+
+    /** The one that has the focus as the menu opens. */
+    val initialFocus = initialFocusedIndex(enabled, items.map { it is MenuItem.Action && it.selected })
+
+    // A separator is no row to a screen reader, which counts the others alone.
+    private val places = items.indices.runningFold(0) { rows, index ->
+        if (items[index] == MenuItem.Separator) rows else rows + 1
+    }
+
+    val listModifier = Modifier.semantics {
+        collectionInfo = CollectionInfo(rowCount = places.last(), columnCount = 1)
+    }
+
+    fun rowModifier(index: Int): Modifier = if (items[index] == MenuItem.Separator) {
+        Modifier
+    } else {
+        Modifier.semantics {
+            collectionItemInfo =
+                CollectionItemInfo(rowIndex = places[index], rowSpan = 1, columnIndex = 0, columnSpan = 1)
+        }
+    }
+}
+
+/** The items that a menu shows after the steps of [path], each the place of a submenu in the one before. */
+@Immutable
+private class MenuLevel(val label: String, val items: List<MenuItem>, val path: List<Int>)
+
+/** As far along [path] as the items still go: the app may take one away while its own are shown. */
+private fun menuLevel(label: String, items: List<MenuItem>, path: List<Int>): MenuLevel =
+    path.fold(MenuLevel(label, items, emptyList())) { level, index ->
+        val item = level.items.getOrNull(index) as? MenuItem.Submenu ?: return level
+        MenuLevel(item.label, item.items, level.path + index)
+    }
+
+/**
+ * A [Menu] on touch: a sheet, which shows the items of a submenu in place of its own. Back and Escape
+ * go back first, and close it from its first items.
+ */
+@Composable
+private fun MenuSheet(label: String, items: List<MenuItem>, open: Boolean, onClose: () -> Unit) {
+    var path by remember { mutableStateOf(emptyList<Int>()) }
+    // The row that the last step back came from.
+    var left by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(open) {
+        if (open) {
+            path = emptyList()
+            left = null
+        }
+    }
+    val level = remember(label, items, path) { menuLevel(label, items, path) }
+    val rows = remember(level) { MenuRows(level.items) }
+    val back = {
+        left = level.path.lastOrNull()
+        path = level.path.dropLast(1)
+    }
+    val titleFocus = remember { FocusRequester() }
+    val leftFocus = remember { FocusRequester() }
+    var depth by remember { mutableStateOf(0) }
+    LaunchedEffect(level.path.size) {
+        val before = depth
+        depth = level.path.size
+        if (!open || depth == before) return@LaunchedEffect
+        // A screen reader follows the focus: to the title as the items of a row come, and to that
+        // row as they go. A frame later the list has drawn it.
+        withFrameNanos {}
+        runCatching { (if (depth > before) titleFocus else leftFocus).requestFocus() }
+    }
+    BottomSheetContainer(
+        open = open,
+        onDismiss = onClose,
+        title = level.label,
+        tall = false,
+        onBack = if (level.path.isEmpty()) null else back,
+        titleFocus = titleFocus,
+    ) {
+        Column(Modifier.weight(1f, fill = false)) {
+            if (level.path.isNotEmpty()) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                Column(Modifier.reach(Space.s3).fillMaxWidth()) {
+                    MenuRow(
+                        label = LocalLabels.current.back,
+                        onClick = back,
+                        compact = false,
+                        icon = if (rtl) IconName.ChevronRight else IconName.ChevronLeft,
+                    )
+                    MenuSeparator(compact = false)
+                }
+            }
+            // Another list, which starts at its own top.
+            key(level.path) {
+                MenuSheetRows(rows.enabled.size, left ?: rows.initialFocus, rows.listModifier, Modifier.weight(1f, fill = false)) { index ->
+                    // The row itself takes no focus from a finger's hand, so what is around it does.
+                    val returned = if (index == left) Modifier.focusRequester(leftFocus).focusable() else Modifier
+                    MenuEntry(
+                        item = rows.items[index],
+                        compact = false,
+                        onChosen = onClose,
+                        onOpen = {
+                            left = null
+                            path = level.path + index
+                        },
+                        modifier = returned.then(rows.rowModifier(index)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A submenu that is open: the place of its row in the menu before it, and how far down that is. */
+private class OpenSubmenu(val index: Int, val rowTop: Int, val focusFirst: Boolean)
+
+// How long the pointer rests on a row before its submenu opens, and how long it may rest on its way
+// to one that is open, over the other rows, before that closes.
+private const val HoverMillis = 200L
+private const val RestMillis = 300L
+
+/**
+ * The submenus that are open in a [MenuCascade], each opened from a row of the one before it, and what
+ * the pointer does to them. A menu is known by its depth: 0 is the menu itself.
+ */
+@Stable
+private class Cascade(private val scope: CoroutineScope) {
+    val open = mutableStateListOf<OpenSubmenu>()
+
+    /** Where each menu is in the popup that holds them all, from the last layout. */
+    var bounds = emptyList<IntRect>()
+
+    val surfaces = mutableMapOf<Int, LayoutCoordinates>()
+    val rows = mutableMapOf<Pair<Int, Int>, LayoutCoordinates>()
+
+    var pointer by mutableStateOf(Offset.Unspecified)
+    private var restingOn: Pair<Int, Int>? = null
+    private var resting: Job? = null
+
+    fun isOpen(depth: Int, index: Int): Boolean = open.getOrNull(depth)?.index == index
+
+    /** Opens the submenu of a row, in place of what is open beside its menu. */
+    fun show(depth: Int, index: Int, focusFirst: Boolean) {
+        resting?.cancel()
+        if (isOpen(depth, index)) return
+        val surface = surfaces[depth]?.takeIf { it.isAttached } ?: return
+        val row = rows[depth to index]?.takeIf { it.isAttached } ?: return
+        close(depth + 1)
+        open.add(OpenSubmenu(index, surface.localPositionOf(row, Offset.Zero).y.roundToInt(), focusFirst))
+    }
+
+    /** Closes the menu at [depth] and those that opened from it. */
+    fun close(depth: Int) {
+        resting?.cancel()
+        if (open.size >= depth) open.removeRange(depth - 1, open.size)
+    }
+
+    /** The pointer comes to a row: it opens the row's submenu, or closes the one of another row. */
+    fun enter(depth: Int, index: Int, opens: Boolean) {
+        resting?.cancel()
+        if (isOpen(depth, index) || (!opens && open.size <= depth)) return
+        restingOn = depth to index
+        resting = scope.launch {
+            if (open.size > depth) turnedAway(depth + 1) else delay(HoverMillis)
+            if (opens) show(depth, index, focusFirst = false) else close(depth + 1)
+        }
+    }
+
+    fun leave(depth: Int, index: Int) {
+        if (restingOn == depth to index) resting?.cancel()
+    }
+
+    /**
+     * Returns once the pointer is not on its way to the menu at [depth]: it rests, or it goes
+     * outside the triangle between where it is now and the side of that menu. So it crosses the rows
+     * in between without closing the menu.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun turnedAway(depth: Int) {
+        val from = pointer
+        val target = bounds.getOrNull(depth) ?: return
+        snapshotFlow { pointer }
+            .mapLatest { if (it == from || isBetween(it, from, target)) delay(RestMillis) }
+            .first()
+    }
+}
+
+/** Whether [point] is in the triangle from [from] to the side of [target] that faces it. */
+private fun isBetween(point: Offset, from: Offset, target: IntRect): Boolean {
+    val side = if (from.x <= target.center.x) target.left.toFloat() else target.right.toFloat()
+    // How far along the way it is, by which the triangle has opened.
+    val along = (point.x - from.x) / (side - from.x).let { if (it == 0f) return true else it }
+    val top = from.y + (target.top - from.y) * along
+    val bottom = from.y + (target.bottom - from.y) * along
+    return along in 0f..1f && point.y in top..bottom
+}
+
+/**
+ * A [Menu] with a pointer: a popup under the trigger, and a submenu beside its row. One popup holds
+ * them all, so that the keys and the pointer go from one to another as they do inside a menu.
+ */
+@Composable
+private fun MenuCascade(label: String, items: List<MenuItem>, align: MenuAlign, onClose: () -> Unit) {
+    val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
+    val scope = rememberCoroutineScope()
+    val cascade = remember { Cascade(scope) }
+    // As far as the items still go.
+    val levels = (0..cascade.open.size)
+        .map { depth -> menuLevel(label, items, cascade.open.take(depth).map { it.index }) }
+        .distinctBy { it.path.size }
+    val close by rememberUpdatedState(onClose)
+    val position = remember(align, gap) { CascadePosition(MenuPosition(align, gap), inset = gap) }
+    val inputMode = LocalInputModeManager.current
+    Popup(
+        popupPositionProvider = position,
+        onDismissRequest = onClose,
+        // Focusable, so that Escape reaches it and a press outside closes it.
+        properties = PopupProperties(focusable = true),
+    ) {
+        Layout(
+            content = {
+                for ((depth, level) in levels.withIndex()) {
+                    val opened = cascade.open.getOrNull(depth - 1)
+                    // A submenu of another row is another menu.
+                    key(depth, opened?.index) {
+                        val rows = remember(level.items) { MenuRows(level.items) }
+                        MenuSurface(
+                            label = level.label,
+                            width = if (longList(level.items.size)) menuWidth(level.items) else null,
+                            listModifier = rows.listModifier,
+                            enabledItems = rows.enabled,
+                            initialFocus = when {
+                                opened == null -> rows.initialFocus
+                                opened.focusFirst -> rows.enabled.indexOf(true).takeIf { it >= 0 }
+                                else -> null
+                            },
+                            onDismiss = { if (depth == 0) close() else cascade.close(depth) },
+                            modifier = Modifier.onPlaced { cascade.surfaces[depth] = it },
+                            openIndex = cascade.open.getOrNull(depth)?.index,
+                            onSideways = { onward, index ->
+                                if (!onward) {
+                                    if (depth > 0) cascade.close(depth)
+                                } else if (index != null && level.items[index] is MenuItem.Submenu) {
+                                    cascade.show(depth, index, focusFirst = true)
+                                }
+                            },
+                        ) { index, rowModifier ->
+                            val item = level.items[index]
+                            val submenu = item is MenuItem.Submenu && item.enabled
+                            MenuEntry(
+                                item = item,
+                                compact = true,
+                                onChosen = close,
+                                // With a key it opens on its first row, and a press lights none.
+                                onOpen = { cascade.show(depth, index, focusFirst = inputMode.inputMode == InputMode.Keyboard) },
+                                onCollapse = { cascade.close(depth + 1) },
+                                open = cascade.isOpen(depth, index),
+                                modifier = rowModifier
+                                    .then(rows.rowModifier(index))
+                                    .onPlaced { cascade.rows[depth to index] = it }
+                                    .hovers(
+                                        onEnter = { cascade.enter(depth, index, submenu) },
+                                        onExit = { cascade.leave(depth, index) },
+                                    ),
+                            )
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val at = event.changes.first().position
+                        cascade.pointer = at
+                        // Between the menus, which is outside them all to the person.
+                        val outside = cascade.bounds.none { it.contains(at.round()) }
+                        if (event.type == PointerEventType.Press && outside) close()
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val menus = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            val bounds = position.arrange(
+                sizes = menus.map { IntSize(it.width, it.height) },
+                rowTops = cascade.open.map { it.rowTop },
+            )
+            cascade.bounds = bounds
+            layout(bounds.maxOf { it.right }, bounds.maxOf { it.bottom }) {
+                menus.forEachIndexed { index, menu -> menu.place(bounds[index].topLeft) }
+            }
+        }
+    }
+}
+
+/** Calls [onEnter] as the pointer comes to what it is on, and [onExit] as it leaves. */
+@Composable
+private fun Modifier.hovers(onEnter: () -> Unit, onExit: () -> Unit): Modifier {
+    val entered by rememberUpdatedState(onEnter)
+    val left by rememberUpdatedState(onExit)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type == PointerEventType.Enter) entered()
+                if (event.type == PointerEventType.Exit) left()
+            }
+        }
+    }
+}
+
+/**
+ * Places the menus of a [MenuCascade]: the first where [menu] puts it, and each submenu beside the one
+ * before it, its first item at the height of its row. That is on the end side, or on the other where
+ * it has more room, and inside the window. The popup is as large as they all are together.
+ *
+ * @param inset From the edge of a menu to its rows. A submenu covers that much of the one before it,
+ *   and starts that much above its row.
+ */
+private class CascadePosition(private val menu: MenuPosition, private val inset: Int) : PopupPositionProvider {
+    /** What the window last told, which a submenu needs and a menu of its own does not. */
+    private var place by mutableStateOf<Place?>(null)
+    private var menuSize = IntSize.Zero
+
+    /** Where the menu is in the popup, which starts further left or up where a submenu does. */
+    private var menuInPopup = IntOffset.Zero
+
+    private data class Place(val anchor: IntRect, val window: IntSize, val direction: LayoutDirection)
+
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        place = Place(anchorBounds, windowSize, layoutDirection)
+        return menu.calculatePosition(anchorBounds, windowSize, layoutDirection, menuSize) - menuInPopup
+    }
+
+    /** The bounds of the menus in the popup, from their [sizes] and where the row of each submenu is. */
+    fun arrange(sizes: List<IntSize>, rowTops: List<Int>): List<IntRect> {
+        menuSize = sizes.first()
+        // Not read for a menu alone, which is then laid out once.
+        val place = if (sizes.size > 1) place else null
+        if (place == null) {
+            menuInPopup = IntOffset.Zero
+            return sizes.take(1).map { IntRect(IntOffset.Zero, it) } + sizes.drop(1).map { IntRect.Zero }
+        }
+        val window = place.window
+        val bounds = mutableListOf(
+            IntRect(menu.calculatePosition(place.anchor, window, place.direction, menuSize), menuSize),
+        )
+        for ((index, size) in sizes.drop(1).withIndex()) {
+            val before = bounds.last()
+            val right = before.right - inset
+            val left = before.left + inset - size.width
+            val fitsRight = right + size.width <= window.width
+            val fitsLeft = left >= 0
+            val onRight = when {
+                fitsRight != fitsLeft -> fitsRight
+                fitsRight -> place.direction == LayoutDirection.Ltr
+                else -> window.width - right >= before.left + inset
+            }
+            val at = IntOffset(
+                (if (onRight) right else left).coerceIn(0, (window.width - size.width).coerceAtLeast(0)),
+                (before.top + rowTops[index] - inset).coerceIn(0, (window.height - size.height).coerceAtLeast(0)),
+            )
+            bounds += IntRect(at, size)
+        }
+        val corner = IntOffset(bounds.minOf { it.left }, bounds.minOf { it.top })
+        menuInPopup = bounds.first().topLeft - corner
+        return bounds.map { it.translate(-corner) }
     }
 }
 
@@ -353,20 +740,33 @@ fun MenuList(
         }
     } else {
         BottomSheet(open = open, onDismiss = onClose, title = label) {
-            // The rows reach into the sheet's padding, so their text lines up with the title
-            // while their fill stays clear of the sheet's rounded corners. They give way to the
-            // title when there are more than fit on the screen.
-            LazyColumn(
-                Modifier
-                    .weight(1f, fill = false)
-                    .reach(Space.s3)
-                    .fillMaxWidth()
-                    .then(listModifier),
-                state = rememberMenuListState(initialFocus, LocalSizes.current.listRow),
-            ) {
-                items(enabledItems.size) { row(it, false, Modifier) }
+            MenuSheetRows(enabledItems.size, initialFocus, listModifier, Modifier.weight(1f, fill = false)) {
+                row(it, false, Modifier)
             }
         }
+    }
+}
+
+/** The rows of a menu in a sheet, which opens on row [initial]. */
+@Composable
+private fun MenuSheetRows(
+    count: Int,
+    initial: Int?,
+    listModifier: Modifier,
+    modifier: Modifier,
+    row: @Composable (index: Int) -> Unit,
+) {
+    // The rows reach into the sheet's padding, so their text lines up with the title while their
+    // fill stays clear of the sheet's rounded corners. They give way to the title when there are
+    // more than fit on the screen.
+    LazyColumn(
+        modifier
+            .reach(Space.s3)
+            .fillMaxWidth()
+            .then(listModifier),
+        state = rememberMenuListState(initial, LocalSizes.current.listRow),
+    ) {
+        items(count) { row(it) }
     }
 }
 
@@ -412,10 +812,43 @@ private fun MenuPopup(
     onClose: () -> Unit,
     row: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
-    val colors = LocalColors.current
-    val closeLabel = LocalLabels.current.close
     val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
     val position = remember(align, gap) { MenuPosition(align, gap) }
+    Popup(
+        popupPositionProvider = position,
+        onDismissRequest = onClose,
+        // Focusable, so that Escape reaches it and a press outside closes it.
+        properties = PopupProperties(focusable = true),
+    ) {
+        MenuSurface(label, width, listModifier, enabledItems, initialFocus, onClose, row = row)
+    }
+}
+
+/**
+ * A menu in a popup: its surface, its rows, and the keys that move over them.
+ *
+ * @param onDismiss Called for Escape, and for the action a screen reader offers in its place.
+ * @param openIndex The row whose submenu is open. The keys are in that one then, and as it closes the
+ *   focus comes back to the row.
+ * @param onSideways Called for Left and Right with whether the key points onward, which is Right where
+ *   text runs from left to right, and the row the focus is on. Without it the keys are not taken.
+ */
+@Composable
+private fun MenuSurface(
+    label: String,
+    width: Dp?,
+    listModifier: Modifier,
+    enabledItems: List<Boolean>,
+    initialFocus: Int?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    openIndex: Int? = null,
+    onSideways: ((onward: Boolean, index: Int?) -> Unit)? = null,
+    row: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    val colors = LocalColors.current
+    val closeLabel = LocalLabels.current.close
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(Radius.md)
     val long = longList(enabledItems.size)
     val list = rememberMenuListState(initialFocus, LocalSizes.current.listRowCompact)
@@ -442,77 +875,81 @@ private fun MenuPopup(
     }
     // Run once on open so toggling checkboxes in a multi-select does not jump focus back to the
     // first selected item.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(openIndex) {
+        if (openIndex != null) {
+            focusedIndex = openIndex
+            return@LaunchedEffect
+        }
         // A frame later: a popup takes the focus for itself as it appears, which would undo
         // a request made before.
         withFrameNanos {}
         focusedIndex?.let(focusRow) ?: popupFocus.requestFocus()
     }
-    Popup(
-        popupPositionProvider = position,
-        onDismissRequest = onClose,
-        // Focusable, so that Escape reaches it and a press outside closes it.
-        properties = PopupProperties(focusable = true),
-    ) {
-        val surface = Modifier
-            .then(
-                if (width != null) {
-                    Modifier.width(width)
-                } else {
-                    Modifier.widthIn(min = MenuMinWidth).width(IntrinsicSize.Max)
-                },
-            )
-            .shadow(Shadow.raised, shape)
-            .background(colors.menuBackground, shape)
-            .border(Border.widthThin, colors.menuBorder, shape)
-            .semantics {
-                paneTitle = label
-                dismiss(label = closeLabel) { onClose(); true }
-            }
-            .focusRequester(popupFocus)
-            .focusable()
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                if (event.key == Key.Escape) {
-                    onClose()
-                    return@onPreviewKeyEvent true
-                }
-                // Keep keyboard focus confined to the open menu/listbox until closed.
-                if (event.key == Key.Tab) return@onPreviewKeyEvent true
-                val step = when (event.key) {
-                    Key.DirectionDown -> FocusStep.Next
-                    Key.DirectionUp -> FocusStep.Previous
-                    Key.MoveHome -> FocusStep.First
-                    Key.MoveEnd -> FocusStep.Last
-                    else -> return@onPreviewKeyEvent false
-                }
-                focusRow(moveEnabledIndex(focusedIndex, enabledItems, step) ?: return@onPreviewKeyEvent false)
-                true
-            }
-        val focusTarget = { index: Int ->
-            if (enabledItems[index]) {
-                Modifier
-                    .focusRequester(requester(index))
-                    // Not on the way to another row, which the keys have already counted.
-                    .onFocusChanged { if (it.isFocused && moving?.isActive != true) focusedIndex = index }
+    val surface = modifier
+        .then(
+            if (width != null) {
+                Modifier.width(width)
             } else {
-                Modifier
-            }
+                Modifier.widthIn(min = MenuMinWidth).width(IntrinsicSize.Max)
+            },
+        )
+        .shadow(Shadow.raised, shape)
+        .background(colors.menuBackground, shape)
+        .border(Border.widthThin, colors.menuBorder, shape)
+        .semantics {
+            paneTitle = label
+            dismiss(label = closeLabel) { onDismiss(); true }
         }
-        // The rows' padding is inside the outline, so the outline stays put while they scroll.
-        if (long) {
-            LazyColumn(surface.then(listModifier), state = list, contentPadding = PaddingValues(Space.s1)) {
-                items(enabledItems.size) { row(it, focusTarget(it)) }
+        .focusRequester(popupFocus)
+        .focusable()
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            if (event.key == Key.Escape) {
+                onDismiss()
+                return@onPreviewKeyEvent true
             }
+            // Keep keyboard focus confined to the open menu/listbox until closed.
+            if (event.key == Key.Tab) return@onPreviewKeyEvent true
+            if (onSideways != null && (event.key == Key.DirectionRight || event.key == Key.DirectionLeft)) {
+                val onward = (event.key == Key.DirectionRight) != rtl
+                val first = enabledItems.indexOf(true)
+                // Into a submenu that the pointer opened, which has lit none of its rows.
+                if (onward && focusedIndex == null && first >= 0) focusRow(first) else onSideways(onward, focusedIndex)
+                return@onPreviewKeyEvent true
+            }
+            val step = when (event.key) {
+                Key.DirectionDown -> FocusStep.Next
+                Key.DirectionUp -> FocusStep.Previous
+                Key.MoveHome -> FocusStep.First
+                Key.MoveEnd -> FocusStep.Last
+                else -> return@onPreviewKeyEvent false
+            }
+            focusRow(moveEnabledIndex(focusedIndex, enabledItems, step) ?: return@onPreviewKeyEvent false)
+            true
+        }
+    val focusTarget = { index: Int ->
+        if (enabledItems[index]) {
+            Modifier
+                .focusRequester(requester(index))
+                // Not on the way to another row, which the keys have already counted.
+                .onFocusChanged { if (it.isFocused && moving?.isActive != true) focusedIndex = index }
         } else {
-            Column(
-                surface
-                    .verticalScroll(rememberScrollState())
-                    .padding(Space.s1)
-                    .then(listModifier),
-            ) {
-                repeat(enabledItems.size) { row(it, focusTarget(it)) }
-            }
+            Modifier
+        }
+    }
+    // The rows' padding is inside the outline, so the outline stays put while they scroll.
+    if (long) {
+        LazyColumn(surface.then(listModifier), state = list, contentPadding = PaddingValues(Space.s1)) {
+            items(enabledItems.size) { row(it, focusTarget(it)) }
+        }
+    } else {
+        Column(
+            surface
+                .verticalScroll(rememberScrollState())
+                .padding(Space.s1)
+                .then(listModifier),
+        ) {
+            repeat(enabledItems.size) { row(it, focusTarget(it)) }
         }
     }
 }
@@ -539,13 +976,20 @@ private fun menuWidth(items: List<MenuItem>): Dp {
     val density = LocalDensity.current
     return remember(items, measurer, label, shortcut, icon, gap, padding, min, density) {
         with(density) {
-            val widest = items.filterIsInstance<MenuItem.Action>().maxOfOrNull { item ->
-                val parts = listOfNotNull(
-                    item.icon?.let { icon.roundToPx() },
-                    measurer.measure(item.label, label, maxLines = 1).size.width,
-                    item.shortcut?.let { measurer.measure(it, shortcut).size.width },
-                    if (item.selected) icon.roundToPx() else null,
-                )
+            fun textWidth(text: String) = measurer.measure(text, label, maxLines = 1).size.width
+            val widest = items.maxOfOrNull { item ->
+                val parts = when (item) {
+                    is MenuItem.Action -> listOfNotNull(
+                        item.icon?.let { icon.roundToPx() },
+                        textWidth(item.label),
+                        item.shortcut?.let { measurer.measure(it, shortcut).size.width },
+                        if (item.selected) icon.roundToPx() else null,
+                    )
+                    // With its chevron.
+                    is MenuItem.Submenu ->
+                        listOfNotNull(item.icon?.let { icon.roundToPx() }, textWidth(item.label), icon.roundToPx())
+                    MenuItem.Separator -> listOf(0)
+                }
                 parts.sum() + gap.roundToPx() * (parts.size - 1)
             } ?: 0
             (widest.toDp() + padding * 2).coerceAtLeast(min)
@@ -553,17 +997,49 @@ private fun menuWidth(items: List<MenuItem>): Dp {
     }
 }
 
-/** @param compact A popup's row, like a compact list row. Otherwise a full list row, for a sheet. */
+/** @param compact In a popup. In a sheet it starts and ends where the rows' text does. */
 @Composable
-private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, modifier: Modifier = Modifier) {
+private fun MenuSeparator(compact: Boolean) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Space.s1, horizontal = if (compact) 0.dp else Space.s3)
+            .height(Border.widthThin)
+            .background(LocalColors.current.menuBorder),
+    )
+}
+
+/**
+ * @param compact A popup's row, like a compact list row. Otherwise a full list row, for a sheet.
+ * @param onOpen Shows the items of a submenu, and [onCollapse] takes them away.
+ * @param open Whether they are shown beside the row.
+ */
+@Composable
+private fun MenuEntry(
+    item: MenuItem,
+    compact: Boolean,
+    onChosen: () -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCollapse: () -> Unit = {},
+    open: Boolean = false,
+) {
     when (item) {
-        // In a sheet it starts and ends where the rows' text does.
-        MenuItem.Separator -> Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = Space.s1, horizontal = if (compact) 0.dp else Space.s3)
-                .height(Border.widthThin)
-                .background(LocalColors.current.menuBorder),
+        MenuItem.Separator -> MenuSeparator(compact)
+        is MenuItem.Submenu -> MenuRow(
+            label = item.label,
+            onClick = onOpen,
+            compact = compact,
+            // A screen reader calls it collapsed or expanded, as it does the control that opens a menu.
+            modifier = modifier.semantics {
+                if (item.enabled) {
+                    if (open) collapse { onCollapse(); true } else expand { onOpen(); true }
+                }
+            },
+            icon = item.icon,
+            enabled = item.enabled,
+            marked = open,
+            opensMore = true,
         )
         is MenuItem.Action -> MenuRow(
             label = item.label,
@@ -591,6 +1067,7 @@ private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, mo
  *   does not depend on color. A screen reader says it as well.
  * @param option For a choice in a list, such as a [Select]'s: a screen reader hears whether it is
  *   selected, rather than that it is a button.
+ * @param opensMore Ends the row with a chevron, for one that shows more rows.
  * @param checkbox With `option`, for a choice of a select of several: a check box, checked or not.
  */
 @Composable
@@ -606,9 +1083,11 @@ fun MenuRow(
     selected: Boolean = false,
     option: Boolean = false,
     checkbox: Boolean = false,
-    // Highlighted by the keys of a field that keeps the focus, as a Combobox's rows are.
+    // Highlighted by the keys of a field that keeps the focus, as a Combobox's rows are, or while
+    // what it opened is open.
     marked: Boolean = false,
     shortcut: String? = null,
+    opensMore: Boolean = false,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -701,6 +1180,7 @@ fun MenuRow(
         }
         // A mark, so the current choice does not depend on color.
         if (selected) Icon(IconName.Check, size = iconSize, color = text)
+        if (opensMore) Icon(IconName.ChevronRight, size = IconSize.Sm, color = iconColor, directional = true)
     }
 }
 

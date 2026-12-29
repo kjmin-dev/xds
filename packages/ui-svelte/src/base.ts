@@ -26,6 +26,7 @@ export { createPanel } from "./panel.svelte.ts";
 export { createPicture } from "./picture.svelte.ts";
 export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
+export { createSubmenu } from "./submenu.svelte.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
@@ -81,6 +82,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -94,12 +97,14 @@ export {
   foldText,
   type IconSize,
   initials,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -119,6 +124,8 @@ export {
   type SelectOption,
   selectOptionIds,
   rootAttributes,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

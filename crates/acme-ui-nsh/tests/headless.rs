@@ -50,6 +50,9 @@ mod names;
 /// What the options of the contract do.
 #[path = "headless/options.rs"]
 mod options;
+/// The items a menu opens from its own: beside a row, or in its place in the sheet.
+#[path = "headless/submenus.rs"]
+mod submenus;
 
 type BuilderFn = Arc<dyn Fn() -> AnyElement + Send + Sync>;
 

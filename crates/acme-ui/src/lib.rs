@@ -82,6 +82,7 @@ mod stat_card;
 mod status_dot;
 mod step_count;
 mod steps;
+mod submenus;
 mod table;
 mod table_data;
 mod tag_input;
@@ -207,8 +208,8 @@ pub use native_select::NativeSelectSize;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
 pub use overlays::{
-    Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Toast, Tooltip,
-    TooltipPlacement, tooltip,
+    Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Submenu, Toast,
+    Tooltip, TooltipPlacement, tooltip,
 };
 pub use pagination::Pagination;
 pub use pin_input::PinInput;

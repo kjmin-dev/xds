@@ -8600,7 +8600,7 @@
         "disabled",
         "selected"
       ],
-      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger. A selected item says so: on the web by the name of its check (`stateSelected` from Labels), elsewhere by the platform's own state.",
+      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger. A selected item says so: on the web by the name of its check (`stateSelected` from Labels), elsewhere by the platform's own state. An item that has `items` says that it opens a menu and whether that is open, and its menu is named by it. Left and Right, mirrored from right to left, go into a submenu and out of it, and Escape and Back leave the innermost alone and give the focus back to its row. In a sheet the focus of assistive technology goes to the submenu's title, and on the way back to its row.",
       "tokens": [
         "color.menu",
         "size.list-row-compact",
@@ -8656,7 +8656,7 @@
         {
           "input": "touch",
           "kind": "adapts",
-          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do. In context mode a long press opens the sheet. MenuItem.shortcut is displayed only in pointer menus."
+          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. The `items` of an item take the place of the rows in the same sheet, under the item's label, with a row over them that goes back (`back` from Labels); Back goes back first too. Compose on the desktop opens the popup, as the pointer clients do. In context mode a long press opens the sheet. MenuItem.shortcut is displayed only in pointer menus."
         },
         {
           "option": "separator",
@@ -8665,7 +8665,7 @@
             "rust-nsh"
           ],
           "kind": "only",
-          "note": "Appends a divider between items on GPUI's and Rust NSH's builders (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`."
+          "note": "Appends a divider between items on GPUI's and Rust NSH's builders (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`. An item with `items` is a `Submenu` there, which `Menu::item` takes as it takes a `MenuItem`, with an `item` and a `separator` of its own."
         },
         {
           "option": "defaultOpen",
@@ -8699,6 +8699,21 @@
         },
         {
           "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "NSH keeps an open submenu for 300 ms while the pointer is over another row, whichever way it goes. Elsewhere it stays open as long as the pointer keeps going toward it, and a row that leads away from it acts at once."
+        },
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "An item with `items` is a button to VoiceOver, which is not told that it opens more: SwiftUI has no expanded state to give it. Its menus have no separators, the first one as those of its items."
+        },
+        {
+          "clients": [
             "desktop-gpui"
           ],
           "kind": "system",
@@ -8722,7 +8737,7 @@
           },
           "items": {
             "type": "list",
-            "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
+            "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups. An item has no items of its own here: the renderer finds an action by the schema of the item it is in, and a schema that names itself has no end to look through.",
             "item": {
               "separator": {
                 "type": "enum",
@@ -8781,6 +8796,15 @@
         ]
       },
       "behaviors": {
+        "opensSubmenus": {
+          "note": "An item with `items` in place of `onSelect` runs nothing: it says that it opens a menu and whether it is open, and shows them, to any depth. With a pointer they are in a menu beside its row, at its height and on the side that has room, once the pointer rests on the row, at a press, and with the arrow key that points there, Enter or Space, which put the highlight on the first. In a sheet they take the place of the rows, under the label of the item."
+        },
+        "leavesSubmenus": {
+          "note": "Escape and the arrow key that points back close the innermost menu alone and give the highlight back to its row. In a sheet the way back over the rows and Back go up one level, and Back closes the sheet from the first. A press outside closes every menu."
+        },
+        "choosesInSubmenu": {
+          "note": "An item chosen in a submenu runs, once, and closes every menu; the focus goes back to the trigger where the client has a focus."
+        },
         "itemsOpenOverlays": {
           "note": "An item's `onSelect` can open a Dialog, an AlertDialog or a BottomSheet. It is called once for a choice; on a phone, where the menu is a sheet, after that sheet is gone, since iOS shows one window over the screen at a time.",
           "clients": [
@@ -8835,6 +8859,9 @@
             },
             "separator": {
               "type": "boolean"
+            },
+            "items": {
+              "type": "MenubarItem[]"
             }
           },
           "MenubarMenu": {
@@ -8857,7 +8884,7 @@
         "hover",
         "focus"
       ],
-      "accessibility": "Exposes `role=\"menubar\"` with one tab stop. Left and Right move across menus, Down, Enter or Space opens one on its first item; inside, Up, Down, Home, End and typing move between enabled items, Left and Right go to the neighboring menu, and Escape closes it and returns the focus to its name.",
+      "accessibility": "Exposes `role=\"menubar\"` with one tab stop. Left and Right move across menus, Down, Enter or Space opens one on its first item; inside, Up, Down, Home, End and typing move between enabled items, Left and Right go to the neighboring menu, and Escape closes it and returns the focus to its name. An item that has `items` says that it opens a menu and whether that is open. Right, Enter and Space open it on its first item, and from inside a submenu Left and Escape go back to its row, and Right goes on to the next menu of the bar. Left and Right are mirrored from right to left.",
       "tokens": [
         "color.menu",
         "color.background",
@@ -8896,6 +8923,16 @@
           "symbol": "Menubar"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "NSH keeps an open submenu for 300 ms while the pointer is over another row, whichever way it goes. Elsewhere it stays open as long as the pointer keeps going toward it, and a row that leads away from it acts at once."
+        }
+      ],
       "a2ui": {
         "omit": "Top-level desktop menu bars are owned by the host application."
       },
@@ -8908,6 +8945,12 @@
         },
         "returnsFocus": {
           "note": "Escape and choosing an item close the menu and return the focus to its name; a press outside closes it."
+        },
+        "opensSubmenus": {
+          "note": "An item with `items` opens them beside its row, as Menu does, with Right, Enter or Space, at a press and once the pointer rests on it. Left and Escape close that menu alone and give the highlight back to the row, and Right on an item without `items` opens the next menu of the bar, also from inside a submenu."
+        },
+        "choosesInSubmenu": {
+          "note": "`onSelect` gets the `id` of the item chosen in a submenu, and never that of an item with `items`; every menu closes, and the focus goes back to the name in the bar."
         }
       }
     },
@@ -18609,6 +18652,7 @@
       "default": "Back",
       "components": [
         "FormWizard",
+        "Menu",
         "TopBar",
         "Tour"
       ]

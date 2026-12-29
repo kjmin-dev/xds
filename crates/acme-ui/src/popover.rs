@@ -10,7 +10,7 @@ use gpui_kit::component::Selectable;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, AnyElement, App, Context, DismissEvent, ElementId, EventEmitter, FocusHandle,
-    Focusable, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Pixels,
+    Focusable, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Pixels, Point,
     Refineable as _, Render, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     StyleRefinement, Styled, Subscription, Window, accesskit, div, px,
 };
@@ -22,6 +22,7 @@ use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 type OpenHandler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
+type Holds = Rc<dyn Fn(Point<Pixels>, &App) -> bool>;
 type TriggerBuilder = Box<dyn FnOnce(bool, &Window, &App) -> AnyElement>;
 type ContentBuilder = Box<
     dyn FnOnce(
@@ -45,6 +46,7 @@ pub struct AnchoredPopoverState {
     on_open_change: Option<OpenHandler>,
     dismiss_subscription: Option<Subscription>,
     deferred_context: Option<DeferredPopover>,
+    also_holds: Option<Holds>,
 }
 
 impl AnchoredPopoverState {
@@ -57,7 +59,14 @@ impl AnchoredPopoverState {
             on_open_change: None,
             dismiss_subscription: None,
             deferred_context: None,
+            also_holds: None,
         }
+    }
+
+    /// What is a part of the overlay and drawn outside its bounds: a press there is not one outside
+    /// it. Said by the content each time it is built.
+    pub fn also_holds(&mut self, holds: impl Fn(Point<Pixels>, &App) -> bool + 'static) {
+        self.also_holds = Some(Rc::new(holds));
     }
 
     pub fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -320,7 +329,11 @@ impl RenderOnce for AnchoredPopover {
             .on_action(window.listener_for(&state, AnchoredPopoverState::on_action_cancel))
             .on_mouse_down_out({
                 let state = state.clone();
-                move |_, window, cx| {
+                move |event, window, cx| {
+                    let holds = state.read(cx).also_holds.clone();
+                    if holds.is_some_and(|holds| holds(event.position, cx)) {
+                        return;
+                    }
                     state.update(cx, |state, cx| state.dismiss(window, cx));
                     cx.notify(parent_view_id);
                 }

@@ -250,16 +250,7 @@ public struct DesignPreview: View {
             )
             .environment(\.acmeInlineOverlays, true)
         case .menu:
-            AcmeBottomSheetOverlay(title: "Actions", onDismiss: {}) {
-                AcmeMenuList(
-                    items: [
-                        MenuItem(label: "Edit", icon: .pencil) {},
-                        MenuItem(label: "Duplicate", icon: .copy) {},
-                        MenuItem(label: "Delete", icon: .trash, role: .danger) {},
-                    ],
-                    onSelect: {}
-                )
-            }
+            AcmeMenuSheet(label: "Actions", items: OverlaysSection.menuItems, onClose: {})
         case .popover:
             AcmeBottomSheetOverlay(title: "Details", onDismiss: {}) {
                 AcmeText(

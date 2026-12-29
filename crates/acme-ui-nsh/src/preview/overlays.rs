@@ -10,7 +10,7 @@ use crate::components::buttons::{ButtonVariant, button};
 use crate::components::feedback::{QueuedToast, Toast, ToastQueue};
 use crate::components::overlays::{
     AlertDialog, AlertDialogTone, CommandPalette, CommandPaletteItem, Dialog, Drawer, HoverCard,
-    Menu, MenuItem, Popover, tooltip,
+    Menu, MenuItem, Popover, Submenu, tooltip,
 };
 use crate::components::typography::text as acme_text;
 use crate::theme::theme;
@@ -66,6 +66,23 @@ pub(super) fn render() -> AnyElement {
         Menu::new(button("Menu").variant(ButtonVariant::Secondary))
             .label("Actions")
             .item(MenuItem::new("Rename").icon(tokens::Icon::Pencil))
+            .item(MenuItem::new("Duplicate").icon(tokens::Icon::Copy))
+            .item(
+                MenuItem::new("Archive")
+                    .icon(tokens::Icon::Folder)
+                    .disabled(true),
+            )
+            .item(
+                Submenu::new("Share")
+                    .icon(tokens::Icon::Share2)
+                    .item(MenuItem::new("Copy the link"))
+                    .separator()
+                    .item(
+                        Submenu::new("Send to")
+                            .item(MenuItem::new("The team"))
+                            .item(MenuItem::new("Everyone")),
+                    ),
+            )
             .separator()
             .item(
                 MenuItem::new("Delete")

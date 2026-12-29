@@ -20,9 +20,10 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use acme_tokens as tokens;
+use gpui_kit::base::actions::Cancel;
 use gpui_kit::base::animation::cubic_bezier;
 use gpui_kit::base::{
-    ElementExt as _, FocusTrapElement as _, Placement, Positioner, Tooltip as TooltipPopup,
+    Align, ElementExt as _, FocusTrapElement as _, Placement, Positioner, Tooltip as TooltipPopup,
 };
 use gpui_kit::component::{Selectable, ThemeStyled as _, scroll::ScrollableElement as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -35,7 +36,7 @@ use gpui_kit::{
     accesskit, anchored, canvas, deferred, div, point, px, size,
 };
 
-use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
+use crate::a11y::{NodeFlags, a11y_flags, a11y_live, trigger_a11y};
 use crate::base::ext::*;
 use crate::base::replace_tooltip_description;
 use crate::choices::{
@@ -46,9 +47,10 @@ use crate::components::{ControlSize, field_frame, field_label, field_note, field
 use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
 };
-use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::direction::{Direction, DirectionalExt as _, along_line_key, direction};
 use crate::modal::{ModalLayer, modal_focus};
 use crate::popover::{AnchoredPopover, AnchoredPopoverState};
+use crate::submenus::Submenus;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows, virtual_list};
 
@@ -116,6 +118,8 @@ pub struct MenuItem {
     /// Its place among the rows and how many there are, for a list that draws only the rows
     /// in view, where assistive technology cannot count them.
     place: Option<(usize, usize)>,
+    /// Whether the submenu of the row is open, for one that has a submenu.
+    submenu_open: Option<bool>,
 }
 
 impl MenuItem {
@@ -130,6 +134,7 @@ impl MenuItem {
             disabled: false,
             selected: false,
             place: None,
+            submenu_open: None,
         }
     }
 
@@ -217,11 +222,122 @@ impl crate::base::MenuItemBaseExt for MenuItem {
     fn place_value(&self) -> Option<(usize, usize)> {
         self.place
     }
+
+    fn submenu_open_value(&self) -> Option<bool> {
+        self.submenu_open
+    }
 }
 
+/// More items of a [`Menu`] under one name, which open in a menu of their own beside its row: when
+/// the pointer rests on the row, at a press, and with the arrow key that points there, Enter or
+/// Space. Any of them may be a submenu again.
+#[derive(Clone)]
+pub struct Submenu {
+    label: SharedString,
+    icon: Option<tokens::Icon>,
+    disabled: bool,
+    #[expect(
+        clippy::rc_buffer,
+        reason = "built an item at a time, and then shared with the menu of each frame"
+    )]
+    entries: Rc<Vec<MenuEntry>>,
+}
+
+impl Submenu {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            disabled: false,
+            entries: Rc::default(),
+        }
+    }
+
+    /// An icon in front of the label.
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<MenuEntry>) -> Self {
+        Rc::make_mut(&mut self.entries).push(item.into());
+        self
+    }
+
+    /// A line between groups of items.
+    pub fn separator(mut self) -> Self {
+        Rc::make_mut(&mut self.entries).push(MenuEntry::Separator);
+        self
+    }
+}
+
+/// What a [`Menu`] and a [`Submenu`] take as an item, and the lines between them.
+#[derive(Clone)]
 pub enum MenuEntry {
     Item(MenuItem),
+    Submenu(Submenu),
     Separator,
+}
+
+impl From<MenuItem> for MenuEntry {
+    fn from(item: MenuItem) -> Self {
+        Self::Item(item)
+    }
+}
+
+impl From<Submenu> for MenuEntry {
+    fn from(submenu: Submenu) -> Self {
+        Self::Submenu(submenu)
+    }
+}
+
+impl MenuEntry {
+    /// The label of the row, which a separator has none of.
+    pub const fn label(&self) -> Option<&SharedString> {
+        match self {
+            Self::Item(item) => Some(&item.label),
+            Self::Submenu(submenu) => Some(&submenu.label),
+            Self::Separator => None,
+        }
+    }
+
+    /// Whether the keys stop at it.
+    pub const fn is_stop(&self) -> bool {
+        match self {
+            Self::Item(item) => !item.disabled,
+            Self::Submenu(submenu) => !submenu.disabled,
+            Self::Separator => false,
+        }
+    }
+
+    /// What its submenu holds, if it has one that can be opened.
+    pub const fn submenu(&self) -> Option<&Rc<Vec<Self>>> {
+        match self {
+            Self::Submenu(submenu) if !submenu.disabled => Some(&submenu.entries),
+            _ => None,
+        }
+    }
+
+    /// The item as its row draws it. A submenu's says whether that is `open`.
+    pub fn drawn(&self, open: bool) -> Option<MenuItem> {
+        match self {
+            Self::Item(item) => Some(item.clone()),
+            Self::Submenu(submenu) => {
+                let item = MenuItem::new(submenu.label.clone()).disabled(submenu.disabled);
+                Some(MenuItem {
+                    icon: submenu.icon,
+                    submenu_open: Some(open),
+                    ..item
+                })
+            }
+            Self::Separator => None,
+        }
+    }
 }
 
 /// A list of actions that opens from a control. A press outside it, Escape, or choosing an
@@ -261,8 +377,9 @@ impl Menu {
         self
     }
 
-    pub fn item(mut self, item: MenuItem) -> Self {
-        self.entries.push(MenuEntry::Item(item));
+    /// A [`MenuItem`], or a [`Submenu`] of more of them.
+    pub fn item(mut self, item: impl Into<MenuEntry>) -> Self {
+        self.entries.push(item.into());
         self
     }
 
@@ -358,7 +475,9 @@ fn menu_row(
             c.menu_item_background_pressed,
         )
     };
-    let focused = !item.is_disabled() && focus.is_focused(window);
+    let submenu_open = item.submenu_open_value();
+    // The row of an open submenu stays lit while the pointer and the keys are in that.
+    let lit = !item.is_disabled() && (focus.is_focused(window) || submenu_open.unwrap_or_default());
     let on_select = item.on_select_handler().cloned();
     let row_height = px(t.pointer.list_row_compact);
     let label = div().min_w_0().truncate().child(item.label_text().clone());
@@ -426,12 +545,23 @@ fn menu_row(
         .when(item.is_selected(), |row| {
             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
         })
+        .when(submenu_open.is_some(), |row| {
+            row.child(
+                icon(if dir.is_rtl() {
+                    tokens::Icon::ChevronLeft
+                } else {
+                    tokens::Icon::ChevronRight
+                })
+                .icon_size(IconSize::Sm)
+                .text_color(color(mark)),
+            )
+        })
         // A press leaves the focus on the row the keys go on from, also one on a disabled row.
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .when(!item.is_disabled(), |row| {
             row.track_focus(&focus.tab_index(0).tab_stop(true))
                 // The keyboard's place in the menu looks like the pointer's.
-                .when(focused, |row| row.bg(color(hover)))
+                .when(lit, |row| row.bg(color(hover)))
                 .hover(|row| row.bg(color(hover)))
                 .active(|row| row.bg(color(pressed)))
                 .on_click(move |event, window, cx| {
@@ -443,8 +573,17 @@ fn menu_row(
                     }
                 })
         });
-    // GPUI has no setter for it, so a disabled row would be reported as one that can be chosen.
-    a11y_disabled(row, item.is_disabled()).into_any_element()
+    // GPUI has no setters for these, so a disabled row would be reported as one that can be chosen.
+    a11y_flags(
+        row,
+        NodeFlags {
+            disabled: item.is_disabled(),
+            has_popup: submenu_open.map(|_| accesskit::HasPopup::Menu),
+            expanded: submenu_open,
+            ..NodeFlags::default()
+        },
+    )
+    .into_any_element()
 }
 
 /// The line between two groups of a menu's items. The room around it is its own padding, so it
@@ -483,20 +622,21 @@ fn widest_item(
     window: &mut Window,
     cx: &mut App,
 ) -> Pixels {
-    let mut items: Vec<(usize, &MenuItem)> = entries
+    let mut items: Vec<(usize, &MenuEntry)> = entries
         .iter()
-        .filter_map(|entry| match entry {
-            MenuEntry::Item(item) => Some(item),
-            MenuEntry::Separator => None,
-        })
-        .map(|item| {
-            // A shortcut, an icon and a check mark take a few letters' room each.
-            let shortcut = item
-                .shortcut_text()
-                .map(SharedString::as_ref)
-                .map_or(0, |keys| text_columns(keys) + 2);
-            let marks = usize::from(item.icon_value().is_some()) + usize::from(item.is_selected());
-            (text_columns(item.label_text()) + shortcut + marks * 4, item)
+        .filter_map(|entry| {
+            // A shortcut, an icon, a check mark and a chevron take a few letters' room each.
+            let (shortcut, marks) = match entry {
+                MenuEntry::Item(item) => (
+                    item.shortcut_text()
+                        .map(SharedString::as_ref)
+                        .map_or(0, |keys| text_columns(keys) + 2),
+                    usize::from(item.icon_value().is_some()) + usize::from(item.is_selected()),
+                ),
+                MenuEntry::Submenu(_) => (0, 2),
+                MenuEntry::Separator => return None,
+            };
+            Some((text_columns(entry.label()?) + shortcut + marks * 4, entry))
         })
         .collect();
     if items.len() > MEASURED_ROWS {
@@ -505,10 +645,11 @@ fn widest_item(
     }
     items
         .into_iter()
+        .filter_map(|(_, entry)| entry.drawn(false))
         .enumerate()
-        .map(|(place, (_, item))| {
+        .map(|(place, item)| {
             let id = (id.clone(), format!("measured-{place}")).into();
-            menu_row(id, item, Role::MenuItem, focus.clone(), None, window, cx)
+            menu_row(id, &item, Role::MenuItem, focus.clone(), None, window, cx)
                 .layout_as_root(
                     size(AvailableSpace::MaxContent, AvailableSpace::MaxContent),
                     window,
@@ -519,29 +660,276 @@ fn widest_item(
         .fold(Pixels::ZERO, Pixels::max)
 }
 
+fn has_submenus(entries: &[MenuEntry]) -> bool {
+    entries
+        .iter()
+        .any(|entry| matches!(entry, MenuEntry::Submenu(_)))
+}
+
+/// An open menu among those that are open with it: the one of the control, or a submenu.
+#[derive(Clone)]
+pub struct MenuLevel {
+    id: ElementId,
+    label: SharedString,
+    #[expect(clippy::rc_buffer, reason = "as a submenu keeps them")]
+    entries: Rc<Vec<MenuEntry>>,
+    /// What holds the menus, if a popover does, which choosing an item closes.
+    popover: Option<Entity<AnchoredPopoverState>>,
+    submenus: Submenus,
+    /// How many menus are before it.
+    depth: usize,
+    has_submenus: bool,
+}
+
+impl MenuLevel {
+    /// The menu that a control opens.
+    pub fn new(
+        id: &ElementId,
+        label: SharedString,
+        entries: Rc<Vec<MenuEntry>>,
+        popover: Option<Entity<AnchoredPopoverState>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        Self {
+            id: id.clone(),
+            label,
+            has_submenus: has_submenus(&entries),
+            entries,
+            popover,
+            submenus: Submenus::of(id, window, cx),
+            depth: 0,
+        }
+    }
+
+    pub const fn submenus(&self) -> &Submenus {
+        &self.submenus
+    }
+
+    /// The submenu of the row at `index`, if it has one that can be opened.
+    fn submenu(&self, index: usize) -> Option<Self> {
+        let entry = self.entries.get(index)?;
+        let entries = entry.submenu()?;
+        Some(Self {
+            id: (self.id.clone(), format!("submenu-{index}")).into(),
+            label: entry.label()?.clone(),
+            has_submenus: has_submenus(entries),
+            entries: entries.clone(),
+            depth: self.depth + 1,
+            ..self.clone()
+        })
+    }
+
+    /// The row at `index`, with its place among the rows for a menu that draws only some of them.
+    fn row(
+        &self,
+        index: usize,
+        place: Option<(usize, usize)>,
+        focus: FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let (entry, depth, submenus) = (&self.entries[index], self.depth, &self.submenus);
+        let open = submenus.is_open(depth, index, cx);
+        let Some(mut item) = entry.drawn(open) else {
+            return menu_separator(cx);
+        };
+        if let Some((place, of)) = place {
+            item = item.with_place(place, of);
+        }
+        let opens = entry.submenu().map(|_| focus.clone());
+        // A row that opens a menu leaves this one open.
+        let popover = if let Some(row) = opens.clone() {
+            let submenus = submenus.clone();
+            item = item.on_select(move |event, window, cx| {
+                // A pointer leaves the items of the submenu unlit, so that none looks chosen before
+                // it is pointed at.
+                let pointed = matches!(event, ClickEvent::Mouse(_));
+                submenus.open(depth, index, &row, !pointed, window, cx);
+            });
+            None
+        } else {
+            self.popover.clone()
+        };
+        let row_id = menu_row_id(&self.id, index);
+        let around: ElementId = (row_id.clone(), "around").into();
+        let row = menu_row(row_id, &item, Role::MenuItem, focus, popover, window, cx);
+        if !self.has_submenus {
+            return row;
+        }
+        div()
+            .id(around)
+            .flex()
+            .flex_col()
+            .flex_none()
+            .on_hover({
+                let submenus = submenus.clone();
+                let opens = opens.clone();
+                move |hovered, window, cx| {
+                    submenus.point((depth, index), opens.clone(), *hovered, window, cx);
+                }
+            })
+            .when(opens.is_some(), |around| {
+                let submenus = submenus.clone();
+                around.on_prepaint(move |bounds, window, _| {
+                    // An open submenu goes where its row goes.
+                    if submenus.place_row(depth, index, bounds) && open {
+                        window.request_animation_frame();
+                    }
+                })
+            })
+            .child(row)
+            .into_any_element()
+    }
+
+    /// What opens a submenu from the surface of this menu and what goes out of one. `stops` are the
+    /// rows the keys stop at. Before the surface's own keys, which move the focus on.
+    fn keys(&self, surface: Stateful<Div>, stops: Rc<[(usize, FocusHandle)]>) -> Stateful<Div> {
+        if self.depth == 0 && !self.has_submenus {
+            return surface;
+        }
+        let (depth, entries, submenus) = (self.depth, self.entries.clone(), self.submenus.clone());
+        let pointer = self.submenus.clone();
+        let out = self.submenus.clone();
+        surface
+            .on_mouse_move(move |event, window, cx| pointer.moved(event.position, window, cx))
+            .on_action(move |_: &Cancel, window, cx| {
+                if !out.leave(depth, window, cx) {
+                    cx.propagate();
+                }
+            })
+            .capture_key_down(move |event: &KeyDownEvent, window, cx| {
+                let key = &event.keystroke;
+                if key.modifiers.modified() {
+                    return;
+                }
+                match along_line_key(&key.key, direction(cx)) {
+                    "right" => {
+                        let row = stops.iter().find(|(_, focus)| focus.is_focused(window));
+                        if let Some((index, focus)) = row
+                            && entries[*index].submenu().is_some()
+                        {
+                            cx.stop_propagation();
+                            submenus.open(depth, *index, focus, true, window, cx);
+                        }
+                    }
+                    "left" => {
+                        if submenus.leave(depth, window, cx) {
+                            cx.stop_propagation();
+                        }
+                    }
+                    "enter" | "space" | "escape" | "tab" => {}
+                    // The focus goes to another row.
+                    _ => submenus.forget(depth, cx),
+                }
+            })
+    }
+}
+
+/// The submenus that are open from `root`, each beside its row: its first item at the row's height,
+/// on the side where the text goes on, or on the other where only that has room. Drawn in what
+/// holds `root`, which has the keys they leave.
+pub fn draw_submenus(root: &MenuLevel, window: &mut Window, cx: &mut App) -> Vec<AnyElement> {
+    let t = theme(cx);
+    let dir = direction(cx);
+    let inset = px(t.space.s1 + t.border.width_thin);
+    let margin = px(t.space.s1);
+    let mut level = root.clone();
+    let mut drawn = Vec::new();
+    for index in root.submenus.open_rows(cx) {
+        let Some(submenu) = level.submenu(index) else {
+            // The app took it away.
+            root.submenus.forget(level.depth, cx);
+            break;
+        };
+        let row = root.submenus.row_bounds(level.depth, index);
+        level = submenu;
+        let room = window.viewport_size().height - margin * 2.0;
+        let menu = framed_menu(&level, None, room, window, cx);
+        if root.submenus.take_enters(level.depth, cx)
+            && let Some(first) = &menu.first
+        {
+            first.focus(window, cx);
+        }
+        let placed = Positioner::side(Bounds::new(
+            point(row.left(), row.top() - inset),
+            size(row.size.width, row.size.height + inset * 2.0),
+        ))
+        .placement(if dir.is_rtl() {
+            Placement::Left
+        } else {
+            Placement::Right
+        })
+        .align(Align::Start)
+        .margin(margin)
+        .occlude()
+        .child(menu.frame);
+        drawn.push(
+            deferred(placed)
+                .with_priority(100 + level.depth)
+                .into_any_element(),
+        );
+    }
+    drawn
+}
+
+/// An open menu in the frame that draws its scrollbar, with the focus kept in it.
+struct FramedMenu {
+    frame: AnyElement,
+    /// The focus of the first item that can be chosen.
+    first: Option<FocusHandle>,
+}
+
+/// Draws a menu, all of its rows or those in view. `opening` is the focus that a popover gives to
+/// the first item that can be chosen.
+fn framed_menu(
+    level: &MenuLevel,
+    opening: Option<&FocusHandle>,
+    room: Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) -> FramedMenu {
+    let menu = if level.entries.len() >= VIRTUAL_ROWS_FROM {
+        long_menu(level, opening, window, cx)
+    } else {
+        short_menu(level, opening, room, window, cx)
+    };
+    let trap = focus_handle(&(level.id.clone(), "trap").into(), window, cx);
+    let surface = menu.surface.focus_trap((level.id.clone(), "trap"), &trap);
+    let (submenus, depth) = (level.submenus.clone(), level.depth);
+    FramedMenu {
+        // The surface scrolls, so the scrollbar is drawn by a frame that does not.
+        frame: div()
+            .relative()
+            .on_prepaint(move |bounds, _, _| submenus.place_menu(depth, bounds))
+            .child(surface)
+            .vertical_scrollbar(&menu.scroll)
+            .into_any_element(),
+        first: menu.first,
+    }
+}
+
 /// The surface of an open menu of [`VIRTUAL_ROWS_FROM`] entries or more. It is as high as a
 /// select's list and draws the entries in view. The keys move between the items that can be
 /// chosen, so a stop is not the entry of the same index: there are separators and disabled
 /// items between them. `opening` is the focus the popover gives to the first stop.
 fn long_menu(
-    id: &ElementId,
-    popover: Entity<AnchoredPopoverState>,
-    label: SharedString,
-    entries: &Rc<[MenuEntry]>,
+    level: &MenuLevel,
     opening: Option<&FocusHandle>,
     window: &mut Window,
     cx: &mut App,
-) -> impl IntoElement + use<> {
+) -> DrawnMenu {
     let t = theme(cx);
     let inset = t.space.s1 + t.border.width_thin;
+    let (id, entries) = (&level.id, &level.entries);
     // The entries that are items, which assistive technology counts, and those of them that are
     // stops.
     let mut items = Vec::new();
     let mut stops = Vec::new();
     for (index, entry) in entries.iter().enumerate() {
-        if let MenuEntry::Item(item) = entry {
+        if entry.label().is_some() {
             items.push(index);
-            if !item.is_disabled() {
+            if entry.is_stop() {
                 stops.push(index);
             }
         }
@@ -566,53 +954,40 @@ fn long_menu(
     );
     let focused = focus.iter().position(|focus| focus.is_focused(window));
     let row = {
-        let (id, entries, stops, focus) =
-            (id.clone(), entries.clone(), stops.clone(), focus.clone());
-        move |index: usize, window: &mut Window, cx: &mut App| match &entries[index] {
-            MenuEntry::Item(item) => {
-                let place = items.partition_point(|&item| item < index) + 1;
-                let row_id: ElementId = (id.clone(), index.to_string()).into();
-                let focus = match stops.binary_search(&index) {
-                    Ok(stop) => focus[stop].clone(),
-                    // A disabled item takes no focus.
-                    Err(_) => focus_handle(&row_id, window, cx),
-                };
-                menu_row(
-                    row_id,
-                    &item.clone().with_place(place, items.len()),
-                    Role::MenuItem,
-                    focus,
-                    Some(popover.clone()),
-                    window,
-                    cx,
-                )
-            }
-            MenuEntry::Separator => menu_separator(cx),
+        let (level, stops, focus) = (level.clone(), stops.clone(), focus.clone());
+        move |index: usize, window: &mut Window, cx: &mut App| {
+            let place = items.partition_point(|&item| item < index) + 1;
+            let focus = match stops.binary_search(&index) {
+                Ok(stop) => focus[stop].clone(),
+                // A disabled item takes no focus.
+                Err(_) => focus_handle(&menu_row_id(&level.id, index), window, cx),
+            };
+            level.row(index, Some((place, items.len())), focus, window, cx)
         }
     };
     let kinds = entries.clone();
     let list = VirtualRows::new(&rows, entries.len(), px(t.pointer.list_row_compact), row)
         .kinds(move |index| match &kinds[index] {
-            MenuEntry::Item(_) => (0, t.pointer.list_row_compact),
+            MenuEntry::Item(_) | MenuEntry::Submenu(_) => (0, t.pointer.list_row_compact),
             MenuEntry::Separator => (1, t.space.s1 * 2.0 + t.border.width_thin),
         })
         // The row with the focus takes the keys, wherever the list is scrolled.
         .pinned(focused.map(|stop| stops[stop]));
     let labels = {
         let (entries, stops) = (entries.clone(), stops.clone());
-        move |stop: usize| match &entries[stops[stop]] {
-            MenuEntry::Item(item) => item.label_text().clone(),
-            MenuEntry::Separator => SharedString::default(),
-        }
+        move |stop: usize| entries[stops[stop]].label().cloned().unwrap_or_default()
     };
-    let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
+    let measured = focus_handle(&(id.clone(), "measured").into(), window, cx);
     // As wide as its widest row, and never wider than the window, where a label is cut short.
     let room = window.viewport_size().width - px(t.space.s3 * 2.0);
-    let width = (widest_item(id, entries, &trap, window, cx).ceil() + px(inset * 2.0)).min(room);
+    let widest = widest_item(id, entries, &measured, window, cx);
+    let width = (widest.ceil() + px(inset * 2.0)).min(room);
+    let first = focus.first().cloned();
+    let keys = stops.iter().copied().zip(focus.iter().cloned()).collect();
     let surface = menu_surface(
         (id.clone(), "surface").into(),
         Role::Menu,
-        label,
+        level.label.clone(),
         vec![list.into_any_element()],
         Stops::Virtual {
             row: Rc::new(move |stop| stops[stop]),
@@ -624,12 +999,12 @@ fn long_menu(
         Some(scroll.clone()),
         window,
         cx,
-    )
-    .max_h(list_height(t))
-    .w(width)
-    .focus_trap((id.clone(), "trap"), &trap);
-    // The surface scrolls, so the scrollbar is drawn by a frame that does not.
-    div().relative().child(surface).vertical_scrollbar(&scroll)
+    );
+    DrawnMenu {
+        surface: level.keys(surface, keys).max_h(list_height(t)).w(width),
+        scroll,
+        first,
+    }
 }
 
 /// The id of the row at `index` of a menu whose rows are all drawn, under which its focus is
@@ -638,8 +1013,8 @@ fn menu_row_id(id: &ElementId, index: usize) -> ElementId {
     (id.clone(), index.to_string()).into()
 }
 
-/// An open menu whose rows are all drawn, before it is placed.
-pub struct ShortMenu {
+/// An open menu before it is placed.
+pub struct DrawnMenu {
     /// It scrolls, so its scrollbar is drawn by a frame around it that does not.
     pub surface: Stateful<Div>,
     pub scroll: ScrollHandle,
@@ -647,48 +1022,41 @@ pub struct ShortMenu {
     pub first: Option<FocusHandle>,
 }
 
-/// The surface of an open menu of `entries`, all of them drawn, which scrolls where it would be
-/// higher than `room`. Choosing an item closes the popover in `held`, if one holds the menu; with
-/// it is the focus the popover gives to the first item that can be chosen.
+/// The surface of an open menu with all of its rows drawn, which scrolls where it would be higher
+/// than `room`. `opening` is the focus that a popover gives to the first item that can be chosen.
 pub fn short_menu(
-    id: &ElementId,
-    label: SharedString,
-    entries: &[MenuEntry],
-    held: Option<(Entity<AnchoredPopoverState>, Option<FocusHandle>)>,
+    level: &MenuLevel,
+    opening: Option<&FocusHandle>,
     room: Pixels,
     window: &mut Window,
     cx: &mut App,
-) -> ShortMenu {
-    let (popover, opening) = held.unzip();
-    let opening = opening.flatten();
+) -> DrawnMenu {
+    let id = &level.id;
     let mut stops: Vec<(usize, FocusHandle, SharedString)> = Vec::new();
-    let rows = entries
+    let rows = level
+        .entries
         .iter()
         .enumerate()
-        .map(|(index, entry)| match entry {
-            MenuEntry::Item(item) => {
-                let row_id = menu_row_id(id, index);
-                let focus = opening
-                    .clone()
-                    .filter(|_| !item.is_disabled() && stops.is_empty())
-                    .unwrap_or_else(|| focus_handle(&row_id, window, cx));
-                if !item.is_disabled() {
-                    stops.push((index, focus.clone(), item.label_text().clone()));
-                }
-                menu_row(
-                    row_id,
-                    item,
-                    Role::MenuItem,
-                    focus,
-                    popover.clone(),
-                    window,
-                    cx,
-                )
+        .map(|(index, entry)| {
+            let focus = opening
+                .cloned()
+                .filter(|_| entry.is_stop() && stops.is_empty())
+                .unwrap_or_else(|| focus_handle(&menu_row_id(id, index), window, cx));
+            if entry.is_stop() {
+                stops.push((
+                    index,
+                    focus.clone(),
+                    entry.label().cloned().unwrap_or_default(),
+                ));
             }
-            MenuEntry::Separator => menu_separator(cx),
+            level.row(index, None, focus, window, cx)
         })
         .collect();
     let first = stops.first().map(|(_, focus, _)| focus.clone());
+    let keys = stops
+        .iter()
+        .map(|(index, focus, _)| (*index, focus.clone()))
+        .collect();
     let scroll = window
         .use_keyed_state((id.clone(), "scroll"), cx, |_, _| ScrollHandle::new())
         .read(cx)
@@ -696,16 +1064,15 @@ pub fn short_menu(
     let surface = menu_surface(
         (id.clone(), "surface").into(),
         Role::Menu,
-        label,
+        level.label.clone(),
         rows,
         Stops::Drawn(stops),
         Some(scroll.clone()),
         window,
         cx,
-    )
-    .max_h(room.max(px(0.0)));
-    ShortMenu {
-        surface,
+    );
+    DrawnMenu {
+        surface: level.keys(surface, keys).max_h(room.max(px(0.0))),
         scroll,
         first,
     }
@@ -719,13 +1086,11 @@ impl Menu {
         let label = self.label.clone();
         // Only allocate the single opening FocusHandle while closed so large menus don't create
         // N focus handles on every closed frame.
-        let first_enabled = self.entries.iter().enumerate().find_map(|(index, entry)| {
-            matches!(entry, MenuEntry::Item(item) if !item.is_disabled()).then_some(index)
-        });
+        let first_enabled = self.entries.iter().position(MenuEntry::is_stop);
         let opening = first_enabled.map(|index| focus_handle(&menu_row_id(&id, index), window, cx));
         let opening_row = opening.clone();
         // The popover builds its content whenever it draws, so the entries are shared with it.
-        let entries: Rc<[MenuEntry]> = self.entries.into();
+        let entries = Rc::new(self.entries);
         AnchoredPopover::new(self.id)
             .mouse_button(match self.trigger_mode {
                 MenuTriggerMode::Press => MouseButton::Left,
@@ -750,40 +1115,21 @@ impl Menu {
                 element: self.trigger,
                 open: false,
             })
-            .content(move |_, window, cx| {
-                let count = entries.len();
-                if count >= VIRTUAL_ROWS_FROM {
-                    return long_menu(
-                        &id,
-                        cx.entity(),
-                        label.clone(),
-                        &entries,
-                        opening_row.as_ref(),
-                        window,
-                        cx,
-                    )
-                    .into_any_element();
-                }
-                let popover = cx.entity();
-                let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
+            .content(move |popover, window, cx| {
+                let (label, held) = (label.clone(), Some(cx.entity()));
+                let level = MenuLevel::new(&id, label, entries.clone(), held, window, cx);
+                // A press in a submenu is not one outside the menu.
+                popover.also_holds({
+                    let submenus = level.submenus.clone();
+                    move |point, cx| submenus.hold(point, cx)
+                });
                 // A menu longer than the window scrolls: what the window has no room for could
                 // not be reached.
                 let room = window.viewport_size().height - px(theme(cx).space.s3 * 2.0);
-                let menu = short_menu(
-                    &id,
-                    label.clone(),
-                    &entries,
-                    Some((popover, opening_row.clone())),
-                    room,
-                    window,
-                    cx,
-                );
-                let surface = menu.surface.focus_trap((id, "trap"), &trap);
+                let menu = framed_menu(&level, opening_row.as_ref(), room, window, cx);
                 div()
-                    .relative()
-                    .child(surface)
-                    .vertical_scrollbar(&menu.scroll)
-                    .into_any_element()
+                    .child(menu.frame)
+                    .children(draw_submenus(&level, window, cx))
             })
     }
 }

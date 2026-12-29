@@ -164,6 +164,14 @@ export function Tier4() {
                 items: [
                   { id: "new", label: "New", shortcut: "Cmd+N" },
                   { id: "open", label: "Open", shortcut: "Cmd+O" },
+                  {
+                    id: "recent",
+                    label: "Open recent",
+                    items: [
+                      { id: "report", label: "Weekly report" },
+                      { id: "roadmap", label: "Roadmap" },
+                    ],
+                  },
                   { id: "line", label: "", separator: true },
                   { id: "revert", label: "Revert", disabled: true },
                   { id: "delete", label: "Delete", danger: true },

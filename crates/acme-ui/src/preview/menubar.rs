@@ -27,6 +27,10 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                         "File",
                         [
                             MenubarItem::new("new", "New File").shortcut("⌘N"),
+                            MenubarItem::new("recent", "Open recent").items([
+                                MenubarItem::new("weekly", "Weekly report"),
+                                MenubarItem::new("roadmap", "Roadmap"),
+                            ]),
                             MenubarItem::new("save", "Save").shortcut("⌘S"),
                             MenubarItem::new("export", "Export").disabled(true),
                             MenubarItem::new("file-line", "").separator(true),

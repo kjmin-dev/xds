@@ -283,6 +283,18 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
         />
       ),
     },
+    {
+      says: ["back"],
+      element: (
+        <Menu
+          label="Actions"
+          trigger={<Button label="Open" />}
+          items={[{ label: "More", items: [{ label: "Rename", onSelect: nothing }] }]}
+          defaultOpen
+        />
+      ),
+      press: "More",
+    },
   ],
   Message: [
     { says: ["user"], element: <Message role="user" content="Hi" /> },

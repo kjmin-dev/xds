@@ -31,6 +31,7 @@ export { useModalPopover } from "./modal-popover.ts";
 export { usePanel } from "./panel.ts";
 export { usePicture } from "./picture.ts";
 export { usePresence } from "./presence.ts";
+export { useSubmenu } from "./submenu.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
@@ -87,6 +88,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -99,12 +102,14 @@ export {
   foldText,
   type IconSize,
   initials,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -123,6 +128,8 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

@@ -1,4 +1,14 @@
-import { chevronDown, copy, ellipsis, info, pencil, pin, share2, trash } from "@acme/tokens/icons";
+import {
+  chevronDown,
+  copy,
+  ellipsis,
+  folder,
+  info,
+  pencil,
+  pin,
+  share2,
+  trash,
+} from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Button,
@@ -34,7 +44,22 @@ export function MenuSection({
             { label: "Duplicate", icon: copy, onSelect: () => {} },
             { label: "Pinned", icon: pin, selected: pinned, onSelect: () => setPinned(!pinned) },
             { type: "separator" },
-            { label: "Share", icon: share2, disabled: true, onSelect: () => {} },
+            {
+              label: "Share",
+              icon: share2,
+              items: [
+                { label: "Copy the link", onSelect: () => {} },
+                { type: "separator" },
+                {
+                  label: "Send to",
+                  items: [
+                    { label: "The team", onSelect: () => {} },
+                    { label: "Everyone", onSelect: () => {} },
+                  ],
+                },
+              ],
+            },
+            { label: "Archive", icon: folder, disabled: true, onSelect: () => {} },
             { label: "Delete", icon: trash, danger: true, onSelect: () => {} },
           ]}
         />

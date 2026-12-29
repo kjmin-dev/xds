@@ -103,6 +103,39 @@ export function holdFrames(): () => void {
   };
 }
 
+/**
+ * Moves a mouse from one element to another at `point`, as the browser tells the page of it. By
+ * events of our own, so that the time between two moves is the page's own, however busy the
+ * machine is.
+ */
+export function movePointer(from: Element, to: Element, point: { x: number; y: number }): void {
+  const send = (element: Element, type: string, relatedTarget: Element | null) =>
+    element.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: !/enter|leave/.test(type),
+        cancelable: true,
+        pointerType: "mouse",
+        clientX: point.x,
+        clientY: point.y,
+        relatedTarget,
+      }),
+    );
+  // Those a move enters and leaves are told from the outside in and from the inside out.
+  const around = (element: Element) => {
+    const path: Element[] = [];
+    for (let at: Element | null = element; at; at = at.parentElement) path.push(at);
+    return path;
+  };
+  if (from !== to) {
+    send(from, "pointerout", to);
+    for (const left of around(from)) if (!left.contains(to)) send(left, "pointerleave", to);
+    send(to, "pointerover", from);
+    for (const entered of around(to).toReversed())
+      if (!entered.contains(from)) send(entered, "pointerenter", from);
+  }
+  send(to, "pointermove", null);
+}
+
 /** Presses the corner of the page, which a modal in the middle or at the end edge does not cover. */
 export const pressOutside = () =>
   userEvent.click(document.documentElement, { position: { x: 4, y: 4 } });

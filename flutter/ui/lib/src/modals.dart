@@ -27,6 +27,7 @@ class _PanelRoute extends PopupRoute<void> {
     required this.curve,
     required this.pressScale,
     required this.entry,
+    this.onBack,
   }) : _content = ValueNotifier<Widget>(content);
   final ValueNotifier<Widget> _content;
   bool _disposed = false;
@@ -39,6 +40,9 @@ class _PanelRoute extends PopupRoute<void> {
   /// How small a dialog starts as it scales in.
   final double pressScale;
   final PanelEntry entry;
+
+  /// What Back and Escape do in place of closing the panel.
+  VoidCallback? onBack;
   @override
   Color get barrierColor => scrim;
   @override
@@ -53,12 +57,34 @@ class _PanelRoute extends PopupRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) => PopScope(
-    canPop: dismissible,
+    canPop: dismissible && onBack == null,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped && dismissible) onBack?.call();
+    },
     child: ValueListenableBuilder<Widget>(
       valueListenable: _content,
       builder: (_, child, _) => child,
     ),
   );
+
+  // A press outside goes the way of Back, but closes the panel from any of its screens.
+  @override
+  Widget buildModalBarrier() => onBack == null
+      ? super.buildModalBarrier()
+      : AnimatedModalBarrier(
+          color: animation!.drive(
+            ColorTween(
+              begin: scrim.withValues(alpha: 0),
+              end: scrim,
+            ).chain(CurveTween(curve: barrierCurve)),
+          ),
+          dismissible: barrierDismissible,
+          semanticsLabel: barrierLabel,
+          barrierSemanticsDismissible: semanticsDismissible,
+          onDismiss: () {
+            if (isCurrent) navigator?.pop();
+          },
+        );
   @override
   Widget buildTransitions(
     BuildContext context,
@@ -99,14 +125,17 @@ class _PanelRoute extends PopupRoute<void> {
     bool allowOutside,
     Color color,
     String name,
+    VoidCallback? back,
   ) {
     if (_disposed) return;
     final routeChanged =
+        (onBack == null) != (back == null) ||
         dismissible != allow ||
         dismissOnPressOutside != allowOutside ||
         scrim != color ||
         label != name;
     _content.value = body;
+    onBack = back;
     if (routeChanged) {
       dismissible = allow;
       dismissOnPressOutside = allowOutside;
@@ -137,9 +166,13 @@ class ModalPanel extends StatefulWidget {
     this.dismissOnPressOutside = true,
     this.glass = false,
     this.dims = true,
+    this.onBack,
     required this.closeLabel,
   });
   final PanelEntry entry;
+
+  /// What Back and Escape do in place of closing a panel that shows more than one screen.
+  final VoidCallback? onBack;
 
   /// Whether the scrim is over the page. A panel that draws one of its own has none.
   final bool dims;
@@ -166,6 +199,7 @@ class _ModalPanelState extends State<ModalPanel> {
   bool? _lastDismissible, _lastDismissOnPressOutside;
   Color? _lastScrim;
   String? _lastCloseLabel;
+  VoidCallback? _lastOnBack;
   ModalRoute<Object?>? _lastOwner;
 
   late Widget _pendingContent;
@@ -219,6 +253,7 @@ class _ModalPanelState extends State<ModalPanel> {
     _lastDismissOnPressOutside = widget.dismissOnPressOutside;
     _lastScrim = _scrim(_pendingTheme);
     _lastCloseLabel = widget.closeLabel;
+    _lastOnBack = widget.onBack;
     _lastOwner = _pendingOwner;
   }
 
@@ -246,6 +281,7 @@ class _ModalPanelState extends State<ModalPanel> {
         widget.dismissOnPressOutside,
         _scrim(_pendingTheme),
         widget.closeLabel,
+        widget.onBack,
       );
       _recordSynced();
     } else if (!_dismissed) {
@@ -264,6 +300,7 @@ class _ModalPanelState extends State<ModalPanel> {
         curve: _pendingTheme.motion.easingEnter,
         pressScale: _pendingTheme.motion.pressScale,
         entry: widget.entry,
+        onBack: widget.onBack,
       );
       _route = route;
       _recordSynced();
@@ -311,6 +348,7 @@ class _ModalPanelState extends State<ModalPanel> {
         _lastDismissOnPressOutside == widget.dismissOnPressOutside &&
         _lastScrim == _scrim(theme) &&
         _lastCloseLabel == widget.closeLabel &&
+        _lastOnBack == widget.onBack &&
         identical(_lastOwner, owner);
     final idle = !widget.open && _route == null;
     if (idle || unchanged) return const SizedBox.shrink();
@@ -378,13 +416,65 @@ class BottomSheet extends StatelessWidget {
   final Surface surface;
   final Widget child;
   @override
+  Widget build(BuildContext context) => SheetPanel(
+    open: open,
+    onClose: onClose,
+    title: title,
+    closeLabel: closeLabel,
+    surface: surface,
+    tall: tall,
+    child: child,
+  );
+}
+
+/// A [BottomSheet], and what one with more than one screen needs, as a Menu with submenus is. Not
+/// exported.
+class SheetPanel extends StatelessWidget {
+  const SheetPanel({
+    super.key,
+    required this.open,
+    required this.onClose,
+    required this.child,
+    this.title,
+    this.titleKey,
+    this.closeLabel,
+    this.surface = Surface.solid,
+    this.tall = false,
+    this.onBack,
+    this.header,
+  });
+  final bool open, tall;
+  final VoidCallback onClose;
+  final String? title, closeLabel;
+
+  /// Finds the title, to take a screen reader to it.
+  final GlobalKey? titleKey;
+  final Surface surface;
+
+  /// What Back and Escape do, and a screen reader's way out, in place of closing the sheet. A press
+  /// outside and a drag down close it all the same.
+  final VoidCallback? onBack;
+
+  /// Between the title and [child], and not scrolled with it.
+  final Widget? header;
+  final Widget child;
+  @override
   Widget build(BuildContext context) => ModalPanel(
     open: open,
     onClose: onClose,
     entry: PanelEntry.sheet,
     glass: surface == Surface.glass,
     closeLabel: closeLabel ?? Labels.of(context).close,
-    child: _SheetBody(title: title, surface: surface, tall: tall, child: child),
+    onBack: onBack,
+    child: _SheetBody(
+      title: title,
+      titleKey: titleKey,
+      surface: surface,
+      tall: tall,
+      onBack: onBack,
+      header: header,
+      child: child,
+    ),
   );
 }
 
@@ -394,8 +484,14 @@ class _SheetBody extends StatefulWidget {
     required this.child,
     required this.surface,
     required this.tall,
+    this.titleKey,
+    this.onBack,
+    this.header,
   });
   final String? title;
+  final GlobalKey? titleKey;
+  final VoidCallback? onBack;
+  final Widget? header;
   final Widget child;
   final Surface surface;
   final bool tall;
@@ -479,6 +575,7 @@ class _SheetBodyState extends State<_SheetBody>
               theme.space.s3,
             ),
             child: Semantics(
+              key: widget.titleKey,
               header: true,
               namesRoute: true,
               child: Text(
@@ -486,6 +583,11 @@ class _SheetBodyState extends State<_SheetBody>
                 style: theme.text(theme.typography.heading, c.textPrimary),
               ),
             ),
+          ),
+        if (widget.header case final header?)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: theme.space.s4),
+            child: header,
           ),
         Flexible(
           fit: widget.tall ? FlexFit.tight : FlexFit.loose,
@@ -538,7 +640,7 @@ class _SheetBodyState extends State<_SheetBody>
               child: Semantics(
                 scopesRoute: true,
                 explicitChildNodes: true,
-                onDismiss: () => Navigator.of(context).pop(),
+                onDismiss: widget.onBack ?? () => Navigator.of(context).pop(),
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notice) {
                     if (notice is OverscrollNotification &&

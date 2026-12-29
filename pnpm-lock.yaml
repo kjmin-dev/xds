@@ -954,6 +954,9 @@ importers:
       '@zag-js/file-upload':
         specifier: 'catalog:'
         version: 2.0.0-next.9(@internationalized/date@3.12.4)
+      '@zag-js/menu':
+        specifier: 'catalog:'
+        version: 2.0.0-next.9(@internationalized/date@3.12.4)
       '@zag-js/number-input':
         specifier: 'catalog:'
         version: 2.0.0-next.9(@internationalized/date@3.12.4)

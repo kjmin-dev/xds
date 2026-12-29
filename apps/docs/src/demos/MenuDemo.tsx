@@ -2,6 +2,7 @@ import {
   chevronDown,
   copy,
   ellipsis,
+  folder,
   layoutGrid,
   list,
   pencil,
@@ -17,7 +18,7 @@ export function MenuDemo() {
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   return (
     // Tall enough for the open menu, which would otherwise be cut off by the frame.
-    <div className="flex min-h-80 flex-col gap-3">
+    <div className="flex min-h-96 flex-col gap-3">
       <Row>
         <Menu
           label="Report actions"
@@ -25,7 +26,15 @@ export function MenuDemo() {
           items={[
             { label: "Rename", icon: pencil, onSelect: () => setChosen("Rename.") },
             { label: "Duplicate", icon: copy, onSelect: () => setChosen("Duplicate.") },
-            { label: "Share", icon: share2, onSelect: () => {}, disabled: true },
+            { label: "Archive", icon: folder, onSelect: () => {}, disabled: true },
+            {
+              label: "Share",
+              icon: share2,
+              items: [
+                { label: "Copy the link", onSelect: () => setChosen("Copy the link.") },
+                { label: "Send to the team", onSelect: () => setChosen("Send to the team.") },
+              ],
+            },
             "separator",
             {
               label: "Comfortable",

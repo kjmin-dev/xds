@@ -72,6 +72,23 @@ export function Overlays() {
           trigger={<Button variant="secondary">Menu</Button>}
           items={[
             { value: "rename", label: "Rename", icon: "pencil" },
+            { value: "duplicate", label: "Duplicate", icon: "copy" },
+            { value: "archive", label: "Archive", icon: "folder", disabled: true },
+            {
+              label: "Share",
+              icon: "share-2",
+              items: [
+                { value: "copy-link", label: "Copy the link" },
+                { separator: true },
+                {
+                  label: "Send to",
+                  items: [
+                    { value: "team", label: "The team" },
+                    { value: "everyone", label: "Everyone" },
+                  ],
+                },
+              ],
+            },
             { separator: true },
             { value: "delete", label: "Delete", icon: "trash", danger: true },
           ]}

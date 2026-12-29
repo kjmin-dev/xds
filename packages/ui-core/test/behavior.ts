@@ -63,6 +63,7 @@ import { describeReasoning } from "./behavior/reasoning.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeScrollArea } from "./behavior/scroll-area.ts";
 import { describeSelect } from "./behavior/select.ts";
+import { describeSidebar } from "./behavior/sidebar.ts";
 import { describeSlider } from "./behavior/slider.ts";
 import { describeSortableList } from "./behavior/sortable-list.ts";
 import { describeSources } from "./behavior/sources.ts";
@@ -161,6 +162,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeRootParts,
   describeScrollArea,
   describeSelect,
+  describeSidebar,
   describeSlider,
   describeSortableList,
   describeSources,

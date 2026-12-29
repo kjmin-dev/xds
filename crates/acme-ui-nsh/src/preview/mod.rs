@@ -33,7 +33,7 @@ use crate::theme::{
 };
 
 /// Whether the components the contract keeps for a pointer show: [`Kbd`](crate::Kbd), the
-/// hover overlays, [`Sidebar`](crate::Sidebar) and the other parts of a desktop's window.
+/// hover overlays, [`Splitter`](crate::Splitter) and the other parts of a desktop's window.
 pub(crate) fn for_pointer() -> bool {
     input() == Input::Pointer
 }

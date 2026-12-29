@@ -697,7 +697,8 @@ impl SidebarSection {
     }
 }
 
-/// Desktop navigation sidebar with collapsible rail mode, sections, header, and footer.
+/// The top-level places of an app beside its content, in sections between a header and a footer
+/// that stay. Collapsed, it is a rail of icons, each of which keeps its name for a screen reader.
 pub struct Sidebar {
     sections: Vec<SidebarSection>,
     value: Option<SharedString>,
@@ -809,7 +810,10 @@ impl IntoElement for Sidebar {
                     }
                 }));
             }
-            if !collapsed {
+            if collapsed {
+                // Its icon says nothing, so the name the rail has no room for is said for it.
+                btn = btn.accessibility_label(Some(item.label.clone()));
+            } else {
                 btn = btn.child(
                     text(item.label.clone())
                         .flex_1()
@@ -850,6 +854,7 @@ impl IntoElement for Sidebar {
             let list_h = ((row_count as f32) * row_h).min(360.0).max(row_h);
             rows_of(row_count, move |pos: Position| match &rows[pos.index()] {
                 SidebarRow::Title(title) => text(title.clone())
+                    .role(AccessibilityRole::Header)
                     .px(px(t.space.s2))
                     .py(px(t.space.s1))
                     .typography(t.typography.footnote)
@@ -869,6 +874,7 @@ impl IntoElement for Sidebar {
                 if !collapsed && let Some(title) = section.title {
                     sec_col = sec_col.child(
                         text(title)
+                            .role(AccessibilityRole::Header)
                             .px(px(t.space.s2))
                             .py(px(t.space.s1))
                             .typography(t.typography.footnote)

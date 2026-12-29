@@ -36,6 +36,7 @@ internal fun Tier4ComponentsSection(open: PreviewOverlay? = null) {
     var spoilerExpanded by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(open == PreviewOverlay.Tour) }
     var drawerOpen by remember { mutableStateOf(open == PreviewOverlay.Drawer) }
+    var shellPlace by remember { mutableStateOf("home") }
     var shellSize by remember { mutableStateOf(AppShellSizeClass.Compact) }
     var refreshes by remember { mutableStateOf(0) }
     var tourStep by remember { mutableStateOf(0) }
@@ -55,9 +56,9 @@ internal fun Tier4ComponentsSection(open: PreviewOverlay? = null) {
             Box(modifier = Modifier.fillMaxWidth().height(Space.s16 * 4)) {
                 AppShell(
                     title = "Workspace",
-                    sidebar = { ShellLinks() },
+                    sidebar = { Sidebar(ShellPlaces, shellPlace, { shellPlace = it }, label = "Places") },
                     navigationRail = { Icon(IconName.House, Modifier.padding(Space.s4)) },
-                    drawer = { ShellLinks() },
+                    drawer = { Sidebar(ShellPlaces, shellPlace, { shellPlace = it }, label = "Places") },
                     drawerOpen = drawerOpen,
                     onDrawerOpenChange = { drawerOpen = it },
                     onSizeClassChange = { shellSize = it },
@@ -241,12 +242,5 @@ internal fun Tier4ComponentsSection(open: PreviewOverlay? = null) {
                 onAction = {},
             )
         }
-    }
-}
-
-@Composable
-private fun ShellLinks() {
-    Column(Modifier.padding(Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
-        for (link in listOf("Inbox", "Projects", "Settings")) Text(link, style = Typography.label, tone = TextTone.Primary)
     }
 }

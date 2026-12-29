@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 
 /**
@@ -90,7 +91,6 @@ fun <T> NavigationRail(
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     val borderWidth = Border.widthThin
-    val borderColor = colors.tabBarBorder
     val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
     var focusedIndex by remember(items.size) { mutableStateOf<Int?>(null) }
     val selectedIndex = items.indexOfFirst { it.key == selected }.takeIf { it >= 0 }
@@ -105,11 +105,7 @@ fun <T> NavigationRail(
                 } else {
                     Modifier
                         .background(colors.tabBarBackground)
-                        .drawBehind {
-                            val stroke = borderWidth.toPx()
-                            val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
-                            drawLine(borderColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
-                        }
+                        .endEdge(colors.tabBarBorder, borderWidth)
                 },
             )
             .padding(horizontal = Space.s2, vertical = Space.s3),
@@ -183,6 +179,13 @@ fun <T> NavigationRail(
             Box(contentAlignment = Alignment.Center) { footer() }
         }
     }
+}
+
+/** A line on the side that faces the content. */
+internal fun Modifier.endEdge(color: Color, width: Dp): Modifier = drawBehind {
+    val stroke = width.toPx()
+    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
+    drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
 }
 
 @Composable

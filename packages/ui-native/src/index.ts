@@ -188,6 +188,7 @@ export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.tsx";
 export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
+export { Sidebar, type SidebarItem, type SidebarProps, type SidebarSection } from "./Sidebar.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
 export { SortableList, type SortableListItem, type SortableListProps } from "./SortableList.tsx";

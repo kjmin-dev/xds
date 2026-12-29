@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' as w;
 import 'button.dart';
 import 'labels.dart';
 import 'modals.dart';
+import 'sidebar.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -75,6 +76,24 @@ class AppShell extends w.StatefulWidget {
 class _AppShellState extends w.State<AppShell> {
   AppShellSizeClass? _reported;
 
+  /// The collapsed Sidebar beside the content, and whether the slot is as narrow as it.
+  Object? _rail;
+  bool _narrow = false;
+
+  // A Sidebar says so as it is built, inside the layout of the shell around it. One that takes the
+  // place of another says so before the other leaves.
+  void _fit(Object sidebar, bool collapsed) {
+    if (collapsed) {
+      _rail = sidebar;
+    } else if (_rail == sidebar) {
+      _rail = null;
+    }
+    w.WidgetsBinding.instance.addPostFrameCallback((_) {
+      final narrow = _rail != null;
+      if (mounted && _narrow != narrow) setState(() => _narrow = narrow);
+    });
+  }
+
   // The size class is known during the layout, where the app cannot be called.
   void _report(AppShellSizeClass sizeClass) {
     if (_reported == sizeClass) return;
@@ -95,8 +114,8 @@ class _AppShellState extends w.State<AppShell> {
     child: child,
   );
 
-  w.Widget _sidebar(AcmeThemeData theme) => w.SizedBox(
-    width: theme.sizes.sidebar,
+  w.Widget _sidebar(AcmeThemeData theme, w.Widget sidebar) => w.SizedBox(
+    width: _narrow ? theme.sizes.sidebarRail : theme.sizes.sidebar,
     child: w.DecoratedBox(
       decoration: w.BoxDecoration(
         color: theme.colors.backgroundSurface,
@@ -107,7 +126,7 @@ class _AppShellState extends w.State<AppShell> {
           ),
         ),
       ),
-      child: widget.sidebar,
+      child: ShellSlot(narrow: _narrow, onCollapsed: _fit, child: sidebar),
     ),
   );
 
@@ -134,7 +153,7 @@ class _AppShellState extends w.State<AppShell> {
                 child: _navigation(
                   w.Padding(
                     padding: w.EdgeInsets.all(theme.space.s4),
-                    child: content,
+                    child: ShellSlot(drawer: true, child: content),
                   ),
                 ),
               ),
@@ -254,7 +273,7 @@ class _AppShellState extends w.State<AppShell> {
                           ),
                         if (showsSidebar)
                           _navigation(
-                            _sidebar(theme),
+                            _sidebar(theme, sidebar),
                             key: const w.ValueKey('sidebar'),
                           ),
                         w.Expanded(

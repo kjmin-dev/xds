@@ -9,8 +9,9 @@ use std::rc::Rc;
 use acme_ui::{
     AppShell, AppShellSizeClass, BarList, BarListItem, Direction, FormWizard, FormWizardStep,
     Lightbox, LightboxItem, Menu, MenuItem, Menubar, MenubarItem, MenubarMenu, ScrollArea,
-    ScrollOrientation, SizeClass, SortableList, SortableListItem, Spoiler, TextField, Toolbar,
-    ToolbarOrientation, Tour, TourStep, button, text, tour_target,
+    ScrollOrientation, Sidebar, SidebarItem, SidebarSection, SizeClass, SortableList,
+    SortableListItem, Spoiler, TextField, Toolbar, ToolbarOrientation, Tour, TourStep, button,
+    text, tour_target,
 };
 use gpui_kit::accesskit::{AriaCurrent, Live, Role};
 use gpui_kit::component::input::InputState;
@@ -1064,6 +1065,70 @@ fn check_app_shell(harness: &mut Harness) {
     harness.close(window);
 }
 
+// ---------------------------------------------------------------- sidebar
+
+fn check_sidebar(harness: &mut Harness) {
+    let collapsed = Rc::new(Cell::new(false));
+    let window = {
+        let collapsed = collapsed.clone();
+        stage(harness, move |_, _| {
+            let places = (0..30).map(|index| {
+                SidebarItem::new(
+                    format!("{index}"),
+                    format!("Place {index}"),
+                    acme_tokens::Icon::House,
+                )
+            });
+            div().h(px(400.0)).child(
+                Sidebar::new("places", "Places", [SidebarSection::new(places)])
+                    .value("1")
+                    .collapsed(collapsed.get())
+                    .header(button("header", "Header"))
+                    .footer(button("footer", "Footer")),
+            )
+        })
+    };
+    // behavior: Sidebar.keepsNamesCollapsed
+    for rail in [false, true] {
+        collapsed.set(rail);
+        harness.settle(window, 4);
+        let tree = harness.tree(window);
+        let named: Vec<_> = all_nodes(&tree)
+            .into_iter()
+            .filter(|node| node.role() == Role::Button)
+            .filter_map(|node| Some((node.label()?, node.data().aria_current())))
+            .filter(|(name, _)| name.starts_with("Place "))
+            .collect();
+        assert_eq!(
+            named.len(),
+            30,
+            "each place has its name, collapsed: {rail}"
+        );
+        // behavior: Sidebar.saysCurrent
+        let current: Vec<_> = named
+            .iter()
+            .filter(|(_, current)| current.is_some())
+            .map(|(name, current)| (name.as_str(), *current))
+            .collect();
+        assert_eq!(current, [("Place 1", Some(AriaCurrent::Page))]);
+    }
+    collapsed.set(false);
+    harness.settle(window, 4);
+
+    // behavior: Sidebar.keepsEdgesInView
+    let edges = |harness: &mut Harness| {
+        ["Header", "Footer"].map(|name| drawn(harness, window, Role::Button, name))
+    };
+    let before = edges(harness);
+    assert!(before[1].bottom <= 400.0, "the footer is in the sidebar");
+    let first = drawn(harness, window, Role::Button, "Place 0").top;
+    wheel(harness, window, point(px(100.0), px(200.0)), -80.0);
+    let moved = first - drawn(harness, window, Role::Button, "Place 0").top;
+    assert!(moved > 40.0, "the places scroll: {moved}");
+    assert_eq!(edges(harness), before);
+    harness.close(window);
+}
+
 // ---------------------------------------------------------------- form wizard
 
 fn check_form_wizard(harness: &mut Harness) {
@@ -1394,6 +1459,7 @@ pub fn check(harness: &mut Harness) {
     check_lightbox_zoom(harness);
     check_tour(harness);
     check_app_shell(harness);
+    check_sidebar(harness);
     check_form_wizard(harness);
     check_sortable_list(harness);
     check_sorting_scrolls(harness);

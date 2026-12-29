@@ -369,6 +369,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | SectionHeader | title, description, icon, action, level | The title row of a group of content. The title is a heading at `level` |
 | EmptyState | icon, title, description, action | Centered, with an illustrative icon at `size.icon.xl` and one action at most |
 | Accordion | items (value, title, description, content), expanded, multiple | Hairline-separated items whose bodies open under their titles. One at a time unless `multiple` |
+| Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app beside its content, in a window, on a tablet or on an unfolded screen; in the drawer of an AppShell on a phone. Rows are compact list rows, or as high as a touch target under a finger; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each of which keeps its name for a screen reader, and shows it in a Tooltip where there is a pointer |
 
 Four additional navigation and sheet components exist only on the touch-oriented platforms (React Native, Compose, Flutter, and SwiftUI) and on NSH, which runs on both kinds of device:
 
@@ -376,7 +377,7 @@ Four additional navigation and sheet components exist only on the touch-oriented
 | --- | --- | --- |
 | TopBar | title, back action, trailing, surface | Matches the page background with no bottom border. The back button is a circular control whose press area is as large as the minimum touch target |
 | TabBar | items (label and icon), value, surface | Holds three to five top-level destinations. Floats above the bottom edge as a capsule, with the active tab enclosed in its own pill so selection does not depend on color |
-| NavigationRail | items (label and icon), value, label, header, footer, surface | Vertical top-level navigation along the leading edge of tablets and unfolded foldables, between TabBar on phones and Sidebar on pointer clients |
+| NavigationRail | items (label and icon), value, label, header, footer, surface | Vertical top-level navigation along the leading edge of tablets and unfolded foldables, between TabBar on phones and Sidebar where there is more room |
 | BottomSheet | open, title, content, surface | Floats inset from the screen edges. Closes when tapping the scrim, dragging down, or pressing the back button |
 
 All four default to `solid`. With `surface="glass"`, a navigation bar or rail uses `color.glass.tint` over the backdrop. The bottom sheet keeps its scrim and uses `tint-strong` so secondary text, links and the drag handle stay legible. Give a trailing action on a glass TopBar its own opaque fill. The back button and the selected tab already have one.
@@ -401,7 +402,7 @@ Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `Acme
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
 
-Seven components exist only on the pointer-oriented platforms (the web clients and GPUI) and on NSH:
+Six components exist only on the pointer-oriented platforms (the web clients and GPUI) and on NSH:
 
 | Component | Options | Rule |
 | --- | --- | --- |
@@ -411,7 +412,6 @@ Seven components exist only on the pointer-oriented platforms (the web clients a
 | Splitter | label, panels, orientation, sizes, defaultSizes | Drag the separator or use the arrow keys, Home and End to resize panes |
 | TreeView | label, nodes, expanded, selected, multiple | Navigate a hierarchy with arrows, Home, End and typeahead. A click or Enter on a branch selects it and opens or closes it. With `multiple` on the web, Shift selects a range from the row last chosen and Ctrl or Cmd with A selects every enabled row shown |
 | Tooltip | label, shortcut, placement | Shows after `motion.duration.tooltip-delay` of hover and at once on keyboard focus. It describes a control and never holds anything pressable; the control still needs a name of its own. A touch screen has no hover |
-| Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app, the pointer counterpart of TabBar. Rows are compact list rows; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each named by a Tooltip |
 
 These tables are maintained by hand as a quick overview. `design/components.json` is the source of truth for client coverage and documented `differences`; run `xds components` or see the [components index](https://xds.studiocyf.app/components/) for the full matrix.
 

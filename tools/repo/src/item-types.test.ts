@@ -28,6 +28,11 @@ const GAPS: Gaps = {
     more: ["icon"],
     why: "NSH searches the commands by their labels alone and draws an icon before each.",
   },
+  "rust-nsh SidebarItem": {
+    missing: ["count"],
+    more: ["badge"],
+    why: "NSH takes what stands at the end of a place as text.",
+  },
   "rust-nsh ToggleGroupOption": {
     missing: ["iconOnly"],
     why: "NSH always writes the label beside the icon.",

@@ -9462,7 +9462,7 @@
     },
     {
       "name": "NavigationRail",
-      "purpose": "Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between TabBar on phones and Sidebar on pointer clients. Touch clients only.",
+      "purpose": "Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between TabBar on phones and Sidebar where there is more room. Touch clients only.",
       "options": {
         "fields": [
           "items",
@@ -12523,7 +12523,7 @@
     },
     {
       "name": "Sidebar",
-      "purpose": "The top-level places of an app where a pointer is used, the counterpart of TabBar on touch. Pointer clients only. Collapsed, it shows icons only.",
+      "purpose": "The top-level places of an app beside its content, where a window, a tablet or an unfolded screen has the room. A phone has a TabBar instead, or the sidebar in the drawer of its AppShell. Collapsed, it shows icons only.",
       "options": {
         "fields": [
           "sections",
@@ -12544,7 +12544,10 @@
           },
           "value": {
             "type": "string",
-            "required": true
+            "required": true,
+            "names": {
+              "kotlin-compose": "selected"
+            }
           },
           "label": {
             "type": "string",
@@ -12562,10 +12565,30 @@
         },
         "events": {
           "onChange": {
-            "type": "(value: string) => void"
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onSelect"
+            }
           }
         },
         "types": {
+          "SidebarItem": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName",
+              "required": true
+            },
+            "count": {
+              "type": "number"
+            }
+          },
           "SidebarSection": {
             "title": {
               "type": "string"
@@ -12583,12 +12606,13 @@
         "focus",
         "selected"
       ],
-      "accessibility": "Navigation named by `label`. The current item says it is the current page; collapsed items keep their names and show them in tooltips.",
+      "accessibility": "Navigation named by `label`. The current item says it is the current page on the web and in GPUI, and that it is selected elsewhere; collapsed items keep their names. A section's title is a heading, or on the web the name of its list, and a count is read with its item.",
       "tokens": [
         "color.sidebar",
         "color.list-row",
         "size.sidebar",
-        "size.sidebar-rail"
+        "size.sidebar-rail",
+        "size.target-min"
       ],
       "clients": {
         "web-react": {
@@ -12618,6 +12642,22 @@
         "ts-nsh": {
           "source": "crates/acme-ui-nsh/src/native/data_nav.rs",
           "symbol": "Sidebar"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Sidebar.tsx",
+          "symbol": "Sidebar"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Sidebar.kt",
+          "symbol": "Sidebar"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sidebar.dart",
+          "symbol": "Sidebar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Sidebar.swift",
+          "symbol": "AcmeSidebar"
         }
       },
       "differences": [
@@ -12641,10 +12681,62 @@
           ],
           "kind": "adapts",
           "note": "A sidebar of 500 places or more draws only the places and the section titles in view and keeps the room of the others. The place with the focus stays drawn, and the one on each side of it, so the Tab key goes on from it."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "Each place is as high as the smallest target of a finger or higher, `size.target-min`, with its name in `typography.body`, which goes on in a second line where it is long. Under a pointer, in Compose and Flutter too, it is a compact list row."
+        },
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The name of a collapsed place is for a screen reader alone. The web and GPUI show it in a Tooltip as well, which a finger has none of, and a long press shows nothing."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "system",
+          "note": "The system draws its own indicator while the places scroll in React Native and SwiftUI. Compose draws none, and Flutter a scrollbar on a desktop alone."
         }
       ],
       "a2ui": {
         "omit": "The sidebar is the app's own navigation, around every surface an agent draws."
+      },
+      "behaviors": {
+        "saysCurrent": {
+          "note": "The item of `value` says that it is the current one, and no other does."
+        },
+        "keepsNamesCollapsed": {
+          "note": "`collapsed` shows no titles, names or counts, and a screen reader still hears the name of every item."
+        },
+        "keepsEdgesInView": {
+          "note": "`header` and `footer` stay where they are while the items between them scroll."
+        },
+        "fitsShell": {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "note": "Beside the content of an AppShell the sidebar gives the slot its width, that of a rail while `collapsed`, and there is one edge between the two. In the drawer it takes the drawer's width and surface."
+        }
       }
     },
     {

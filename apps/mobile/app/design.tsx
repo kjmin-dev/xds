@@ -67,6 +67,7 @@ import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
 import { PullToRefreshSection } from "../src/design/PullToRefreshSection.tsx";
 import { RatingSection } from "../src/design/RatingSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
+import { SidebarSection } from "../src/design/SidebarSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
 import { SortableListSection } from "../src/design/SortableListSection.tsx";
@@ -176,6 +177,7 @@ function Design() {
     />,
     <NavigationSection key="navigation" onOpenSheet={() => setSheet(true)} />,
     <NavigationRailSection key="navigation-rail" />,
+    <SidebarSection key="sidebar" />,
     <MenuSection key="menu" openMenu={params.menu === "1"} openPopover={params.popover === "1"} />,
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
     <NewComponentsSection key="extended-components" />,

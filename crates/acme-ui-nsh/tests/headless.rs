@@ -50,6 +50,9 @@ mod names;
 /// What the options of the contract do.
 #[path = "headless/options.rs"]
 mod options;
+/// The places of an app beside its content.
+#[path = "headless/sidebar.rs"]
+mod sidebar;
 
 type BuilderFn = Arc<dyn Fn() -> AnyElement + Send + Sync>;
 

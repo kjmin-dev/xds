@@ -201,6 +201,7 @@ struct Tier4Section: View {
 /// A shell small enough for a page, in the size class chosen above it.
 private struct AppShellSpecimen: View {
     @State private var sizeClass = "compact"
+    @State private var place = "home"
     @State private var drawerOpen = false
     @Environment(\.acmeTheme) private var theme
 
@@ -226,7 +227,8 @@ private struct AppShellSpecimen: View {
                     }
                     .padding(theme.space.s2)
                 ),
-                sidebar: AnyView(places(["Overview", "Projects", "Settings"])),
+                sidebar: AnyView(
+                    AcmeSidebar(sections: previewSidebarSections, value: $place, label: "Places")),
                 navigationRail: AnyView(icons(axis: .vertical)),
                 tabBar: AnyView(icons(axis: .horizontal)),
                 drawer: AnyView(places(["Account", "Help", "Sign out"])),

@@ -31,11 +31,6 @@ public struct AcmeSidebarSection<Value: Hashable & Sendable>: Sendable {
     }
 }
 
-extension EnvironmentValues {
-    /// Set in the drawer of an app shell, which gives what is in it a width and a surface.
-    @Entry var acmeInShellDrawer: Bool = false
-}
-
 /// The top-level places of an app beside its content, where an iPad or an unfolded screen has the
 /// room. The current one is tinted, its title heavier and its icon filled, so the place does not
 /// depend on the tint alone. The places scroll when there are more than fit; the header and the

@@ -30,12 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -75,14 +72,6 @@ data class SidebarSection<T>(
     val items: List<SidebarItem<T>>,
     val title: String? = null,
 )
-
-/** What an [AppShell] says to the [Sidebar] in it, and hears from it. */
-internal class ShellSlot(val drawer: Boolean = false) {
-    /** Whether the slot is as narrow as a rail. Read as it is laid out, in the frame it is set. */
-    var collapsed by mutableStateOf(false)
-}
-
-internal val LocalShellSlot = compositionLocalOf<ShellSlot?> { null }
 
 // How many things a place holds, not how many are waiting, so it is a number and no red badge.
 private const val MaxCount = 99

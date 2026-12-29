@@ -54,6 +54,7 @@ export 'pull_to_refresh.dart';
 export 'rating.dart';
 export 'reasoning.dart';
 export 'sections.dart';
+export 'shell_slot.dart';
 export 'slider.dart' show Slider, SliderRange;
 export 'sortable_list.dart' show SortableList, SortableListItem;
 export 'sources.dart';

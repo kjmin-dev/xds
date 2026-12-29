@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart' as w;
 import 'button.dart';
 import 'labels.dart';
 import 'modals.dart';
-import 'sidebar.dart';
+import 'shell_slot.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';

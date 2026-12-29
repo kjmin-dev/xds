@@ -30,12 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -53,8 +51,6 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * One destination in a [NavigationRail].
@@ -179,13 +175,6 @@ fun <T> NavigationRail(
             Box(contentAlignment = Alignment.Center) { footer() }
         }
     }
-}
-
-/** A line on the side that faces the content. */
-internal fun Modifier.endEdge(color: Color, width: Dp): Modifier = drawBehind {
-    val stroke = width.toPx()
-    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
-    drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
 }
 
 @Composable

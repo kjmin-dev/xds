@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 
 import 'icon.dart';
 import 'pressable.dart';
+import 'shell_slot.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 import 'tokens/types.dart';
@@ -35,32 +36,6 @@ class SidebarSection<T> {
   /// Shown above the places; a hairline takes its place while the sidebar is collapsed.
   final String? title;
   final List<SidebarItem<T>> items;
-}
-
-/// The part of an AppShell its child is drawn in, for a [Sidebar] to fit it.
-class ShellSlot extends InheritedWidget {
-  const ShellSlot({
-    super.key,
-    this.drawer = false,
-    this.narrow = false,
-    this.onCollapsed,
-    required super.child,
-  });
-
-  final bool drawer;
-
-  /// Whether the slot is as wide as a rail, and not as an open sidebar.
-  final bool narrow;
-
-  /// Called while the tree is built, with a sidebar in the slot and whether it is collapsed.
-  final void Function(Object sidebar, bool collapsed)? onCollapsed;
-
-  static ShellSlot? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ShellSlot>();
-
-  @override
-  bool updateShouldNotify(ShellSlot oldWidget) =>
-      oldWidget.drawer != drawer || oldWidget.narrow != narrow;
 }
 
 /// The top-level places of an app beside its content, where a tablet, an unfolded screen or a

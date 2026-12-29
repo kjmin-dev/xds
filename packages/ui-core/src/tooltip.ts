@@ -1,4 +1,5 @@
 import type { ColorName } from "@acme/tokens";
+import { getInteractionModality } from "@zag-js/dom-query/focus-visible";
 import * as tooltip from "@zag-js/tooltip";
 import { pageDirection, type WritingDirection } from "./direction.ts";
 
@@ -171,11 +172,19 @@ export function tooltipEndSide(direction: WritingDirection = pageDirection()): "
 }
 
 /**
- * Zag's tooltip machine, but for one that the pointer opened, which Zag closes as the page or a
- * box around its control scrolls. Here it stays and follows its control for as long as the pointer
- * is on it, as one that the focus opened does.
+ * Zag's tooltip machine, but for two things.
+ *
+ * One that the pointer opened, which Zag closes as the page or a box around its control scrolls,
+ * stays and follows its control for as long as the pointer is on it, as one that the focus opened
+ * does.
+ *
+ * A pointer at rest opens none after a key. The browser says that the pointer is over a control
+ * that a scroll or a new layout brought under it, as Tab does by scrolling to the next control, and
+ * Zag would open that one's tooltip and close the one of the control that has the focus.
  */
-export const tooltipMachine: tooltip.Machine = /* @__PURE__ */ stayingOnScroll(tooltip.machine);
+export const tooltipMachine: tooltip.Machine = /* @__PURE__ */ openedByMoving(
+  /* @__PURE__ */ stayingOnScroll(tooltip.machine),
+);
 
 function stayingOnScroll(machine: tooltip.Machine): tooltip.Machine {
   return {
@@ -185,4 +194,32 @@ function stayingOnScroll(machine: tooltip.Machine): tooltip.Machine {
       effects: { ...machine.implementations?.effects, trackScroll: () => undefined },
     },
   };
+}
+
+function openedByMoving(machine: tooltip.Machine): tooltip.Machine {
+  const { closed } = machine.states;
+  const moves = closed.on?.POINTER_MOVE ?? [];
+  return {
+    ...machine,
+    states: {
+      ...machine.states,
+      closed: {
+        ...closed,
+        on: {
+          ...closed.on,
+          // The first whose guard holds is taken, and this one leads nowhere.
+          POINTER_MOVE: [{ guard: pointerRests }, ...(Array.isArray(moves) ? moves : [moves])],
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Whether a key, or a press by assistive technology, is the last thing the person did. A pointer
+ * that does move says so right after it says what it is over, so its tooltip still opens.
+ */
+function pointerRests(): boolean {
+  const modality = getInteractionModality();
+  return modality === "keyboard" || modality === "virtual";
 }

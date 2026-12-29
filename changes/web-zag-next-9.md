@@ -1,6 +1,7 @@
 - **Menu and TreeView** — On the web, Space chooses the item that typing found. It did nothing there: long after the last letter it was still taken for more of the search.
 - **TimePicker, Select and Menu** — On the web, a letter or a digit typed twice finds what starts with both, before it goes on to the next that starts with the one: `11` in an open TimePicker goes to 11:00, where it went to 10:30.
 - **Tooltip** — On the web, Escape on a control in a Dialog hides its tooltip, and the next one closes the dialog. One press closed both.
+- **Tooltip** — On the web, a control that comes under a mouse at rest, as when Tab scrolls the page, no longer takes the tooltip from the control that has the focus.
 - **FileUpload** — On the web, a form still sends the files that were chosen after the person opens the file picker again and cancels it. It sent none, while the list went on showing them.
 - **Web libraries** — On Android, Back closes the overlay that is open instead of leaving the page with it.
 - **Web libraries** — They run on Zag.js 2.0.0-next.9. An app that ejected an overlay ejects it again (`xds eject <component> --force`), so that its copy and the library share one Zag.js: over two, an Escape or a press outside may close an overlay of each.

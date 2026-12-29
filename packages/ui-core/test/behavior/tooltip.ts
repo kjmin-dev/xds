@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { holdsFocus, tab, wait } from "./helpers.ts";
@@ -94,6 +94,34 @@ export function describeTooltip(mount: Mount) {
       await expect.element(page.getByRole("tooltip")).toBeVisible();
       await expect.element(terms).toHaveAccessibleDescription("Opens the terms of use");
       await expect.element(terms).toHaveAttribute("href", "#terms");
+    });
+
+    test("a control that comes under a resting pointer leaves the tooltip to the focused one", async () => {
+      await mount("tooltip");
+      const search = page.getByRole("button", { name: "Search" });
+      const terms = page.getByRole("link", { name: "Terms", exact: true });
+      const { x, y, width, height } = search.element().getBoundingClientRect();
+      // The page starts lower, so that nothing is under the pointer before it comes up again.
+      document.body.style.paddingTop = "200px";
+      onTestFinished(() => void (document.body.style.paddingTop = ""));
+      await userEvent.hover(document.documentElement, {
+        position: { x: x + width / 2, y: y + height / 2 },
+      });
+      const over = vi.fn<() => void>();
+      search.element().addEventListener("pointerover", over);
+      await tab();
+      await tab();
+      await tab();
+      await expect.element(terms).toHaveAccessibleDescription("Opens the terms of use");
+      expect(over).not.toHaveBeenCalled();
+      document.body.style.paddingTop = "";
+      await expect.poll(() => over.mock.calls.length).toBeGreaterThan(0);
+      await wait(100);
+      await expect.element(terms).toHaveAccessibleDescription("Opens the terms of use");
+      await expect.element(page.getByRole("tooltip")).toHaveTextContent("Opens the terms of use");
+      // Once the person moves it there, it shows what that control is.
+      await search.hover({ position: { x: 4, y: 4 } });
+      await expect.element(page.getByRole("tooltip")).toHaveTextContent("Search⌘K");
     });
   });
 }

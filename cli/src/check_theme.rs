@@ -118,7 +118,7 @@ struct Export {
 
 /// The token tools the binary runs, under `SCRIPT_DIR`. A script that one of them imports has
 /// to be here too: Node finds a missing one only when a user runs the check.
-pub(crate) const CHECKER_FILES: [&str; 15] = [
+pub(crate) const CHECKER_FILES: [&str; 16] = [
     "package.json",
     "src/model.ts",
     "src/themes.ts",
@@ -129,6 +129,7 @@ pub(crate) const CHECKER_FILES: [&str; 15] = [
     "src/apply-theme.ts",
     "src/emit.ts",
     "src/icons.ts",
+    "src/languages.ts",
     "src/export-theme.ts",
     "src/variants.ts",
     "src/emit-variants.ts",
@@ -545,7 +546,29 @@ pub fn apply_theme_file(file: &Path, out: Out) -> Result<Vec<(String, Vec<u8>)>>
 
 #[cfg(test)]
 mod tests {
-    use super::{kotlin_value, rust_value, typescript_value};
+    use super::{CHECKER_FILES, SCRIPT_DIR, kotlin_value, rust_value, typescript_value};
+    use crate::template;
+
+    #[test]
+    fn a_script_brings_every_script_it_imports() {
+        let design = template::design();
+        let mut missing = Vec::new();
+        for file in CHECKER_FILES {
+            let text = String::from_utf8_lossy(&design[&format!("{SCRIPT_DIR}/{file}")].contents);
+            for statement in text.split("\nimport ").skip(1) {
+                let statement = statement.split(';').next().unwrap_or(statement);
+                let Some((names, from)) = statement.split_once(" from \"./") else {
+                    continue;
+                };
+                let imported = format!("src/{}", from.trim_end_matches('"'));
+                // Node strips an import of types alone, and never looks for its file.
+                if !names.starts_with("type ") && !CHECKER_FILES.contains(&imported.as_str()) {
+                    missing.push((file, imported));
+                }
+            }
+        }
+        assert_eq!(missing, Vec::<(&str, String)>::new());
+    }
 
     #[test]
     fn a_theme_is_written_as_a_kotlin_value_named_as_the_token_tool_names_it() {

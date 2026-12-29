@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-  import { enterHoverCard, hoverCardOptions } from "@acme/ui-core";
+  import { enterHoverCard, hoverCardTriggerProps, hoverCardOptions } from "@acme/ui-core";
   import * as hoverCard from "@zag-js/hover-card";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
@@ -64,8 +64,7 @@
     () =>
       mergeProps(api.getTriggerProps(), {
         class: "acme-hover-card__trigger",
-        // While it is closed there is no surface to point at.
-        "aria-controls": api.open ? (rest.id ?? `${id}:content`) : undefined,
+        ...hoverCardTriggerProps(rest.id ?? `${id}:content`, api.open),
         onkeydown: enterHoverCard,
       }) as TriggerProps,
     mergeProps,

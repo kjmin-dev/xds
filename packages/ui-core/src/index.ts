@@ -434,6 +434,7 @@ export {
   type HoverCardBaseProps,
   hoverCardOptions,
   leaveHoverCard,
+  hoverCardTriggerProps,
 } from "./hover-card.ts";
 export {
   type IconBaseProps,

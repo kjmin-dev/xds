@@ -2,7 +2,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
-import { pressInComposition, tab, wait } from "./helpers.ts";
+import { MAC_WEBKIT, pressInComposition, tab, wait } from "./helpers.ts";
 
 export function describeTable(mount: Mount) {
   describe("Table", () => {
@@ -295,8 +295,12 @@ export function describeTable(mount: Mount) {
       await expect.element(guests).toHaveAttribute("tabindex", "0");
       expect(page.getByRole("group", { name: "Guests" }).element()).toBe(guests);
       guests.focus();
-      await userEvent.keyboard("{ArrowRight}");
-      await expect.poll(() => guests.scrollLeft).toBeGreaterThan(0);
+      // Safari scrolls it too, as WebKit does on Linux, but not for the keys Playwright sends on a
+      // Mac.
+      if (!MAC_WEBKIT) {
+        await userEvent.keyboard("{ArrowRight}");
+        await expect.poll(() => guests.scrollLeft).toBeGreaterThan(0);
+      }
       // The filters of this one are what the Tab key stops at, and scrolls to.
       expect(frame("Crew").hasAttribute("tabindex")).toBe(false);
       // With room for its columns it scrolls no more, and is a stop only while it has the focus.

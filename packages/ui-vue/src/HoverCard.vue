@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   enterHoverCard,
+  hoverCardTriggerProps,
   hoverCardOptions,
   type HoverCardBaseProps,
   leaveHoverCard,
@@ -66,8 +67,7 @@ const trigger = computed(
   () =>
     mergeProps(api.value.getTriggerProps(), {
       class: "acme-hover-card__trigger",
-      // While it is closed there is no surface to point at.
-      "aria-controls": api.value.open ? (appId ?? `${id}:content`) : undefined,
+      ...hoverCardTriggerProps(appId ?? `${id}:content`, api.value.open),
       onKeydown: enterHoverCard,
     }) as TriggerProps,
 );

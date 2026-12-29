@@ -38,6 +38,8 @@ const SHARED_MODULES = new Set([
   "clear-control.tsx",
   "defaults.ts",
   "entry-field.tsx",
+  "extent.ts",
+  "foldText.ts",
   "fonts.ts",
   "glassFrames.ts",
   "glassPreview.ts",

@@ -1,18 +1,7 @@
 // What a Combobox offers for what was typed: the same as the web's (`matchOptions` in
 // packages/ui-core), which this package does not depend on.
 
-/**
- * Text as a combobox compares it: in lower case, without accents and with runs of white space
- * as one, so that "sao paulo" finds "São Paulo".
- */
-export function foldText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
+import { foldText } from "./foldText.ts";
 
 /**
  * The options whose label holds what was typed, in their own order, those whose label starts

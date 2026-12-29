@@ -122,6 +122,8 @@ export {
 export { ClearControl, useClearStyles } from "./clear-control.tsx";
 export { useDefaults } from "./defaults.ts";
 export { EntryField } from "./entry-field.tsx";
+export { extent } from "./extent.ts";
+export { foldText } from "./foldText.ts";
 export { GlassMaterial, type Surface } from "./Glass";
 export { PreviewGlassTier } from "./glassPreview.ts";
 export { triggerHaptic } from "./haptics.ts";

@@ -1,4 +1,4 @@
-import { foldText } from "./comboboxMatches.ts";
+import { foldText } from "./foldText.ts";
 
 // Pure Table DataGrid helpers kept separate from React Native imports so Node unit tests
 // can exercise filtering, grouping, column visibility, and row expansion directly.

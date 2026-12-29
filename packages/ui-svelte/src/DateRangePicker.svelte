@@ -59,6 +59,7 @@
     shownRange,
     underlayLayerStyle,
     focusClearedField,
+    rangeBarrier,
     rangeDayCell,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
@@ -111,6 +112,7 @@
     const count = months;
     return untrack(() => rangeMonthViews(api, count, id));
   });
+  const barrier = $derived(rangeBarrier(shown, views, props.isDateUnavailable));
   const weekDays = $derived.by(() => {
     void locale;
     return untrack(() => api.weekDays);
@@ -300,7 +302,7 @@
                     {#each view.weeks as week (week[0]?.toString())}
                       <tr {...api.getTableRowProps({ view: "day" })}>
                         {#each week as value (value.toString())}
-                          {@const cell = rangeDayCell(value, view, shown, props)}
+                          {@const cell = rangeDayCell(value, view, shown, props, barrier)}
                           {@const cellProps = keep(
                             `cell:${view.index}:${value.toString()}`,
                             api.getDayTableCellProps(cell),

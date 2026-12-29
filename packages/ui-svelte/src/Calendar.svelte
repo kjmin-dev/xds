@@ -26,6 +26,7 @@
     rootAttributes,
     rootPart,
     showCalendarValue,
+    dayCell,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
@@ -123,9 +124,9 @@
       {#each api.weeks as week (week[0]?.toString())}
         <tr {...api.getTableRowProps({ view: "day" })}>
           {#each week as date (date.toString())}
-            <td {...api.getDayTableCellProps({ value: date })} class="acme-date-picker__cell">
+            <td {...api.getDayTableCellProps(dayCell(date, props))} class="acme-date-picker__cell">
               <button
-                {...api.getDayTableCellTriggerProps({ value: date })}
+                {...api.getDayTableCellTriggerProps(dayCell(date, props))}
                 type="button"
                 class={CALENDAR_PARTS.day}
               >

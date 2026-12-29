@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,9 @@ data class DateRange(val start: LocalDate, val end: LocalDate) {
  * @param doneLabel Names the button at the bottom of the touch sheet that closes it. Each label is
  *   the one of the same name in [Labels] unless set (`previousMonth` and `nextMonth` for the month
  *   buttons).
+ * @param isDateUnavailable Whether a day cannot be chosen, though it is between `min` and `max`: one
+ *   that is booked, or a day of the weekend. It is shown as the days outside them are, and no
+ *   range holds one: with a start chosen, the days after the next such day cannot be its end.
  * @param clearable Shows a control in the field that takes the range away, while there is one.
  * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
@@ -106,13 +110,14 @@ fun DateRangePicker(
     previousLabel: String = LocalLabels.current.previousMonth,
     nextLabel: String = LocalLabels.current.nextMonth,
     doneLabel: String = LocalLabels.current.done,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
 ) {
     DateRangePicker(
         label, value, onValueChange, modifier, min, max, minLength, maxLength, placeholder, description, error,
         enabled, startLabel, endLabel, previousLabel, nextLabel, doneLabel, initiallyOpen = false,
-        clearable = clearable, onClear = onClear,
+        isDateUnavailable = isDateUnavailable, clearable = clearable, onClear = onClear,
     )
 }
 
@@ -137,6 +142,7 @@ internal fun DateRangePicker(
     nextLabel: String,
     doneLabel: String,
     initiallyOpen: Boolean,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
 ) {
@@ -158,7 +164,8 @@ internal fun DateRangePicker(
             if (open) {
                 CalendarPopup(label, onClose = close) {
                     RangeCalendar(
-                        value, onValueChange, min, max, minLength, maxLength, locale, labels, Modifier.width(width),
+                        value, onValueChange, min, max, isDateUnavailable, minLength, maxLength, locale, labels,
+                        Modifier.width(width),
                     ) { choosing ->
                         CalendarMonthGrid(
                             chosen = value?.start,
@@ -184,7 +191,10 @@ internal fun DateRangePicker(
             }
         } else {
             BottomSheetContainer(open = open, onDismiss = close, title = label, tall = true) {
-                RangeCalendar(value, onValueChange, min, max, minLength, maxLength, locale, labels, Modifier.weight(1f)) { choosing ->
+                RangeCalendar(
+                    value, onValueChange, min, max, isDateUnavailable, minLength, maxLength, locale, labels,
+                    Modifier.weight(1f),
+                ) { choosing ->
                     MonthList(
                         modifier = Modifier.weight(1f),
                         months = monthsBetween(min, max, choosing.opening.yearMonth),
@@ -214,6 +224,7 @@ private class RangeChoosing(
     private val onValueChange: (DateRange) -> Unit,
     private val min: LocalDate?,
     private val max: LocalDate?,
+    private val isDateUnavailable: ((LocalDate) -> Boolean)?,
     private val minLength: Int,
     private val maxLength: Int?,
     private val labels: RangeLabels,
@@ -234,18 +245,23 @@ private class RangeChoosing(
     /** The day the calendar opens on: the start, or today, held between `min` and `max`. */
     val opening: LocalDate get() = openingDay(value?.start, today, min, max)
 
+    private val unavailable by derivedStateOf {
+        isDateUnavailable?.let { Unavailable(shown.singleOrNull(), it) }
+    }
+
     private val preview: LocalDate?
         get() {
             val current = shown
             // Only read hover/focus state while selecting an end date so idle pointer motion
             // never invalidates day cells.
             if (current.size != 1) return null
-            return pointed?.let { previewEnd(current, it, minLength, maxLength) }
+            return pointed?.let { previewEnd(current, it, minLength, maxLength, unavailable) }
         }
 
     fun marks(day: LocalDate): DayMarks = dayMarks(day, shown, preview, firstDayOfWeek)
 
-    fun choosable(day: LocalDate): Boolean = rangeDayChoice(shown, day, minLength, maxLength) != RangeChoice.None
+    fun choosable(day: LocalDate): Boolean =
+        rangeDayChoice(shown, day, minLength, maxLength, unavailable) != RangeChoice.None
 
     fun dayName(day: LocalDate, marks: DayMarks, name: String): String = rangeDayName(marks, name, labels.start, labels.end)
 
@@ -266,7 +282,7 @@ private class RangeChoosing(
      */
     fun press(day: LocalDate, byKeyboard: Boolean, closesOnEnd: Boolean, close: () -> Unit): LocalDate? {
         val shown = shown
-        return when (rangeDayChoice(shown, day, minLength, maxLength)) {
+        return when (rangeDayChoice(shown, day, minLength, maxLength, unavailable)) {
             RangeChoice.None -> null
             RangeChoice.Start -> {
                 draft = listOf(day)
@@ -300,6 +316,7 @@ private fun RangeCalendar(
     onValueChange: (DateRange) -> Unit,
     min: LocalDate?,
     max: LocalDate?,
+    isDateUnavailable: ((LocalDate) -> Boolean)?,
     minLength: Int,
     maxLength: Int?,
     locale: CalendarLocale,
@@ -310,9 +327,12 @@ private fun RangeCalendar(
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val draft = remember { mutableStateOf<List<LocalDate>?>(null) }
     val pointed = remember { mutableStateOf<LocalDate?>(null) }
-    val choosing = remember(value, onValueChange, min, max, minLength, maxLength, labels, locale.firstDayOfWeek, today) {
+    val choosing = remember(
+        value, onValueChange, min, max, isDateUnavailable, minLength, maxLength, labels, locale.firstDayOfWeek, today,
+    ) {
         RangeChoosing(
-            value, onValueChange, min, max, minLength, maxLength, labels, locale.firstDayOfWeek, today, draft, pointed,
+            value, onValueChange, min, max, isDateUnavailable, minLength, maxLength, labels, locale.firstDayOfWeek,
+            today, draft, pointed,
         )
     }
     val colors = LocalColors.current
@@ -391,22 +411,55 @@ enum class RangeChoice {
     /** The day ends the range that has its start. */
     End,
 
-    /** Nothing: the length does not allow the day as the end. */
+    /** Nothing: the day cannot be chosen, or the range cannot end on it. */
     None,
+}
+
+/**
+ * The days that cannot be chosen while a range is, asked for one by one: a calendar without a last
+ * day has no end to look for them to.
+ *
+ * @param start The start that waits for its end, if there is one.
+ */
+class Unavailable(private val start: LocalDate?, private val isUnavailable: (LocalDate) -> Boolean) {
+    private var asked = start
+    private var barrier: LocalDate? = null
+
+    operator fun contains(day: LocalDate): Boolean = isUnavailable(day)
+
+    /** Whether a range from the start to [day] would hold one of them after its start. */
+    fun liesBefore(day: LocalDate): Boolean {
+        var last = asked ?: return false
+        while (barrier == null && last < day) {
+            last = last.plus(1, DateTimeUnit.DAY)
+            if (isUnavailable(last)) barrier = last
+        }
+        asked = last
+        return barrier?.let { it <= day } ?: false
+    }
 }
 
 /**
  * What a press on [day] does while the calendar shows [draft]: nothing chosen or a whole range
  * starts a new one; with a start alone, a day before it starts again from there, a day the length
  * allows ends the range, and any other day does nothing. The length counts the days from the start
- * to the end, which are the nights of a stay.
+ * to the end, which are the nights of a stay. No day that is [unavailable] is chosen, nor held by a
+ * range.
  */
-fun rangeDayChoice(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): RangeChoice {
+fun rangeDayChoice(
+    draft: List<LocalDate>,
+    day: LocalDate,
+    minLength: Int,
+    maxLength: Int?,
+    unavailable: Unavailable? = null,
+): RangeChoice {
+    if (unavailable != null && day in unavailable) return RangeChoice.None
     val start = draft.singleOrNull() ?: return RangeChoice.Start
     val length = start.daysUntil(day)
     return when {
         length < 0 -> RangeChoice.Start
         length < minLength || (maxLength != null && length > maxLength) -> RangeChoice.None
+        unavailable?.liesBefore(day) == true -> RangeChoice.None
         else -> RangeChoice.End
     }
 }
@@ -415,9 +468,15 @@ fun rangeDayChoice(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLe
  * The end the range would have if [day] were pressed now, shown while the pointer is over it or
  * the keyboard's focus is on it, or null where the press would not end a range.
  */
-fun previewEnd(draft: List<LocalDate>, day: LocalDate, minLength: Int, maxLength: Int?): LocalDate? {
+fun previewEnd(
+    draft: List<LocalDate>,
+    day: LocalDate,
+    minLength: Int,
+    maxLength: Int?,
+    unavailable: Unavailable? = null,
+): LocalDate? {
     val start = draft.singleOrNull() ?: return null
-    return day.takeIf { it > start && rangeDayChoice(draft, it, minLength, maxLength) == RangeChoice.End }
+    return day.takeIf { it > start && rangeDayChoice(draft, it, minLength, maxLength, unavailable) == RangeChoice.End }
 }
 
 /** How one side of a day's piece of the band ends. */

@@ -42,6 +42,29 @@ DateTime _clampDay(DateTime day, DateTime? min, DateTime? max) {
   return result;
 }
 
+/// Where the keys go from [from]: to [target], or on to the next day that way that can be chosen,
+/// or else back to the last one before it. Null where there is none.
+DateTime? _reach(
+  DateTime from,
+  DateTime target,
+  DateTime? min,
+  DateTime? max,
+  bool Function(DateTime day) allowed,
+) {
+  final step = Duration(days: target.isBefore(from) ? -1 : 1);
+  var day = target;
+  // A year of days that cannot be chosen is taken for the end of them.
+  for (var count = 0; count < 366; count++) {
+    if (_clampDay(day, min, max) != day) break;
+    if (allowed(day)) return day;
+    day = day.add(step);
+  }
+  for (day = target; day != from; day = day.subtract(step)) {
+    if (allowed(day)) return day;
+  }
+  return null;
+}
+
 String _key(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
@@ -129,6 +152,7 @@ class DatePicker extends StatefulWidget {
     required this.onChanged,
     this.min,
     this.max,
+    this.isDateUnavailable,
     this.placeholder,
     this.description,
     this.error,
@@ -146,6 +170,11 @@ class DatePicker extends StatefulWidget {
   final String? previousLabel, nextLabel;
   final String? placeholder, description, error;
   final DateTime? value, min, max;
+
+  /// Whether a day cannot be chosen, though it is between [min] and [max]: one that is booked, or
+  /// a day of the weekend. It gets the days as [onChanged] does, is asked for each day shown, and
+  /// the keys pass over such a day.
+  final bool Function(DateTime day)? isDateUnavailable;
   final ValueChanged<DateTime> onChanged;
   final bool disabled, defaultOpen;
 
@@ -180,14 +209,18 @@ class _DatePickerState extends State<DatePicker> {
     if (widget.disabled) _open = false;
   }
 
+  bool _choosable(DateTime day) =>
+      !(widget.isDateUnavailable?.call(day) ?? false);
+
   void _navigate(DateTime from, DateTime target) {
     final lo = widget.min == null ? null : _day(widget.min!);
     final hi = widget.max == null ? null : _day(widget.max!);
     if (lo != null && hi != null && lo.isAfter(hi)) return;
-    final clamped = _clampDay(target, lo, hi);
+    final next = _reach(from, _clampDay(target, lo, hi), lo, hi, _choosable);
+    if (next == null) return;
     setState(() {
-      _shown = _month(clamped);
-      _focusedDay = clamped;
+      _shown = _month(next);
+      _focusedDay = next;
       _focusSeq++;
     });
   }
@@ -276,6 +309,7 @@ class _DatePickerState extends State<DatePicker> {
                     max: widget.max,
                     start: widget.value,
                     end: widget.value,
+                    allowed: _choosable,
                     focusedDay: _focusedDay,
                     focusSeq: _focusSeq,
                     onNavigate: _navigate,
@@ -349,6 +383,7 @@ class DateRangePicker extends StatefulWidget {
     required this.onChanged,
     this.min,
     this.max,
+    this.isDateUnavailable,
     this.minLength = 0,
     this.maxLength,
     this.placeholder,
@@ -372,6 +407,12 @@ class DateRangePicker extends StatefulWidget {
   final String? startLabel, endLabel, doneLabel, previousLabel, nextLabel;
   final String? placeholder, description, error;
   final DateTime? min, max;
+
+  /// Whether a day cannot be chosen, though it is between [min] and [max]: one that is booked, or
+  /// a day of the weekend. It gets the days as [onChanged] does, and no
+  /// range holds such a day: with a start chosen, the days after the next one cannot be its end.
+  final bool Function(DateTime day)? isDateUnavailable;
+
   final DateRange? value;
   final ValueChanged<DateRange> onChanged;
   final int minLength;
@@ -429,21 +470,45 @@ class _DateRangePickerState extends State<DateRangePicker> {
     _open = false;
   });
 
+  /// The start for which the days after it were asked for, up to which day, and the first of them
+  /// that cannot be chosen: a calendar without a last day has no end to ask up to.
+  DateTime? _askedFor, _askedTo, _barrier;
+
+  bool _isUnavailable(DateTime day) =>
+      widget.isDateUnavailable?.call(day) ?? false;
+
+  /// Whether a range from [start] to [day] would hold a day that cannot be chosen.
+  bool _isBarred(DateTime start, DateTime day) {
+    if (widget.isDateUnavailable == null) return false;
+    if (_askedFor != start) {
+      _askedFor = _askedTo = start;
+      _barrier = null;
+    }
+    while (_barrier == null && _askedTo!.isBefore(day)) {
+      final next = _askedTo!.add(const Duration(days: 1));
+      _askedTo = next;
+      if (_isUnavailable(next)) _barrier = next;
+    }
+    return _barrier != null && !day.isBefore(_barrier!);
+  }
+
   bool _canChoose(DateTime day) {
+    if (_isUnavailable(day)) return false;
     final start = _pending;
     if (start == null || day.isBefore(start)) return true;
     final nights = day.difference(start).inDays;
     return nights >= widget.minLength &&
-        (widget.maxLength == null || nights <= widget.maxLength!);
+        (widget.maxLength == null || nights <= widget.maxLength!) &&
+        !_isBarred(start, day);
   }
 
   void _choose(DateTime date) {
+    if (!_canChoose(date)) return;
     final start = _pending;
     if (start == null || date.isBefore(start)) {
       setState(() => _pending = date);
       return;
     }
-    if (!_canChoose(date)) return;
     setState(() => _pending = null);
     widget.onChanged(DateRange(start: start, end: date));
   }
@@ -454,8 +519,8 @@ class _DateRangePickerState extends State<DateRangePicker> {
     if (lo != null && hi != null && lo.isAfter(hi)) return;
     var next = _clampDay(target, lo, hi);
     if (!_canChoose(next)) {
-      final start = _pending!;
-      if (next.isAfter(start) || next == start) {
+      final start = _pending;
+      if (start != null && !next.isBefore(start)) {
         final nights = next.difference(start).inDays;
         if (nights < widget.minLength) {
           next = next.isBefore(from)
@@ -466,7 +531,9 @@ class _DateRangePickerState extends State<DateRangePicker> {
         }
       }
       next = _clampDay(next, lo, hi);
-      if (!_canChoose(next)) return;
+      final open = _reach(from, next, lo, hi, _canChoose);
+      if (open == null) return;
+      next = open;
     }
     final targetMonth = _month(next);
     final recenter = !_mountedMonths.contains(targetMonth);
@@ -996,6 +1063,7 @@ class Calendar extends StatefulWidget {
     this.value,
     this.min,
     this.max,
+    this.isDateUnavailable,
     this.disabled = false,
     this.previousLabel,
     this.nextLabel,
@@ -1006,6 +1074,12 @@ class Calendar extends StatefulWidget {
   final DateTime? value;
   final DateTime? min;
   final DateTime? max;
+
+  /// Whether a day cannot be chosen, though it is between [min] and [max]: one that is booked, or
+  /// a day of the weekend. It gets the days as [onChanged] does, is asked for each day shown, and
+  /// the keys pass over such a day.
+  final bool Function(DateTime day)? isDateUnavailable;
+
   final bool disabled;
 
   /// Names the month buttons for a screen reader: the `previousMonth` and `nextMonth` of the
@@ -1039,15 +1113,19 @@ class _CalendarState extends State<Calendar> {
     }
   }
 
+  bool _choosable(DateTime day) =>
+      !widget.disabled && !(widget.isDateUnavailable?.call(day) ?? false);
+
   void _navigate(DateTime from, DateTime target) {
     if (widget.disabled) return;
     final lo = widget.min == null ? null : _day(widget.min!);
     final hi = widget.max == null ? null : _day(widget.max!);
     if (lo != null && hi != null && lo.isAfter(hi)) return;
-    final clamped = _clampDay(target, lo, hi);
+    final next = _reach(from, _clampDay(target, lo, hi), lo, hi, _choosable);
+    if (next == null) return;
     setState(() {
-      _shown = _month(clamped);
-      _focusedDay = clamped;
+      _shown = _month(next);
+      _focusedDay = next;
       _focusSeq++;
     });
   }
@@ -1132,7 +1210,7 @@ class _CalendarState extends State<Calendar> {
                     max: widget.max,
                     start: widget.value,
                     end: widget.value,
-                    allowed: widget.disabled ? (_) => false : null,
+                    allowed: _choosable,
                     focusedDay: _focusedDay,
                     focusSeq: _focusSeq,
                     onNavigate: _navigate,

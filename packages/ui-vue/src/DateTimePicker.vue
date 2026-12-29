@@ -5,6 +5,7 @@ import {
   chooseDateTime,
   type DateTimeParts,
   dateTimeLimits,
+  firstDayToChoose,
   type IsoDate,
   type IsoTime,
   nameLabel,
@@ -58,7 +59,10 @@ const describedBy = computed(() =>
 );
 
 const update = (chosen: Partial<DateTimeParts>) => {
-  const next = chooseDateTime(parts.value, chosen, props.min, props.max);
+  // A time chosen before any day is of the first one that can be chosen, if there is one.
+  const first = firstDayToChoose(props.min, props.max, props.isDateUnavailable);
+  if (!parts.value.date && !chosen.date && first === undefined) return;
+  const next = chooseDateTime(parts.value, chosen, props.min, props.max, first);
   if (props.value === undefined) uncontrolled.value = next;
   emit("valueChange", next);
 };
@@ -89,6 +93,7 @@ const clear = () => {
           :value="(parts.date || undefined) as IsoDate | undefined"
           :min="(minParts.date || undefined) as IsoDate | undefined"
           :max="(maxParts.date || undefined) as IsoDate | undefined"
+          :is-date-unavailable="isDateUnavailable"
           :placeholder="placeholder"
           :disabled="disabled"
           :clearable="clearable"

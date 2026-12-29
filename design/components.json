@@ -2054,6 +2054,12 @@
           "max": {
             "type": "date"
           },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -2152,6 +2158,9 @@
             "web"
           ],
           "note": "The arrow keys go to the day they point at, also in a part of the page with a direction of its own."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true is drawn as one outside `min` and `max`, says that it is disabled, and cannot be chosen by a press or by a key."
         }
       },
       "differences": [
@@ -2173,6 +2182,31 @@
           ],
           "kind": "only",
           "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -4875,6 +4909,12 @@
           "max": {
             "type": "date"
           },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
+          },
           "placeholder": {
             "type": "string"
           },
@@ -4991,6 +5031,9 @@
             "rust-nsh"
           ],
           "note": "With a pointer, the calendar takes the focus as it opens, on the chosen day. Escape closes it without choosing, and closes nothing around it. The focus goes back to the field then, and after a choice."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true is drawn as one outside `min` and `max`, says that it is disabled, and cannot be chosen by a press or by a key."
         }
       },
       "differences": [
@@ -5061,6 +5104,31 @@
           ],
           "kind": "adapts",
           "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -5148,6 +5216,12 @@
           },
           "max": {
             "type": "date"
+          },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
           },
           "minLength": {
             "type": "number"
@@ -5380,6 +5454,31 @@
           ],
           "kind": "adapts",
           "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -5487,6 +5586,9 @@
         },
         "clears": {
           "note": "A control in the field takes the range away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
+        "keepsUnavailableDays": {
+          "note": "No range holds a day for which `isDateUnavailable` is true: neither end can be one, and with a start chosen the days after the next one cannot be its end."
         }
       }
     },
@@ -5530,6 +5632,12 @@
           },
           "max": {
             "type": "string"
+          },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
           },
           "step": {
             "type": "number"
@@ -5680,6 +5788,9 @@
         },
         "staysInRange": {
           "note": "No day outside `min` and `max` can be chosen. `min` limits the times of its own day alone, and `max` those of its own, and a day that would leave the range takes the closest time in it."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true cannot be chosen, and a time chosen before any day is of the first day from today on that can be."
         }
       },
       "differences": [
@@ -5716,6 +5827,31 @@
           ],
           "kind": "only",
           "note": "HTML form field name for native form submission on the web, with the value as it is reported (`YYYY-MM-DDTHH:mm`)."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ]
     },

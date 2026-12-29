@@ -93,6 +93,7 @@ import { tooltip, tooltipDialog } from "./scenarios/tooltip.ts";
 import { tour } from "./scenarios/tour.ts";
 import { tracker } from "./scenarios/tracker.ts";
 import { treeView } from "./scenarios/tree-view.ts";
+import { unavailableDays } from "./scenarios/unavailable-days.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
 import { virtualRows } from "./scenarios/virtual-rows.ts";
 
@@ -198,6 +199,7 @@ export const SCREENS = {
   tour: tour(),
   tracker: tracker(),
   "tree-view": treeView(),
+  "unavailable-days": unavailableDays(),
   uncontrolled: uncontrolled(),
   "virtual-rows": virtualRows(),
   // keep-sorted end

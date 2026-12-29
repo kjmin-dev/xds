@@ -12,6 +12,7 @@ import {
   rootAttributes,
   rootPart,
   showCalendarValue,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
@@ -109,11 +110,11 @@ export function Calendar(props: CalendarProps) {
               {week.map((date) => (
                 <td
                   key={date.toString()}
-                  {...api.getDayTableCellProps({ value: date })}
+                  {...api.getDayTableCellProps(dayCell(date, props))}
                   className="acme-date-picker__cell"
                 >
                   <button
-                    {...api.getDayTableCellTriggerProps({ value: date })}
+                    {...api.getDayTableCellTriggerProps(dayCell(date, props))}
                     type="button"
                     className={CALENDAR_PARTS.day}
                   >

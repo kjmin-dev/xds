@@ -85,6 +85,51 @@ final class CalendarTests: XCTestCase {
         XCTAssertTrue(now.next)
     }
 
+    // behavior: Calendar.keepsUnavailableDays
+    // behavior: DatePicker.keepsUnavailableDays
+    func testADayThatIsUnavailableIsDisabledAndCannotBeChosen() throws {
+        final class Kept: ObservableObject {
+            @Published var day: CalendarDate?
+            init(_ day: CalendarDate) { self.day = day }
+        }
+        struct Screen: View {
+            @ObservedObject var kept: Kept
+            let inField: Bool
+
+            var body: some View {
+                AcmeTheme {
+                    if inField {
+                        AcmeDatePicker(
+                            label: "Release", value: $kept.day, isDateUnavailable: { $0.day == 18 })
+                    } else {
+                        AcmeCalendar(
+                            label: "Release", value: $kept.day, isDateUnavailable: { $0.day == 18 })
+                    }
+                }
+                .environment(\.locale, Locale(identifier: "en_US"))
+            }
+        }
+        for inField in [false, true] {
+            let kept = Kept(march(17))
+            let page = HostedView(Screen(kept: kept, inField: inField))
+            var view = page
+            if inField {
+                let field = try XCTUnwrap(
+                    page.elements.first { $0.accessibilityTraits.contains(.button) }, "no field")
+                XCTAssertTrue(field.accessibilityActivate())
+                page.settle()
+                view = try page.overlay()
+            }
+            let disabled = try [17, 18, 19].map { day in
+                try XCTUnwrap(view.element("Mar \(day), 2026"))
+                    .accessibilityTraits.contains(.notEnabled)
+            }
+            XCTAssertEqual(disabled, [false, true, false], "in a field: \(inField)")
+            try view.press("Mar 19, 2026")
+            XCTAssertEqual(kept.day, march(19))
+        }
+    }
+
     func testADayIsHeldBetweenBounds() {
         let held = { (day: CalendarDate) in day.clamped(min: self.march(10), max: self.march(20)) }
         XCTAssertEqual(held(CalendarDate(year: 2026, month: 12, day: 28)), march(20))

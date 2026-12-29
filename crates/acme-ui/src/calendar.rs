@@ -18,7 +18,7 @@ use crate::TypographyExt as _;
 use crate::calendar_locale::CalendarLocale;
 use crate::color;
 use crate::date_picker::{
-    DateHandler, initial_month, month_button_enabled, month_weeks, page_months,
+    DateHandler, DayRule, initial_month, month_button_enabled, month_weeks, page_months,
 };
 use crate::direction;
 use crate::icon_button;
@@ -33,6 +33,7 @@ pub struct Calendar {
     value: Option<NaiveDate>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     disabled: bool,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
@@ -48,6 +49,7 @@ impl Calendar {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             disabled: false,
             previous_label: None,
             next_label: None,
@@ -68,6 +70,13 @@ impl Calendar {
 
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys move over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -221,7 +230,8 @@ impl RenderOnce for Calendar {
                     continue;
                 };
                 let out_of_range = min.is_some_and(|lo| day < lo) || max.is_some_and(|hi| day > hi);
-                let day_disabled = self.disabled || out_of_range;
+                let unavailable = self.is_date_unavailable.as_ref().is_some_and(|is| is(day));
+                let day_disabled = self.disabled || out_of_range || unavailable;
                 let selected = self.value == Some(day);
                 let is_today = day == today;
 

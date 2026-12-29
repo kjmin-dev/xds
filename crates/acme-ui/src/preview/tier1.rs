@@ -1,3 +1,4 @@
+use chrono::Datelike as _;
 use gpui_kit::{App, Div, ParentElement as _, Styled as _, div, px};
 
 use crate::ButtonGroup;
@@ -126,5 +127,9 @@ pub fn render(look: Look, cx: &App) -> Div {
                 .description("10% traffic shifted")
                 .tone(TimelineTone::Accent),
         ]))
-        .child(Calendar::new("preview-calendar", "Release date").value(sample_date))
+        .child(
+            Calendar::new("preview-calendar", "Release date")
+                .value(sample_date)
+                .is_date_unavailable(|day| day.weekday().number_from_monday() > 5),
+        )
 }

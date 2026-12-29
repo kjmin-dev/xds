@@ -42,12 +42,13 @@ pub use crate::controls::{
     removable_tag,
 };
 pub use crate::date_picker::{
-    CalendarField, CalendarKey, CalendarState, Choosing, DateHandler, clamp, initial_month,
-    keep_in_view, month_button_enabled, month_weeks, move_focus, page_months, visible_months,
+    CalendarField, CalendarKey, CalendarState, Choosing, DateHandler, DayRule, clamp,
+    initial_month, keep_in_view, month_button_enabled, month_weeks, move_focus, page_months,
+    visible_months,
 };
 pub use crate::date_range_picker::{
-    Band, BandEdge, DayMarks, RangeChoice, RangeChoosing, RangeHandler, day_marks, format_range,
-    months_for_width, preview_end, range_day_choice,
+    Band, BandEdge, DayMarks, RangeChoice, RangeChoosing, RangeHandler, Unavailable, day_marks,
+    format_range, months_for_width, preview_end, range_day_choice,
 };
 pub use crate::direction::{LineScroll, along_line, along_line_key};
 pub use crate::disclosure::{Heading, OpenChangeHandler, Opening, disclosure_row, format_duration};

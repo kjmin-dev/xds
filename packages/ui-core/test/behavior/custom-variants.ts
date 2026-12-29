@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { tab } from "./helpers.ts";
 
 export function describeCustomVariants(mount: Mount) {
   describe("Custom button variants", () => {
@@ -240,7 +241,7 @@ export function describeCustomVariants(mount: Mount) {
       // Tab from the active chip onto the custom tooltip trigger so keyboard modality opens it immediately.
       const tipTrigger = page.getByRole("button", { name: "Custom tip trigger" });
       document.documentElement.dataset.theme = "light";
-      await userEvent.keyboard("{Tab}");
+      await tab();
       await expect.element(tipTrigger).toHaveFocus();
       const tip = page.getByRole("tooltip", { name: "Surface tip" });
       await expect.element(tip).toBeVisible();
@@ -254,7 +255,7 @@ export function describeCustomVariants(mount: Mount) {
 
       const defaultTipTrigger = page.getByRole("button", { name: "Default tip trigger" });
       (defaultChip as HTMLButtonElement).focus();
-      await userEvent.keyboard("{Tab}");
+      await tab();
       await expect.element(defaultTipTrigger).toHaveFocus();
       const defaultTip = page.getByRole("tooltip", { name: "Default surface tip" });
       await expect.element(defaultTip).toBeVisible();

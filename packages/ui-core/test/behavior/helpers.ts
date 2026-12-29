@@ -5,7 +5,8 @@ import { cdp, type Locator, page, userEvent } from "vitest/browser";
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const MAC_WEBKIT =
+/** Safari on a Mac, which has keys of its own for moving the focus and the caret. */
+export const MAC_WEBKIT =
   typeof navigator !== "undefined" &&
   /Mac/i.test(navigator.platform) &&
   /AppleWebKit/.test(navigator.userAgent) &&
@@ -105,6 +106,17 @@ export function holdFrames(): () => void {
 /** Presses the corner of the page, which a modal in the middle or at the end edge does not cover. */
 export const pressOutside = () =>
   userEvent.click(document.documentElement, { position: { x: 4, y: 4 } });
+
+/**
+ * Presses a button as in Safari, which gives it no focus: the focus stays on the closest element
+ * around it that takes one, such as the dialog it is in. Every browser of these tests does so for a
+ * press whose `mousedown` is prevented.
+ */
+export async function pressAsInSafari(button: Locator): Promise<void> {
+  const element = button.element();
+  element.addEventListener("mousedown", (event) => event.preventDefault(), { once: true });
+  await button.click();
+}
 
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);

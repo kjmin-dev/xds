@@ -7,6 +7,7 @@ import {
   hiddenFromAssistiveTechnology,
   holdFrames,
   holdsFocus,
+  pressAsInSafari,
   pressInComposition,
   tab,
   takesPress,
@@ -376,6 +377,19 @@ export function describeCommandPalette(mount: Mount) {
       await userEvent.keyboard("{Escape}");
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(opener).toHaveFocus();
+    });
+
+    test("over a dialog the focus returns to the button pressed, which had none in Safari", async () => {
+      await mount("command-palette");
+      await page.getByRole("button", { name: "Edit note" }).click();
+      const insert = page.getByRole("button", { name: "Insert" });
+      await expect.element(page.getByRole("dialog", { name: "Note", exact: true })).toHaveFocus();
+      await pressAsInSafari(insert);
+      const input = page.getByRole("combobox", { name: "Insert into the note" });
+      await expect.element(input).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(input).not.toBeInTheDocument();
+      await expect.element(insert).toHaveFocus();
     });
 
     test("a command that opens a dialog hands it the focus", async () => {

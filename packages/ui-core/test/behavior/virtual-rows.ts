@@ -9,7 +9,7 @@ import {
   VIRTUAL_TREE_COUNT,
   ZURICH,
 } from "../scenarios/virtual-rows.ts";
-import { isFocused, selectField, tab, wait } from "./helpers.ts";
+import { holdsFocus, isFocused, selectField, tab, wait } from "./helpers.ts";
 
 export function describeVirtualRows(mount: Mount) {
   // A list of very many options draws only the rows in view. What a person can do in it is
@@ -39,6 +39,8 @@ export function describeVirtualRows(mount: Mount) {
       await field.click();
       const list = page.getByRole("listbox");
       await expect.element(list).toBeVisible();
+      // It takes the focus a frame later, and a key pressed before that is lost.
+      await expect.poll(() => holdsFocus(list)).toBe(true);
       return { field, list };
     };
 

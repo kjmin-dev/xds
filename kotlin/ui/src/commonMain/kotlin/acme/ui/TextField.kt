@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.maxTextLength
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
@@ -173,7 +174,7 @@ fun FieldFrame(
     }
     // Password masking applies only to single-line inputs.
     val masked = secure && !multiline
-    val effectiveKeyboardOptions = resolveFieldKeyboardOptions(masked, keyboardOptions)
+    val effectiveKeyboardOptions = resolveFieldKeyboardOptions(masked, keyboardOptions, submits = onSubmit != null && !multiline)
     // One line of text, which grows with the system's text size.
     val line = with(LocalDensity.current) { Typography.body.lineHeight.toDp() }
     // What centers a single line in the box. A text area keeps it above its first line and
@@ -415,21 +416,30 @@ private fun Slot(line: Dp, multiline: Boolean, content: @Composable () -> Unit) 
 /**
  * Disables autocorrect on masked single-line inputs even when the caller supplied a custom
  * [KeyboardType], and defaults unspecified keyboard types to [KeyboardType.Password].
+ *
+ * @param submits Whether the return key has something to call. Compose calls it for an action of
+ *   the keyboard's, and for no other: without one of the app's, that is [ImeAction.Done].
  */
 fun resolveFieldKeyboardOptions(
     masked: Boolean,
     keyboardOptions: KeyboardOptions,
-): KeyboardOptions = if (masked) {
-    keyboardOptions.copy(
+    submits: Boolean = false,
+): KeyboardOptions {
+    val given = keyboardOptions.imeAction
+    val options = if (submits && (given == ImeAction.Unspecified || given == ImeAction.Default)) {
+        keyboardOptions.copy(imeAction = ImeAction.Done)
+    } else {
+        keyboardOptions
+    }
+    if (!masked) return options
+    return options.copy(
         autoCorrectEnabled = false,
-        keyboardType = if (keyboardOptions.keyboardType == KeyboardType.Unspecified) {
+        keyboardType = if (options.keyboardType == KeyboardType.Unspecified) {
             KeyboardType.Password
         } else {
-            keyboardOptions.keyboardType
+            options.keyboardType
         },
     )
-} else {
-    keyboardOptions
 }
 
 /**

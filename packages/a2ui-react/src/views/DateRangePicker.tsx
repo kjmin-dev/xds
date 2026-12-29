@@ -22,6 +22,8 @@ export const view: View<"DateRangePicker"> = ({ props }) => {
       nextLabel={props.nextLabel}
       // `doneLabel` names the button of the touch clients' sheet, which the popup has not.
       disabled={props.disabled}
+      clearable={props.clearable}
+      onClear={() => props.setValue(undefined)}
     />
   );
 };

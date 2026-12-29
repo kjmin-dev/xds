@@ -14,6 +14,8 @@ export const view: View<"DateTimePicker"> = ({ props }) => (
     description={props.description}
     error={fieldError(props)}
     disabled={props.disabled}
+    clearable={props.clearable}
+    onClear={() => props.setValue("")}
     size={props.size}
   />
 );

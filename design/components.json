@@ -654,6 +654,12 @@
         },
         "drawerIsModal": {
           "note": "The open drawer takes the focus and keeps it, closes on a press outside, Escape or Back, and gives the focus back."
+        },
+        "staysAboveKeyboard": {
+          "clients": [
+            "dart-flutter"
+          ],
+          "note": "An on-screen keyboard does not cover the content, which ends above it, nor what the open drawer holds. The tab bar, the rail and the sidebar stay where they are."
         }
       }
     },
@@ -4073,6 +4079,14 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled": {
+                "type": "boolean",
+                "description": "Shows the option without letting the person choose it."
+              },
+              "group": {
+                "type": "string",
+                "description": "The heading the option is listed under, with the others that name it."
               }
             },
             "required": true,
@@ -4101,6 +4115,10 @@
           "values": {
             "type": "strings",
             "description": "The values of the chosen options of a combobox with `multiple`, in the options' order. Bind it to a path, which the combobox writes."
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the choice away while there is one: `value` becomes an empty text, or `values` an empty list. Give it where the field may be left empty."
           }
         },
         "value": [
@@ -5079,6 +5097,10 @@
           "nextLabel": {
             "type": "string",
             "description": "Names the button that shows the next month."
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the day away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
           }
         },
         "value": "value",
@@ -5414,6 +5436,10 @@
           "doneLabel": {
             "type": "string",
             "description": "Names the button that closes the calendar."
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the range away while there is one: nothing is at the path of `value` then. Give it where the field may be left empty."
           }
         },
         "value": "value",
@@ -5630,6 +5656,10 @@
           },
           "error": {
             "type": "string"
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the day and the time away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
           }
         },
         "value": "value",
@@ -10204,6 +10234,14 @@
           }
         }
       },
+      "behaviors": {
+        "leavesEscapeToField": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "With a pointer, Escape is first the field's that has the focus: it ends what an input method composes, or empties a search, and only one that no field took closes the popover."
+        }
+      },
       "states": [],
       "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.",
       "tokens": [
@@ -11059,6 +11097,10 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled": {
+                "type": "boolean",
+                "description": "Shows the option without letting the person choose it."
               }
             },
             "required": true
@@ -12422,6 +12464,14 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled": {
+                "type": "boolean",
+                "description": "Shows the option without letting the person choose it."
+              },
+              "group": {
+                "type": "string",
+                "description": "The heading the option is listed under, with the others that name it."
               }
             },
             "required": true,
@@ -12446,6 +12496,10 @@
           "error": {
             "type": "string",
             "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the choice away while there is one: `value` becomes an empty text, or `values` an empty list. Give it where the field may be left empty."
           }
         },
         "value": [
@@ -15732,6 +15786,12 @@
             "web"
           ],
           "note": "A comma typed while an input method composes a syllable makes one tag, with that syllable, once the composition ends. A comma inside what it ends with stays in the text."
+        },
+        "leavesKeysToInputMethod": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "While an input method composes, Enter, Escape and the arrow keys are its own: no tag is made, and the list of suggestions stays open and where it was."
         }
       },
       "differences": [
@@ -16432,6 +16492,12 @@
             "kotlin-compose"
           ],
           "note": "While an input method composes, Enter and Escape are its own: nothing is submitted, and Escape does not reach what is around the field. Once the composition is over they are the field's again."
+        },
+        "submitsWithReturn": {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "note": "The return key calls `onSubmit` of a one-line field also when the app names no action for the keyboard, which is then the system's \"done\". An action the app names stays."
         }
       }
     },
@@ -16951,6 +17017,10 @@
           "error": {
             "type": "string",
             "description": "Says what is wrong with the time. A failing check shows its message here instead."
+          },
+          "clearable": {
+            "type": "boolean",
+            "description": "Puts a control in the field that takes the time away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
           }
         },
         "value": "value",

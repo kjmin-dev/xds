@@ -13,5 +13,7 @@ export const view: View<"TimePicker"> = ({ props }) => (
     description={props.description}
     error={fieldError(props)}
     disabled={props.disabled}
+    clearable={props.clearable}
+    onClear={() => props.setValue("")}
   />
 );

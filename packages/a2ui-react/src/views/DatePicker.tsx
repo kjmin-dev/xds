@@ -14,5 +14,7 @@ export const view: View<"DatePicker"> = ({ props }) => (
     previousLabel={props.previousLabel}
     nextLabel={props.nextLabel}
     disabled={props.disabled}
+    clearable={props.clearable}
+    onClear={() => props.setValue("")}
   />
 );

@@ -710,8 +710,11 @@ function typeScript(
     for (const value of boundOf(entry)) {
       const bound = props[value];
       if (!bound) throw new CatalogError(`${component.name}: no prop ${value}`);
+      // A range has no empty form, as a text or a list has: a field that takes it away writes
+      // nothing, which removes the path.
+      const none = "clearable" in props && bound.type === "dateRange" ? " | undefined" : "";
       extra.push(
-        `    set${capitalized(value)}: (value: ${resolved(bound, "CatalogIcon")}) => void;`,
+        `    set${capitalized(value)}: (value: ${resolved(bound, "CatalogIcon")}${none}) => void;`,
       );
     }
     if (entry.checks)

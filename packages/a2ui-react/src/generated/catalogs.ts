@@ -1053,6 +1053,14 @@ export const CORE_CATALOG: CatalogDocument = {
                       },
                       "description": {
                         "$ref": "common_types.json#/$defs/DynamicString"
+                      },
+                      "disabled": {
+                        "$ref": "common_types.json#/$defs/DynamicBoolean",
+                        "description": "Shows the option without letting the person choose it."
+                      },
+                      "group": {
+                        "$ref": "common_types.json#/$defs/DynamicString",
+                        "description": "The heading the option is listed under, with the others that name it."
                       }
                     },
                     "required": [
@@ -1090,6 +1098,10 @@ export const CORE_CATALOG: CatalogDocument = {
             "values": {
               "$ref": "common_types.json#/$defs/DynamicStringList",
               "description": "The values of the chosen options of a combobox with `multiple`, in the options' order. Bind it to a path, which the combobox writes."
+            },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the choice away while there is one: `value` becomes an empty text, or `values` an empty list. Give it where the field may be left empty."
             },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
@@ -1261,6 +1273,10 @@ export const CORE_CATALOG: CatalogDocument = {
               "$ref": "common_types.json#/$defs/DynamicString",
               "description": "Names the button that shows the next month."
             },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the day away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
+            },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
@@ -1347,6 +1363,10 @@ export const CORE_CATALOG: CatalogDocument = {
               "$ref": "common_types.json#/$defs/DynamicString",
               "description": "Names the button that closes the calendar. Only some clients use it: Names the button at the bottom of the touch sheet that closes it; `Done` unless it is given. The popup has no such button."
             },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the range away while there is one: nothing is at the path of `value` then. Give it where the field may be left empty."
+            },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
@@ -1399,6 +1419,10 @@ export const CORE_CATALOG: CatalogDocument = {
             },
             "error": {
               "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the day and the time away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
             },
             "size": {
               "type": "string",
@@ -2748,6 +2772,10 @@ export const CORE_CATALOG: CatalogDocument = {
                   },
                   "description": {
                     "$ref": "common_types.json#/$defs/DynamicString"
+                  },
+                  "disabled": {
+                    "$ref": "common_types.json#/$defs/DynamicBoolean",
+                    "description": "Shows the option without letting the person choose it."
                   }
                 },
                 "required": [
@@ -3063,6 +3091,14 @@ export const CORE_CATALOG: CatalogDocument = {
                       },
                       "description": {
                         "$ref": "common_types.json#/$defs/DynamicString"
+                      },
+                      "disabled": {
+                        "$ref": "common_types.json#/$defs/DynamicBoolean",
+                        "description": "Shows the option without letting the person choose it."
+                      },
+                      "group": {
+                        "$ref": "common_types.json#/$defs/DynamicString",
+                        "description": "The heading the option is listed under, with the others that name it."
                       }
                     },
                     "required": [
@@ -3096,6 +3132,10 @@ export const CORE_CATALOG: CatalogDocument = {
             "error": {
               "$ref": "common_types.json#/$defs/DynamicString",
               "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+            },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the choice away while there is one: `value` becomes an empty text, or `values` an empty list. Give it where the field may be left empty."
             },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
@@ -4342,6 +4382,10 @@ export const CORE_CATALOG: CatalogDocument = {
             "error": {
               "$ref": "common_types.json#/$defs/DynamicString",
               "description": "Says what is wrong with the time. A failing check shows its message here instead."
+            },
+            "clearable": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Puts a control in the field that takes the time away while there is one: `value` becomes an empty text. Give it where the field may be left empty."
             },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
@@ -5868,6 +5912,8 @@ export type ResolvedProps = {
     value?: string;
     label?: string;
     description?: string;
+    disabled?: boolean;
+    group?: string;
   }[];
     value?: string;
     placeholder?: string;
@@ -5875,6 +5921,7 @@ export type ResolvedProps = {
     error?: string;
     emptyLabel?: string;
     values?: string[];
+    clearable?: boolean;
     disabled?: boolean;
     multiple?: boolean;
     setValue: (value: string) => void;
@@ -5917,6 +5964,7 @@ export type ResolvedProps = {
     error?: string;
     previousLabel?: string;
     nextLabel?: string;
+    clearable?: boolean;
     disabled?: boolean;
     setValue: (value: string) => void;
     isValid?: boolean;
@@ -5937,8 +5985,9 @@ export type ResolvedProps = {
     previousLabel?: string;
     nextLabel?: string;
     doneLabel?: string;
+    clearable?: boolean;
     disabled?: boolean;
-    setValue: (value: { start: string; end: string }) => void;
+    setValue: (value: { start: string; end: string } | undefined) => void;
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
@@ -5951,6 +6000,7 @@ export type ResolvedProps = {
     placeholder?: string;
     description?: string;
     error?: string;
+    clearable?: boolean;
     size?: "sm" | "md";
     disabled?: boolean;
     use24Hour?: boolean;
@@ -6265,6 +6315,7 @@ export type ResolvedProps = {
     value?: string;
     label?: string;
     description?: string;
+    disabled?: boolean;
   }[];
     value?: string;
     error?: string;
@@ -6335,12 +6386,15 @@ export type ResolvedProps = {
     value?: string;
     label?: string;
     description?: string;
+    disabled?: boolean;
+    group?: string;
   }[];
     value?: string;
     values?: string[];
     placeholder?: string;
     description?: string;
     error?: string;
+    clearable?: boolean;
     disabled?: boolean;
     multiple?: boolean;
     setValue: (value: string) => void;
@@ -6632,6 +6686,7 @@ export type ResolvedProps = {
     placeholder?: string;
     description?: string;
     error?: string;
+    clearable?: boolean;
     disabled?: boolean;
     setValue: (value: string) => void;
     isValid?: boolean;

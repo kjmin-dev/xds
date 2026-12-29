@@ -234,7 +234,7 @@ fun TagInput(
                             }
                         }
                         .onPreviewKeyEvent { event ->
-                            if (edit.composes(event)) return@onPreviewKeyEvent true
+                            if (edit.composes(event, StepKeys)) return@onPreviewKeyEvent true
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (event.key) {
                                 Key.DirectionDown, Key.DirectionUp -> {

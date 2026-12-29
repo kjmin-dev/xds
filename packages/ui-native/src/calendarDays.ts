@@ -128,13 +128,48 @@ export function localDay(now: Date): IsoDate {
 
 // ---------------------------------------------------------------- names
 
+/** `tag` with its days in the Gregorian calendar, whichever it names itself. */
+function inGregorian(tag: string): string {
+  const [language = tag, keywords = ""] = tag.split("-u-");
+  const others = keywords.replace(/(^|-)ca(-[a-z\d]{3,8})+/i, "").replace(/^-/, "");
+  return [`${language}-u-ca-gregory`, others].filter(Boolean).join("-");
+}
+
+const gridLocales = new Map<string, string | undefined>();
+
+/**
+ * The locale that names the days and the months: `locale`, or the device's where there is none.
+ * The grid is of Gregorian months, so a locale that writes days in a calendar of other months, as
+ * Persian does on iOS, writes them in the Gregorian one here. One that only counts other years, as
+ * Thai does, keeps its own.
+ *
+ * Which calendar a locale has is told by the month it writes: Hermes does not say its name on iOS.
+ * There it also passes over the `calendar` option, and on Android it takes the names of the months
+ * from the locale's calendar in spite of it, so the calendar is in the tag.
+ */
+export function gridLocale(locale?: string): string | undefined {
+  const own = new Intl.DateTimeFormat(locale).resolvedOptions().locale;
+  if (!gridLocales.has(own)) {
+    const gregorian = inGregorian(own);
+    const month = (tag: string) =>
+      new Intl.DateTimeFormat(tag, { month: "numeric", timeZone: "UTC" }).format(
+        noon("2026-03-10"),
+      );
+    gridLocales.set(own, month(own) === month(gregorian) ? undefined : gregorian);
+  }
+  return gridLocales.get(own) ?? locale;
+}
+
 const mediumFormatters = new Map<string | undefined, Intl.DateTimeFormat>();
 
 /** Cached UTC medium-style formatter for `locale` (or the device's default locale). */
 export function mediumFormatter(locale?: string): Intl.DateTimeFormat {
   let formatter = mediumFormatters.get(locale);
   if (formatter === undefined) {
-    formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+    formatter = new Intl.DateTimeFormat(gridLocale(locale), {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
     mediumFormatters.set(locale, formatter);
   }
   return formatter;
@@ -170,7 +205,7 @@ export type CalendarNames = {
 
 /** The calendar's names in `locale`, or in the device's. */
 export function calendarNames(locale?: string): CalendarNames {
-  const resolved = new Intl.DateTimeFormat(locale).resolvedOptions().locale;
+  const resolved = new Intl.DateTimeFormat(gridLocale(locale)).resolvedOptions().locale;
   const firstDay = firstWeekday(resolved);
   const month = new Intl.DateTimeFormat(resolved, {
     year: "numeric",

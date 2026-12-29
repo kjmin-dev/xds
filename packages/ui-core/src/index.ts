@@ -777,6 +777,7 @@ export {
   type TableCellEdit,
   type TableColumn,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   type TableFilter,
   type TableRow,
@@ -790,6 +791,9 @@ export {
   toggleTableRowSelection,
   type VisibleTableColumn,
   visibleTableColumns,
+  pressesTableRow,
+  tablePressColumn,
+  type TableCell,
 } from "./table.ts";
 export {
   measureTabIndicator,

@@ -5,11 +5,13 @@ use acme_tokens as tokens;
 use nsh_core::prelude::*;
 
 use super::{for_pointer, section_card};
+use crate::components::buttons::{ControlSize, button};
 use crate::components::data_nav::{
     Breadcrumb, BreadcrumbItem, Pagination, Sidebar, SidebarItem, SidebarSection, Splitter,
     SplitterPanel, StepItem, Steps, TabItem, Table, TableColumn, TableRow, Tabs, TreeNode,
     TreeView,
 };
+use crate::components::feedback::{Badge, BadgeTone};
 use crate::components::typography::text as acme_text;
 use crate::theme::theme;
 
@@ -87,6 +89,39 @@ pub(super) fn render() -> AnyElement {
     .sticky_first_column(true)
     .resizable_columns(true);
 
+    // Rows to press, whose state and action the app draws.
+    let services = Table::new(
+        [
+            TableColumn::new("name", "Service"),
+            TableColumn::new("state", "State").custom(true),
+            TableColumn::new("action", "Action")
+                .custom(true)
+                .min_width(120.0),
+        ],
+        [
+            ["Gateway", "Running", ""],
+            ["Mail", "Stopped", ""],
+            ["Search", "Failing", ""],
+        ]
+        .map(|cells| TableRow::new(cells[0], cells)),
+    )
+    .label("Services")
+    .on_row_press(|_| {})
+    .render_cell(|cell| {
+        if cell.column == "state" {
+            let tone = match cell.value.as_str() {
+                "Running" => BadgeTone::Success,
+                "Failing" => BadgeTone::Danger,
+                _ => BadgeTone::Neutral,
+            };
+            Badge::new(cell.value).tone(tone).dot(true).into_element()
+        } else {
+            button("Restart")
+                .control_size(ControlSize::Sm)
+                .into_element()
+        }
+    });
+
     let tree = TreeView::new(vec![
         TreeNode::new("root", "crates")
             .icon(tokens::Icon::Folder)
@@ -109,7 +144,7 @@ pub(super) fn render() -> AnyElement {
     if pointer {
         body = body.child(sidebar).child(splitter);
     }
-    body = body.child(table).child(wide);
+    body = body.child(table).child(wide).child(services);
     if pointer {
         body = body.child(tree);
     }

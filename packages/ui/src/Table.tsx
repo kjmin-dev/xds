@@ -13,19 +13,23 @@ import {
   keepScrollInReach,
   nextSort,
   paginatedTableRows,
+  pressesTableRow,
   rootAttributes,
   rootPart,
   setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCell,
   type TableCellEdit,
   type TableFilter,
   type TableRow,
   type TableSort,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   tableFilterValue,
+  tablePressColumn,
   tableSelectAllState,
   toggleAllTableRows,
   toggleExpandedRow,
@@ -37,6 +41,7 @@ import {
   Fragment,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
@@ -50,6 +55,7 @@ import { useVirtualRows } from "./virtual-rows.ts";
 
 export type {
   SortDirection,
+  TableCell,
   TableCellEdit,
   TableColumn,
   TableFilter,
@@ -76,6 +82,13 @@ export type TableProps = TableBaseProps &
     onHiddenColumnsChange?: (keys: string[]) => void;
     /** Called when an inline cell edit is committed. */
     onCellEdit?: (edit: TableCellEdit) => void;
+    /**
+     * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+     * not press the row.
+     */
+    renderCell?: (cell: TableCell) => ReactNode;
+    /** Makes each row one to press, with a button named by its first text, and gets its id. */
+    onRowPress?: (id: string) => void;
   };
 
 const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
@@ -117,6 +130,8 @@ export function Table(props: TableProps) {
     onFiltersChange,
     onHiddenColumnsChange,
     onCellEdit,
+    renderCell,
+    onRowPress,
     className,
     style,
   } = props;
@@ -146,6 +161,7 @@ export function Table(props: TableProps) {
   const activeHiddenColumns = hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns;
 
   const visibleColumns = visibleTableColumns(columns, activeHiddenColumns);
+  const pressColumn = onRowPress ? tablePressColumn(visibleColumns, editable) : undefined;
   const filteredRows = filterTableRows(rows, columns, activeFilters);
   const activePage = page ?? internalPage;
   const paged = paginatedTableRows(filteredRows, activePage, pageSize, totalRows);
@@ -265,7 +281,18 @@ export function Table(props: TableProps) {
         <tr
           aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
           aria-selected={selectable ? isSelected : undefined}
-          className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+          className={classes(
+            TABLE_PARTS.row,
+            isSelected && TABLE_PARTS.rowSelected,
+            pressColumn !== undefined && TABLE_PARTS.rowPressable,
+          )}
+          onClick={
+            pressColumn === undefined
+              ? undefined
+              : (event) => {
+                  if (pressesTableRow(event.currentTarget, event.nativeEvent)) onRowPress?.(row.id);
+                }
+          }
         >
           {expandable && (
             <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
@@ -296,6 +323,10 @@ export function Table(props: TableProps) {
           {visibleColumns.map(({ column, index }) => {
             const cellValue = row.cells[index] ?? "";
             const isEditable = tableColumnHas(column, "editable", editable);
+            const content =
+              column.custom && renderCell
+                ? renderCell({ rowId: row.id, column: column.key, value: cellValue })
+                : row.cells[index];
             const isEditing =
               isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === column.key;
             return (
@@ -333,8 +364,16 @@ export function Table(props: TableProps) {
                   >
                     {cellValue}
                   </button>
+                ) : column.key === pressColumn ? (
+                  <button
+                    type="button"
+                    className={TABLE_PARTS.rowBtn}
+                    onClick={() => onRowPress?.(row.id)}
+                  >
+                    {content}
+                  </button>
                 ) : (
-                  row.cells[index]
+                  content
                 )}
               </td>
             );
@@ -410,14 +449,14 @@ export function Table(props: TableProps) {
             )}
             {visibleColumns.map(({ column }) => {
               const direction = columnSort(sort, column.key);
-              const width = columnWidths[column.key];
+              const width = tableColumnStyle(column, columnWidths[column.key]);
               return (
                 <th
                   key={column.key}
                   scope="col"
                   aria-sort={direction}
                   className={classes(TABLE_PARTS.header, column.align === "end" && TABLE_PARTS.end)}
-                  style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+                  style={width && { width: width.width, minWidth: width["min-width"] }}
                 >
                   {column.sortable ? (
                     <button

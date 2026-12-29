@@ -327,7 +327,7 @@ const COMPONENTS = {
 // with another type, or requires one the data may leave out, with the names of those props.
 // It has to be empty.
 type Misfit<N extends ComponentName> = Misfits<
-  Camelized<Components<Drawn, Drawn>[N]>,
+  Camelized<Components<Drawn, Drawn, Drawn>[N]>,
   Taken<(typeof COMPONENTS)[N]>
 >;
 ({}) satisfies { [N in ComponentName as [Misfit<N>] extends [never] ? never : N]: Misfit<N> };

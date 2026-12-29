@@ -3,6 +3,7 @@ import {
   // keep-sorted start case=no ignore_prefixes=type
   Avatar,
   Badge,
+  Button,
   Card,
   Divider,
   Icon,
@@ -79,6 +80,23 @@ function fileRows(sort: TableSort) {
     cells: [file.name, file.owner, file.shownSize, file.shownModified],
   }));
 }
+
+const SERVICE_COLUMNS: TableColumn[] = [
+  { key: "name", label: "Service" },
+  { key: "state", label: "State", custom: true, minWidth: 120 },
+  { key: "action", label: "Action", custom: true, minWidth: 120 },
+];
+
+const SERVICES: TableRow[] = [
+  { id: "gateway", cells: ["Gateway", "Running", ""] },
+  { id: "mail", cells: ["Mail", "Stopped", ""] },
+  { id: "search", cells: ["Search", "Failing", ""] },
+];
+
+const SERVICE_TONES: Record<string, "success" | "danger" | "neutral"> = {
+  Running: "success",
+  Failing: "danger",
+};
 
 const DATAGRID_COLUMNS: TableColumn[] = [
   { key: "name", label: "Name", hideable: false },
@@ -188,6 +206,20 @@ export function ListSection({
         editable
         onCellEdit={handleCellEdit}
         empty="No matching files."
+      />
+      {/* Rows to press, whose state and action the app draws. */}
+      <Table
+        label="Services"
+        columns={SERVICE_COLUMNS}
+        rows={SERVICES}
+        onRowPress={() => {}}
+        renderCell={({ column, value }) =>
+          column === "state" ? (
+            <Badge tone={SERVICE_TONES[value] ?? "neutral"} dot label={value} />
+          ) : (
+            <Button size="sm" label="Restart" onPress={() => {}} />
+          )
+        }
       />
       {/* Its rows scroll under the header, and its columns past the first. */}
       <Table

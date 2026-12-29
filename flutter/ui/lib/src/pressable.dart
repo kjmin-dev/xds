@@ -12,6 +12,7 @@ class Pressable extends StatefulWidget {
     this.radius,
     this.minTarget = true,
     this.alignment = AlignmentDirectional.centerStart,
+    this.excludeFromSemantics = false,
   });
 
   final VoidCallback? onPressed;
@@ -20,6 +21,9 @@ class Pressable extends StatefulWidget {
   final BorderRadius? radius;
   final bool minTarget;
   final AlignmentGeometry alignment;
+
+  /// Leaves saying that this can be pressed to a part of what it holds.
+  final bool excludeFromSemantics;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -49,6 +53,7 @@ class _PressableState extends State<Pressable> {
     return FocusableActionDetector(
       enabled: enabled,
       focusNode: widget.focusNode,
+      includeFocusSemantics: !widget.excludeFromSemantics,
       mouseCursor: enabled
           ? SystemMouseCursors.click
           : SystemMouseCursors.basic,
@@ -64,6 +69,7 @@ class _PressableState extends State<Pressable> {
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: widget.excludeFromSemantics,
         onTap: widget.onPressed,
         onTapDown: enabled ? (_) => setState(() => pressed = true) : null,
         onTapUp: enabled ? (_) => setState(() => pressed = false) : null,

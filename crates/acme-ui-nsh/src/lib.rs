@@ -196,6 +196,7 @@ pub use components::data_nav::Steps;
 pub use components::data_nav::StepsLayout;
 pub use components::data_nav::TabItem;
 pub use components::data_nav::Table;
+pub use components::data_nav::TableCell;
 pub use components::data_nav::TableCellEdit;
 pub use components::data_nav::TableColumn;
 pub use components::data_nav::TableData;

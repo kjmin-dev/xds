@@ -362,7 +362,10 @@ function extractVueExtras(filePath: string): { emits: Set<string>; slots: Set<st
       emits.add(`update:${name}`);
     }
   }
-  for (const match of source.matchAll(/<slot(?:\s+name="([^"]+)")?/g)) {
+  for (const match of source.matchAll(
+    // A directive that decides whether it is drawn comes before its name.
+    /<slot(?:\s+v-(?:if|else-if)="[^"]*")?(?:\s+name="([^"]+)")?/g,
+  )) {
     slots.add(match[1] ?? "children");
   }
   return { emits, slots };

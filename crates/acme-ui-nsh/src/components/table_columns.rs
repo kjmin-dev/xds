@@ -60,7 +60,8 @@ fn column_mins(columns: &[TableColumn], rows: &[TableRow]) -> HashMap<SharedStri
             let body = widest * t.typography.body.size / 10.0;
             let header = word_width(&column.label) * t.typography.label.size / 10.0;
             let min = body.max(header).ceil() + t.space.s3;
-            (column.id.clone(), min.max(MIN_WIDTH))
+            let least = MIN_WIDTH.max(column.min_width.unwrap_or(0.0));
+            (column.id.clone(), min.max(least))
         })
         .collect()
 }

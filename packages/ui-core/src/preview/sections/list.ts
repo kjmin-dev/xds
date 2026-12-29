@@ -83,6 +83,17 @@ const RELEASES = Array.from({ length: 30 }, (_, index) => ({
   cells: [`1.${29 - index}.0`, `Week ${index + 1}`, "Stable", String((index + 1) * 120)],
 }));
 
+const SERVICE_TONES: Record<string, "success" | "danger" | "neutral"> = {
+  Running: "success",
+  Failing: "danger",
+};
+
+const SERVICES = [
+  { id: "gateway", cells: ["Gateway", "Running", ""] },
+  { id: "mail", cells: ["Mail", "Stopped", ""] },
+  { id: "search", cells: ["Search", "Failing", ""] },
+] as const;
+
 export const list = () => [
   ui.Table({
     label: "Files",
@@ -103,6 +114,21 @@ export const list = () => [
     rows: RELEASES,
     stickyHeader: true,
     stickyFirstColumn: true,
+  }),
+  // Rows to press, whose state and action the app draws.
+  ui.Table({
+    label: "Services",
+    columns: [
+      { key: "name", label: "Service" },
+      { key: "state", label: "State", custom: true },
+      { key: "action", label: "Action", custom: true, minWidth: 120 },
+    ],
+    rows: SERVICES,
+    onRowPress: keep,
+    renderCell: (_, { column, value }) =>
+      column === "state"
+        ? ui.Badge({ tone: SERVICE_TONES[value] ?? "neutral", dot: true }, value)
+        : ui.Button({ size: "sm", onPress: keep }, "Restart"),
   }),
   ui.Card(
     { flush: true },

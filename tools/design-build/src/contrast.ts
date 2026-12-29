@@ -534,7 +534,8 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("tab-bar.text-selected", ["tab-bar.background"], TEXT),
   ],
   table: [
-    ...on("table.text", ["table.background"], TEXT),
+    // On the second a row that is selected or pressed.
+    ...on("table.text", ["table.background", "table.header-background"], TEXT),
     // The cell of an empty table.
     ...on("text.secondary", ["table.background"], TEXT),
     ...on("table.header-text", ["table.header-background"], TEXT),

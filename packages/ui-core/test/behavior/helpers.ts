@@ -5,7 +5,8 @@ import { cdp, type Locator, page, userEvent } from "vitest/browser";
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const MAC_WEBKIT =
+/** Safari on a Mac, which has keys of its own for moving the focus and the caret. */
+export const MAC_WEBKIT =
   typeof navigator !== "undefined" &&
   /Mac/i.test(navigator.platform) &&
   /AppleWebKit/.test(navigator.userAgent) &&

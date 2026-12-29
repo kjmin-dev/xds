@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { tab } from "./helpers.ts";
+import { MAC_WEBKIT, tab } from "./helpers.ts";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const find = () => page.getByRole("textbox", { name: "Find" });
@@ -86,6 +86,8 @@ export function describeToolbar(mount: Mount) {
       expect(input.selectionStart).toBe(2);
       await userEvent.keyboard("{Home}");
       await expect.element(find()).toHaveFocus();
+      // On a Mac, Home scrolls in Safari and moves no caret: it is only left to the field there.
+      if (MAC_WEBKIT) input.setSelectionRange(0, 0);
       expect(input.selectionStart).toBe(0);
       // At the start Left moves no caret, and goes on to the control before.
       await userEvent.keyboard("{ArrowLeft}");

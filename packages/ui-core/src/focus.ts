@@ -39,25 +39,30 @@ export function trackPointerFocus(): void {
 
 /**
  * The element focus should return to when an overlay without a Zag trigger closes: the focused
- * control, or—when a browser like WebKit left focus on `document.body` after a pointer click—the
- * control pressed moments before.
+ * control, or the control pressed moments before where the browser did not give it the focus. Safari
+ * focuses no `<button>` on a click. It leaves the focus on `document.body`, or gives it to the
+ * closest element around the button that takes it, such as the dialog the button is in.
  */
 export function captureFocusOrigin(exclude?: Element | null): HTMLElement | null {
   if (typeof document === "undefined") return null;
-  const active = document.activeElement;
-  if (
+  const { activeElement: active, body, documentElement } = document;
+  const focused =
     active instanceof HTMLElement &&
-    active !== document.body &&
-    active !== document.documentElement &&
+    active !== body &&
+    active !== documentElement &&
     !exclude?.contains(active)
-  ) {
-    return active;
-  }
+      ? active
+      : null;
   if (Date.now() - lastPointerAt < 1000) {
     const control = lastPointerControl?.deref();
-    if (control?.isConnected && !exclude?.contains(control)) return control;
+    if (
+      control?.isConnected &&
+      !exclude?.contains(control) &&
+      (!focused || focused.contains(control))
+    )
+      return control;
   }
-  return null;
+  return focused;
 }
 
 /**

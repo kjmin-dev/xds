@@ -5,6 +5,7 @@ import {
   fromTheApp,
   hiddenFromAssistiveTechnology,
   holdsFocus,
+  pressAsInSafari,
   tab,
   takesPress,
   wait,
@@ -116,6 +117,21 @@ export function describeAlertDialog(mount: Mount) {
       await userEvent.keyboard("{Escape}");
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(opener).toHaveFocus();
+    });
+
+    // behavior: AlertDialog.holdsFocus
+    test("over a dialog the focus returns to the button pressed, which had none in Safari", async () => {
+      await mount("alert-dialog");
+      await page.getByRole("button", { name: "Edit project" }).click();
+      const dialog = page.getByRole("dialog", { name: "Project settings" });
+      const discard = page.getByRole("button", { name: "Discard", exact: true });
+      await expect.element(dialog).toHaveFocus();
+      await pressAsInSafari(discard);
+      const alert = page.getByRole("alertdialog", { name: "Discard changes?" });
+      await expect.element(alert.getByRole("button", { name: "Keep editing" })).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(alert).not.toBeInTheDocument();
+      await expect.element(discard).toHaveFocus();
     });
 
     // behavior: AlertDialog.waitsWhileLoading

@@ -106,6 +106,17 @@ export function holdFrames(): () => void {
 export const pressOutside = () =>
   userEvent.click(document.documentElement, { position: { x: 4, y: 4 } });
 
+/**
+ * Presses a button as in Safari, which gives it no focus: the focus stays on the closest element
+ * around it that takes one, such as the dialog it is in. Every browser of these tests does so for a
+ * press whose `mousedown` is prevented.
+ */
+export async function pressAsInSafari(button: Locator): Promise<void> {
+  const element = button.element();
+  element.addEventListener("mousedown", (event) => event.preventDefault(), { once: true });
+  await button.click();
+}
+
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);
 

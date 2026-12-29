@@ -1,0 +1,1 @@
+- **Dialog, AlertDialog, CommandPalette, Drawer, Lightbox and Tour** — In Safari, one that a button inside a Dialog opened gives the focus back to that button as it closes. It went to the dialog around it, since Safari gives a pressed button no focus, and a person on the keyboard started again from the top.

@@ -14,6 +14,7 @@ import 'icon.dart';
 import 'labels.dart';
 import 'modals.dart';
 import 'overlay_scope.dart';
+import 'picker_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';

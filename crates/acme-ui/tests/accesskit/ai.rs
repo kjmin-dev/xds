@@ -1018,7 +1018,18 @@ pub fn check(harness: &mut Harness) {
     check_vote(harness);
 }
 
-/// Code with its lines numbered at the top of the window, over a message.
+/// What the messages under the code say. So many that the order they are copied in is not the right
+/// one by chance.
+const SAID: [&str; 6] = [
+    "Two of the checks failed.",
+    "The server was full.",
+    "Try it again.",
+    "It passed.",
+    "Shall I merge it?",
+    "Done.",
+];
+
+/// Code with its lines numbered at the top of the window, over the messages.
 struct Selectable;
 
 impl Render for Selectable {
@@ -1033,11 +1044,9 @@ impl Render for Selectable {
                     .show_line_numbers(true)
                     .h(px(200.0)),
             )
-            .child(Message::new(
-                "answer",
-                MessageRole::Assistant,
-                "Two of the checks failed.",
-            ))
+            .children(SAID.iter().enumerate().map(|(index, &text)| {
+                Message::new(format!("message-{index}"), MessageRole::Assistant, text)
+            }))
     }
 }
 
@@ -1067,13 +1076,23 @@ fn code_and_the_text_of_a_message_are_selected(cx: &mut Harness) {
     // behavior: Message.selectsText
     cx.settle(window, 2);
     let tree = cx.tree(window);
-    let text = all_nodes(&tree)
+    let texts: Vec<_> = all_nodes(&tree)
         .into_iter()
-        .find(|node| node.role() == Role::Paragraph)
-        .expect("the text is in the tree");
-    let y = f32::from(middle(cx, window, &text).y);
+        .filter(|node| node.role() == Role::Paragraph)
+        .map(|node| f32::from(middle(cx, window, &node).y))
+        .collect();
+    assert_eq!(texts.len(), SAID.len());
     assert_eq!(
-        dragged(cx, window, (16.0, y), (edge, y)),
-        "Two of the checks failed."
+        dragged(cx, window, (16.0, texts[0]), (edge, texts[0])),
+        SAID[0]
+    );
+    // On to the next ones, in the order they are read, and without the others of the window.
+    assert_eq!(
+        dragged(cx, window, (20.0, texts[0]), (edge, texts[5])),
+        SAID.join("\n")
+    );
+    assert_eq!(
+        dragged(cx, window, (20.0, texts[1]), (edge, texts[3])),
+        SAID[1..=3].join("\n")
     );
 }

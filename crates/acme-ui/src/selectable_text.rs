@@ -92,6 +92,16 @@ fn selected_areas(
     areas
 }
 
+/// Where a text comes among those of its window: from the top, then from the left. Without an order
+/// a selection over two texts takes in every other one of the window, and copies them in any order.
+/// The position is one a cached view keeps too, which a count of what is painted is not.
+fn reading_order(bounds: Bounds<Pixels>) -> u64 {
+    // Above the window there are texts too, once it is scrolled.
+    let from_edge =
+        |at: Pixels| u64::from((f32::from(at).round() as i32).cast_unsigned() ^ (1 << 31));
+    from_edge(bounds.top()) << 32 | from_edge(bounds.left())
+}
+
 impl Element for Run {
     type RequestLayoutState = TextSelectionHandle;
     type PrepaintState = ();
@@ -139,6 +149,7 @@ impl Element for Run {
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
         let registration = TextSelectionRegistration::new(hitbox, bounds)
             .with_text_bounds(vec![bounds])
+            .with_document_order(reading_order(bounds))
             .with_rendered_element(handle, window, cx);
         handle.register(registration, window, cx);
     }

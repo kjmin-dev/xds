@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { loadLocales, validateLocales } from "./locales.ts";
@@ -13,7 +14,11 @@ test("design/locales.json matches design/components.json and validates cleanly",
   );
   assert.equal(catalog.entries.find((entry) => entry.tag === "ar")?.direction, "rtl");
   assert.equal(catalog.entries.find((entry) => entry.tag === "ko")?.direction, "ltr");
-  assert.equal(catalog.keys.length, 97);
+  const { labels } = JSON.parse(await readFile(join(root, "design/components.json"), "utf8"));
+  assert.deepEqual(
+    catalog.keys,
+    Object.keys(labels).filter((key) => !key.startsWith("$")),
+  );
 });
 
 test("validateLocales rejects missing placeholders or mismatched English defaults", () => {

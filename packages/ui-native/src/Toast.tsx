@@ -9,10 +9,15 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDefaults } from "./defaults.ts";
 import { settledSpring, useAnimated, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors, useTheme } from "./theme.ts";
+import { type Colors, themed, useColors, useTheme } from "./theme.ts";
+import type { ToastTone } from "./toast-queue.ts";
+import { ToneMark } from "./tone-mark.tsx";
+
+export type { ToastTone } from "./toast-queue.ts";
 
 export type ToastProps = {
   /** The toast does not close itself: this decides. */
@@ -20,6 +25,11 @@ export type ToastProps = {
   /** Called when the time is up, and after the action was chosen. */
   onClose: () => void;
   message: string;
+  /**
+   * What it reports: each tone but `neutral`, the default, puts its own mark before the message.
+   * A screen reader reads the message alone, so say there what went wrong.
+   */
+  tone?: ToastTone | undefined;
   /** One thing to do about the message, such as undoing it. */
   action?: { label: string; onPress: () => void };
   /** How long the toast stays, in milliseconds. 0 keeps it until `open` is false. */
@@ -28,12 +38,30 @@ export type ToastProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+const MARK_COLOR: Record<Exclude<ToastTone, "neutral">, (colors: Colors) => string> = {
+  info: (colors) => colors.toastInfo,
+  success: (colors) => colors.toastSuccess,
+  warning: (colors) => colors.toastWarning,
+  danger: (colors) => colors.toastDanger,
+};
+
 /**
  * A short message about what just happened, which leaves on its own. It is drawn at the bottom
  * of its parent, inside the safe area: put it last in the view that fills the screen, outside
  * any SafeAreaView, which would add the same margins a second time.
  */
-export function Toast({ open, onClose, message, action, duration: given, style }: ToastProps) {
+export function Toast({
+  open,
+  onClose,
+  message,
+  tone: givenTone,
+  action,
+  duration: given,
+  style,
+}: ToastProps) {
+  const defaults = useDefaults("Toast");
+  const tone = givenTone ?? defaults.tone ?? "neutral";
+
   const styles = useStyles();
   const { motion, space } = useTheme();
   const duration = given ?? motion.duration.toast;
@@ -106,6 +134,14 @@ export function Toast({ open, onClose, message, action, duration: given, style }
         aria-live="polite"
         style={[styles.toast, { backgroundColor: colors.toastBackground }, style]}
       >
+        {tone !== "neutral" && (
+          <ToneMark
+            tone={tone}
+            color={MARK_COLOR[tone](colors)}
+            on={colors.toastBackground}
+            style={styles.mark}
+          />
+        )}
         <Text variant="detail" tone="inherit" style={[styles.message, { color: colors.toastText }]}>
           {message}
         </Text>
@@ -155,6 +191,10 @@ const useStyles = themed(({ radius, shadow, space, typography, size }) => {
     },
     message: {
       flexShrink: 1,
+    },
+    // Closer to its message than the action is.
+    mark: {
+      marginEnd: -space[1],
     },
     // As large as the smallest target. The margins take back what that adds, so the toast is as
     // tall as its message needs and the label ends where the padding does.

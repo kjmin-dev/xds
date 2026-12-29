@@ -4,11 +4,14 @@ import {
   type QueuedToast,
   queueToast,
   Text,
+  type ToastTone,
   // keep-sorted end
 } from "@acme/ui-native";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { View } from "react-native";
 import { Section, useLayout } from "./Section.tsx";
+
+const TONES = ["info", "success", "warning", "danger"] as const;
 
 // The reports the queue archives at once, one toast each.
 const REPORTS = ["weekly", "monthly", "yearly"] as const;
@@ -22,7 +25,7 @@ export function ToastSection({
   queued,
   setQueued,
 }: {
-  onOpenToast: () => void;
+  onOpenToast: (tone: ToastTone) => void;
   queued: readonly QueuedToast[];
   setQueued: Dispatch<SetStateAction<readonly QueuedToast[]>>;
 }) {
@@ -31,7 +34,10 @@ export function ToastSection({
   return (
     <Section title="Toast">
       <View style={layout.row}>
-        <Button label="Archive the report" onPress={() => onOpenToast()} />
+        <Button label="Archive the report" onPress={() => onOpenToast("neutral")} />
+        {TONES.map((tone) => (
+          <Button key={tone} size="sm" label={tone} onPress={() => onOpenToast(tone)} />
+        ))}
       </View>
       <View style={layout.row}>
         <Button
@@ -44,6 +50,7 @@ export function ToastSection({
                   queueToast(next, {
                     id: archived + index,
                     message: `The ${report} report is archived.`,
+                    tone: "success",
                   }),
                 current,
               ),

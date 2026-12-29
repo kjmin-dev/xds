@@ -296,6 +296,10 @@ final class ColorTokens {
     required this.toastBackground,
     required this.toastText,
     required this.toastAction,
+    required this.toastDanger,
+    required this.toastInfo,
+    required this.toastSuccess,
+    required this.toastWarning,
     required this.tooltipBackground,
     required this.tooltipText,
     required this.topBarBackground,
@@ -701,6 +705,11 @@ final class ColorTokens {
   final Color toastBackground;
   final Color toastText;
   final Color toastAction;
+  /// The marks of a toast's tones, which stand on an inverse surface.
+  final Color toastDanger;
+  final Color toastInfo;
+  final Color toastSuccess;
+  final Color toastWarning;
   final Color tooltipBackground;
   final Color tooltipText;
   /// The same as the page: the bar has no edge of its own.
@@ -1010,6 +1019,10 @@ final class ColorTokens {
     ColorToken.toastBackground => toastBackground,
     ColorToken.toastText => toastText,
     ColorToken.toastAction => toastAction,
+    ColorToken.toastDanger => toastDanger,
+    ColorToken.toastInfo => toastInfo,
+    ColorToken.toastSuccess => toastSuccess,
+    ColorToken.toastWarning => toastWarning,
     ColorToken.tooltipBackground => tooltipBackground,
     ColorToken.tooltipText => tooltipText,
     ColorToken.topBarBackground => topBarBackground,
@@ -1318,6 +1331,10 @@ final class ColorTokens {
     ('toast-background', toastBackground),
     ('toast-text', toastText),
     ('toast-action', toastAction),
+    ('toast-danger', toastDanger),
+    ('toast-info', toastInfo),
+    ('toast-success', toastSuccess),
+    ('toast-warning', toastWarning),
     ('tooltip-background', tooltipBackground),
     ('tooltip-text', tooltipText),
     ('top-bar-background', topBarBackground),
@@ -1627,6 +1644,10 @@ enum ColorToken {
   toastBackground,
   toastText,
   toastAction,
+  toastDanger,
+  toastInfo,
+  toastSuccess,
+  toastWarning,
   tooltipBackground,
   tooltipText,
   topBarBackground,
@@ -2370,6 +2391,10 @@ const defaultTheme = ThemeTokens(
     toastBackground: Color(0xFF18181C),
     toastText: Color(0xFFF5F5F7),
     toastAction: Color(0xFFA5B4FC),
+    toastDanger: Color(0xFFF97066),
+    toastInfo: Color(0xFF53B1FD),
+    toastSuccess: Color(0xFF47CD89),
+    toastWarning: Color(0xFFFDB022),
     tooltipBackground: Color(0xFF18181C),
     tooltipText: Color(0xFFF5F5F7),
     topBarBackground: Color(0xFFF5F5F7),
@@ -2676,6 +2701,10 @@ const defaultTheme = ThemeTokens(
     toastBackground: Color(0xFFF5F5F7),
     toastText: Color(0xFF18181C),
     toastAction: Color(0xFF4F46E5),
+    toastDanger: Color(0xFFB42318),
+    toastInfo: Color(0xFF175CD3),
+    toastSuccess: Color(0xFF067647),
+    toastWarning: Color(0xFFB54708),
     tooltipBackground: Color(0xFFF5F5F7),
     tooltipText: Color(0xFF18181C),
     topBarBackground: Color(0xFF0E0E11),
@@ -2982,6 +3011,10 @@ const defaultTheme = ThemeTokens(
     toastBackground: Color(0xFF18181C),
     toastText: Color(0xFFF5F5F7),
     toastAction: Color(0xFFA5B4FC),
+    toastDanger: Color(0xFFF97066),
+    toastInfo: Color(0xFF53B1FD),
+    toastSuccess: Color(0xFF47CD89),
+    toastWarning: Color(0xFFFDB022),
     tooltipBackground: Color(0xFF18181C),
     tooltipText: Color(0xFFF5F5F7),
     topBarBackground: Color(0xFFF5F5F7),
@@ -3288,6 +3321,10 @@ const defaultTheme = ThemeTokens(
     toastBackground: Color(0xFFF5F5F7),
     toastText: Color(0xFF18181C),
     toastAction: Color(0xFF4F46E5),
+    toastDanger: Color(0xFFB42318),
+    toastInfo: Color(0xFF175CD3),
+    toastSuccess: Color(0xFF067647),
+    toastWarning: Color(0xFFB54708),
     tooltipBackground: Color(0xFFF5F5F7),
     tooltipText: Color(0xFF18181C),
     topBarBackground: Color(0xFF0E0E11),

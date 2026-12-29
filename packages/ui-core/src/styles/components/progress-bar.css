@@ -1,0 +1,15 @@
+/*
+ * ProgressBar: drawn with the utilities of `progressBarClass` and `progressBarState`. This file
+ * holds only the motion of one of unknown length, `animate-[acme-progress-pass_...]`: a part two
+ * fifths of the bar wide comes in at one end and leaves at the other. From right to left it runs
+ * the other way.
+ */
+@keyframes acme-progress-pass {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}

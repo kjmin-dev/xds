@@ -19,6 +19,11 @@ export function Inputs() {
   const code = signal("");
   const tags = signal(["tsx", "nsh"]);
   const files = signal<UploadFile[]>([{ name: "tokens.json", size: 12480 }]);
+  const sent = signal<UploadFile[]>([
+    { name: "interview.mp4", size: 84_934_656, status: "uploading", progress: 0.6 },
+    { name: "notes.pdf", size: 184_320, status: "uploaded" },
+    { name: "scan.tiff", size: 52_428_800, status: "failed", error: "The connection was lost." },
+  ]);
   return (
     <SectionCard
       title="Inputs"
@@ -63,6 +68,12 @@ export function Inputs() {
         label="Attachments"
         files={files()}
         onFilesChange={(event) => files.set(event.value)}
+      />
+      <FileUpload
+        label="Being sent"
+        files={sent()}
+        multiple
+        onFilesChange={(event) => sent.set(event.value)}
       />
     </SectionCard>
   );

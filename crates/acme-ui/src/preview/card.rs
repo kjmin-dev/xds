@@ -134,7 +134,11 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                     labelled("progress", secondary, t, dir).child(
                         div()
                             .w(px(320.0))
-                            .child(ProgressBar::new(0.6).label("Upload")),
+                            .flex()
+                            .flex_col()
+                            .gap(px(t.space.s3))
+                            .child(ProgressBar::new(0.6).label("Upload"))
+                            .child(ProgressBar::new(None).label("Search")),
                     ),
                 )
                 .child(

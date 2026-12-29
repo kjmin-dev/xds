@@ -1,3 +1,8 @@
+import { type BannerTone, bannerIconPath } from "./banner.ts";
+
+/** What a toast reports: something that went well, that went wrong, or neither. */
+export type ToastTone = "neutral" | BannerTone;
+
 /** One thing the person can do about a toast's message, such as undoing it. */
 export type ToastAction = { label: string; onPress: () => void };
 
@@ -6,11 +11,32 @@ export type ToastBaseProps = {
   /** Whether the toast is shown. It never closes itself: this decides. */
   open: boolean;
   message: string;
+  /**
+   * What it reports: each tone but `neutral`, the default, puts its own mark before the message.
+   * Assistive technology reads the message alone, so say there what went wrong.
+   */
+  tone?: ToastTone;
   /** One thing the person can do about the message, such as undoing it. */
   action?: ToastAction;
   /** How long it stays, in milliseconds. 0 keeps it until it is closed. */
   duration?: number;
 };
+
+const TONE: Record<BannerTone, string> = {
+  info: "text-acme-toast-info",
+  success: "text-acme-toast-success",
+  warning: "text-acme-toast-warning",
+  danger: "text-acme-toast-danger",
+};
+
+/**
+ * The mark of a tone, a drawing of 24 by 24, and its class: the shapes of a Banner's, so that a
+ * tone looks the same in both and does not depend on its color. A neutral toast has none.
+ */
+export function toastMark(tone: ToastTone = "neutral"): { d: string; class: string } | undefined {
+  if (tone === "neutral") return undefined;
+  return { d: bannerIconPath(tone), class: `-me-2 size-acme-icon-md shrink-0 ${TONE[tone]}` };
+}
 
 export const TOAST_PARTS = {
   // `manual` popover: nothing but the component shows or hides it, and it does not close other

@@ -388,6 +388,11 @@ public struct ColorTokens: Sendable, Equatable {
     public let toastBackground: Color
     public let toastText: Color
     public let toastAction: Color
+    /// The marks of a toast's tones, which stand on an inverse surface.
+    public let toastDanger: Color
+    public let toastInfo: Color
+    public let toastSuccess: Color
+    public let toastWarning: Color
     public let tooltipBackground: Color
     public let tooltipText: Color
     /// The same as the page: the bar has no edge of its own.
@@ -696,6 +701,10 @@ public struct ColorTokens: Sendable, Equatable {
         toastBackground: Color,
         toastText: Color,
         toastAction: Color,
+        toastDanger: Color,
+        toastInfo: Color,
+        toastSuccess: Color,
+        toastWarning: Color,
         tooltipBackground: Color,
         tooltipText: Color,
         topBarBackground: Color,
@@ -1001,6 +1010,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.toastBackground = toastBackground
         self.toastText = toastText
         self.toastAction = toastAction
+        self.toastDanger = toastDanger
+        self.toastInfo = toastInfo
+        self.toastSuccess = toastSuccess
+        self.toastWarning = toastWarning
         self.tooltipBackground = tooltipBackground
         self.tooltipText = tooltipText
         self.topBarBackground = topBarBackground
@@ -1310,6 +1323,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .toastBackground: toastBackground
         case .toastText: toastText
         case .toastAction: toastAction
+        case .toastDanger: toastDanger
+        case .toastInfo: toastInfo
+        case .toastSuccess: toastSuccess
+        case .toastWarning: toastWarning
         case .tooltipBackground: tooltipBackground
         case .tooltipText: tooltipText
         case .topBarBackground: topBarBackground
@@ -1620,6 +1637,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("toast-background", toastBackground),
             ("toast-text", toastText),
             ("toast-action", toastAction),
+            ("toast-danger", toastDanger),
+            ("toast-info", toastInfo),
+            ("toast-success", toastSuccess),
+            ("toast-warning", toastWarning),
             ("tooltip-background", tooltipBackground),
             ("tooltip-text", tooltipText),
             ("top-bar-background", topBarBackground),
@@ -1930,6 +1951,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case toastBackground = "toast.background"
     case toastText = "toast.text"
     case toastAction = "toast.action"
+    case toastDanger = "toast.danger"
+    case toastInfo = "toast.info"
+    case toastSuccess = "toast.success"
+    case toastWarning = "toast.warning"
     case tooltipBackground = "tooltip.background"
     case tooltipText = "tooltip.text"
     case topBarBackground = "top-bar.background"
@@ -2886,6 +2911,10 @@ private let defaultThemeLightColors = ColorTokens(
     toastBackground: srgb(0x18181c),
     toastText: srgb(0xf5f5f7),
     toastAction: srgb(0xa5b4fc),
+    toastDanger: srgb(0xf97066),
+    toastInfo: srgb(0x53b1fd),
+    toastSuccess: srgb(0x47cd89),
+    toastWarning: srgb(0xfdb022),
     tooltipBackground: srgb(0x18181c),
     tooltipText: srgb(0xf5f5f7),
     topBarBackground: srgb(0xf5f5f7),
@@ -3193,6 +3222,10 @@ private let defaultThemeDarkColors = ColorTokens(
     toastBackground: srgb(0xf5f5f7),
     toastText: srgb(0x18181c),
     toastAction: srgb(0x4f46e5),
+    toastDanger: srgb(0xb42318),
+    toastInfo: srgb(0x175cd3),
+    toastSuccess: srgb(0x067647),
+    toastWarning: srgb(0xb54708),
     tooltipBackground: srgb(0xf5f5f7),
     tooltipText: srgb(0x18181c),
     topBarBackground: srgb(0x0e0e11),
@@ -3500,6 +3533,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     toastBackground: srgb(0x18181c),
     toastText: srgb(0xf5f5f7),
     toastAction: srgb(0xa5b4fc),
+    toastDanger: srgb(0xf97066),
+    toastInfo: srgb(0x53b1fd),
+    toastSuccess: srgb(0x47cd89),
+    toastWarning: srgb(0xfdb022),
     tooltipBackground: srgb(0x18181c),
     tooltipText: srgb(0xf5f5f7),
     topBarBackground: srgb(0xf5f5f7),
@@ -3807,6 +3844,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     toastBackground: srgb(0xf5f5f7),
     toastText: srgb(0x18181c),
     toastAction: srgb(0x4f46e5),
+    toastDanger: srgb(0xb42318),
+    toastInfo: srgb(0x175cd3),
+    toastSuccess: srgb(0x067647),
+    toastWarning: srgb(0xb54708),
     tooltipBackground: srgb(0xf5f5f7),
     tooltipText: srgb(0x18181c),
     topBarBackground: srgb(0x0e0e11),

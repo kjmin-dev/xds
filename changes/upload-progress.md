@@ -1,0 +1,2 @@
+- **FileUpload** — A file shows where its upload is: `status` is `uploading`, with a progress bar as far as `progress`, `uploaded`, with a check, or `failed`, with the file's `error`. The app keeps them in `files` as it sends the files. In Rust on NSH, `files` also takes a signal or a closure, which keeps the focus in the list as they change.
+- **ProgressBar** — Without a `value` it shows work of unknown length. `value` is no longer required. On NSH assistive technology is told the percentage; it was told the share of one, so a bar at two thirds was read as 1%.

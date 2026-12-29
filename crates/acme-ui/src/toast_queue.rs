@@ -11,6 +11,7 @@ use gpui_kit::{
 
 use crate::controls::ClickHandler;
 use crate::overlays::Toast;
+use crate::overlays::ToastTone;
 use crate::theme::theme;
 
 type ToastHandler = Rc<dyn Fn(&u64, &mut Window, &mut App)>;
@@ -20,6 +21,7 @@ type ToastHandler = Rc<dyn Fn(&u64, &mut Window, &mut App)>;
 pub struct QueuedToast {
     id: u64,
     message: SharedString,
+    tone: ToastTone,
     action: Option<(SharedString, ClickHandler)>,
     duration: Option<Duration>,
 }
@@ -30,9 +32,16 @@ impl QueuedToast {
         Self {
             id,
             message: message.into(),
+            tone: ToastTone::Neutral,
             action: None,
             duration: None,
         }
+    }
+
+    /// What it reports, as a [`Toast`]'s `tone`.
+    pub const fn tone(mut self, tone: ToastTone) -> Self {
+        self.tone = tone;
+        self
     }
 
     /// The id the queue reports the toast by.
@@ -199,6 +208,7 @@ impl RenderOnce for ToastQueue {
             shown.as_ref().map_or_default(|toast| toast.message.clone()),
         )
         .open(open)
+        .tone(shown.as_ref().map_or_default(|toast| toast.tone))
         .when_some(
             shown.as_ref().and_then(|toast| toast.duration),
             Toast::duration,

@@ -10,6 +10,8 @@
   import type { ToastBaseProps } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
 
+  export type { ToastTone } from "@acme/ui-core";
+
   /** Its root is the toast, while it is open, not the region it appears in. */
   export type ToastProps = ToastBaseProps &
     RootProps & {
@@ -20,12 +22,21 @@
 
 <script lang="ts">
   import { motion } from "@acme/tokens";
-  import { classes, readCssMs, rootAttributes, rootPart, TOAST_PARTS } from "@acme/ui-core";
+  import {
+    classes,
+    readCssMs,
+    rootAttributes,
+    rootPart,
+    TOAST_PARTS,
+    toastMark,
+  } from "@acme/ui-core";
   import type { Attachment } from "svelte/attachments";
+  import { useDefaults } from "./defaults.svelte.ts";
 
   let {
     open,
     message,
+    tone,
     action,
     duration,
     onClose,
@@ -34,6 +45,8 @@
     ...rest
   }: ToastProps = $props();
 
+  const defaults = useDefaults("Toast");
+  const mark = $derived(toastMark(tone ?? defaults().tone));
   let regionElement = $state<HTMLDivElement>();
   // The toast the pointer is over and the one focus is in. A toast that closed under the pointer
   // gets no event to say that the pointer left, so only one still in the page counts.
@@ -84,6 +97,11 @@
       class={classes(rootPart("Toast"), TOAST_PARTS.toast, className)}
       {style}
     >
+      {#if mark}
+        <svg viewBox="0 0 24 24" aria-hidden="true" class={mark.class}>
+          <path fill="currentColor" d={mark.d} />
+        </svg>
+      {/if}
       <span class={TOAST_PARTS.message}>{message}</span>
       {#if action}
         <button

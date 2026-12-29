@@ -1,7 +1,7 @@
 <!--
   @component
-  How far along something is, from 0 to 1. For work of unknown length use a Spinner. `label` says
-  what is progressing; a screen reader reads it with the percentage.
+  How far along something is, from 0 to 1. Without a value the work is of
+  unknown length. `label` says what is progressing; a screen reader reads it with the percentage.
 -->
 <script module lang="ts">
   import type { ProgressBarBaseProps } from "@acme/ui-core";
@@ -14,15 +14,14 @@
   import {
     classes,
     progressBarClass,
-    progressBarFillClass,
-    progressPercent,
+    progressBarState,
     rootAttributes,
     rootPart,
   } from "@acme/ui-core";
 
   let { value, label, class: className, style, ...rest }: ProgressBarProps = $props();
 
-  const percent = $derived(progressPercent(value));
+  const state = $derived(progressBarState(value));
 </script>
 
 <div
@@ -31,9 +30,9 @@
   aria-label={label}
   aria-valuemin={0}
   aria-valuemax={100}
-  aria-valuenow={percent}
+  aria-valuenow={state.percent}
   class={classes(rootPart("ProgressBar"), progressBarClass, className)}
   {style}
 >
-  <div class={progressBarFillClass} style:width="{percent}%"></div>
+  <div class={state.fill} style:width={state.width}></div>
 </div>

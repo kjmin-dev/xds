@@ -79,6 +79,7 @@ export 'text.dart';
 export 'theme.dart';
 export 'timeline.dart';
 export 'toggle_group.dart';
+export 'tone_mark.dart';
 export 'tool_call.dart';
 export 'tour.dart';
 export 'tracker.dart';

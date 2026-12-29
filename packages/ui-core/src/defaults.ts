@@ -29,6 +29,7 @@ import type { StatusDotSize, StatusDotTone } from "./status-dot.ts";
 import type { TagInputSize } from "./tag-input.ts";
 import type { TextTone, TextVariantStyle } from "./text.ts";
 import type { ThumbnailRatio } from "./thumbnail.ts";
+import type { ToastTone } from "./toast.ts";
 import type { TooltipVariantStyle } from "./tooltip.ts";
 import type { TrackerSize } from "./tracker.ts";
 
@@ -72,6 +73,7 @@ export const DEFAULT_OPTIONS = {
   TagInput: ["size"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
+  Toast: ["tone"],
   ToggleGroup: ["size"],
   Tooltip: ["variant"],
   Tracker: ["size"],
@@ -117,6 +119,7 @@ export type ComponentDefaults = {
   TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
+  Toast?: { tone?: ToastTone };
   ToggleGroup?: { size?: ControlSize };
   Tooltip?: { variant?: TooltipVariantStyle };
   Tracker?: { size?: TrackerSize };

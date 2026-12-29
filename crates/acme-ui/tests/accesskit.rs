@@ -48,6 +48,8 @@ mod ai;
 mod charts;
 #[path = "accesskit/choices.rs"]
 mod choices;
+#[path = "accesskit/feedback.rs"]
+mod feedback;
 #[path = "accesskit/fields.rs"]
 mod fields;
 #[path = "accesskit/layout.rs"]
@@ -3208,7 +3210,7 @@ fn check_a11y_button_click_action(harness: &mut Harness) {
 type Part = (&'static str, fn(&mut Harness));
 
 /// The parts of the check, in the order they run.
-const PARTS: [Part; 15] = [
+const PARTS: [Part; 16] = [
     ("preview", check_full_preview),
     ("overlays", check_preview_overlays),
     ("keyboard", check_keyboard_and_live_behaviors),
@@ -3221,6 +3223,7 @@ const PARTS: [Part; 15] = [
     ("ai", ai::check),
     ("charts", charts::check),
     ("choices", choices::check),
+    ("feedback", feedback::check),
     ("fields", fields::check),
     ("layout", layout::check),
     ("table", table::check),

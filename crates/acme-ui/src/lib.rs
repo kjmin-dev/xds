@@ -170,7 +170,7 @@ pub use defaults::{
     Defaults, DescriptionListDefaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
     MeterDefaults, ProgressRingDefaults, SkeletonDefaults, SparklineDefaults, SpinnerDefaults,
     SplitButtonDefaults, StatusDotDefaults, StepsDefaults, TagInputDefaults, TextDefaults,
-    ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
+    ThumbnailDefaults, ToastDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
 };
 pub use description_list::{DescriptionItem, DescriptionList, DescriptionListLayout};
 pub use diff_view::DiffLine;
@@ -183,6 +183,7 @@ pub use drawer::DrawerSide;
 pub use fieldset::Fieldset;
 pub use file_upload::FileUpload;
 pub use file_upload::UploadFile;
+pub use file_upload::UploadStatus;
 pub use file_upload::format_file_size;
 pub use form_field::FormField;
 pub use form_wizard::FormWizard;
@@ -207,8 +208,8 @@ pub use native_select::NativeSelectSize;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
 pub use overlays::{
-    Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Toast, Tooltip,
-    TooltipPlacement, tooltip,
+    Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Toast, ToastTone,
+    Tooltip, TooltipPlacement, tooltip,
 };
 pub use pagination::Pagination;
 pub use pin_input::PinInput;

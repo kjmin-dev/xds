@@ -2,7 +2,7 @@ use nsh_core::prelude::*;
 
 use super::{
     BadgeTone, BannerTone, IconName, MeterTone, ProgressRingSize, QueuedToast, SparklineTone,
-    SparklineVariant, SpinnerSize, StatusDotSize, StatusDotTone,
+    SparklineVariant, SpinnerSize, StatusDotSize, StatusDotTone, ToastTone,
 };
 use crate::components::feedback as c;
 
@@ -116,7 +116,8 @@ pub fn CountBadge(props: CountBadgeProps) -> impl IntoElement {
 /// The props of [`ProgressBar`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct ProgressBarProps {
-    /// How much is done, from 0 to 1. Without one it moves without end.
+    /// How much is done, from 0 to 1. Without one the work is of unknown length: a part of the bar
+    /// goes across it.
     pub value: Prop<Option<f32>>,
     /// Its name: the text with it, or what a screen reader calls it where none shows.
     pub label: Prop<Option<SharedString>>,
@@ -202,6 +203,8 @@ pub struct ToastProps {
     pub open: Prop<Option<bool>>,
     /// What it says.
     pub message: Prop<SharedString>,
+    /// What it reports: each tone but `neutral` puts its own mark before the message.
+    pub tone: Prop<Option<ToastTone>>,
     /// An action at its end: a button.
     pub action: Prop<Option<Slot>>,
     /// How long it shows, in milliseconds.
@@ -222,6 +225,9 @@ pub fn Toast(props: ToastProps, cx: Scope<ToastEvent>) -> impl IntoElement {
         let mut it = c::Toast::new(props.message.get());
         if let Some(value) = props.open.get() {
             it = it.open(value);
+        }
+        if let Some(value) = props.tone.get() {
+            it = it.tone(value);
         }
         if let Some(value) = props.action.get() {
             it = it.action(value.element());

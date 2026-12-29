@@ -140,5 +140,8 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
 } from "@acme/ui-core";
 // keep-sorted end

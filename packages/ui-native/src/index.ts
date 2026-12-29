@@ -138,6 +138,7 @@ export {
   type FileUploadProps,
   formatFileSize,
   type UploadFile,
+  type UploadStatus,
 } from "./FileUpload.tsx";
 export { FormField, type FormFieldProps } from "./FormField.tsx";
 export { FormWizard, type FormWizardProps, type FormWizardStep } from "./FormWizard.tsx";
@@ -263,7 +264,7 @@ export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Timeline, type TimelineItem, type TimelineProps, type TimelineTone } from "./Timeline.tsx";
-export { Toast, type ToastProps } from "./Toast.tsx";
+export { Toast, type ToastProps, type ToastTone } from "./Toast.tsx";
 export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { ToolCall, type ToolCallProps, type ToolCallStatus } from "./ToolCall.tsx";

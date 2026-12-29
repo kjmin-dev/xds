@@ -38,13 +38,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
 
-/** Metadata for a file selected through [FileUpload]. */
+/** Where the upload of an [UploadFile] is. */
+enum class UploadStatus { Uploading, Uploaded, Failed }
+
+/**
+ * Metadata for a file selected through [FileUpload].
+ *
+ * @param status Where its upload is, which the app says as it sends the file: a bar shows under
+ *   the name while it goes on, a check once it is there, and [error] where it failed. Without one
+ *   the file is only chosen.
+ * @param progress How far its upload is, from 0 to 1. Without it the bar is one of unknown length.
+ * @param error What went wrong with it, in place of the word for an error, while [status] is
+ *   [UploadStatus.Failed].
+ */
 @Immutable
 data class UploadFile(
     val name: String,
     val size: Long? = null,
     val type: String? = null,
     val uri: String? = null,
+    val status: UploadStatus? = null,
+    val progress: Float? = null,
+    val error: String? = null,
 )
 
 /** Formats a byte count into a human-readable size such as `"0 B"`, `"1.5 KB"`, or `"2.4 MB"`. */
@@ -66,7 +81,8 @@ fun formatFileSize(bytes: Long): String {
 }
 
 /**
- * Lets a person choose one or more files, inspect their names and sizes, and remove them.
+ * Lets a person choose one or more files, inspect their names and sizes, follow their upload, and
+ * remove them.
  * Uses [onPick] when supplied, or the platform's file picker on desktop and iOS (and degrades
  * safely when no picker is available).
  *
@@ -227,7 +243,11 @@ fun FileUpload(
                         Icon(
                             name = IconName.FileText,
                             size = IconSize.Sm,
-                            color = if (enabled) colors.textSecondary else colors.textDisabled,
+                            color = when {
+                                !enabled -> colors.textDisabled
+                                file.status == UploadStatus.Failed -> colors.statusDanger
+                                else -> colors.textSecondary
+                            },
                         )
                         Column(Modifier.weight(1f)) {
                             BasicText(
@@ -237,12 +257,40 @@ fun FileUpload(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val fileSize = file.size
-                            if (fileSize != null) {
-                                BasicText(
-                                    text = formatFileSize(fileSize),
-                                    style = Typography.detail.resolved(if (enabled) colors.textSecondary else colors.textDisabled),
-                                    maxLines = 1,
+                            if (fileSize != null || file.status == UploadStatus.Uploaded) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (fileSize != null) {
+                                        BasicText(
+                                            text = formatFileSize(fileSize),
+                                            style = Typography.detail.resolved(if (enabled) colors.textSecondary else colors.textDisabled),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    if (file.status == UploadStatus.Uploaded) {
+                                        Icon(
+                                            name = IconName.Check,
+                                            size = IconSize.Sm,
+                                            color = colors.statusSuccess,
+                                            label = labels.statusSuccess,
+                                        )
+                                    }
+                                }
+                            }
+                            when (file.status) {
+                                UploadStatus.Uploading -> ProgressBar(
+                                    value = file.progress,
+                                    label = file.name,
+                                    modifier = Modifier.padding(vertical = Space.s1),
                                 )
+                                UploadStatus.Failed -> BasicText(
+                                    text = file.error ?: labels.statusError,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    style = Typography.detail.resolved(colors.statusDanger),
+                                )
+                                UploadStatus.Uploaded, null -> {}
                             }
                         }
                         IconButton(

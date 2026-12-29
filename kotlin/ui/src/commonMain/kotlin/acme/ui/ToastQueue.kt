@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
  * @param id Names the toast to the app, in the queue's `onClose`.
  * @param duration How long it stays once it shows, in milliseconds: `motion.duration.toast` of
  *   the theme in effect when none is given. 0 keeps it until the app takes it out.
+ * @param tone What it reports, as [Toast]'s `tone`.
  */
 @Immutable
 class QueuedToast(
@@ -24,6 +25,7 @@ class QueuedToast(
     val message: String,
     val action: ToastAction? = null,
     val duration: Int? = null,
+    val tone: ToastTone = ToastTone.Neutral,
 )
 
 /**
@@ -109,5 +111,6 @@ fun ToastQueue(
         modifier = modifier,
         action = toast?.action,
         duration = toast?.duration ?: Motion.durationToast,
+        tone = toast?.tone ?: ToastTone.Neutral,
     )
 }

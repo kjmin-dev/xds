@@ -11,7 +11,7 @@ export 'menus.dart'
         Select,
         SelectOption,
         TimePicker;
-export 'modals.dart' show BottomSheet, Dialog, Toast, ToastAction;
+export 'modals.dart' show BottomSheet, Dialog, Toast, ToastAction, ToastTone;
 export 'navigation.dart'
     show NavigationRail, NavigationRailItem, TabBar, TabBarItem, TopBar;
 export 'popover.dart' show Popover, PopoverPlacement;

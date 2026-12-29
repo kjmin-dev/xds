@@ -31,6 +31,7 @@ public struct FeedbackSection: View {
                 }
 
                 AcmeProgressBar(value: 68, label: "Upload progress")
+                AcmeProgressBar(label: "Search")
 
                 VStack(spacing: theme.space.s2) {
                     AcmeBanner("Sync is running in the background.", title: "Info", tone: .info)
@@ -57,13 +58,16 @@ public struct FeedbackSection: View {
                 }
 
                 AcmeToastBanner(message: "Saved to design system.", actionLabel: "Undo") {}
+                ForEach(ToastTone.allCases.filter { $0 != .neutral }, id: \.self) { tone in
+                    AcmeToastBanner(message: "This toast says \(tone.rawValue).", tone: tone)
+                }
 
                 HStack(spacing: theme.space.s2) {
                     AcmeButton("Show Toast", variant: .secondary, size: .sm) {
                         toastOpen = true
                     }
                     AcmeButton("Enqueue Toast", variant: .secondary, size: .sm) {
-                        queue.append(ToastEntry(message: "Queued item #\(queue.count + 1)"))
+                        queue.append(ToastEntry(message: "Queued item #\(queue.count + 1)", tone: .success))
                     }
                 }
                 AcmeToast(open: $toastOpen, message: "Toast triggered from preview.")

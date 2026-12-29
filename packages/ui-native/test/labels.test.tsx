@@ -63,6 +63,8 @@ type Scenario = {
   element: ReactElement;
   /** What is pressed first, by its accessible name or its text. */
   press?: string;
+  /** What is typed then, in the field that opened. */
+  type?: string;
 };
 
 const nothing = () => {};
@@ -180,6 +182,20 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
       says: ["noMatches"],
       element: <Combobox label="Fruit" options={[]} onChange={nothing} />,
       press: "Fruit",
+    },
+    {
+      says: ["createOption"],
+      element: (
+        <Combobox
+          label="Fruit"
+          placeholder="Search"
+          options={fruits}
+          onChange={nothing}
+          onCreate={nothing}
+        />
+      ),
+      press: "Fruit",
+      type: "Plum",
     },
     {
       says: ["stateLoading"],
@@ -576,12 +592,15 @@ test("every label the contract gives a component here is said by it, or has a re
 
 describe("a component takes the names of its parts from Labels", () => {
   for (const [name, scenarios] of Object.entries(SCENARIOS)) {
-    for (const { says, element, press } of scenarios) {
+    for (const { says, element, press, type } of scenarios) {
       test(`${name}: ${says.join(", ")}`, async () => {
         await show(element);
         await settle();
         if (press !== undefined) {
           await fireEvent.press(screen.queryByLabelText(press) ?? screen.getByText(press));
+        }
+        if (type !== undefined) {
+          await fireEvent.changeText(screen.getByPlaceholderText("Search"), type);
         }
         const all = said();
         const missing = says.filter((key) => !all.some((text) => text.includes(mark(key))));

@@ -60,6 +60,14 @@ use crate::virtual_rows::VirtualList;
 use crate::virtual_rows::VirtualRows;
 use unicode_normalization::UnicodeNormalization as _;
 
+/// The value of the option that creates one. No option of an app has it. It is after the others,
+/// where the list only shows it when it may be chosen.
+const CREATE_VALUE: &str = "acme:create";
+
+fn creates(option: &SelectOption) -> bool {
+    option.option_value() == CREATE_VALUE
+}
+
 type ValuesHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 
 /// How many rows the list shows before it scrolls, as a select's does.
@@ -257,6 +265,10 @@ struct ComboState {
     on_query_change: Option<ValueHandler>,
     /// What the app was last told is typed.
     told: SharedString,
+    /// Whether an option can be created now.
+    creates: bool,
+    /// The labels of the chosen options, some of which the app may not list.
+    chosen_labels: Vec<SharedString>,
     _subscription: Subscription,
 }
 
@@ -268,14 +280,26 @@ impl ComboState {
     fn rows(&self, options: &[SelectOption], cx: &App) -> (Rc<[usize]>, Option<usize>) {
         let query = self.input.read(cx).value();
         let searches = self.typing && self.filter;
-        let mut shown = self
-            .matches
-            .borrow_mut()
-            .of(options, if searches { &query } else { "" });
+        let app_options = match options.split_last() {
+            Some((last, others)) if creates(last) => others,
+            _ => options,
+        };
+        let mut matches = self.matches.borrow_mut();
+        let mut shown = matches.of(app_options, if searches { &query } else { "" });
         if options.iter().any(|option| option.option_group().is_some()) {
             let mut listed = shown.to_vec();
             sort_by_group(&mut listed, |&index| options[index].option_group().cloned());
             shown = listed.into();
+        }
+        if self.typing && self.creates {
+            let wanted = fold_text(&query);
+            let has = |label: &SharedString| fold_text(label) == wanted;
+            if !wanted.is_empty()
+                && !matches.folded.contains(&wanted)
+                && !self.chosen_labels.iter().any(has)
+            {
+                shown = shown.iter().copied().chain([app_options.len()]).collect();
+            }
         }
         let reached = self.highlighted.as_ref().and_then(|value| {
             shown.iter().position(|&index| {
@@ -312,6 +336,11 @@ impl ComboState {
         } else {
             self.scroll.scroll_to_item(line);
         }
+    }
+
+    /// The name of the option that can be created: what is typed, without the spaces around it.
+    fn new_name(&self, cx: &App) -> SharedString {
+        SharedString::from(self.input.read(cx).value().trim().to_owned())
     }
 
     /// Tells the app what is typed, once each time it changes: nothing, once the list closed or
@@ -371,6 +400,9 @@ impl ComboState {
 /// the options that answer what [`on_query_change`](Self::on_query_change) told it, and says with
 /// [`loading`](Self::loading) that an answer is on its way.
 ///
+/// With [`on_create`](Self::on_create), a row after the matches offers to create an option named
+/// as what is typed, while no option has that name.
+///
 /// The combobox keeps its own input state, keyed by its id.
 #[derive(IntoElement)]
 pub struct Combobox {
@@ -393,6 +425,7 @@ pub struct Combobox {
     filter: bool,
     loading: bool,
     on_query_change: Option<ValueHandler>,
+    on_create: Option<ValueHandler>,
 }
 
 impl Combobox {
@@ -422,6 +455,7 @@ impl Combobox {
             filter: true,
             loading: false,
             on_query_change: None,
+            on_create: None,
         }
     }
 
@@ -537,6 +571,17 @@ impl Combobox {
         self.on_query_change = Some(Rc::new(handler));
         self
     }
+
+    /// Called with what was typed when the person chooses to create an option of it. The app adds
+    /// the option and chooses it. Not offered while [`loading`](Self::loading). Takes a
+    /// reference, so `cx.listener` fits.
+    pub fn on_create(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_create = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Styled for Combobox {
@@ -591,6 +636,8 @@ impl RenderOnce for Combobox {
                 known: HashMap::new(),
                 on_query_change: None,
                 told: SharedString::default(),
+                creates: false,
+                chosen_labels: Vec::new(),
                 _subscription: subscription,
             }
         });
@@ -602,7 +649,14 @@ impl RenderOnce for Combobox {
         let chosen_options = state.update(cx, |state, _| {
             state.filter = filter;
             state.on_query_change = self.on_query_change;
-            chosen_options(&self.options, values, &mut state.known, filter)
+            // Not while the options are on their way: the one that is typed may be among them.
+            state.creates = self.on_create.is_some() && !self.loading;
+            let chosen = chosen_options(&self.options, values, &mut state.known, filter);
+            state.chosen_labels = chosen
+                .iter()
+                .map(|option| option.option_label().clone())
+                .collect();
+            chosen
         });
         let chosen: SharedString = chosen_options
             .first()
@@ -630,7 +684,11 @@ impl RenderOnce for Combobox {
             }
             (state.open, state.input.clone(), state.field.clone())
         });
-        let options = Rc::new(self.options);
+        let mut options = self.options;
+        if self.on_create.is_some() {
+            options.push(SelectOption::new(CREATE_VALUE, SharedString::default()));
+        }
+        let options = Rc::new(options);
         let (shown, active) = state.update(cx, |state, cx| {
             let (shown, active) = state.rows(&options, cx);
             let reached = active.map(|row| options[shown[row]].option_value());
@@ -645,12 +703,13 @@ impl RenderOnce for Combobox {
         let on_change = self.on_change.clone();
         let on_values_change = self.on_values_change.clone();
         let choose = {
-            let (state, options, selected_values, on_change, on_values_change) = (
+            let (state, options, selected_values, on_change, on_values_change, on_create) = (
                 state.clone(),
                 options.clone(),
                 selected_values.clone(),
                 on_change,
                 on_values_change.clone(),
+                self.on_create,
             );
             Rc::new(move |row: usize, window: &mut Window, cx: &mut App| {
                 let (shown, _) = state.read(cx).rows(&options, cx);
@@ -658,6 +717,20 @@ impl RenderOnce for Combobox {
                     return;
                 };
                 if option.option_disabled() {
+                    return;
+                }
+                if creates(option) {
+                    let name = state.read(cx).new_name(cx);
+                    if let Some(on_create) = &on_create {
+                        on_create(&name, window, cx);
+                    }
+                    state.update(cx, |state, cx| {
+                        if multiple {
+                            state.empty(window, cx);
+                        } else {
+                            state.restore(window, cx);
+                        }
+                    });
                     return;
                 }
                 state.update(cx, |state, _| {
@@ -786,6 +859,10 @@ impl RenderOnce for Combobox {
                 let lines = lines.clone();
                 let (id, options, shown) = (self.id.clone(), options.clone(), shown.clone());
                 let (selected_values, choose) = (selected_values.clone(), choose.clone());
+                let new_label: SharedString = current_labels
+                    .create_option
+                    .replace("{name}", &state.read(cx).new_name(cx))
+                    .into();
                 move |line: usize| {
                     let row = match lines.get(line) {
                         ListLine::Option(row) => *row,
@@ -794,6 +871,11 @@ impl RenderOnce for Combobox {
                         }
                     };
                     let option = &options[shown[row]];
+                    let label = if creates(option) {
+                        new_label.clone()
+                    } else {
+                        option.option_label().clone()
+                    };
                     let disabled = option.option_disabled();
                     let selected = if multiple {
                         selected_values.contains(option.option_value())
@@ -805,7 +887,7 @@ impl RenderOnce for Combobox {
                     let row = div()
                         .id((id.clone(), format!("option-{}", option.option_value())))
                         .role(Role::ListBoxOption)
-                        .aria_label(option.option_label().clone())
+                        .aria_label(label.clone())
                         // A row that is not drawn cannot be counted: each says its place.
                         .when(long, |option| {
                             option.aria_position_in_set(row + 1).aria_size_of_set(count)
@@ -848,7 +930,7 @@ impl RenderOnce for Combobox {
                                 .flex_col()
                                 .flex_1()
                                 .min_w_0()
-                                .child(div().truncate().child(option.option_label().clone()))
+                                .child(div().truncate().child(label))
                                 .when_some(
                                     option.option_description().cloned(),
                                     |words, description| {

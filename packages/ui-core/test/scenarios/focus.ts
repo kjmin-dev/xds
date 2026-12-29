@@ -18,5 +18,6 @@ export function focus(): Screen {
     ui.Button({ onFocus: log("button focus"), onBlur: log("button blur") }, "Continue"),
     ui.Checkbox({ label: "Agree", onFocus: log("checkbox focus") }),
     el("p", {}, (state) => state.events),
+    ui.SearchField({ label: "Query", value: "Ada", readOnly: true, onChange: log("query") }),
   ]);
 }

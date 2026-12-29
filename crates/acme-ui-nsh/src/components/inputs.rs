@@ -202,6 +202,10 @@ impl IntoElement for TextField {
             .placeholder_color(move || active_hsla(|c| c.text_tertiary))
             .caret_color(move || active_hsla(|c| c.text_primary));
 
+        if self.read_only && !self.disabled {
+            // NSH leaves an input that takes no text out of the way of the Tab key.
+            field = field.focusable(true);
+        }
         if let Some(ph) = self.placeholder {
             field = field.placeholder(ph.to_string());
         }
@@ -273,6 +277,7 @@ pub struct SearchField {
     placeholder: Option<SharedString>,
     clear_label: Option<SharedString>,
     disabled: bool,
+    read_only: bool,
     state: FieldState,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_submit: Option<Rc<dyn Fn(SharedString)>>,
@@ -287,6 +292,7 @@ impl SearchField {
             placeholder: None,
             clear_label: None,
             disabled: false,
+            read_only: false,
             state: FieldState::Default,
             on_change: None,
             on_submit: None,
@@ -316,6 +322,12 @@ impl SearchField {
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// The query can be selected and copied, and neither changed nor emptied.
+    pub const fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
         self
     }
 
@@ -353,6 +365,7 @@ impl IntoElement for SearchField {
         let on_clear = on_change.clone();
         let clear_lbl = self.clear_label.unwrap_or(l.clear);
         let disabled = self.disabled;
+        let editable = !disabled && !self.read_only;
 
         // The magnifying glass shows what the field is for, so its label is only said.
         let said = Said {
@@ -363,7 +376,7 @@ impl IntoElement for SearchField {
         let mut field = said
             .on(nsh_base::input())
             .value(move || query.get().to_string())
-            .readonly(disabled)
+            .readonly(!editable)
             .flex_1()
             .typography(t.typography.body)
             .text_color(token_color(|c| c.text_primary))
@@ -375,6 +388,9 @@ impl IntoElement for SearchField {
                     cb(s);
                 }
             });
+        if self.read_only && !disabled {
+            field = field.focusable(true);
+        }
         if let Some(ph) = self.placeholder {
             field = field.placeholder(ph.to_string());
         }
@@ -410,7 +426,7 @@ impl IntoElement for SearchField {
             )
             .child(field)
             .child(when(
-                move || !disabled && !query.get().is_empty(),
+                move || editable && !query.get().is_empty(),
                 move || {
                     let on_clear = on_clear.clone();
                     nsh_base::button()

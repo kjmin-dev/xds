@@ -1,5 +1,5 @@
 import { Slider } from "@acme/ui";
-import { type View } from "./helpers.tsx";
+import { send, type View } from "./helpers.tsx";
 
 export const view: View<"Slider"> = ({ props }) =>
   props.range ? (
@@ -8,6 +8,7 @@ export const view: View<"Slider"> = ({ props }) =>
       range
       values={[props.values?.start ?? props.min ?? 0, props.values?.end ?? props.max ?? 100]}
       onValuesChange={([start, end]) => props.setValues({ start, end })}
+      onValuesChangeEnd={send(props.onValuesChangeEnd)}
       min={props.min}
       max={props.max}
       step={props.step}
@@ -19,6 +20,7 @@ export const view: View<"Slider"> = ({ props }) =>
       label={props.label ?? ""}
       value={props.value ?? props.min ?? 0}
       onChange={props.setValue}
+      onChangeEnd={send(props.onChangeEnd)}
       min={props.min}
       max={props.max}
       step={props.step}

@@ -546,6 +546,143 @@ fn check_combobox_search(harness: &mut Harness) {
     harness.close(window);
 }
 
+const TOPICS: [(&str, &str); 3] = [("bug", "Bug"), ("cafe", "Café"), ("bugle", "Bugle")];
+
+fn topics() -> Vec<(SharedString, SharedString)> {
+    TOPICS
+        .map(|(value, label)| (value.into(), label.into()))
+        .into()
+}
+
+fn listed(topics: &[(SharedString, SharedString)]) -> Vec<SelectOption> {
+    topics
+        .iter()
+        .map(|(value, label)| SelectOption::new(value.clone(), label.clone()))
+        .collect()
+}
+
+/// What an app that lets options be made is told, and whether it waits for them.
+#[derive(Default)]
+struct Making {
+    chosen: Vec<SharedString>,
+    made: Vec<SharedString>,
+    told: Vec<SharedString>,
+    loading: bool,
+}
+
+fn check_creating(harness: &mut Harness) {
+    // behavior: Combobox.createsOption
+    let app = Shared::<Making>::default();
+    let window = {
+        let app = app.clone();
+        stage(harness, move |_, _| {
+            let (chosen, made) = (app.clone(), app.clone());
+            div().w(px(320.0)).child(
+                Combobox::new("topic", "Topic", listed(&topics()))
+                    .value("cafe")
+                    .on_change(move |value, _, _| chosen.borrow_mut().chosen.push(value.clone()))
+                    .on_create(move |name, _, _| made.borrow_mut().made.push(name.clone())),
+            )
+        })
+    };
+    let made = || strings(&app.borrow().made);
+    let chosen = || strings(&app.borrow().chosen);
+    // The field holds the label of the chosen option, which creates nothing.
+    press(harness, window, Role::ComboBox, "Topic");
+    walk(harness, window, &["down"]);
+    assert_eq!(options(harness, window), ["Bug", "Café", "Bugle"]);
+    fill(harness, window, "Topic", "bug");
+    assert_eq!(options(harness, window), ["Bug", "Bugle"]);
+    fill(harness, window, "Topic", " CAFE ");
+    assert_eq!(options(harness, window), ["Café"]);
+    fill(harness, window, "Topic", " bu ");
+    assert_eq!(
+        options(harness, window),
+        ["Bug", "Bugle", "Create \"bu\""],
+        "after those that match"
+    );
+    press(harness, window, Role::ListBoxOption, "Create \"bu\"");
+    assert_eq!(made(), ["bu"]);
+    assert_eq!(chosen(), Vec::<String>::new(), "it chooses nothing");
+    assert_eq!(options(harness, window), Vec::<String>::new());
+    assert_eq!(text_of(harness, window, "Topic"), "Café");
+    // Enter creates it where nothing else matches, and otherwise once the keys have reached it.
+    fill(harness, window, "Topic", "Chore");
+    assert_eq!(options(harness, window), ["Create \"Chore\""]);
+    walk(harness, window, &["enter"]);
+    assert_eq!(made(), ["bu", "Chore"]);
+    fill(harness, window, "Topic", "bu");
+    walk(harness, window, &["enter"]);
+    assert_eq!(chosen(), ["bug"]);
+    fill(harness, window, "Topic", "bu");
+    walk(harness, window, &["up", "enter"]);
+    assert_eq!(made(), ["bu", "Chore", "bu"]);
+    assert_eq!(chosen(), ["bug"]);
+    harness.close(window);
+}
+
+fn check_creating_of_several(harness: &mut Harness) {
+    let app = Shared::<Making>::default();
+    let kept = Rc::new(RefCell::new((topics(), vec![SharedString::from("bug")])));
+    let window = {
+        let (app, kept) = (app.clone(), kept.clone());
+        stage(harness, move |_, _| {
+            let (told, chosen, made) = (app.clone(), kept.clone(), kept.clone());
+            let now = kept.borrow();
+            div().w(px(480.0)).child(
+                Combobox::multiple("topics", "Topics", listed(&now.0))
+                    .values(now.1.clone())
+                    .on_values_change(move |values, _, _| chosen.borrow_mut().1 = values.to_vec())
+                    .on_query_change(move |query, _, _| told.borrow_mut().told.push(query.clone()))
+                    .on_create(move |name, _, _| {
+                        let mut kept = made.borrow_mut();
+                        kept.0.push((name.clone(), name.clone()));
+                        kept.1.push(name.clone());
+                    }),
+            )
+        })
+    };
+    press(harness, window, Role::ComboBox, "Topics");
+    type_text(harness, window, "Go ");
+    walk(harness, window, &["enter"]);
+    assert_eq!(strings(&kept.borrow().1), ["bug", "Go"]);
+    assert_eq!(
+        options(harness, window),
+        ["Bug", "Café", "Bugle", "Go"],
+        "the list stays, on every option"
+    );
+    assert_eq!(strings(&app.borrow().told), ["Go ", ""]);
+    harness.close(window);
+}
+
+fn check_creating_while_loading(harness: &mut Harness) {
+    let app = Rc::new(RefCell::new(Making {
+        loading: true,
+        ..Making::default()
+    }));
+    let window = {
+        let app = app.clone();
+        stage(harness, move |_, _| {
+            div().w(px(320.0)).child(
+                Combobox::new("topic", "Topic", listed(&topics()[..2]))
+                    .filter(false)
+                    .loading(app.borrow().loading)
+                    .on_create(|_, _, _| {}),
+            )
+        })
+    };
+    press(harness, window, Role::ComboBox, "Topic");
+    type_text(harness, window, "Grace");
+    assert_eq!(options(harness, window), ["Bug", "Café"]);
+    app.borrow_mut().loading = false;
+    harness.settle(window, 2);
+    assert_eq!(
+        options(harness, window),
+        ["Bug", "Café", "Create \"Grace\""]
+    );
+    harness.close(window);
+}
+
 fn check_palette_search(harness: &mut Harness) {
     // behavior: CommandPalette.leavesTheSearchToTheApp
     let app = Shared::<Search>::default();
@@ -649,6 +786,9 @@ pub fn check(harness: &mut Harness) {
     check_clearing_by_key(harness);
     check_radio_group(harness);
     check_combobox_search(harness);
+    check_creating(harness);
+    check_creating_of_several(harness);
+    check_creating_while_loading(harness);
     check_palette_search(harness);
     check_long_groups(harness);
 }

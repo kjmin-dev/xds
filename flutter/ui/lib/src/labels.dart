@@ -31,6 +31,7 @@ final class ComponentLabels {
     this.confirm,
     this.copied,
     this.copy,
+    this.createOption,
     this.dateField,
     this.decrement,
     this.dismiss,
@@ -133,6 +134,7 @@ final class ComponentLabels {
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
+    createOption: preset.createOption,
     dateField: preset.dateField,
     decrement: preset.decrement,
     dismiss: preset.dismiss,
@@ -245,6 +247,7 @@ final class ComponentLabels {
   final String? confirm;
   final String? copied;
   final String? copy;
+  final String? createOption;
   final String? dateField;
   final String? decrement;
   final String? dismiss;
@@ -345,6 +348,7 @@ final class ComponentLabels {
     confirm,
     copied,
     copy,
+    createOption,
     dateField,
     decrement,
     dismiss,
@@ -446,6 +450,7 @@ final class ComponentLabels {
     String? confirm,
     String? copied,
     String? copy,
+    String? createOption,
     String? dateField,
     String? decrement,
     String? dismiss,
@@ -545,6 +550,7 @@ final class ComponentLabels {
     confirm: confirm ?? this.confirm,
     copied: copied ?? this.copied,
     copy: copy ?? this.copy,
+    createOption: createOption ?? this.createOption,
     dateField: dateField ?? this.dateField,
     decrement: decrement ?? this.decrement,
     dismiss: dismiss ?? this.dismiss,
@@ -666,6 +672,7 @@ final class BuiltInLabels {
     required this.confirm,
     required this.copied,
     required this.copy,
+    required this.createOption,
     required this.dateField,
     required this.decrement,
     required this.dismiss,
@@ -767,6 +774,7 @@ final class BuiltInLabels {
     confirm: 'Confirm',
     copied: 'Copied',
     copy: 'Copy',
+    createOption: 'Create "{name}"',
     dateField: '{name} date',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
@@ -867,6 +875,7 @@ final class BuiltInLabels {
   final String confirm;
   final String copied;
   final String copy;
+  final String createOption;
   final String dateField;
   final String decrement;
   final String dismiss;
@@ -947,6 +956,9 @@ final class BuiltInLabels {
   // keep-sorted end
 
   /// Formats [removeItem] for a specific item [name].
+  String formatCreateOption(String name) =>
+      createOption.replaceAll('{name}', name);
+
   String formatRemoveItem(String name) => removeItem.replaceAll('{name}', name);
 
   String formatStepProgress(int index, int length) => stepProgress
@@ -975,6 +987,7 @@ final class BuiltInLabels {
     'confirm': confirm,
     'copied': copied,
     'copy': copy,
+    'createOption': createOption,
     'dateField': dateField,
     'decrement': decrement,
     'dismiss': dismiss,
@@ -1076,6 +1089,7 @@ final class BuiltInLabels {
     String? confirm,
     String? copied,
     String? copy,
+    String? createOption,
     String? dateField,
     String? decrement,
     String? dismiss,
@@ -1176,6 +1190,7 @@ final class BuiltInLabels {
       confirm: confirm,
       copied: copied,
       copy: copy,
+      createOption: createOption,
       dateField: dateField,
       decrement: decrement,
       dismiss: dismiss,
@@ -1279,6 +1294,7 @@ final class BuiltInLabels {
     confirm: inner.confirm ?? confirm,
     copied: inner.copied ?? copied,
     copy: inner.copy ?? copy,
+    createOption: inner.createOption ?? createOption,
     dateField: inner.dateField ?? dateField,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
@@ -1381,6 +1397,7 @@ final class BuiltInLabels {
     confirm: preset.confirm,
     copied: preset.copied,
     copy: preset.copy,
+    createOption: preset.createOption,
     dateField: preset.dateField,
     decrement: preset.decrement,
     dismiss: preset.dismiss,

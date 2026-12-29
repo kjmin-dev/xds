@@ -1,5 +1,6 @@
 import {
   classes,
+  createSliderEnd,
   focusRangeThumbOnPress,
   focusThumbOnPress,
   isControlled,
@@ -16,7 +17,7 @@ import {
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as slider from "@zag-js/slider";
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useControllable } from "./controllable.ts";
 import { useDirection } from "./direction.ts";
 import { useLabels } from "./Labels.tsx";
@@ -27,6 +28,10 @@ export type SliderProps = SliderBaseProps &
   RootProps & {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
+    /** Called with the value once the person is done with a change: as a press ends, and after a key. */
+    onChangeEnd?: (value: number) => void;
+    /** The same for the bounds of a slider with `range`. */
+    onValuesChangeEnd?: (values: [number, number]) => void;
   };
 
 /**
@@ -42,6 +47,8 @@ export function Slider(props: SliderProps) {
     values: givenValues,
     defaultValues,
     onValuesChange,
+    onChangeEnd,
+    onValuesChangeEnd,
     min = 0,
     max = 100,
     step = 1,
@@ -68,6 +75,8 @@ export function Slider(props: SliderProps) {
     defaultValues ?? [min, max],
     (next) => onValuesChange?.([next[0], next[1]]),
   );
+  const [end] = useState(createSliderEnd<number>);
+  const [rangeEnd] = useState(createSliderEnd<[number, number]>);
   const rootRef = useRef<HTMLDivElement>(null);
   const resettingRef = useRef(false);
   // Given as `undefined`, the value holds the thumb at `min`.
@@ -113,9 +122,16 @@ export function Slider(props: SliderProps) {
           max,
         );
         setRange(next);
+        rangeEnd.change(next);
         return;
       }
-      setValue(details.value[0] ?? min);
+      const next = details.value[0] ?? min;
+      setValue(next);
+      end.change(next);
+    },
+    onValueChangeEnd: () => {
+      if (range) rangeEnd.end(onValuesChangeEnd);
+      else end.end(onChangeEnd);
     },
     min,
     max,

@@ -45,6 +45,11 @@ pub(crate) fn fold_search(input: &str) -> String {
         .collect()
 }
 
+/// `text` without the spaces around it.
+fn trimmed(text: &str) -> SharedString {
+    SharedString::from(text.trim().to_owned())
+}
+
 /// An option inside [`Select`] or [`Combobox`].
 #[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct SelectOption {
@@ -385,6 +390,7 @@ impl IntoElement for Select {
                         OptionLine::Group(name) => {
                             return group_line(at, name.as_ref(), t.space.s2);
                         }
+                        OptionLine::New(_) => return view().into_element(),
                         OptionLine::Option(index) => &opts[*index],
                     };
                     let val = opt.value.clone();
@@ -563,6 +569,7 @@ impl IntoElement for Select {
                                         return group_line(at, name.as_ref(), t.space.s3);
                                     }
                                     OptionLine::Option(index) => &opts[*index],
+                                    OptionLine::New(_) => return view().into_element(),
                                 };
                                 let val = opt.value.clone();
                                 let val_check = opt.value.clone();
@@ -618,6 +625,14 @@ impl IntoElement for Select {
     }
 }
 
+/// The value of the option that creates one. No option of an app has it.
+const CREATE_VALUE: &str = "acme:create";
+
+/// The offer to create an option of `name`, as an option of a [`Combobox`]'s list.
+fn new_option(name: &str) -> SelectOption {
+    SelectOption::new(CREATE_VALUE, labels().create_option.replace("{name}", name))
+}
+
 /// Draws the option on a line of a [`Combobox`]'s list.
 type OptionDrawing = Rc<dyn Fn(&SelectOption, usize) -> AnyElement>;
 
@@ -649,11 +664,15 @@ fn choice_frame(disabled: bool, invalid: bool) -> View {
 /// native `list()` virtualization. Where a finger presses it, it looks like a [`Select`] and
 /// opens a [`BottomSheet`](crate::BottomSheet) titled with `label`, a search field over its
 /// options as full list rows.
+///
+/// With `on_create`, a row after the matches offers to create an option named as what is typed,
+/// while no option has that name.
 pub struct Combobox {
     label: Option<SharedString>,
     options: Reactive<Vec<SelectOption>>,
     value: Option<SharedString>,
     values: Vec<SharedString>,
+    chosen: Option<Reactive<Vec<SharedString>>>,
     placeholder: Option<SharedString>,
     description: Option<SharedString>,
     error: Option<SharedString>,
@@ -667,6 +686,7 @@ pub struct Combobox {
     filter: bool,
     loading: Reactive<bool>,
     on_query_change: Option<Rc<dyn Fn(SharedString)>>,
+    on_create: Option<Rc<dyn Fn(SharedString)>>,
     style: StyleRefinement,
 }
 
@@ -677,6 +697,7 @@ impl Combobox {
             options: Reactive::Static(options.into_iter().collect()),
             value: None,
             values: Vec::new(),
+            chosen: None,
             placeholder: None,
             description: None,
             error: None,
@@ -690,6 +711,7 @@ impl Combobox {
             filter: true,
             loading: Reactive::Static(false),
             on_query_change: None,
+            on_create: None,
             style: StyleRefinement::default(),
         }
     }
@@ -788,6 +810,21 @@ impl Combobox {
         self.on_query_change = Some(Rc::new(handler));
         self
     }
+
+    /// What is chosen as a signal or a closure gives it, which the field follows: for an app that
+    /// chooses by itself too, such as an option it has just made. Without `multiple` only the
+    /// first of them counts. `value` and `values` are what is chosen at the start.
+    pub fn chosen(mut self, chosen: impl IntoReactive<Vec<SharedString>>) -> Self {
+        self.chosen = Some(chosen.into_reactive());
+        self
+    }
+
+    /// Called with what was typed when the person chooses to create an option of it. The app adds
+    /// it to `options` and chooses it with `chosen`. Not offered while `loading`.
+    pub fn on_create(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_create = Some(Rc::new(handler));
+        self
+    }
 }
 
 styled_root!(Combobox);
@@ -803,11 +840,29 @@ impl IntoElement for Combobox {
         // What is typed, while something is: otherwise the field shows the choice.
         let typed = signal(None::<SharedString>);
         let open = signal(false);
-        let selected_single = signal(self.value);
-        let selected_multi = signal(self.values);
         let multiple = self.multiple;
+        let (value, values) = match &self.chosen {
+            Some(chosen) => {
+                let chosen = untracked(|| chosen.get());
+                (chosen.first().cloned(), chosen)
+            }
+            None => (self.value, self.values),
+        };
+        let selected_single = signal(value);
+        let selected_multi = signal(values);
+        if let Some(chosen) = self.chosen {
+            effect(move || {
+                let chosen = chosen.get();
+                if multiple {
+                    selected_multi.set(chosen);
+                } else {
+                    selected_single.set(chosen.into_iter().next());
+                }
+            });
+        }
         let disabled = self.disabled;
         let filter = self.filter;
+        let loading = self.loading;
         let said = Said::of(
             self.label.as_ref(),
             self.description.as_ref(),
@@ -839,35 +894,6 @@ impl IntoElement for Combobox {
             }
         };
 
-        // The options that match, those that start with what is typed first, as they are listed.
-        let lines = {
-            let folded = computed(move || -> Rc<[String]> {
-                let options = options.get();
-                if filter {
-                    options.iter().map(|opt| fold_search(&opt.label)).collect()
-                } else {
-                    Rc::default()
-                }
-            });
-            computed(move || -> Rc<[OptionLine]> {
-                let options = options.get();
-                let needle = typed.with(|typed| typed.as_deref().map_or_default(fold_search));
-                if !filter || needle.is_empty() {
-                    return Rc::from(option_lines(&options, 0..options.len()));
-                }
-                let folded = folded.get();
-                let (mut starting, mut holding) = (Vec::new(), Vec::new());
-                for (at, label) in folded.iter().enumerate() {
-                    if label.starts_with(&needle) {
-                        starting.push(at);
-                    } else if label.contains(&needle) {
-                        holding.push(at);
-                    }
-                }
-                Rc::from(option_lines(&options, starting.into_iter().chain(holding)))
-            })
-        };
-
         // What the chosen options are called. An app that searches by itself lists only what
         // answers, so an option chosen from an earlier answer is remembered.
         let known = Rc::new(RefCell::new(HashMap::<SharedString, SharedString>::new()));
@@ -890,12 +916,85 @@ impl IntoElement for Combobox {
             }
         };
 
+        // The options that match, those that start with what is typed first, as they are listed.
+        let lines = {
+            let (offered, waits, label_of) =
+                (self.on_create.is_some(), loading.clone(), label_of.clone());
+            // Not while the options are on their way: the one that is typed may be among them.
+            let offers = computed(move || offered && !waits.get());
+            let folded = computed(move || -> Rc<[String]> {
+                let options = options.get();
+                if filter {
+                    options.iter().map(|opt| fold_search(&opt.label)).collect()
+                } else {
+                    Rc::default()
+                }
+            });
+            computed(move || -> Rc<[OptionLine]> {
+                let options = options.get();
+                // Without the spaces around it, which no name has.
+                let name = typed.with(|typed| typed.as_deref().map_or_default(trimmed));
+                let needle = fold_search(&name);
+                let mut lines = if !filter || needle.is_empty() {
+                    option_lines(&options, 0..options.len())
+                } else {
+                    let folded = folded.get();
+                    let (mut starting, mut holding) = (Vec::new(), Vec::new());
+                    for (at, label) in folded.iter().enumerate() {
+                        if label.starts_with(&needle) {
+                            starting.push(at);
+                        } else if label.contains(&needle) {
+                            holding.push(at);
+                        }
+                    }
+                    option_lines(&options, starting.into_iter().chain(holding))
+                };
+                if !needle.is_empty() && offers.get() {
+                    let named = |label: &str| fold_search(label.trim()) == needle;
+                    // An app that searches by itself may not list the one that is chosen.
+                    let chosen = selected_multi.with(|values| {
+                        values
+                            .iter()
+                            .any(|v| label_of(v).is_some_and(|label| named(&label)))
+                    }) || selected_single.with(|value| {
+                        value
+                            .as_ref()
+                            .and_then(&label_of)
+                            .is_some_and(|label| named(&label))
+                    });
+                    if !chosen && !options.iter().any(|option| named(&option.label)) {
+                        // Under the last group it stands apart, as options without a group do.
+                        let grouped = |line: &&OptionLine| matches!(line, OptionLine::Group(_));
+                        if let Some(OptionLine::Group(Some(_))) = lines.iter().rfind(grouped) {
+                            lines.push(OptionLine::Group(None));
+                        }
+                        lines.push(OptionLine::New(name));
+                    }
+                }
+                Rc::from(lines)
+            })
+        };
+
         // What choosing an option does, and whether an option is chosen: the same for the
         // rows of the list under the field and of the sheet.
         let choose: Rc<dyn Fn(&SelectOption)> = {
             let (on_values, search, close) = (on_values.clone(), search.clone(), close.clone());
+            let on_create = self.on_create;
             Rc::new(move |opt| {
                 if opt.disabled {
+                    return;
+                }
+                if opt.value == CREATE_VALUE {
+                    let name =
+                        typed.with_untracked(|typed| typed.as_deref().map_or_default(trimmed));
+                    if let Some(cb) = &on_create {
+                        cb(name);
+                    }
+                    if multiple {
+                        search(None);
+                    } else {
+                        close();
+                    }
                     return;
                 }
                 known
@@ -993,7 +1092,6 @@ impl IntoElement for Combobox {
         // The list and, while it is empty, what says why: `row` draws the option on a line, and
         // `height` is the list's.
         let empty_lbl = self.empty_label.unwrap_or(l.no_matches);
-        let loading = self.loading;
         let list = element_ref();
         let results = move |row_height: f32,
                             side: f32,
@@ -1044,6 +1142,7 @@ impl IntoElement for Combobox {
                                         |option| row(option, at),
                                     )
                                 }),
+                                Some(OptionLine::New(name)) => row(&new_option(name), at),
                             })
                         },
                     )
@@ -1097,8 +1196,10 @@ impl IntoElement for Combobox {
                 .on_submit(move |_: &str| {
                     let (options, lines) = (options.get_untracked(), lines.get_untracked());
                     let first = step_line(&options, &lines, None, Step::First, false);
-                    if let Some(OptionLine::Option(at)) = first.map(|line| &lines[line]) {
-                        submit(&options[*at]);
+                    match first.map(|line| &lines[line]) {
+                        Some(OptionLine::Option(at)) => submit(&options[*at]),
+                        Some(OptionLine::New(name)) => submit(&new_option(name)),
+                        _ => {}
                     }
                 });
             if let Some(ph) = self.placeholder {
@@ -1153,9 +1254,12 @@ impl IntoElement for Combobox {
             let line_of = move |value: &SharedString| {
                 options.with(|options| {
                     lines.with(|lines| {
-                        lines.iter().position(|line| {
-                            matches!(line, OptionLine::Option(at)
-                                if options[*at].value == *value && !options[*at].disabled)
+                        lines.iter().position(|line| match line {
+                            OptionLine::Group(_) => false,
+                            OptionLine::Option(at) => {
+                                options[*at].value == *value && !options[*at].disabled
+                            }
+                            OptionLine::New(_) => *value == CREATE_VALUE,
                         })
                     })
                 })
@@ -1216,13 +1320,17 @@ impl IntoElement for Combobox {
                         }
                         let (options, lines) = (options.get_untracked(), lines.get_untracked());
                         let to = step_line(&options, &lines, from, step, true);
-                        if let Some(line) = to
-                            && let OptionLine::Option(at) = lines[line]
-                        {
-                            reached.set(Some(options[at].value.clone()));
-                            list.scroll_to_index(line as u32, percentage(0.5), px(0.0), false);
-                            announce_for_accessibility(options[at].label.to_string());
-                        }
+                        let Some(line) = to else {
+                            return;
+                        };
+                        let option = match &lines[line] {
+                            OptionLine::Group(_) => return,
+                            OptionLine::Option(at) => options[*at].clone(),
+                            OptionLine::New(name) => new_option(name),
+                        };
+                        reached.set(Some(option.value));
+                        list.scroll_to_index(line as u32, percentage(0.5), px(0.0), false);
+                        announce_for_accessibility(option.label.to_string());
                     });
                 }
             });
@@ -1365,8 +1473,10 @@ impl IntoElement for Combobox {
                         on_key_with("enter", from_field(), move |_| {
                             let options = options.get_untracked();
                             let line = lines.with_untracked(|lines| lines.get(line).cloned());
-                            if let Some(OptionLine::Option(at)) = line {
-                                enter(&options[at]);
+                            match line {
+                                Some(OptionLine::Option(at)) => enter(&options[at]),
+                                Some(OptionLine::New(name)) => enter(&new_option(&name)),
+                                _ => {}
                             }
                         });
                     });

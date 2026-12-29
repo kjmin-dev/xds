@@ -18,12 +18,13 @@ import {
   removeOptionValue,
   selectedOptions,
   toggleOptionValues,
+  withCreateOption,
 } from "./comboboxMatches.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
 import { useLatest } from "./motion.ts";
 import { OptionList } from "./option-list.tsx";
-import { listedOptions } from "./optionRows.ts";
+import { CREATE_VALUE, listedOptions } from "./optionRows.ts";
 import { SearchBox } from "./SearchField.tsx";
 import type { SelectOption } from "./Select.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -64,6 +65,12 @@ export type ComboboxProps<Value extends string> = {
   loading?: boolean;
   /** Called with what is typed, once each time it changes, and with "" as the sheet closes. */
   onQueryChange?: ((query: string) => void) | undefined;
+  /**
+   * Called with what was typed when the person chooses to create an option of it. With it, a row
+   * after the matches offers that while no option has that name. The app adds the option and
+   * chooses it.
+   */
+  onCreate?: ((name: string) => void) | undefined;
   /** Said in the sheet when no option matches, in place of `noMatches` from the Labels. */
   emptyLabel?: string;
   /** Starts with the sheet open, for a preview or a screenshot. */
@@ -111,6 +118,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
     filter = true,
     loading = false,
     onQueryChange,
+    onCreate,
     emptyLabel,
     defaultOpen = false,
     style,
@@ -129,7 +137,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
   const [query, setQuery] = useState("");
   if (disabled && open) setOpen(false);
   const isOpen = open && !disabled;
-  const shown = useMemo(
+  const matches = useMemo(
     () => listedOptions(filter ? matchOptions(options, query) : options),
     [filter, options, query],
   );
@@ -141,6 +149,11 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
   const found = filter ? selectedOptions(options, held) : keptOptions(options, held, remembered);
   const chosen = multiple ? undefined : found[0];
   const selected = multiple ? found : [];
+  // Not while the options are on their way: the one that is typed may be among them.
+  const shown =
+    onCreate === undefined || loading
+      ? matches
+      : withCreateOption(matches, filter ? [] : found, query, labels.createOption);
   const clears = clearable && !disabled && held.length > 0;
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
   const close = () => setOpen(false);
@@ -154,7 +167,9 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
     values,
     disabled,
     filter,
+    query,
     onQueryChange,
+    onCreate,
   });
   const toldRef = useRef("");
   const changeQuery = useCallback(
@@ -175,6 +190,12 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
       const { options: all, shown: rows, props: given, values: checked } = latestRef.current;
       const option = rows[index];
       if (!option || option.disabled) return;
+      if (option.value === CREATE_VALUE) {
+        latestRef.current.onCreate?.(latestRef.current.query.trim());
+        if (given.multiple === true) changeQuery("");
+        else setOpen(false);
+        return;
+      }
       // The app may answer the choice and the emptied field at once, and list others.
       setKnown((before) => rememberOptions(before, [option], [option.value]));
       if (given.multiple === true) {

@@ -1,4 +1,5 @@
 import {
+  createSliderEnd,
   classes,
   focusRangeThumbOnPress,
   focusThumbOnPress,
@@ -26,6 +27,10 @@ export type SliderProps = SliderBaseProps &
   RootProps & {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
+    /** Called with the value once the person is done with a change: as a press ends, and after a key. */
+    onChangeEnd?: (value: number) => void;
+    /** The same for the bounds of a slider with `range`. */
+    onValuesChangeEnd?: (values: [number, number]) => void;
   };
 
 /**
@@ -54,6 +59,8 @@ export function Slider(props: SliderProps) {
     defaultValue: () => props.defaultValues ?? [min(), max()],
     onChange: (next) => props.onValuesChange?.([next[0], next[1]]),
   });
+  const end = createSliderEnd<number>();
+  const rangeEnd = createSliderEnd<[number, number]>();
   let rootElement: HTMLDivElement | undefined;
   let resetting = false;
   const bounds = createMemo(() => normalizeSliderRange(rangeState.value(), min(), max()));
@@ -86,9 +93,16 @@ export function Slider(props: SliderProps) {
           max(),
         );
         rangeState.set(next);
+        rangeEnd.change(next);
         return;
       }
-      single.set(details.value[0] ?? min());
+      const next = details.value[0] ?? min();
+      single.set(next);
+      end.change(next);
+    },
+    onValueChangeEnd: () => {
+      if (range()) rangeEnd.end(props.onValuesChangeEnd);
+      else end.end(props.onChangeEnd);
     },
     min: min(),
     max: max(),

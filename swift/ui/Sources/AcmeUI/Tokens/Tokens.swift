@@ -4422,6 +4422,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let confirm: String
     public let copied: String
     public let copy: String
+    public let createOption: String
     public let dateField: String
     public let decrement: String
     public let dismiss: String
@@ -4520,6 +4521,7 @@ public struct LabelPreset: Sendable, Equatable {
         confirm: String,
         copied: String,
         copy: String,
+        createOption: String,
         dateField: String,
         decrement: String,
         dismiss: String,
@@ -4617,6 +4619,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
+        self.createOption = createOption
         self.dateField = dateField
         self.decrement = decrement
         self.dismiss = dismiss
@@ -4746,6 +4749,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "تأكيد",
                 copied: "تم النسخ",
                 copy: "نسخ",
+                createOption: "إنشاء «{name}»",
                 dateField: "{name}: التاريخ",
                 decrement: "تقليل",
                 dismiss: "تجاهل",
@@ -4845,6 +4849,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Bestätigen",
                 copied: "Kopiert",
                 copy: "Kopieren",
+                createOption: "„{name}“ anlegen",
                 dateField: "{name}: Datum",
                 decrement: "Verringern",
                 dismiss: "Verwerfen",
@@ -4944,6 +4949,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirm",
                 copied: "Copied",
                 copy: "Copy",
+                createOption: "Create \"{name}\"",
                 dateField: "{name} date",
                 decrement: "Decrease",
                 dismiss: "Dismiss",
@@ -5043,6 +5049,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirmar",
                 copied: "Copiado",
                 copy: "Copiar",
+                createOption: "Crear «{name}»",
                 dateField: "{name}: fecha",
                 decrement: "Disminuir",
                 dismiss: "Descartar",
@@ -5142,6 +5149,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "Confirmer",
                 copied: "Copié",
                 copy: "Copier",
+                createOption: "Créer « {name} »",
                 dateField: "{name} : date",
                 decrement: "Diminuer",
                 dismiss: "Ignorer",
@@ -5241,6 +5249,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "確認",
                 copied: "コピーしました",
                 copy: "コピー",
+                createOption: "「{name}」を作成",
                 dateField: "{name}の日付",
                 decrement: "減らす",
                 dismiss: "閉じる",
@@ -5340,6 +5349,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "확인",
                 copied: "복사됨",
                 copy: "복사",
+                createOption: "\"{name}\" 만들기",
                 dateField: "{name} 날짜",
                 decrement: "감소",
                 dismiss: "닫기",
@@ -5439,6 +5449,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 confirm: "确认",
                 copied: "已复制",
                 copy: "复制",
+                createOption: "创建“{name}”",
                 dateField: "{name}日期",
                 decrement: "减少",
                 dismiss: "关闭",

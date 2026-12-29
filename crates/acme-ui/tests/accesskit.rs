@@ -54,6 +54,8 @@ mod fields;
 mod layout;
 #[path = "accesskit/table.rs"]
 mod table;
+#[path = "accesskit/value_options.rs"]
+mod value_options;
 
 const WIDTH: f32 = 960.0;
 const HEIGHT: f32 = 820.0;
@@ -1253,7 +1255,7 @@ fn check_full_preview(harness: &mut Harness) {
         nodes.iter().any(|n| n.role() == accesskit::Role::ComboBox
             && n.label().as_deref() == Some("Tags")
             && n.description().as_deref()
-                == Some("Choose several tags; Backspace removes the last.")),
+                == Some("Choose several tags, or type a new one. Backspace removes the last.")),
         "Multiple Combobox must expose named Role::ComboBox with description"
     );
     assert!(

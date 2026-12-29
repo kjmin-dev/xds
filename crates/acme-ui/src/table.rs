@@ -25,8 +25,8 @@ use gpui_kit::{
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::base::TableRowsKind;
 use crate::base::ext::*;
+use crate::checkbox::checkbox;
 use crate::combobox::fold_text;
-use crate::controls::checkbox;
 use crate::controls::composes;
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::direction::along_line_key;
@@ -1077,7 +1077,7 @@ impl Selection {
                     self.chosen.contains(row.row_id()),
                 )
                 .accessibility_label(format!("{} {name}", self.row_label))
-                .on_change(move |_, window, cx| {
+                .on_click(move |_, window, cx| {
                     if let Some(on_change) = &on_change {
                         on_change(&toggle_id(&selected, &id), window, cx);
                     }
@@ -1102,40 +1102,6 @@ fn select_cell(t: &tokens::Theme) -> Div {
 /// the table holds is cut to its box and not to its corners, so it would show past them.
 fn inner_radius(t: &tokens::Theme) -> Pixels {
     px((t.radius.lg - t.border.width_thin).max(0.0))
-}
-
-/// The box for all the rows while only some of them are chosen, which GPUI Component's check box
-/// has no form for: filled as a checked one, with a dash.
-fn some_selected(
-    id: ElementId,
-    name: SharedString,
-    on_press: impl Fn(&mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
-) -> impl IntoElement {
-    let t = theme(cx);
-    let c = palette(cx);
-    let focus = focus_handle(&id, window, cx);
-    let focused = focus.is_focused(window);
-    div()
-        .id(id)
-        .role(Role::CheckBox)
-        .aria_toggled(accesskit::Toggled::Mixed)
-        .aria_label(name)
-        .track_focus(&focus.tab_index(0).tab_stop(true))
-        .flex()
-        .items_center()
-        .justify_center()
-        // As large as the check boxes of the rows, which GPUI Component sizes by its own scale.
-        .size_4()
-        .rounded(px(t.radius.sm.min(4.0)))
-        .bg(color(c.button_primary_background))
-        .text_color(color(c.button_primary_text))
-        .cursor_pointer()
-        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-        .on_click(move |_, window, cx| on_press(window, cx))
-        .when(focused, |mark| mark.focus_ring_style(window, cx))
-        .child(icon(tokens::Icon::Minus).icon_size(IconSize::Xs))
 }
 
 impl Body {
@@ -1824,14 +1790,12 @@ impl RenderOnce for Table {
             let id: ElementId = (self.id.clone(), "select-all").into();
             headers.push(
                 select_cell(t)
-                    .child(if chosen > 0 && !all {
-                        some_selected(id, name, toggle, window, cx).into_any_element()
-                    } else {
+                    .child(
                         checkbox(id, all)
+                            .indeterminate(chosen > 0 && !all)
                             .accessibility_label(name)
-                            .on_change(move |_, window, cx| toggle(window, cx))
-                            .into_any_element()
-                    })
+                            .on_click(move |_, window, cx| toggle(window, cx)),
+                    )
                     .into_any_element(),
             );
         }

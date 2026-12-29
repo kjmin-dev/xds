@@ -25,6 +25,7 @@ import { describeCommandPalette } from "./behavior/command-palette.ts";
 import { describeControlledValues } from "./behavior/controlled-values.ts";
 import { describeConversation } from "./behavior/conversation.ts";
 import { describeCopyButton } from "./behavior/copy-button.ts";
+import { describeCreateOptions } from "./behavior/create-options.ts";
 import { describeCustomVariants } from "./behavior/custom-variants.ts";
 import { describeDatePicker } from "./behavior/date-picker.ts";
 import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
@@ -45,6 +46,7 @@ import { describeInputGroup } from "./behavior/input-group.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLightbox } from "./behavior/lightbox.ts";
 import { describeLink } from "./behavior/link.ts";
+import { describeLongGroups } from "./behavior/long-groups.ts";
 import { describeLongLists } from "./behavior/long-lists.ts";
 import { describeMenu } from "./behavior/menu.ts";
 import { describeMenubar } from "./behavior/menubar.ts";
@@ -124,6 +126,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeControlledValues,
   describeConversation,
   describeCopyButton,
+  describeCreateOptions,
   describeCustomVariants,
   describeDatePicker,
   describeDateRangePicker,
@@ -144,6 +147,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeLabels,
   describeLightbox,
   describeLink,
+  describeLongGroups,
   describeLongLists,
   describeMenu,
   describeMenubar,

@@ -1,9 +1,9 @@
 //! Selection controls, and the pieces a list is made of.
 //!
-//! The switch and the checkbox come from GPUI Component, which gives them focus and keyboard
-//! handling; `set_mode` points their colors at the tokens. The rest are drawn here: the chip,
-//! the tabs and the skeleton too, whose GPUI Component counterparts take their look from its
-//! theme and not from the tokens of these components.
+//! The switch comes from GPUI Component, which gives it focus and keyboard handling; `set_mode`
+//! points its colors at the tokens. The rest are drawn here: the chip, the tabs and the skeleton
+//! too, whose GPUI Component counterparts take their look from its theme and not from the tokens
+//! of these components.
 
 use std::panic::Location;
 use std::rc::Rc;
@@ -15,12 +15,11 @@ use gpui_kit::base::slider::{SliderEvent, SliderState, SliderValue};
 use gpui_kit::base::{
     Accordion as BaseAccordion, AccordionHeader, AccordionItem as BaseAccordionItem,
     AccordionPanel, AccordionTrigger, MotionReveal, Radio as BaseRadio,
-    RadioGroup as BaseRadioGroup, Slider as BaseSlider, SliderIndicator, SliderThumb, SliderTrack,
-    Transition, transition,
+    RadioGroup as BaseRadioGroup, SliderIndicator, SliderThumb, SliderTrack, Transition,
+    transition,
 };
 use gpui_kit::component::{
-    Icon as KitIcon, Sizable as _, ThemeStyled as _, checkbox::Checkbox,
-    spinner::Spinner as KitSpinner, switch::Switch,
+    Icon as KitIcon, Sizable as _, ThemeStyled as _, spinner::Spinner as KitSpinner, switch::Switch,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -48,12 +47,6 @@ use crate::theme::{TypographyExt as _, color, contrast, mode, palette, theme};
 /// add `.label`, `.on_click` or `.disabled` to it.
 pub fn switch(id: impl Into<ElementId>, checked: bool) -> Switch {
     Switch::new(id).checked(checked)
-}
-
-/// A choice that is applied later, with the form it belongs to. The result is a GPUI Component
-/// checkbox: add `.label`, `.on_click` or `.disabled` to it.
-pub fn checkbox(id: impl Into<ElementId>, checked: bool) -> Checkbox {
-    Checkbox::new(id).checked(checked)
 }
 
 // ---------------------------------------------------------------- keyboard
@@ -1981,7 +1974,49 @@ struct SliderWatch {
     state: Entity<SliderState>,
     handler: Option<NumberHandler>,
     range_handler: Option<RangeHandler>,
+    end_handler: Option<NumberHandler>,
+    range_end_handler: Option<RangeHandler>,
+    /// The value the slider was last drawn with. GPUI Base reports a press where the thumb is as
+    /// a change too.
+    shown: SliderValue,
+    /// What the change that is still going on told the app last. Its end tells the same: the app
+    /// may not have given it back by then.
+    changed: Option<SliderValue>,
     _subscription: Subscription,
+}
+
+impl SliderWatch {
+    /// Tells the app that a change is over, unless nothing changed.
+    fn end(&mut self, window: &mut Window, cx: &mut App) {
+        match self.changed.take() {
+            Some(SliderValue::Single(value)) => {
+                if let Some(handler) = &self.end_handler {
+                    handler(&value, window, cx);
+                }
+            }
+            Some(SliderValue::Range(start, end)) => {
+                if let Some(handler) = &self.range_end_handler {
+                    handler(&(start, end), window, cx);
+                }
+            }
+            None => {}
+        }
+    }
+}
+
+/// Moves a thumb by `steps` for assistive technology, which is a change that is over at once.
+fn step_thumb(
+    state: &Entity<SliderState>,
+    is_start: bool,
+    steps: f32,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    state.update(cx, |state, cx| {
+        let by = steps * state.accessibility_step();
+        state.step_thumb(is_start, by, window, cx);
+        cx.emit(SliderEvent::Release(state.value()));
+    });
 }
 
 #[derive(Clone, Copy)]
@@ -2010,6 +2045,8 @@ pub struct Slider {
     show_value: bool,
     on_change: Option<NumberHandler>,
     on_values_change: Option<RangeHandler>,
+    on_change_end: Option<NumberHandler>,
+    on_values_change_end: Option<RangeHandler>,
 }
 
 impl Slider {
@@ -2028,6 +2065,8 @@ impl Slider {
             show_value: false,
             on_change: None,
             on_values_change: None,
+            on_change_end: None,
+            on_values_change_end: None,
         }
     }
 
@@ -2051,6 +2090,8 @@ impl Slider {
             show_value: false,
             on_change: None,
             on_values_change: None,
+            on_change_end: None,
+            on_values_change_end: None,
         }
     }
 
@@ -2097,6 +2138,25 @@ impl Slider {
         self.on_values_change = Some(Rc::new(handler));
         self
     }
+
+    /// Called with the value once the person is done with a change: as a press or a drag ends,
+    /// and after a key or a step of assistive technology, where that changed it.
+    pub fn on_change_end(
+        mut self,
+        handler: impl Fn(&f32, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_change_end = Some(Rc::new(handler));
+        self
+    }
+
+    /// The same as [`on_change_end`](Self::on_change_end), for the bounds of a range slider.
+    pub fn on_values_change_end(
+        mut self,
+        handler: impl Fn(&(f32, f32), &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_values_change_end = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Slider {
@@ -2118,33 +2178,56 @@ impl Slider {
             let subscription = cx.subscribe_in(
                 &state,
                 window,
-                |watch: &mut SliderWatch, _, event: &SliderEvent, window, cx| match event {
-                    SliderEvent::Change(SliderValue::Single(value)) => {
-                        if let Some(handler) = watch.handler.clone() {
-                            handler(value, window, cx);
-                        }
+                |watch: &mut SliderWatch, _, event: &SliderEvent, window, cx| {
+                    if let SliderEvent::Change(value) = event
+                        && (*value != watch.shown || watch.changed.is_some())
+                    {
+                        watch.changed = Some(*value);
                     }
-                    SliderEvent::Change(SliderValue::Range(start, end)) => {
-                        if let Some(handler) = watch.range_handler.clone() {
-                            handler(&(*start, *end), window, cx);
+                    match event {
+                        SliderEvent::Change(SliderValue::Single(value)) => {
+                            if let Some(handler) = watch.handler.clone() {
+                                handler(value, window, cx);
+                            }
                         }
+                        SliderEvent::Change(SliderValue::Range(start, end)) => {
+                            if let Some(handler) = watch.range_handler.clone() {
+                                handler(&(*start, *end), window, cx);
+                            }
+                        }
+                        SliderEvent::Release(_) => watch.end(window, cx),
                     }
-                    SliderEvent::Release(_) => {}
                 },
             );
             SliderWatch {
                 state,
                 handler: None,
                 range_handler: None,
+                end_handler: None,
+                range_end_handler: None,
+                shown: target,
+                changed: None,
                 _subscription: subscription,
             }
         });
         // The handlers are new every frame; the subscription calls the latest.
-        let state = watch.update(cx, |watch, _| {
+        let (state, cut_short) = watch.update(cx, |watch, _| {
             watch.handler.clone_from(&self.on_change);
             watch.range_handler.clone_from(&self.on_values_change);
-            watch.state.clone()
+            watch.end_handler.clone_from(&self.on_change_end);
+            watch
+                .range_end_handler
+                .clone_from(&self.on_values_change_end);
+            watch.shown = target;
+            (watch.state.clone(), disabled && watch.changed.is_some())
         });
+        // A slider that is disabled in the middle of a drag hears no more of it. The app is told
+        // once this frame is drawn, so that it may read and change anything.
+        if cut_short {
+            window.defer(cx, move |window, cx| {
+                watch.update(cx, |watch, cx| watch.end(window, cx));
+            });
+        }
         // GPUI Base's state follows the value given here, and is only touched when it differs,
         // since touching it asks for another frame.
         state.update(cx, |state, cx| {
@@ -2248,11 +2331,39 @@ impl Slider {
                             .bg(color(c.slider_thumb))
                             .when(ring, |thumb| thumb.focus_ring_style(window, cx)),
                     );
-                let slider = BaseSlider::new(&state)
-                    .disabled(disabled)
-                    .accessibility_label(self.label)
+                // What GPUI Base's own `Slider` is, which tells of a step of assistive technology,
+                // but not that it is over.
+                let slider = div()
+                    .id((self.id, "thumb"))
+                    .role(Role::Slider)
+                    .aria_label(self.label)
+                    .aria_numeric_value(f64::from(value))
+                    .aria_min_numeric_value(f64::from(min))
+                    .aria_max_numeric_value(f64::from(max))
+                    .aria_numeric_value_step(f64::from(key_step(min, max, step)))
+                    .aria_orientation(Orientation::Horizontal)
                     .when(!disabled, |slider| {
-                        slider.track_focus(&focus.clone().tab_index(0).tab_stop(true))
+                        let (up, down) = (state.clone(), state.clone());
+                        slider
+                            .track_focus(&focus.clone().tab_index(0).tab_stop(true))
+                            .on_a11y_action(AccessibleAction::Increment, move |_, window, cx| {
+                                step_thumb(&up, false, 1.0, window, cx);
+                            })
+                            .on_a11y_action(AccessibleAction::Decrement, move |_, window, cx| {
+                                step_thumb(&down, false, -1.0, window, cx);
+                            })
+                            .on_mouse_up(
+                                MouseButton::Left,
+                                window.listener_for(&state, |state, _, _, cx| {
+                                    state.handle_release(cx);
+                                }),
+                            )
+                            .on_mouse_up_out(
+                                MouseButton::Left,
+                                window.listener_for(&state, |state, _, _, cx| {
+                                    state.handle_release(cx);
+                                }),
+                            )
                     })
                     .flex()
                     .w_full()
@@ -2267,7 +2378,8 @@ impl Slider {
                             .px(half)
                             .child(indicator),
                     );
-                let on_change = self.on_change;
+                let slider = a11y_disabled(slider, disabled);
+                let (on_change, on_change_end) = (self.on_change, self.on_change_end);
                 div()
                     .flex()
                     .flex_col()
@@ -2296,10 +2408,11 @@ impl Slider {
                                 };
                                 cx.stop_propagation();
                                 let next = snap(next, min, max, step);
-                                if next != value
-                                    && let Some(on_change) = &on_change
-                                {
-                                    on_change(&next, window, cx);
+                                if next == value {
+                                    return;
+                                }
+                                for handler in [&on_change, &on_change_end].into_iter().flatten() {
+                                    handler(&next, window, cx);
                                 }
                             })
                     })
@@ -2315,7 +2428,7 @@ impl Slider {
                 let start_focus = focus_handle(&(self.id.clone(), "start").into(), window, cx);
                 let end_focus = focus_handle(&(self.id.clone(), "end").into(), window, cx);
                 let step_a11y = f64::from(key_step(min, max, step));
-                let on_values_change = self.on_values_change;
+                let handlers = [self.on_values_change, self.on_values_change_end];
 
                 let build_thumb = |is_start: bool,
                                    fraction: f32,
@@ -2331,7 +2444,7 @@ impl Slider {
                         && window.last_input_was_keyboard();
                     let state_inc = state.clone();
                     let state_dec = state.clone();
-                    let handler = on_values_change.clone();
+                    let handlers = handlers.clone();
                     let focus_for_click = thumb_focus.clone();
                     SliderThumb::new(&state)
                         .start(is_start)
@@ -2349,27 +2462,13 @@ impl Slider {
                                 .on_a11y_action(
                                     AccessibleAction::Increment,
                                     move |_, window, cx| {
-                                        state_inc.update(cx, |state, cx| {
-                                            state.step_thumb(
-                                                is_start,
-                                                state.accessibility_step(),
-                                                window,
-                                                cx,
-                                            );
-                                        });
+                                        step_thumb(&state_inc, is_start, 1.0, window, cx);
                                     },
                                 )
                                 .on_a11y_action(
                                     AccessibleAction::Decrement,
                                     move |_, window, cx| {
-                                        state_dec.update(cx, |state, cx| {
-                                            state.step_thumb(
-                                                is_start,
-                                                -state.accessibility_step(),
-                                                window,
-                                                cx,
-                                            );
-                                        });
+                                        step_thumb(&state_dec, is_start, -1.0, window, cx);
                                     },
                                 )
                                 .capture_any_mouse_down(move |_, window, cx| {
@@ -2397,9 +2496,10 @@ impl Slider {
                                     } else {
                                         (start, next_val)
                                     };
-                                    if next_pair != (start, end)
-                                        && let Some(handler) = &handler
-                                    {
+                                    if next_pair == (start, end) {
+                                        return;
+                                    }
+                                    for handler in handlers.iter().flatten() {
                                         handler(&next_pair, window, cx);
                                     }
                                 })

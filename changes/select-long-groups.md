@@ -1,0 +1,1 @@
+- **Select** — On the web, a list of 500 options or more writes the names of its groups, as a shorter one does; it kept a group's options together and did not name it.

@@ -1,13 +1,14 @@
 import { space } from "@acme/tokens";
 import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
+  asksToCreate,
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
   classes,
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
-  createRowScroller,
+  createOptionScroller,
   isControlled,
   isVirtual,
   onFormReset,
@@ -20,10 +21,15 @@ import {
   comboboxOptions,
   createQueryTeller,
   focusClearedField,
+  isCreateOption,
   keepChosenLabel,
   optionGroupId,
+  optionGroupProps,
+  optionLines,
   optionSections,
+  revealOptionLine,
   revealRow,
+  withCreateOption,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
@@ -53,6 +59,12 @@ export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Val
     onClear?: () => void;
     /** Called with what is in the field each time the person types, and with "" as the list closes. */
     onQueryChange?: (query: string) => void;
+    /**
+     * Called with what was typed when the person chooses to create an option of it. With it, a
+     * row after the matches offers that while no option has that name. The app adds the option
+     * and chooses it.
+     */
+    onCreate?: (name: string) => void;
   };
 
 /**
@@ -103,11 +115,22 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   // field without narrowing it, so the list opens on every option again.
   const [query, setOwnQuery] = createSignal("");
   const tellQuery = createQueryTeller();
+  // What was typed last, which stays as the list closes: that comes before the machine says what
+  // was chosen.
+  let typed = "";
   const setQuery = (next: string) => {
     setOwnQuery(next);
     tellQuery(next, props.onQueryChange);
   };
-  const shown = createMemo(() => comboboxOptions(props.options, query(), filter()));
+  const listed = createMemo(() => comboboxOptions(props.options, query(), filter()));
+  // Not while the options are on their way: the one that is typed may be among them.
+  const creates = () => props.onCreate !== undefined && !props.loading;
+  const shown = createMemo(() =>
+    creates()
+      ? withCreateOption(listed(), filter() ? [] : all(), query(), labels().createOption)
+      : listed(),
+  );
+  const lines = createMemo(() => optionLines(shown()));
   const collection = createMemo(() =>
     combobox.collection<SelectOption<Value>>({
       items: shown(),
@@ -116,10 +139,20 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       isItemDisabled: (option) => option.disabled === true,
     }),
   );
-  const scroller = createRowScroller();
+  const scroller = createOptionScroller();
   // By all the options, not the ones that match: the list is drawn one way however far what
   // the person typed has narrowed it.
   const virtual = createMemo(() => isVirtual(props.options));
+  // It chooses nothing: the app does, once it has the option. The machine puts the row's own words
+  // in the field after this, so what the field has then is put back a moment later.
+  const create = () => {
+    props.onCreate?.(typed.trim());
+    setQuery("");
+    queueMicrotask(() => {
+      const label = untrack(chosenLabel);
+      combobox.connect(service, normalizeProps).setInputValue(label, "script");
+    });
+  };
   const service = useMachine(combobox.machine, () => ({
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
@@ -127,7 +160,9 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     collection: collection(),
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual() ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual()
+      ? (details: combobox.ScrollToIndexDetails) => revealOptionLine(scroller, lines(), details)
+      : revealRow,
     multiple: multiple(),
     closeOnSelect: !multiple(),
     value: multiple()
@@ -136,6 +171,10 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         ? []
         : [value.value() as Value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      if (asksToCreate(details.value)) {
+        create();
+        return;
+      }
       for (const item of details.items) known.set(item.value, item);
       if (multiple()) {
         const chosen = details.value as Value[];
@@ -152,7 +191,9 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       if (next !== undefined) value.set(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
-      if (details.reason === "input-change") setQuery(details.inputValue);
+      if (details.reason !== "input-change") return;
+      typed = details.inputValue;
+      setQuery(details.inputValue);
     },
     onOpenChange: (details: combobox.OpenChangeDetails) => {
       if (!details.open) setQuery("");
@@ -200,12 +241,12 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   const rows = createVirtualRows(
     scroller,
     virtual,
-    shown,
+    lines,
     () => api().open,
     () => content,
-    `.${PARTS.item}`,
+    `.${PARTS.groupLabel}, .${PARTS.item}`,
   );
-  const sections = createMemo(() => optionSections(rows.items(), rows.start(), virtual()));
+  const sections = createMemo(() => optionSections(rows.items(), isCreateOption));
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const input = mergeProps(() => api().getInputProps(), {
@@ -352,21 +393,20 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               aria-multiselectable={multiple() ? "true" : undefined}
               aria-busy={props.loading ? "true" : undefined}
               hidden={shown().length === 0}
+              data-virtual={virtual() ? "" : undefined}
               style={rows.style()}
               class={PARTS.list}
             >
               <Show when={api().open}>
                 <For each={sections()} keyed={(section) => section.key}>
                   {(section) => (
-                    <div
-                      role={section().label === undefined ? "presentation" : "group"}
-                      aria-labelledby={
-                        section().label === undefined ? undefined : optionGroupId(id, section())
-                      }
-                      class={PARTS.group}
-                    >
-                      <Show when={section().label !== undefined}>
-                        <div id={optionGroupId(id, section())} class={PARTS.groupLabel}>
+                    <div {...optionGroupProps(id, section())} class={PARTS.group}>
+                      <Show when={section().named !== undefined}>
+                        <div
+                          id={optionGroupId(id, section().named ?? 0)}
+                          data-row="heading"
+                          class={PARTS.groupLabel}
+                        >
                           {section().label}
                         </div>
                       </Show>
@@ -390,8 +430,8 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                               {...itemProps()}
                               aria-labelledby={ids().label}
                               aria-describedby={option.description ? ids().description : undefined}
-                              aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                              aria-setsize={rows.count()}
+                              aria-posinset={virtual() ? index() + 1 : undefined}
+                              aria-setsize={virtual() ? shown().length : undefined}
                               class={PARTS.item}
                             >
                               <span class={PARTS.itemWords}>

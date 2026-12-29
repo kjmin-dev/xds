@@ -2,7 +2,7 @@ import { foldText } from "./fold-text.ts";
 import type { ComponentLabels } from "./labels.ts";
 import { listedOptions, type SelectOption } from "./select.ts";
 
-/** Combobox's props in every framework, short of `onChange` and `onValuesChange`. */
+/** Combobox's props in every framework, short of what it calls. */
 export type ComboboxBaseProps<Value extends string = string> = {
   /** Always visible, like a TextField's. */
   label: string;
@@ -196,6 +196,54 @@ export function createQueryTeller(): (
     told = query;
     onQueryChange?.(query);
   };
+}
+
+/** The value of the row that creates an option. No option of an app has it. */
+const CREATE_VALUE = "acme:create";
+
+/** Whether an option of the list is the row that creates one. */
+export function isCreateOption(option: { value: string }): boolean {
+  return option.value === CREATE_VALUE;
+}
+
+/** Whether the person chose the row that creates an option, by the values the machine reports. */
+export function asksToCreate(values: readonly string[]): boolean {
+  return values.includes(CREATE_VALUE);
+}
+
+/**
+ * What the person would create with what was typed: that, without the spaces around it, or
+ * `undefined` where nothing was typed or an option has it as its label, as the search compares.
+ */
+export function newOptionName(
+  options: readonly { label: string }[],
+  query: string,
+): string | undefined {
+  const wanted = foldText(query);
+  if (wanted === "" || options.some((option) => foldText(option.label) === wanted)) {
+    return undefined;
+  }
+  return query.trim();
+}
+
+/**
+ * What a combobox with `onCreate` lists: `listed`, and after them a row that creates an option
+ * named as what was typed, where none has that name. `chosen` are options that are chosen and may
+ * not be listed. `label` is `createOption` of Labels.
+ */
+export function withCreateOption<Value extends string>(
+  listed: readonly SelectOption<Value>[],
+  chosen: readonly SelectOption<Value>[],
+  query: string,
+  label: string,
+): readonly SelectOption<Value>[] {
+  // The option that has the name is one that the search found, so the others need no look.
+  const name = newOptionName([...listed, ...chosen], query);
+  if (name === undefined) return listed;
+  return [
+    ...listed,
+    { value: CREATE_VALUE as Value, label: label.replaceAll("{name}", () => name) },
+  ];
 }
 
 /** What a combobox lists for what was typed: the options that match, or all with `filter` off. */

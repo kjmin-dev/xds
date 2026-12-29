@@ -1,7 +1,7 @@
 // What the design preview has no place for: a table whose cells are edited, messages and prompts
 // with and without action buttons, and fields whose app says what it heard. `App.test.tsx` opens it.
 
-import { Message, NumberField, PinInput, PromptInput, Table } from "@acme/ui-nsh";
+import { Message, NumberField, PinInput, PromptInput, Slider, Table } from "@acme/ui-nsh";
 import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
@@ -11,6 +11,8 @@ function Parts() {
   const code = signal("");
   const completed = signal(0);
   const age = signal(20);
+  const volume = signal(40);
+  const kept = signal(40);
   return (
     <View style={{ flex: 1, width: "100%" }}>
       <Table
@@ -69,6 +71,13 @@ function Parts() {
         onChange={(event) => age.set(event.value)}
       />
       <Text>{() => `Age ${age()}`}</Text>
+      <Slider
+        label="Volume"
+        value={volume()}
+        onChange={(event) => volume.set(event.value)}
+        onChangeEnd={(event) => kept.set(event.value)}
+      />
+      <Text>{() => `Volume ${volume()}, kept ${kept()}`}</Text>
     </View>
   );
 }

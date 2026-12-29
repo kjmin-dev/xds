@@ -53,6 +53,7 @@ final class LabelsTests: XCTestCase {
         XCTAssertNil(none)
     }
 
+    // behavior: Checkbox.showsMixed
     func testASwitchAndACheckboxAreTheSystemsToggle() throws {
         let hosted = hosted(TogglesOnScreen())
         func element(_ label: String) throws -> NSObject {

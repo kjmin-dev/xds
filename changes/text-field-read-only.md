@@ -1,0 +1,1 @@
+- **TextField** — `readOnly`, SearchField's too, works on React Native, Compose, Flutter and GPUI as well: the text can be selected and copied and not changed, and no on-screen keyboard comes up. In SwiftUI a read-only field of one line brings up no keyboard either any more, and NSH's SearchField takes `read_only`, and its read-only fields the Tab key.

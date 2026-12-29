@@ -125,8 +125,19 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                 )
                 .child(checkbox("checkbox-off", false).label("Unchecked"))
                 .child(
+                    checkbox("checkbox-some", false)
+                        .label("Some selected")
+                        .indeterminate(true),
+                )
+                .child(
                     checkbox("checkbox-locked", true)
                         .label("Locked")
+                        .disabled(true),
+                )
+                .child(
+                    checkbox("checkbox-some-locked", false)
+                        .label("Some selected, locked")
+                        .indeterminate(true)
                         .disabled(true),
                 ),
         )

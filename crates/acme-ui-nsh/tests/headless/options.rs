@@ -3,7 +3,7 @@ use std::time::Duration;
 use acme_ui_nsh::{
     AppShell, AppShellSizeClass, CommandPalette, CommandPaletteItem, CommandPaletteShortcut,
     CopyButton, DateTimePickerSize, Menubar, NumberField, QueuedToast, ScrollArea, SizeClass,
-    Splitter, SplitterPanel, Spoiler, Steps, SwipeableRow, TagInput, ToastQueue, Toolbar,
+    Slider, Splitter, SplitterPanel, Spoiler, Steps, SwipeableRow, TagInput, ToastQueue, Toolbar,
     ToolbarOrientation,
 };
 use nsh_core::Command;
@@ -1208,4 +1208,114 @@ fn a_rebuilt_table_keeps_the_next_open_cell_and_focus() {
     assert_eq!(named(&app, "Edit cell: Name"), (1, 1));
     assert_eq!(app.screen().input_text("text:Alpha"), Ok(Some("Alpha")));
     assert!(app.screen().shows("Beta"));
+}
+
+#[test]
+fn a_slider_tells_of_the_end_of_a_change_once_after_its_last_value() {
+    // behavior: Slider.reportsEnd
+    let _guard = serial();
+    let heard = Arc::new(Mutex::new(Vec::<String>::new()));
+    let taken = {
+        let heard = heard.clone();
+        move || std::mem::take(&mut *heard.lock().expect("the log"))
+    };
+    let mut app = mount(move || {
+        let told = |what: &'static str| {
+            let heard = heard.clone();
+            move |value: String| {
+                heard
+                    .lock()
+                    .expect("the log")
+                    .push(format!("{what} {value}"));
+            }
+        };
+        let (to, end) = (told("to"), told("end"));
+        let (bounds_to, bounds_end) = (told("to"), told("end"));
+        view()
+            .w(px(300.0))
+            .child(
+                Slider::new(50.0)
+                    .label("Volume")
+                    .on_change(move |value| to(value.to_string()))
+                    .on_change_end(move |value| end(value.to_string())),
+            )
+            .child(
+                Slider::new(0.0)
+                    .label("Price")
+                    .values((20.0, 80.0))
+                    .step(10.0)
+                    .on_values_change(move |(a, b)| bounds_to(format!("{a}-{b}")))
+                    .on_values_change_end(move |(a, b)| bounds_end(format!("{a}-{b}"))),
+            )
+            .into_element()
+    });
+    let volume = "role:adjustable[Volume]";
+    app.drag_and_hold(volume, point(px(60.0), px(0.0)), DragOptions::default())
+        .expect("drag the thumb");
+    let moves = taken();
+    assert!(
+        moves.iter().all(|event| event.starts_with("to")),
+        "{moves:?}"
+    );
+    app.drop_held().expect("let go");
+    let last = moves.last().expect("a value");
+    assert_eq!(taken(), [last.replace("to", "end")]);
+
+    // A key that is held is one change, which ends as it comes up. The driver says so on Linux.
+    app.set_environment("on Linux", |environment| environment.os = Os::Linux)
+        .expect("another system");
+    app.press_key("tab").expect("to the thumb");
+    app.press_key("end").expect("to the largest");
+    assert_eq!(taken(), ["to 100", "end 100"]);
+    app.press_key("right").expect("nowhere to go");
+    assert_eq!(taken(), Vec::<String>::new());
+    app.hold_key("left", 2).expect("hold it");
+    assert_eq!(taken(), ["to 99", "to 98", "to 97", "end 97"]);
+
+    // A press where the thumb is moves nothing.
+    app.press(volume).expect("press the thumb");
+    assert_eq!(taken(), Vec::<String>::new());
+
+    app.press_key("tab").expect("to the start of the range");
+    app.press_key("right").expect("raise it");
+    assert_eq!(taken(), ["to 30-80", "end 30-80"]);
+}
+
+#[test]
+fn a_checkbox_for_some_of_a_set_says_that_it_is_mixed() {
+    // behavior: Checkbox.showsMixed
+    let _guard = serial();
+    let (chosen, on_change) = recorder::<bool>();
+    let mut app = mount(move || {
+        let shown = signal(false);
+        let on_change = on_change.clone();
+        view()
+            .child(button("Show").on_press(move || shown.set(true)))
+            .child(when(
+                move || shown.get(),
+                move || {
+                    checkbox(false)
+                        .label("All files")
+                        .indeterminate(true)
+                        .on_change(on_change.clone())
+                        .into_element()
+                },
+            ))
+            .into_element()
+    });
+    let drawn = backgrounds(&mut app);
+    app.press("text:Show").expect("show it");
+    let state = app.screen().accessibility_state("role:checkbox");
+    assert_eq!(
+        state.expect("the checkbox").checked,
+        Some(nsh_core::Checked::Mixed)
+    );
+    // The dash has the color of what is on the accent, so the box is filled with it.
+    let accent = nsh_core::Color::from(color(tokens::DEFAULT_THEME.light.accent_default));
+    let drawn = drawn.lock().expect("backgrounds lock").clone();
+    let boxes = drawn.values().filter(|&&background| background == accent);
+    assert_eq!(boxes.count(), 1, "the box is filled as a checked one is");
+    // From some of them to all of them.
+    app.press("text:All files").expect("press it");
+    assert_eq!(recorded(&chosen), Some(true));
 }

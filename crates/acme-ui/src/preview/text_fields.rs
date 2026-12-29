@@ -24,6 +24,7 @@ pub(super) struct State {
     password: Entity<InputState>,
     code: Entity<InputState>,
     organization: Entity<InputState>,
+    workspace: Entity<InputState>,
     search: Entity<InputState>,
     weight: Entity<InputState>,
     handle: Entity<InputState>,
@@ -55,6 +56,7 @@ impl State {
                 .placeholder("name")
                 .default_value("ada")
         });
+        let workspace = cx.new(|cx| InputState::new(window, cx).default_value("ws-7f3a9"));
         let mut area = |placeholder: &'static str, value: &'static str| {
             cx.new(|cx| {
                 TextareaState::new(window, cx)
@@ -79,6 +81,7 @@ impl State {
             password,
             code,
             organization,
+            workspace,
             search,
             weight,
             handle,
@@ -125,6 +128,11 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                 .error(Some("That code is wrong or has expired.")),
         )
         .child(TextField::new("Organization", &state.organization).disabled(true))
+        .child(
+            TextField::new("Workspace ID", &state.workspace)
+                .description("Read-only, to select and copy.")
+                .read_only(true),
+        )
         .child(
             TextField::new("Search", &state.search)
                 .leading(icon(tokens::Icon::Search).icon_size(IconSize::Sm)),

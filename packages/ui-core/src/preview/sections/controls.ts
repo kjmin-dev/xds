@@ -31,7 +31,7 @@ const TIME_ZONES = [
 const CURRENCIES = [{ value: "eur", label: "Euro" }];
 
 /** The cities a combobox finds by typing; one has an accent that typing can leave out. */
-const CITIES = [
+export const CITIES = [
   { value: "berlin", label: "Berlin" },
   { value: "busan", label: "Busan" },
   { value: "lisbon", label: "Lisbon" },
@@ -112,11 +112,15 @@ export const controls = () => [
     ui.Combobox({
       label: "Offices",
       placeholder: "Add cities",
-      options: CITIES,
+      options: (state) => state.offices,
       multiple: true,
       values: (state) => state.cities,
       onValuesChange: (_, values) => ({ cities: values }),
-      description: "Choose one or more offices.",
+      onCreate: (state, name) => ({
+        offices: [...state.offices, { value: name, label: name }],
+        cities: [...state.cities, name],
+      }),
+      description: "Choose one or more offices, or type a new one.",
     }),
     ui.Select({
       label: "Meeting room",

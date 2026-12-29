@@ -845,4 +845,5 @@ pub fn check(harness: &mut Harness) {
     check_dialog_escape(harness);
     check_composition(harness);
     check_labels(harness);
+    super::value_options::check(harness);
 }

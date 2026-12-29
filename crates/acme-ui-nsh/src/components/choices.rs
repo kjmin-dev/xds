@@ -24,6 +24,8 @@ pub(crate) enum OptionLine {
     Group(Option<SharedString>),
     /// An option, by its place among those given.
     Option(usize),
+    /// The offer to create an option of this name.
+    New(SharedString),
 }
 
 /// The options at `found` as they are listed: those of a group together under its name, where the
@@ -79,7 +81,11 @@ pub(crate) fn step_line(
     step: Step,
     round: bool,
 ) -> Option<usize> {
-    let can = |line: &OptionLine| matches!(line, OptionLine::Option(at) if !options[*at].disabled);
+    let can = |line: &OptionLine| match line {
+        OptionLine::Group(_) => false,
+        OptionLine::Option(at) => !options[*at].disabled,
+        OptionLine::New(_) => true,
+    };
     let can: Vec<usize> = (0..lines.len()).filter(|&at| can(&lines[at])).collect();
     let last = can.len().checked_sub(1)?;
     let at = from.and_then(|from| can.iter().position(|&line| line == from));
@@ -115,8 +121,9 @@ pub(crate) const fn opening_line(lines: &[OptionLine], line: usize) -> usize {
     }
 }
 
-/// The height of the line at `at` where an option is as high as `option` says.
-fn line_height(at: usize, line: &OptionLine, option: impl Fn(usize) -> f32) -> f32 {
+/// The height of the line at `at` where an option is as high as `option` says, and the offer to
+/// create one as high as for none.
+fn line_height(at: usize, line: &OptionLine, option: impl Fn(Option<usize>) -> f32) -> f32 {
     let t = theme();
     let apart = if at == 0 { 0.0 } else { t.space.s1 };
     match line {
@@ -124,13 +131,14 @@ fn line_height(at: usize, line: &OptionLine, option: impl Fn(usize) -> f32) -> f
         OptionLine::Group(Some(_)) => {
             apart + t.typography.footnote.line_height_px() + 2.0 * t.space.s1
         }
-        OptionLine::Option(index) => option(*index),
+        OptionLine::Option(index) => option(Some(*index)),
+        OptionLine::New(_) => option(None),
     }
 }
 
 /// The height of a popup of `lines`, up to a height past which they scroll.
 pub(crate) fn popup_height(options: &[SelectOption], lines: &[OptionLine]) -> f32 {
-    let height = |index: usize| option_height(&options[index]);
+    let height = |index: Option<usize>| option_height(index.map(|index| &options[index]));
     let lines = lines.iter().enumerate();
     let all: f32 = lines.map(|(at, line)| line_height(at, line, height)).sum();
     all.min(240.0).max(sizes().control_sm)
@@ -170,11 +178,10 @@ pub(crate) fn group_line(at: usize, name: Option<&SharedString>, side: f32) -> A
 }
 
 /// The height of an option in the popup of a [`Select`] or a [`Combobox`].
-fn option_height(option: &SelectOption) -> f32 {
+fn option_height(option: Option<&SelectOption>) -> f32 {
     let help = &theme().typography.detail;
     let help = option
-        .description
-        .as_ref()
+        .and_then(|option| option.description.as_ref())
         .map_or(0.0, |_| help.line_height_px());
     sizes().control_sm + help
 }
@@ -219,7 +226,7 @@ pub(crate) fn option_row(
         .items_center()
         .justify_between()
         .w_full()
-        .h(px(option_height(option)))
+        .h(px(option_height(Some(option))))
         .px(px(t.space.s3))
         .hover(|st| st.bg(token_color(|c| c.control_hover)))
         .style_when(reached, |st| st.bg(token_color(|c| c.control_hover)))

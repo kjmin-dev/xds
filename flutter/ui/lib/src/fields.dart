@@ -135,6 +135,7 @@ class TextField extends w.StatelessWidget {
     this.rows = 3,
     this.maxLength,
     this.disabled = false,
+    this.readOnly = false,
     this.secure = false,
     this.onSubmit,
   }) : assert(rows > 0),
@@ -145,6 +146,10 @@ class TextField extends w.StatelessWidget {
   final String? description, error, placeholder;
   final w.Widget? leading, trailing;
   final bool multiline, disabled, secure;
+
+  /// The text can be selected and copied, and not changed. The field takes the focus, and no
+  /// on-screen keyboard comes up for it.
+  final bool readOnly;
   final int rows;
   final int? maxLength;
   @override
@@ -164,6 +169,7 @@ class TextField extends w.StatelessWidget {
       rows: multiline ? rows : 1,
       maxLength: maxLength,
       disabled: disabled,
+      readOnly: readOnly,
       obscureText: secure && !multiline,
       autocorrect: !(secure && !multiline),
       error: error,
@@ -182,6 +188,7 @@ class SearchField extends w.StatelessWidget {
     this.onSubmit,
     this.clearLabel,
     this.disabled = false,
+    this.readOnly = false,
   });
   final String value, label;
 
@@ -191,6 +198,10 @@ class SearchField extends w.StatelessWidget {
   final w.ValueChanged<String> onChanged;
   final w.ValueChanged<String>? onSubmit;
   final bool disabled;
+
+  /// The query can be selected and copied, and neither changed nor emptied. The field takes the
+  /// focus, and no on-screen keyboard comes up for it.
+  final bool readOnly;
   @override
   w.Widget build(w.BuildContext context) => FieldInput(
     label: label,
@@ -199,10 +210,11 @@ class SearchField extends w.StatelessWidget {
     onSubmit: onSubmit,
     placeholder: placeholder,
     disabled: disabled,
+    readOnly: readOnly,
     search: true,
     rows: 1,
     leading: const Icon(IconName.search, size: IconSize.sm),
-    trailing: value.isEmpty || disabled
+    trailing: value.isEmpty || disabled || readOnly
         ? null
         : IconButton(
             icon: IconName.x,
@@ -227,6 +239,7 @@ class FieldInput extends w.StatefulWidget {
     required this.onChanged,
     required this.rows,
     required this.disabled,
+    this.readOnly = false,
     this.search = false,
     this.onSubmit,
     this.error,
@@ -258,7 +271,7 @@ class FieldInput extends w.StatefulWidget {
   /// Called with whether the input has the focus, each time that changes.
   final w.ValueChanged<bool>? onFocusChanged;
   final String? placeholder, error, description;
-  final bool search, disabled, autofocus;
+  final bool search, disabled, readOnly, autofocus;
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
   final bool obscureText, autocorrect;
@@ -474,7 +487,7 @@ class _InputState extends w.State<FieldInput>
             cursorColor: widget.cursorColor ?? c.fieldBorderFocus,
             backgroundCursorColor: c.fieldBorder,
             selectionColor: c.accentSubtle,
-            readOnly: widget.disabled,
+            readOnly: widget.disabled || widget.readOnly,
             rendererIgnoresPointer: true,
             showSelectionHandles: true,
             selectionControls: _controls(theme.space, groups),

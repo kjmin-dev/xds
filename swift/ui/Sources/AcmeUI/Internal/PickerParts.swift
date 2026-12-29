@@ -150,18 +150,26 @@ struct OptionSection<Value: Hashable & Sendable>: Identifiable {
     }
 }
 
+/// A row after the options of a list, which is none of them.
+struct AddedRow {
+    let title: String
+    let action: () -> Void
+}
+
 /// The options in the sheet of a Select or a Combobox, a check mark beside the chosen ones. They
 /// scroll once they are taller than `maxHeight`.
 struct PickerOptionList<Value: Hashable & Sendable>: View {
     let options: [SelectOption<Value>]
+    var added: AddedRow?
     let maxHeight: CGFloat
     let isSelected: (Value) -> Bool
     let onSelect: (Value) -> Void
 
     var body: some View {
         ScrollView(.vertical) {
-            FittedRows(count: options.count) {
-                PickerOptionRows(options: options, isSelected: isSelected, onSelect: onSelect)
+            FittedRows(count: options.count + (added == nil ? 0 : 1)) {
+                PickerOptionRows(
+                    options: options, added: added, isSelected: isSelected, onSelect: onSelect)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -172,6 +180,7 @@ struct PickerOptionList<Value: Hashable & Sendable>: View {
 /// The rows of a `PickerOptionList`, those of a group together under its name.
 struct PickerOptionRows<Value: Hashable & Sendable>: View {
     let options: [SelectOption<Value>]
+    var added: AddedRow?
     let isSelected: (Value) -> Bool
     let onSelect: (Value) -> Void
 
@@ -198,6 +207,11 @@ struct PickerOptionRows<Value: Hashable & Sendable>: View {
                     }
                 }
             }
+        }
+        if let added {
+            // Under the last group it stands apart, as options without a group do.
+            AcmeListRow(title: added.title, onPress: added.action)
+                .padding(.top, sections.last?.name == nil ? 0 : theme.space.s1)
         }
     }
 }

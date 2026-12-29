@@ -15,6 +15,9 @@ export function listedOptions<Option extends { group?: string | undefined }>(
   return [...groups.values()].flat();
 }
 
+/** The value of a Combobox's row that creates an option. No option of an app has it. */
+export const CREATE_VALUE = "acme:create";
+
 /** A row of the list: an option with its place among them, a group's name, or the gap over it. */
 export type OptionRow<Option> =
   | { type: "option"; key: string; option: Option; index: number }

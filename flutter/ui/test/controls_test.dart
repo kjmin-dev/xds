@@ -197,6 +197,7 @@ void main() {
     }
     expect(seen, [2, true, false]);
   });
+  // behavior: Checkbox.showsMixed
   testWidgets(
     'an indeterminate checkbox is mixed, shows a dash and reports a press',
     (tester) async {

@@ -99,6 +99,7 @@ export function ControlsSection({
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>();
   const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
   const [city, setCity] = useState<string>("lisbon");
+  const [places, setPlaces] = useState<{ value: string; label: string }[]>([...CITIES]);
   const [destinations, setDestinations] = useState<readonly string[]>(["berlin", "seoul"]);
   const [room, setRoom] = useState<string | undefined>("maple");
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
@@ -157,11 +158,15 @@ export function ControlsSection({
       <Combobox
         label="Destinations"
         placeholder="Search cities"
-        description="Choose several cities, or tap a tag to remove it."
-        options={CITIES}
+        description="Choose several cities, or type a new one. Tap a tag to remove it."
+        options={places}
         multiple
         values={destinations}
         onValuesChange={setDestinations}
+        onCreate={(name) => {
+          setPlaces([...places, { value: name, label: name }]);
+          setDestinations([...destinations, name]);
+        }}
       />
       <Select
         label="Meeting room"

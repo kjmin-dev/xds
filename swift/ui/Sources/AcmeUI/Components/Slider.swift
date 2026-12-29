@@ -20,13 +20,21 @@ public struct AcmeSlider: View {
     private let step: Double
     private let disabled: Bool
     private let showValue: Bool
+    private let onChangeEnd: ((Double) -> Void)?
+    private let onValuesChangeEnd: ((ClosedRange<Double>) -> Void)?
 
     @State private var activeThumb: RangeThumb?
+    @State private var change = SliderChange()
+    /// SwiftUI sets it back as the drag ends, and as it is taken over by a scroll or the slider is
+    /// disabled, which a drag does not say otherwise.
+    @GestureState private var dragging = false
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// - Parameter onChangeEnd: Called with the value once the person is done with a change: as a
+    ///   press or a drag ends, and after a step of VoiceOver, where that changed it.
     public init(
         label: String? = nil,
         value: Binding<Double>,
@@ -34,10 +42,13 @@ public struct AcmeSlider: View {
         max: Double = 100,
         step: Double = 1,
         disabled: Bool = false,
-        showValue: Bool = false
+        showValue: Bool = false,
+        onChangeEnd: ((Double) -> Void)? = nil
     ) {
         self.label = label
         self.mode = .single(value)
+        self.onChangeEnd = onChangeEnd
+        self.onValuesChangeEnd = nil
         self.min = min
         self.max = Swift.max(min, max)
         self.step = Swift.max(0.0001, step)
@@ -45,6 +56,8 @@ public struct AcmeSlider: View {
         self.showValue = showValue
     }
 
+    /// - Parameter onValuesChangeEnd: Called with the bounds once the person is done with a change:
+    ///   as a press or a drag ends, and after a step of VoiceOver, where that changed them.
     public init(
         label: String? = nil,
         values: Binding<ClosedRange<Double>>,
@@ -52,10 +65,13 @@ public struct AcmeSlider: View {
         max: Double = 100,
         step: Double = 1,
         disabled: Bool = false,
-        showValue: Bool = false
+        showValue: Bool = false,
+        onValuesChangeEnd: ((ClosedRange<Double>) -> Void)? = nil
     ) {
         self.label = label
         self.mode = .range(values)
+        self.onChangeEnd = nil
+        self.onValuesChangeEnd = onValuesChangeEnd
         self.min = min
         self.max = Swift.max(min, max)
         self.step = Swift.max(0.0001, step)
@@ -180,12 +196,35 @@ public struct AcmeSlider: View {
     }
 
     public var body: some View {
-        switch mode {
-        case .single(let binding):
-            singleBody(binding: binding)
-        case .range(let binding):
-            rangeBody(binding: binding)
+        Group {
+            switch mode {
+            case .single(let binding):
+                singleBody(binding: binding)
+            case .range(let binding):
+                rangeBody(binding: binding)
+            }
         }
+        .onChange(of: dragging) {
+            guard !dragging else { return }
+            activeThumb = nil
+            finish()
+        }
+    }
+
+    private func set(_ next: Double, _ binding: Binding<Double>) {
+        guard next != binding.wrappedValue else { return }
+        change.value = next
+        binding.wrappedValue = next
+    }
+
+    private func set(_ next: ClosedRange<Double>, _ binding: Binding<ClosedRange<Double>>) {
+        guard next != binding.wrappedValue else { return }
+        change.bounds = next
+        binding.wrappedValue = next
+    }
+
+    private func finish() {
+        change.end(onChangeEnd, onValuesChangeEnd)
     }
 
     private func headerRow(valueText: String, inactive: Bool) -> some View {
@@ -251,6 +290,7 @@ public struct AcmeSlider: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
+                        .updating($dragging) { _, dragging, _ in dragging = true }
                         .onChanged { gesture in
                             guard !inactive, max > min else { return }
                             let f = Self.dragFraction(
@@ -265,9 +305,7 @@ public struct AcmeSlider: View {
                                 max: max,
                                 step: step
                             )
-                            if quantized != binding.wrappedValue {
-                                binding.wrappedValue = quantized
-                            }
+                            set(quantized, binding)
                         }
                 )
             }
@@ -281,18 +319,13 @@ public struct AcmeSlider: View {
                 guard !inactive, max > min else { return }
                 switch direction {
                 case .increment:
-                    let next = Self.quantize(current + step, min: min, max: max, step: step)
-                    if next != binding.wrappedValue {
-                        binding.wrappedValue = next
-                    }
+                    set(Self.quantize(current + step, min: min, max: max, step: step), binding)
                 case .decrement:
-                    let next = Self.quantize(current - step, min: min, max: max, step: step)
-                    if next != binding.wrappedValue {
-                        binding.wrappedValue = next
-                    }
+                    set(Self.quantize(current - step, min: min, max: max, step: step), binding)
                 @unknown default:
                     break
                 }
+                finish()
             }
         )
         .disabled(inactive)
@@ -349,9 +382,7 @@ public struct AcmeSlider: View {
                                         max: max,
                                         step: step
                                     )
-                                    if next != binding.wrappedValue {
-                                        binding.wrappedValue = next
-                                    }
+                                    set(next, binding)
                                 case .decrement:
                                     let next = Self.updateLower(
                                         clamped.lowerBound - step,
@@ -360,12 +391,11 @@ public struct AcmeSlider: View {
                                         max: max,
                                         step: step
                                     )
-                                    if next != binding.wrappedValue {
-                                        binding.wrappedValue = next
-                                    }
+                                    set(next, binding)
                                 @unknown default:
                                     break
                                 }
+                                finish()
                             }
                         )
                         .disabled(inactive)
@@ -388,9 +418,7 @@ public struct AcmeSlider: View {
                                         max: max,
                                         step: step
                                     )
-                                    if next != binding.wrappedValue {
-                                        binding.wrappedValue = next
-                                    }
+                                    set(next, binding)
                                 case .decrement:
                                     let next = Self.updateUpper(
                                         clamped.upperBound - step,
@@ -399,12 +427,11 @@ public struct AcmeSlider: View {
                                         max: max,
                                         step: step
                                     )
-                                    if next != binding.wrappedValue {
-                                        binding.wrappedValue = next
-                                    }
+                                    set(next, binding)
                                 @unknown default:
                                     break
                                 }
+                                finish()
                             }
                         )
                         .disabled(inactive)
@@ -415,6 +442,7 @@ public struct AcmeSlider: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
+                        .updating($dragging) { _, dragging, _ in dragging = true }
                         .onChanged { gesture in
                             guard !inactive, max > min else { return }
                             let f = Self.dragFraction(
@@ -460,12 +488,7 @@ public struct AcmeSlider: View {
                                     step: step
                                 )
                             }
-                            if next != binding.wrappedValue {
-                                binding.wrappedValue = next
-                            }
-                        }
-                        .onEnded { _ in
-                            activeThumb = nil
+                            set(next, binding)
                         }
                 )
             }
@@ -473,6 +496,22 @@ public struct AcmeSlider: View {
         }
         .accessibilityElement(children: .contain)
         .disabled(inactive)
+    }
+}
+
+/// What a change that is still going on has set the slider to last. Its end tells the same.
+struct SliderChange {
+    var value: Double?
+    var bounds: ClosedRange<Double>?
+
+    /// Tells of the end, unless nothing changed.
+    mutating func end(
+        _ onChangeEnd: ((Double) -> Void)?, _ onValuesChangeEnd: ((ClosedRange<Double>) -> Void)?
+    ) {
+        let last = self
+        self = SliderChange()
+        if let value = last.value { onChangeEnd?(value) }
+        if let bounds = last.bounds { onValuesChangeEnd?(bounds) }
     }
 }
 

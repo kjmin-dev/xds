@@ -1,5 +1,5 @@
 import { Combobox } from "@acme/ui";
-import { choice, fieldError, givenText, givenTexts, items, type View } from "./helpers.tsx";
+import { choice, fieldError, givenText, givenTexts, items, report, type View } from "./helpers.tsx";
 
 export const view: View<"Combobox"> = ({ props }) => (
   <Combobox
@@ -23,5 +23,7 @@ export const view: View<"Combobox"> = ({ props }) => (
     disabled={props.disabled}
     clearable={props.clearable}
     onClear={() => (props.multiple ? props.setValues([]) : props.setValue(""))}
+    // The row that creates an option is there only where that says something to the agent.
+    onCreate={props.onCreate && report(props.setNewOption, props.onCreate)}
   />
 );

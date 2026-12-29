@@ -5,6 +5,7 @@
 // Each thumb is a slider with its value, minimum and maximum, and each arrow key moves it one
 // step.
 import {
+  createSliderEnd,
   focusRangeThumbOnPress,
   focusThumbOnPress,
   normalizeSliderRange,
@@ -47,6 +48,10 @@ const emit = defineEmits<{
   "update:value": [value: number];
   "update:values": [values: [number, number]];
   valuesChange: [values: [number, number]];
+  /** The value once the person is done with a change: as a press ends, and after a key. */
+  changeEnd: [value: number];
+  /** The same for the bounds of a slider with `range`. */
+  valuesChangeEnd: [values: [number, number]];
 }>();
 const labels = useLabels();
 const {
@@ -77,6 +82,8 @@ const {
 // Given as `undefined`, the value holds the thumb at `min`.
 const value = computed(() => current.value ?? min);
 const bounds = computed(() => normalizeSliderRange(currentRange.value, min, max));
+const end = createSliderEnd<number>();
+const rangeEnd = createSliderEnd<[number, number]>();
 let resetting = false;
 let stopReset: (() => void) | undefined;
 onMounted(() => {
@@ -110,9 +117,16 @@ const service = useMachine(
           max,
         );
         setRange(next);
+        rangeEnd.change(next);
         return;
       }
-      setValue(details.value[0] ?? min);
+      const next = details.value[0] ?? min;
+      setValue(next);
+      end.change(next);
+    },
+    onValueChangeEnd: () => {
+      if (range) rangeEnd.end((values) => emit("valuesChangeEnd", values));
+      else end.end((next) => emit("changeEnd", next));
     },
     min,
     max,

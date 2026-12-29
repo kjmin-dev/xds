@@ -3,16 +3,24 @@ package acme.ui
 import acme.tokens.Input
 import acme.tokens.Mode
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -39,12 +47,19 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.LocalDate
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 
 /**
  * The fields that hold a choice: groups and disabled options, the control that takes the choice
@@ -315,6 +330,112 @@ class ChoicesTest {
         }
         .map { SelectOption(it.substringBefore(' ').lowercase(), it) }
 
+    private val topics = listOf(
+        SelectOption("bug", "Bug"),
+        SelectOption("cafe", "Café"),
+        SelectOption("bugle", "Bugle"),
+    )
+
+    // behavior: Combobox.createsOption
+    @Test
+    fun whatIsTypedAndNamesNoOptionIsMadeOneByAPressOrEnter() {
+        for (input in Input.entries) {
+            runComposeUiTest {
+                val made = mutableListOf<String>()
+                val chosen = mutableListOf<String>()
+                show(input) { Combobox("Label", topics, "cafe", { chosen += it }, onCreate = { made += it }) }
+                val text = onNode(hasSetTextAction())
+                fun type(query: String) {
+                    if (input == Input.Touch && lines().isEmpty()) field("Label").performClick()
+                    waitForIdle()
+                    text.performTextReplacement(query)
+                    waitForIdle()
+                }
+                type("bug")
+                assertEquals(listOf("Bug", "Bugle"), lines(), "$input")
+                type(" CAFE ")
+                assertEquals(listOf("Café"), lines(), "$input")
+                type(" bu ")
+                assertEquals(listOf("Bug", "Bugle", "Create \"bu\""), lines(), "$input")
+                row("Create \"bu\"").performClick()
+                waitForIdle()
+                assertEquals(listOf("bu"), made)
+                assertClosed()
+                // It chose nothing by itself.
+                assertEquals(emptyList(), chosen)
+                assertEquals("Café", field("Label").fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+
+                // With nothing else to choose, Enter creates it. Otherwise it is the last to reach.
+                type("Chore")
+                assertEquals(listOf("Create \"Chore\""), lines(), "$input")
+                if (input == Input.Touch) text.performImeAction() else text.press(listOf(Key.Enter))
+                waitForIdle()
+                assertEquals(listOf("bu", "Chore"), made)
+                if (input == Input.Pointer) {
+                    type("bu")
+                    text.press(listOf(Key.Enter))
+                    assertEquals(listOf("bug"), chosen)
+                    type("bu")
+                    text.press(listOf(Key.DirectionUp, Key.Enter))
+                    assertEquals(listOf("bu", "Chore", "bu"), made)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aComboboxOfSeveralStaysOpenOnEveryOptionOnceOneIsMade() {
+        for (input in Input.entries) {
+            runComposeUiTest {
+                var options by mutableStateOf(topics)
+                var values by mutableStateOf(listOf("bug"))
+                val told = mutableListOf<String>()
+                show(input) {
+                    Combobox(
+                        "Labels", options, values, { values = it },
+                        onQueryChange = { told += it },
+                        onCreate = { name ->
+                            options = options + SelectOption(name, name)
+                            values = values + name
+                        },
+                    )
+                }
+                if (input == Input.Touch) field("Labels").performClick()
+                waitForIdle()
+                val text = onNode(hasSetTextAction())
+                text.performTextReplacement("Go ")
+                waitForIdle()
+                val offered = row("Create \"Go\"")
+                // No box to check, as the options have.
+                assertNull(offered.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState))
+                offered.performClick()
+                waitForIdle()
+                assertEquals(listOf("bug", "Go"), values)
+                assertEquals(listOf("Bug", "Café", "Bugle", "Go"), lines(), "$input")
+                assertEquals("", text.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                assertEquals(listOf("Go ", ""), told)
+                assertEquals(
+                    ToggleableState.On,
+                    row("Go").fetchSemanticsNode().config[SemanticsProperties.ToggleableState],
+                )
+            }
+        }
+    }
+
+    @Test
+    fun anAppThatSearchesOffersToCreateOnceItsOptionsAreThere() = runComposeUiTest {
+        var loading by mutableStateOf(true)
+        show {
+            Combobox("Owner", found("a"), null, {}, filter = false, loading = loading, onCreate = {})
+        }
+        onNode(hasSetTextAction()).performTextInput("Grace")
+        waitForIdle()
+        assertEquals(listOf("Ada Lovelace", "Alan Turing", "Adele Goldberg").toSet(), lines().toSet())
+        loading = false
+        waitForIdle()
+        assertEquals("Create \"Grace\"", lines().last())
+    }
+
     // behavior: Combobox.leavesTheSearchToTheApp
     @Test
     fun aComboboxWhoseAppSearchesListsItsAnswerSaysThatItWaitsAndKeepsTheChoice() {
@@ -436,6 +557,55 @@ class ChoicesTest {
     /** A sheet over the tags takes the press of a pointer, which this is not about. */
     private fun SemanticsNodeInteraction.performSemanticsActionClick() {
         fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke()
+    }
+
+    /** Where the list of a Combobox goes is worked out from this. */
+    @Test
+    fun aPopupOfAFieldIsPlacedAgainstTheWholeOfItsBox() {
+        for (direction in LayoutDirection.entries) {
+            runComposeUiTest {
+                var anchor = IntRect.Zero
+                val position = object : PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: IntRect,
+                        windowSize: IntSize,
+                        layoutDirection: LayoutDirection,
+                        popupContentSize: IntSize,
+                    ): IntOffset {
+                        anchor = anchorBounds
+                        return anchorBounds.bottomLeft
+                    }
+                }
+                show {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        FieldFrame(
+                            label = "Office",
+                            value = "",
+                            onValueChange = {},
+                            modifier = Modifier.padding(40.dp).width(240.dp),
+                            labelShown = true,
+                            shape = RectangleShape,
+                            description = "Where the person works",
+                            error = null,
+                            placeholder = null,
+                            enabled = true,
+                            secure = false,
+                            keyboardOptions = KeyboardOptions.Default,
+                            onSubmit = null,
+                            leading = null,
+                            trailing = null,
+                            multiline = false,
+                            rows = 1,
+                            maxLength = null,
+                            anchored = { Popup(position) { Text("List") } },
+                        )
+                    }
+                }
+                waitForIdle()
+                val field = onNode(hasSetTextAction()).fetchSemanticsNode().boundsInWindow
+                assertEquals(field.roundToIntRect(), anchor, "$direction")
+            }
+        }
     }
 
     @Test

@@ -1244,6 +1244,7 @@ class Combobox<T> extends StatefulWidget {
     this.filter = true,
     this.loading = false,
     this.onQueryChanged,
+    this.onCreate,
     this.defaultOpen = false,
   }) : values = null,
        onValuesChanged = null;
@@ -1266,6 +1267,7 @@ class Combobox<T> extends StatefulWidget {
     this.filter = true,
     this.loading = false,
     this.onQueryChanged,
+    this.onCreate,
     this.defaultOpen = false,
   }) : value = null,
        onChanged = _ignore;
@@ -1305,6 +1307,11 @@ class Combobox<T> extends StatefulWidget {
 
   /// Called with what is typed, once each time it changes, and with '' as the list closes.
   final ValueChanged<String>? onQueryChanged;
+
+  /// Called with what was typed when the person chooses to create an option of it. With it, a row
+  /// after the matches offers that while no option has that name. The app adds the option and
+  /// chooses it.
+  final ValueChanged<String>? onCreate;
   @override
   State<Combobox<T>> createState() => _ComboboxState<T>();
 }
@@ -1328,6 +1335,25 @@ List<SelectOption<T>> matchOptions<T>(
     }
   }
   return [...starting, ...holding];
+}
+
+/// The row of a [Combobox] that creates an option of what is typed.
+class _NewOption<T> implements SelectOption<T> {
+  const _NewOption(this.name, this.label);
+
+  /// What was typed, without the spaces around it.
+  final String name;
+  @override
+  final String label;
+  @override
+  T get value =>
+      throw StateError('an option that is not made yet has no value');
+  @override
+  String? get description => null;
+  @override
+  bool get disabled => false;
+  @override
+  String? get group => null;
 }
 
 class _ComboboxState<T> extends State<Combobox<T>> {
@@ -1384,8 +1410,23 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       ? _chosenOptions.map((option) => option.label).join(', ')
       : _chosenOptions.firstOrNull?.label ?? '';
   List<SelectOption<T>> get _shown => _listed(widget);
-  List<SelectOption<T>> _listed(Combobox<T> of) =>
-      listedOptions(of.filter ? matchOptions(of.options, _query) : of.options);
+  List<SelectOption<T>> _listed(Combobox<T> of) {
+    final listed = listedOptions(
+      of.filter ? matchOptions(of.options, _query) : of.options,
+    );
+    // Not while the options are on their way: the one that is typed may be among them.
+    if (of.onCreate == null || of.loading) return listed;
+    final wanted = foldText(_query);
+    bool named(SelectOption<T> option) => foldText(option.label) == wanted;
+    if (wanted.isEmpty || listed.any(named)) return listed;
+    // An app that searches by itself may not list the one that is chosen.
+    if (!of.filter && _chosenOptions.any(named)) return listed;
+    final name = _query.trim();
+    return [
+      ...listed,
+      _NewOption(name, Labels.of(context).formatCreateOption(name)),
+    ];
+  }
 
   void _remember() {
     for (final option in widget.options) {
@@ -1436,8 +1477,12 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     if (_highlighted case final index?) {
       // The app may have other options now: the highlight stays on its own while it is there.
       final before = _listed(old);
-      final value = index < before.length ? before[index].value : null;
-      final now = _shown.indexWhere((option) => option.value == value);
+      final was = index < before.length ? before[index] : null;
+      final now = _shown.indexWhere(
+        (option) => option is _NewOption<T> || was is _NewOption<T>
+            ? option is _NewOption<T> && was is _NewOption<T>
+            : option.value == was?.value,
+      );
       _highlighted = now < 0 ? null : now;
     }
     if (!widget.filter && _typing && _overlay.isShowing) {
@@ -1494,8 +1539,29 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     });
   }
 
+  void _create(String name) {
+    widget.onCreate?.call(name);
+    if (!_multiple) {
+      _restore();
+      return;
+    }
+    // The list stays, on every option.
+    setState(() {
+      _text = '';
+      _query = '';
+      _typing = false;
+      _highlighted = null;
+      _rows = GlobalKey();
+    });
+    _tell('');
+  }
+
   void _choose(SelectOption<T> option) {
     if (option.disabled) return;
+    if (option is _NewOption<T>) {
+      _create(option.name);
+      return;
+    }
     // The app may answer the choice and the emptied field at once, and list others.
     _known[option.value] = option;
     if (_multiple) {
@@ -1689,8 +1755,9 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         label: shown[i].label,
         description: shown[i].description,
         radio: !_multiple,
-        checkbox: _multiple,
-        selected: _isChosen(shown[i].value),
+        // The row that creates an option is none to check.
+        checkbox: _multiple && shown[i] is! _NewOption<T>,
+        selected: shown[i] is! _NewOption<T> && _isChosen(shown[i].value),
         highlighted: i == highlighted,
         onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
       ),

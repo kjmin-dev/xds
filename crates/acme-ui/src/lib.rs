@@ -22,6 +22,7 @@ mod calendar;
 mod calendar_locale;
 mod carousel;
 mod chart;
+mod checkbox;
 mod checkbox_group;
 mod choices;
 mod code_block;
@@ -131,6 +132,7 @@ pub use carousel::{Carousel, CarouselItem};
 pub use chart::Chart;
 pub use chart::ChartSeries;
 pub use chart::ChartVariant;
+pub use checkbox::{Checkbox, checkbox};
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
 pub use code_block::CodeBlock;
@@ -146,8 +148,8 @@ pub use components::{
 pub use controls::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Chip, ChipBar, IconElement,
     IconSize, ListRow, Person, ProgressBar, RadioGroup, RadioOption, SegmentedControl, Skeleton,
-    SkeletonShape, Slider, Spinner, SpinnerSize, TabItem, Tabs, checkbox, icon, icon_filled,
-    initials, spinner, switch,
+    SkeletonShape, Slider, Spinner, SpinnerSize, TabItem, Tabs, icon, icon_filled, initials,
+    spinner, switch,
 };
 pub use conversation::Conversation;
 pub use copy_button::{CopyButton, CopyButtonSize, CopyButtonVariant};

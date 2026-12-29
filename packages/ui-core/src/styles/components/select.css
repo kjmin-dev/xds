@@ -242,6 +242,19 @@
     overflow-wrap: break-word;
   }
 
+  /* Where a row is follows from its kind (`data-virtual`), so the room over a group is part of its
+     name, the first one's too, and the name is one line. */
+  .acme-select__list[data-virtual] .acme-select__group {
+    margin-top: 0;
+  }
+
+  .acme-select__list[data-virtual] .acme-select__group-label {
+    padding-top: calc(2 * var(--acme-space-1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* A row looks like a compact list row. A compact row is shorter than a finger needs, so on
      a touch screen it grows to the smallest pressable size. The padding above and below only
      shows on a row of two lines, an option with a description. */

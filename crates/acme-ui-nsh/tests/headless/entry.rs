@@ -1,4 +1,4 @@
-use acme_ui_nsh::{NumberField, PinInput, PinInputType};
+use acme_ui_nsh::{NumberField, PinInput, PinInputType, SearchField, TextField};
 
 use super::*;
 
@@ -219,4 +219,67 @@ fn a_number_steps_without_the_dust_of_binary_fractions() {
     app.type_text("label:Age", "5").expect("type");
     app.press("label:Decrease").expect("a step");
     assert_eq!(held(&app, "label:Age"), "0.3", "from the bounded number");
+}
+
+#[test]
+fn a_read_only_field_takes_the_focus_and_keeps_its_text() {
+    // behavior: TextField.keepsReadOnlyText
+    // behavior: SearchField.keepsReadOnlyText
+    let _guard = serial();
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let (changes, change) = log::<String>();
+        let (submitted, submit) = log::<String>();
+        let mut app = mount_on(device, move || {
+            let told = || {
+                let change = change.clone();
+                move |text: SharedString| change(text.to_string())
+            };
+            let entered = || {
+                let submit = submit.clone();
+                move |text: SharedString| submit(text.to_string())
+            };
+            view()
+                .child(
+                    TextField::new()
+                        .label("Id")
+                        .value("ws-7")
+                        .read_only(true)
+                        .on_submit(entered())
+                        .on_change(told()),
+                )
+                .child(
+                    TextField::new()
+                        .label("Notes")
+                        .value("Long")
+                        .multiline(true)
+                        .read_only(true)
+                        .on_change(told()),
+                )
+                .child(
+                    SearchField::new()
+                        .label("Query")
+                        .value("Ada")
+                        .read_only(true)
+                        .on_submit(entered())
+                        .on_change(told()),
+                )
+                .into_element()
+        });
+        // Nothing to empty it with.
+        assert_eq!(app.screen().count("label:Clear"), Ok(0), "{device:?}");
+        let fields = [("Id", "ws-7"), ("Notes", "Long"), ("Query", "Ada")];
+        for (label, text) in fields {
+            let refused = app.type_text(&format!("label:{label}"), "x");
+            assert!(refused.is_err(), "{device:?} {label}");
+            assert_eq!(held(&app, label), text, "{device:?}");
+        }
+        if matches!(device, Device::Desktop) {
+            // They are stops of the Tab key, and take the Enter that submits them.
+            for key in ["tab", "tab", "tab", "enter", "tab", "enter"] {
+                app.press_key(key).expect("a key");
+            }
+            assert_eq!(taken(&submitted), ["Ada", "ws-7"]);
+        }
+        assert_eq!(taken(&changes), Vec::<String>::new(), "{device:?}");
+    }
 }

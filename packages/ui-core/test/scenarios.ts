@@ -28,6 +28,7 @@ import {
   conversationLong,
 } from "./scenarios/conversation.ts";
 import { copyButton } from "./scenarios/copy-button.ts";
+import { createOptions } from "./scenarios/create-options.ts";
 import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
@@ -49,6 +50,7 @@ import { inputGroup } from "./scenarios/input-group.ts";
 import { labels } from "./scenarios/labels.ts";
 import { lightbox } from "./scenarios/lightbox.ts";
 import { link } from "./scenarios/link.ts";
+import { longGroups } from "./scenarios/long-groups.ts";
 import { longLists } from "./scenarios/long-lists.ts";
 import { menu } from "./scenarios/menu.ts";
 import { menubar } from "./scenarios/menubar.ts";
@@ -69,6 +71,7 @@ import { reasoning } from "./scenarios/reasoning.ts";
 import { scrollArea } from "./scenarios/scroll-area.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
+import { sliderEnd } from "./scenarios/slider-end.ts";
 import { slider } from "./scenarios/slider.ts";
 import { sortableList, sortableListDialog } from "./scenarios/sortable-list.ts";
 import { sources } from "./scenarios/sources.ts";
@@ -127,6 +130,7 @@ export const SCREENS = {
   "conversation-empty": conversationEmpty(),
   "conversation-long": conversationLong(),
   "copy-button": copyButton(),
+  "create-options": createOptions(),
   "custom-variants": customVariants(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
@@ -149,6 +153,7 @@ export const SCREENS = {
   labels: labels(),
   lightbox: lightbox(),
   link: link(),
+  "long-groups": longGroups(),
   "long-lists": longLists(),
   menu: menu(),
   menubar: menubar(),
@@ -170,6 +175,7 @@ export const SCREENS = {
   select: select(),
   selection: selection(),
   slider: slider(),
+  "slider-end": sliderEnd(),
   "sortable-list": sortableList(),
   "sortable-list-dialog": sortableListDialog(),
   sources: sources(),

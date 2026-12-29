@@ -15,12 +15,17 @@
     RootProps & {
       onChange?: (value: number) => void;
       onValuesChange?: (values: [number, number]) => void;
+      /** Called with the value once the person is done with a change: a press, or a key. */
+      onChangeEnd?: (value: number) => void;
+      /** The same for the bounds of a slider with `range`. */
+      onValuesChangeEnd?: (values: [number, number]) => void;
     };
 </script>
 
 <script lang="ts">
   import {
     classes,
+    createSliderEnd,
     focusRangeThumbOnPress,
     focusThumbOnPress,
     normalizeSliderRange,
@@ -54,6 +59,8 @@
     locale,
     onChange,
     onValuesChange,
+    onChangeEnd,
+    onValuesChangeEnd,
     class: className,
     style,
     ...rest
@@ -74,6 +81,8 @@
     () => defaultValues ?? [min, max],
     () => onValuesChange,
   );
+  const end = createSliderEnd<number>();
+  const rangeEnd = createSliderEnd<[number, number]>();
   let root = $state<HTMLDivElement>();
   let resetting = false;
   const bounds = $derived(normalizeSliderRange(rangeControl.current, min, max));
@@ -108,9 +117,16 @@
           max,
         );
         rangeControl.set(next);
+        rangeEnd.change(next);
         return;
       }
-      singleControl.set(details.value[0] ?? min);
+      const next = details.value[0] ?? min;
+      singleControl.set(next);
+      end.change(next);
+    },
+    onValueChangeEnd: () => {
+      if (range) rangeEnd.end(onValuesChangeEnd);
+      else end.end(onChangeEnd);
     },
     min,
     max,

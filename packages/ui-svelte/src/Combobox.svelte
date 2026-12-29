@@ -19,6 +19,12 @@
       onClear?: () => void;
       /** Called with what is in the field each time the person types, and with "" as the list closes. */
       onQueryChange?: (query: string) => void;
+      /**
+       * Called with what was typed when the person chooses to create an option of it. With it, a
+       * row after the matches offers that while no option has that name. The app adds the option
+       * and chooses it.
+       */
+      onCreate?: (name: string) => void;
     };
 </script>
 
@@ -26,13 +32,14 @@
   import { space } from "@acme/tokens";
   import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
   import {
+    asksToCreate,
     COMBOBOX_PARTS as PARTS,
     classes,
     comboboxOrderedValues,
     comboboxRemoveTagLabel,
     comboboxSelectedOptions,
     createItemPropsCache,
-    createRowScroller,
+    createOptionScroller,
     isVirtual,
     onFormReset,
     readCssPx,
@@ -46,10 +53,15 @@
     comboboxOptions,
     createQueryTeller,
     focusClearedField,
+    isCreateOption,
     keepChosenLabel,
     optionGroupId,
+    optionGroupProps,
+    optionLines,
     optionSections,
+    revealOptionLine,
     revealRow,
+    withCreateOption,
   } from "@acme/ui-core";
   import * as combobox from "@zag-js/combobox";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -80,6 +92,7 @@
     filter = true,
     loading = false,
     onQueryChange,
+    onCreate,
     class: className,
     style,
     ...rest
@@ -126,11 +139,20 @@
   // without narrowing it, so the list opens on every option again.
   let query = $state("");
   const tellQuery = createQueryTeller();
+  // What was typed last, which stays as the list closes: that comes before the machine says what
+  // was chosen.
+  let typed = "";
   const setQuery = (next: string) => {
     query = next;
     tellQuery(next, onQueryChange);
   };
-  const shown = $derived(comboboxOptions(options, query, filter));
+  const listed = $derived(comboboxOptions(options, query, filter));
+  // Not while the options are on their way: the one that is typed may be among them.
+  const creates = $derived(onCreate !== undefined && !loading);
+  const shown = $derived(
+    creates ? withCreateOption(listed, filter ? [] : all, query, labels().createOption) : listed,
+  );
+  const lines = $derived(optionLines(shown));
   const collection = $derived(
     combobox.collection<SelectOption<Value>>({
       items: shown,
@@ -139,21 +161,36 @@
       isItemDisabled: (option) => option.disabled === true,
     }),
   );
-  const scroller = createRowScroller();
+  const scroller = createOptionScroller();
   // By all the options, not the ones that match: the list is drawn one way however far what
   // the person typed has narrowed it.
   const virtual = $derived(isVirtual(options));
+  // It chooses nothing: the app does, once it has the option. The machine puts the row's own words
+  // in the field after this, so what the field has then is put back a moment later.
+  const create = () => {
+    onCreate?.(typed.trim());
+    setQuery("");
+    queueMicrotask(() => {
+      combobox.connect(service, normalizeProps).setInputValue(chosenLabel, "script");
+    });
+  };
   const service = useMachine(combobox.machine, () => ({
     id,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual
+      ? (details: combobox.ScrollToIndexDetails) => revealOptionLine(scroller, lines, details)
+      : revealRow,
     ids: rest.id !== undefined ? { root: rest.id } : undefined,
     collection,
     multiple,
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      if (asksToCreate(details.value)) {
+        create();
+        return;
+      }
       for (const item of details.items) known.set(item.value, item);
       if (multiple) {
         const chosen = details.value as Value[];
@@ -167,7 +204,9 @@
       if (next !== undefined) singleControl.set(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
-      if (details.reason === "input-change") setQuery(details.inputValue);
+      if (details.reason !== "input-change") return;
+      typed = details.inputValue;
+      setQuery(details.inputValue);
     },
     onOpenChange: (details: combobox.OpenChangeDetails) => {
       if (!details.open) setQuery("");
@@ -194,10 +233,10 @@
   const rows = createVirtualRows(
     scroller,
     () => virtual,
-    () => shown,
+    () => lines,
     () => api.open,
     () => content,
-    `.${PARTS.item}`,
+    `.${PARTS.groupLabel}, .${PARTS.item}`,
   );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
@@ -349,21 +388,20 @@
           aria-multiselectable={multiple || undefined}
           aria-busy={loading || undefined}
           hidden={shown.length === 0}
+          data-virtual={virtual ? "" : undefined}
           style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
           style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
           class={PARTS.list}
         >
           {#if api.open}
-            {#each optionSections(rows.items, rows.start, virtual) as section (section.key)}
-              <div
-                role={section.label === undefined ? "presentation" : "group"}
-                aria-labelledby={section.label === undefined
-                  ? undefined
-                  : optionGroupId(id, section)}
-                class={PARTS.group}
-              >
-                {#if section.label !== undefined}
-                  <div id={optionGroupId(id, section)} class={PARTS.groupLabel}>
+            {#each optionSections(rows.items, isCreateOption) as section (section.key)}
+              <div {...optionGroupProps(id, section)} class={PARTS.group}>
+                {#if section.named !== undefined}
+                  <div
+                    id={optionGroupId(id, section.named)}
+                    data-row="heading"
+                    class={PARTS.groupLabel}
+                  >
                     {section.label}
                   </div>
                 {/if}
@@ -373,8 +411,8 @@
                     {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
                     aria-labelledby={ids.label}
                     aria-describedby={option.description ? ids.description : undefined}
-                    aria-posinset={rows.count === undefined ? undefined : index + 1}
-                    aria-setsize={rows.count}
+                    aria-posinset={virtual ? index + 1 : undefined}
+                    aria-setsize={virtual ? shown.length : undefined}
                     class={PARTS.item}
                   >
                     <span class={PARTS.itemWords}>

@@ -2,6 +2,7 @@
 //! [`Checkbox`], [`CheckboxGroup`], [`Switch`], [`RadioGroup`], [`SegmentedControl`],
 //! [`Slider`], [`Rating`].
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -117,7 +118,7 @@ impl IntoElement for Checkbox {
             .items_center()
             .justify_center()
             .style_when(
-                move || checked.get() && !indeterminate,
+                move || checked.get() || indeterminate,
                 |st| {
                     st.bg(token_color(|c| c.accent_default))
                         .border_color(token_color(|c| c.accent_default))
@@ -750,6 +751,8 @@ pub struct Slider {
     range: bool,
     on_change: Option<Rc<dyn Fn(f64)>>,
     on_values_change: Option<RangeChangeHandler>,
+    on_change_end: Option<Rc<dyn Fn(f64)>>,
+    on_values_change_end: Option<RangeChangeHandler>,
     style: StyleRefinement,
 }
 
@@ -767,6 +770,8 @@ impl Slider {
             range: false,
             on_change: None,
             on_values_change: None,
+            on_change_end: None,
+            on_values_change_end: None,
             style: StyleRefinement::default(),
         }
     }
@@ -821,6 +826,19 @@ impl Slider {
         self.on_values_change = Some(Rc::new(handler));
         self
     }
+
+    /// Called with the value once the person is done with a change: as a press or a drag ends, as
+    /// a key comes up, and after a step of a screen reader, where that changed it.
+    pub fn on_change_end(mut self, handler: impl Fn(f64) + 'static) -> Self {
+        self.on_change_end = Some(Rc::new(handler));
+        self
+    }
+
+    /// The same as `on_change_end`, for the bounds of a range.
+    pub fn on_values_change_end(mut self, handler: impl Fn((f64, f64)) + 'static) -> Self {
+        self.on_values_change_end = Some(Rc::new(handler));
+        self
+    }
 }
 
 styled_root!(Slider);
@@ -837,6 +855,9 @@ impl IntoElement for Slider {
         let state = signal(initial);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
+        let (on_change_end, on_values_end) = (self.on_change_end, self.on_values_change_end);
+        // NSH tells of the end of a press on the track that moved nothing, too.
+        let changed = Rc::new(Cell::new(false));
 
         let mut sl = nsh_base::slider()
             .value(move || Some(state.get()))
@@ -864,7 +885,28 @@ impl IntoElement for Slider {
             })
             .w_full()
             .h(px(24.0))
+            .on_change_end({
+                let changed = changed.clone();
+                move |val: &nsh_base::SliderValue| {
+                    if !changed.take() {
+                        return;
+                    }
+                    match *val {
+                        nsh_base::SliderValue::Single(v) => {
+                            if let Some(cb) = &on_change_end {
+                                cb(v);
+                            }
+                        }
+                        nsh_base::SliderValue::Range(a, b) => {
+                            if let Some(cb) = &on_values_end {
+                                cb((a, b));
+                            }
+                        }
+                    }
+                }
+            })
             .on_change(move |val: &nsh_base::SliderValue| {
+                changed.set(true);
                 state.set(*val);
                 match *val {
                     nsh_base::SliderValue::Single(v) => {

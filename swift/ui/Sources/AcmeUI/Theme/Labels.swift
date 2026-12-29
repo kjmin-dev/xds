@@ -26,6 +26,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var confirm: String?
     public var copied: String?
     public var copy: String?
+    public var createOption: String?
     public var dateField: String?
     public var decrement: String?
     public var dismiss: String?
@@ -126,6 +127,7 @@ public struct ComponentLabels: Sendable, Equatable {
         confirm: String? = nil,
         copied: String? = nil,
         copy: String? = nil,
+        createOption: String? = nil,
         dateField: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
@@ -218,6 +220,7 @@ public struct ComponentLabels: Sendable, Equatable {
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
+        self.createOption = createOption
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -326,6 +329,7 @@ public struct ComponentLabels: Sendable, Equatable {
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
+            createOption: preset.createOption,
             dateField: preset.dateField,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
@@ -445,6 +449,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let confirm: String
     public let copied: String
     public let copy: String
+    public let createOption: String
     public let dateField: String
     public let decrement: String
     public let dismiss: String
@@ -545,6 +550,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         confirm: String,
         copied: String,
         copy: String,
+        createOption: String,
         dateField: String,
         decrement: String,
         dismiss: String,
@@ -637,6 +643,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.confirm = confirm
         self.copied = copied
         self.copy = copy
+        self.createOption = createOption
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -743,6 +750,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         confirm: "Confirm",
         copied: "Copied",
         copy: "Copy",
+        createOption: "Create \"{name}\"",
         dateField: "{name} date",
         decrement: "Decrease",
         dismiss: "Dismiss",
@@ -846,6 +854,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             confirm: preset.confirm,
             copied: preset.copied,
             copy: preset.copy,
+            createOption: preset.createOption,
             dateField: preset.dateField,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
@@ -942,6 +951,11 @@ public struct BuiltInLabels: Sendable, Equatable {
         forLocale(locale.identifier)
     }
 
+    /// Formats `createOption` replacing `{name}` with `name`.
+    public func formatCreateOption(_ name: String) -> String {
+        createOption.replacingOccurrences(of: "{name}", with: name)
+    }
+
     /// Formats `removeItem` replacing `{name}` with `name`.
     public func formatRemoveItem(_ name: String) -> String {
         removeItem.replacingOccurrences(of: "{name}", with: name)
@@ -977,6 +991,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "confirm": confirm,
             "copied": copied,
             "copy": copy,
+            "createOption": createOption,
             "dateField": dateField,
             "decrement": decrement,
             "dismiss": dismiss,
@@ -1080,6 +1095,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             confirm: inner.confirm ?? confirm,
             copied: inner.copied ?? copied,
             copy: inner.copy ?? copy,
+            createOption: inner.createOption ?? createOption,
             dateField: inner.dateField ?? dateField,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,

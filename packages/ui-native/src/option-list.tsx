@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { MenuList, MenuRow } from "./Menu.tsx";
 import { groupNameHeight } from "./menuRows.ts";
-import { type OptionRow, optionRows } from "./optionRows.ts";
+import { CREATE_VALUE, type OptionRow, optionRows } from "./optionRows.ts";
 import type { SelectOption } from "./Select.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -40,7 +40,8 @@ export function OptionList<Value extends string>({
           <GroupName name={row.name} />
         ) : (
           <MenuRow
-            role={multiple ? "checkbox" : "button"}
+            // The row that creates an option is none to check.
+            role={multiple && row.option.value !== CREATE_VALUE ? "checkbox" : "button"}
             label={row.option.label}
             description={row.option.description}
             disabled={row.option.disabled === true}

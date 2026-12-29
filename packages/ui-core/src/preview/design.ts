@@ -40,7 +40,7 @@ import { codeBlock } from "./sections/code-block.ts";
 import { collapsible } from "./sections/collapsible.ts";
 import { colorPicker } from "./sections/color-picker.ts";
 import { commandPalette } from "./sections/command-palette.ts";
-import { controls } from "./sections/controls.ts";
+import { CITIES, controls } from "./sections/controls.ts";
 import { conversation } from "./sections/conversation.ts";
 import { copyButton } from "./sections/copy-button.ts";
 import { dateTimePicker } from "./sections/date-time-picker.ts";
@@ -275,6 +275,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
       "Ship the weekly report on Monday.\nAsk Grace about the numbers for March.\nBook the room.\nSend the agenda.",
     notifications: true,
     numberValue: 2,
+    offices: CITIES,
     opened: "Nothing opened yet.",
     page: "overview",
     paletteLast: "No command selected yet.",

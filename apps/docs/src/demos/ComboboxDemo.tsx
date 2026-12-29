@@ -41,6 +41,7 @@ export function ComboboxDemo() {
   const [query, setQuery] = useState("");
   const { people, loading } = usePeople(query);
   const [offices, setOffices] = useState<string[]>(["lisbon", "seoul"]);
+  const [cities, setCities] = useState(CITIES);
   return (
     // Tall enough for the open list, which would otherwise be cut off by the frame.
     <div className="grid min-h-96 content-start gap-4 sm:grid-cols-2">
@@ -78,10 +79,14 @@ export function ComboboxDemo() {
           label="Offices"
           placeholder="Add an office"
           multiple
-          options={CITIES}
+          options={cities}
           values={offices}
           onValuesChange={setOffices}
-          description="Choose multiple cities; press Backspace on an empty input to remove the last tag."
+          onCreate={(name) => {
+            setCities([...cities, { value: name, label: name }]);
+            setOffices([...offices, name]);
+          }}
+          description="Choose multiple cities, or type a new one; press Backspace on an empty input to remove the last tag."
         />
       </div>
     </div>

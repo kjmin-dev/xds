@@ -39,6 +39,12 @@ export function Inputs() {
           onChange={(event) => query.set(event.value)}
         />
       </Fieldset>
+      <TextField
+        label="Workspace ID"
+        description="Read-only, to select and copy."
+        value="ws-7f3a9"
+        readOnly
+      />
       <NumberField
         label="Quantity"
         min={0}

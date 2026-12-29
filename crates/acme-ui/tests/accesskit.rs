@@ -3210,7 +3210,7 @@ fn check_a11y_button_click_action(harness: &mut Harness) {
 type Part = (&'static str, fn(&mut Harness));
 
 /// The parts of the check, in the order they run.
-const PARTS: [Part; 16] = [
+const PARTS: &[Part] = &[
     ("preview", check_full_preview),
     ("overlays", check_preview_overlays),
     ("keyboard", check_keyboard_and_live_behaviors),

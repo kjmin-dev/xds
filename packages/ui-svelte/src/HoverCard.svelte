@@ -16,7 +16,12 @@
 </script>
 
 <script lang="ts">
-  import { enterHoverCard, hoverCardTriggerProps, hoverCardOptions } from "@acme/ui-core";
+  import {
+    closeHoverCardWithFocus,
+    enterHoverCard,
+    hoverCardOptions,
+    hoverCardTriggerProps,
+  } from "@acme/ui-core";
   import * as hoverCard from "@zag-js/hover-card";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
@@ -58,6 +63,8 @@
     ),
   }));
   const api = $derived(hoverCard.connect(service, normalizeProps));
+  const openId = $derived(api.open ? (rest.id ?? `${id}:content`) : undefined);
+  $effect(() => (openId ? closeHoverCardWithFocus(openId, () => control.set(false)) : undefined));
   // The class is added to the control's own and changes nothing of its look: a hover card opens
   // without a press.
   provideTrigger(

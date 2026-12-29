@@ -54,6 +54,7 @@
     listedOptions,
     optionGroupId,
     optionSections,
+    revealRow,
   } from "@acme/ui-core";
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -139,7 +140,7 @@
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -167,13 +168,8 @@
   // The rows' props as they last were while they draw the same, so that a step of the highlight
   // sets the attributes and the handlers of the two rows it moves between, not of every row.
   const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
-  // Zag's key handlers read whether a search by typing is under way when the field renders, and
-  // a search ends on a timer, which renders nothing: long after a search, Space would still
-  // search for a space instead of opening the list or choosing. A handler taken from the
-  // machine when the key comes reads it then.
-  const current = () => select.connect(service, normalizeProps);
   let hidden = $state<HTMLSelectElement>();
-  $effect(() => keepSubmittedAfterReset(hidden, () => current().value));
+  $effect(() => keepSubmittedAfterReset(hidden, () => api.value));
   // A span: the field is a button, which a <label> cannot point at. A press on it still focuses
   // the field.
   const labelProps = $derived.by(() => {
@@ -197,7 +193,7 @@
       // option.
       onkeydown: (event: KeyboardEvent) => {
         if (!api.open && (event.key === "Home" || event.key === "End")) return;
-        (current().getTriggerProps().onkeydown as KeyHandler | undefined)?.(event);
+        (api.getTriggerProps().onkeydown as KeyHandler | undefined)?.(event);
       },
     };
   });
@@ -228,11 +224,11 @@
           surface,
           virtual
             ? (direction) =>
-                pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+                pageRowValue(scroller, collection.items, api.highlightedValue, direction)
             : ".acme-select__item:not([data-disabled])",
           (value) => api.setHighlightedValue(value),
         );
-        (current().getContentProps().onkeydown as KeyHandler | undefined)?.(event);
+        (api.getContentProps().onkeydown as KeyHandler | undefined)?.(event);
       },
     });
   });

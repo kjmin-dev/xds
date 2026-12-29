@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { tab } from "./helpers.ts";
+import { SEARCH_OVER, tab, wait } from "./helpers.ts";
 
 export function describeTreeView(mount: Mount) {
   describe("TreeView", () => {
@@ -145,6 +145,36 @@ export function describeTreeView(mount: Mount) {
       await userEvent.keyboard("{Shift>}{Home}{/Shift}");
       await expect.element(row("Source")).toHaveFocus();
       await shows("src, app", 8);
+    });
+
+    test("Space chooses what typing found once the search is over", async () => {
+      await mount("tree-view");
+      const tree = page.getByRole("tree", { name: "Project files" });
+      await tab();
+      await userEvent.keyboard("r");
+      await expect
+        .element(tree.getByRole("treeitem", { name: "Readme", exact: true }))
+        .toHaveFocus();
+      await wait(SEARCH_OVER);
+      await userEvent.keyboard(" ");
+      await expect.element(page.getByText("Selected: readme.")).toBeVisible();
+    });
+
+    test("Space chooses the focused row alone, as Enter does", async () => {
+      await mount("tree-view");
+      const tree = page.getByRole("tree", { name: "Project files" });
+      await tab();
+      await userEvent.keyboard("{ArrowRight}{ArrowDown}{Enter}{ArrowDown}");
+      await expect
+        .element(tree.getByRole("treeitem", { name: "Notes", exact: true }))
+        .toHaveFocus();
+      await userEvent.keyboard(" ");
+      await expect.element(page.getByText("Selected: notes.")).toBeVisible();
+      await expect.element(page.getByText("Changes: 2.")).toBeVisible();
+      await userEvent.keyboard(" ");
+      await wait(50);
+      await expect.element(page.getByText("Selected: notes.")).toBeVisible();
+      await expect.element(page.getByText("Changes: 2.")).toBeVisible();
     });
 
     test("Ctrl or Cmd with A selects every row but the disabled ones, and moves no range", async () => {

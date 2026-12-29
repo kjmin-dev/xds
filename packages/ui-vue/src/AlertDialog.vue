@@ -8,6 +8,7 @@ import {
   alertDialogOptions,
   buttonClass,
   captureFocusOrigin,
+  dialogMachine,
   focusOnClose,
   rootPart,
   trackPointerFocus,
@@ -65,7 +66,7 @@ watch(
   { flush: "sync" },
 );
 const service = useMachine(
-  dialog.machine,
+  dialogMachine,
   computed(() => ({
     id,
     ...alertDialogOptions({ open: props.open, loading: props.loading, cancel: handleCancel }),
@@ -80,9 +81,12 @@ const api = computed(() => dialog.connect(service, normalizeProps));
 <template>
   <Portal v-if="api.open">
     <div v-bind="$attrs" :class="rootPart('AlertDialog')">
-      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open. -->
+      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open.
+           `data-inert-ignore` keeps the scrim from turning inert with the page, which a press
+           goes through. -->
       <div
         v-bind="api.getBackdropProps()"
+        data-inert-ignore=""
         :class="ALERT_DIALOG_PARTS.backdrop"
         @mousedown.prevent
       />

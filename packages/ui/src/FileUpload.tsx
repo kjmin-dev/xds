@@ -1,5 +1,6 @@
 import { fileText, upload, x } from "@acme/tokens/icons";
 import {
+  addedUploadFiles,
   classes,
   FILE_UPLOAD_PARTS as PARTS,
   type FileUploadBaseProps,
@@ -14,7 +15,6 @@ import {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
-  uploadFileFromNative,
 } from "@acme/ui-core";
 import * as fileUpload from "@zag-js/file-upload";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -98,8 +98,8 @@ export function FileUpload(props: FileUploadProps) {
     ),
     acceptedFiles: nativeFiles,
     onFileAccept: (details) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const next = mergeUploadedFiles(files, incoming, { multiple, maxFiles, maxFileSize, accept });
       if (!sameUploadedFiles(files, next)) {
         setFiles(next);

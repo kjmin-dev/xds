@@ -23,6 +23,7 @@ import {
   rootPart,
   trackPointerFocus,
   createQueryTeller,
+  dialogMachine,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -122,7 +123,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       return keepComposedEscape();
     },
   );
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     ...commandPaletteOptions({
       open: props.open,

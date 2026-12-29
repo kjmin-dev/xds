@@ -1,5 +1,6 @@
 import { fileText, upload, x } from "@acme/tokens/icons";
 import {
+  addedUploadFiles,
   classes,
   FILE_UPLOAD_PARTS as PARTS,
   type FileUploadBaseProps,
@@ -13,7 +14,6 @@ import {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
-  uploadFileFromNative,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as fileUpload from "@zag-js/file-upload";
@@ -67,8 +67,6 @@ export function FileUpload(props: FileUploadProps) {
   const invalid = () => props.error !== undefined;
   const service = useMachine(fileUpload.machine, () => ({
     id,
-    // The app's id goes on the root, where Zag looks for it by this one.
-    ids: { root: props.id },
     ...fileUploadMachineProps(
       {
         accept: props.accept,
@@ -85,8 +83,8 @@ export function FileUpload(props: FileUploadProps) {
     ),
     acceptedFiles: nativeFiles(),
     onFileAccept: (details: fileUpload.FileAcceptDetails) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const current = state.value();
       const next = mergeUploadedFiles(current, incoming, {
         multiple: props.multiple,

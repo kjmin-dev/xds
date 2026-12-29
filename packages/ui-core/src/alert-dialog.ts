@@ -1,4 +1,4 @@
-import { leaveEscapeToFields } from "./escape.ts";
+import { overlayDismissable } from "./escape.ts";
 
 export type AlertDialogTone = "default" | "danger";
 
@@ -47,8 +47,6 @@ export function alertDialogOptions({
     onOpenChange: (details: { open: boolean }) => {
       if (!details.open) cancel();
     },
-    closeOnEscape: !loading,
-    closeOnInteractOutside: false,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissible: !loading, dismissOnPressOutside: false }),
   };
 }

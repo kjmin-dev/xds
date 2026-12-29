@@ -53,7 +53,7 @@
       gutter: readCssPx(null, "--acme-space-1", space[1]),
     },
     onSelect: (details: menu.SelectionDetails) => onSelect?.(details.value),
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   }));
@@ -70,12 +70,7 @@
   // Whether the last press on a name opened its menu, which its click must then leave open.
   let pressOpened = false;
   const nameProps = (each: MenubarMenu) => {
-    // Zag's handler for a press is left out: it keeps the press from focusing the name, and the
-    // focus that comes back to it as the menu closes would then show the keyboard's ring.
-    const { onpointerdown: _onPointerDown, ...trigger } = api.getTriggerProps({
-      value: each.id,
-    }) as TriggerProps;
-    return mergeProps(trigger, {
+    return mergeProps(api.getTriggerProps({ value: each.id }) as TriggerProps, {
       onfocus: () => (focused = each.id),
       onpointerenter: (event: PointerEvent) => enterMenubarName(event, api, each),
       onpointerdown: (event: PointerEvent & { currentTarget: HTMLElement }) => {
@@ -122,22 +117,24 @@
       <div {...api.getPositionerProps()} class={MENUBAR_PARTS.positioner}>
         <!-- Shown through its exit animation; Zag would hide it as it closes. -->
         <div {...content} bind:this={popup} hidden={false} class={MENUBAR_PARTS.popup}>
-          {#each opened.items as item (`${opened.id}:${item.id}`)}
-            {#if item.separator}
-              <div {...api.getSeparatorProps()} class={MENUBAR_PARTS.separator}></div>
-            {:else}
-              <div
-                {...keep(
-                  `${opened.id}:${item.id}`,
-                  api.getItemProps({ value: item.id, disabled: item.disabled }),
-                )}
-                class={menubarItemClass(item.danger)}
-              >
-                <span class={MENUBAR_PARTS.itemLabel}>{item.label}</span>
-                {#if item.shortcut}<kbd class={MENUBAR_PARTS.shortcut}>{item.shortcut}</kbd>{/if}
-              </div>
-            {/if}
-          {/each}
+          <div {...api.getListProps()} class={MENUBAR_PARTS.list}>
+            {#each opened.items as item (`${opened.id}:${item.id}`)}
+              {#if item.separator}
+                <div {...api.getSeparatorProps()} class={MENUBAR_PARTS.separator}></div>
+              {:else}
+                <div
+                  {...keep(
+                    `${opened.id}:${item.id}`,
+                    api.getItemProps({ value: item.id, disabled: item.disabled }),
+                  )}
+                  class={menubarItemClass(item.danger)}
+                >
+                  <span class={MENUBAR_PARTS.itemLabel}>{item.label}</span>
+                  {#if item.shortcut}<kbd class={MENUBAR_PARTS.shortcut}>{item.shortcut}</kbd>{/if}
+                </div>
+              {/if}
+            {/each}
+          </div>
         </div>
       </div>
     </Portal>

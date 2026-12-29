@@ -36,7 +36,7 @@ export function Carousel(props: CarouselProps) {
       aria-roledescription={undefined}
       aria-label={props.label}
     >
-      <div {...api().getItemGroupProps()} class="acme-carousel__slides">
+      <div {...api().getViewportProps()} class="acme-carousel__slides">
         <For each={props.items}>
           {(item, index) => (
             <div

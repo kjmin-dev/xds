@@ -1,5 +1,6 @@
 import {
   classes,
+  closeHoverCardWithFocus,
   isControlled,
   enterHoverCard,
   hoverCardTriggerProps,
@@ -9,7 +10,7 @@ import {
 } from "@acme/ui-core";
 import * as hoverCard from "@zag-js/hover-card";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, type Element, Show } from "solid-js";
+import { createEffect, createMemo, createUniqueId, type Element, Show } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -59,6 +60,10 @@ export function HoverCard(props: HoverCardProps) {
     () => mergeProps(api().getContentProps(), { onKeyDown: leaveHoverCard }),
     () => props.style,
     rootAttributes(props),
+  );
+  createEffect(
+    createMemo(() => (api().open ? (props.id ?? `${id}:content`) : undefined)),
+    (openId) => (openId ? closeHoverCardWithFocus(openId, () => open.set(false)) : undefined),
   );
   const present = createPresence(
     () => api().open,

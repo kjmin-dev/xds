@@ -25,6 +25,7 @@ import {
   underlayLayerStyle,
   VIRTUAL_ROW_PROPS_KEPT,
   focusClearedField,
+  revealRow,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -99,7 +100,7 @@ const service = useMachine(
     collection: collection.value,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual.value ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual.value ? scroller.reveal : revealRow,
     value: value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -121,9 +122,6 @@ const itemProps = (option: SelectOption<IsoTime>) =>
   keep(`item:${option.value}`, api.value.getItemProps({ item: option }));
 const itemTextProps = (option: SelectOption<IsoTime>) =>
   keep(`text:${option.value}`, api.value.getItemTextProps({ item: option }));
-// As in Select: a handler taken from the machine when the key comes reads whether a search by
-// typing is still under way.
-const current = () => select.connect(service, normalizeProps);
 // A span: the field is a button, which a <label> cannot point at.
 const labelProps = computed(() => {
   const { for: _, ...rest } = api.value.getLabelProps();
@@ -141,7 +139,7 @@ const triggerProps = computed(() => {
     ...rest,
     onKeydown: (event: KeyboardEvent) => {
       if (!api.value.open && (event.key === "Home" || event.key === "End")) return;
-      (current().getTriggerProps().onKeydown as KeyHandler | undefined)?.(event);
+      (api.value.getTriggerProps().onKeydown as KeyHandler | undefined)?.(event);
     },
   };
 });
@@ -178,11 +176,11 @@ const content = computed(() => {
         surface.value,
         virtual.value
           ? (direction) =>
-              pageRowValue(scroller, collection.value.items, current().highlightedValue, direction)
+              pageRowValue(scroller, collection.value.items, api.value.highlightedValue, direction)
           : ".acme-time-picker__item:not([data-disabled])",
         (next) => api.value.setHighlightedValue(next),
       );
-      (current().getContentProps().onKeydown as KeyHandler | undefined)?.(event);
+      (api.value.getContentProps().onKeydown as KeyHandler | undefined)?.(event);
     },
   };
 });

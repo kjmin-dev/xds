@@ -22,6 +22,7 @@ import {
   sameRowProps,
   selectOptionIds,
   underlayLayerStyle,
+  revealRow,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
@@ -136,7 +137,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details) => {
       if (multiple) {
@@ -161,11 +162,6 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     },
   });
   const api = select.connect(service, normalizeProps);
-  // Zag's key handlers read whether a search by typing is under way when the field renders,
-  // and a search ends on a timer, which renders nothing: long after a search, Space would
-  // still search for a space instead of opening the list or choosing. A handler taken from
-  // the machine when the key comes reads it then.
-  const current = () => select.connect(service, normalizeProps);
   const hidden = useRef<HTMLSelectElement>(null);
   useEffect(
     () =>
@@ -196,12 +192,11 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         event,
         surface.current,
         virtual
-          ? (direction) =>
-              pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+          ? (direction) => pageRowValue(scroller, collection.items, api.highlightedValue, direction)
           : ".acme-select__item:not([data-disabled])",
         (row) => api.setHighlightedValue(row),
       );
-      (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
+      (api.getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
     },
   };
   useModalPopover(api.open, () => positioner.current);
@@ -238,11 +233,10 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           aria-labelledby={`${valueId} ${labelProps.id}`}
           aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
           onKeyDown={(event) => {
-            const now = current();
             // Home and End leave a closed field to the page; Zag would choose the first or the
             // last option.
-            if (!now.open && (event.key === "Home" || event.key === "End")) return;
-            (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+            if (!api.open && (event.key === "Home" || event.key === "End")) return;
+            (api.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
           }}
           type="button"
           className="acme-select__trigger"

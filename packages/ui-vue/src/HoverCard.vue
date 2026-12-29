@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  closeHoverCardWithFocus,
   enterHoverCard,
   hoverCardTriggerProps,
   hoverCardOptions,
@@ -8,7 +9,7 @@ import {
 } from "@acme/ui-core";
 import * as hoverCard from "@zag-js/hover-card";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, useId, useTemplateRef, watch } from "vue";
 import { useControllable } from "./controlled.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -70,6 +71,13 @@ const trigger = computed(
       ...hoverCardTriggerProps(appId ?? `${id}:content`, api.value.open),
       onKeydown: enterHoverCard,
     }) as TriggerProps,
+);
+watch(
+  () => (api.value.open ? (appId ?? `${id}:content`) : undefined),
+  (openId, _, onCleanup) => {
+    if (openId) onCleanup(closeHoverCardWithFocus(openId, () => set(false)));
+  },
+  { immediate: true, flush: "post" },
 );
 const present = usePresence(
   () => api.value.open,

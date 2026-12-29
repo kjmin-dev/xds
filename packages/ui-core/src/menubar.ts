@@ -26,6 +26,7 @@ export const MENUBAR_PARTS = {
   trigger: "acme-menubar__trigger",
   positioner: "acme-menubar__positioner",
   popup: "acme-menubar__popup",
+  list: "acme-menubar__list",
   item: "acme-menubar__item",
   itemLabel: "acme-menubar__item-label",
   shortcut: "acme-menubar__shortcut",

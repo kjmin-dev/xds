@@ -1,4 +1,5 @@
 import type { ColorName } from "@acme/tokens";
+import * as tooltip from "@zag-js/tooltip";
 import { pageDirection, type WritingDirection } from "./direction.ts";
 
 export type TooltipVariant = "standard";
@@ -167,4 +168,21 @@ export function tooltipStyleString(
  */
 export function tooltipEndSide(direction: WritingDirection = pageDirection()): "left" | "right" {
   return direction === "rtl" ? "left" : "right";
+}
+
+/**
+ * Zag's tooltip machine, but for one that the pointer opened, which Zag closes as the page or a
+ * box around its control scrolls. Here it stays and follows its control for as long as the pointer
+ * is on it, as one that the focus opened does.
+ */
+export const tooltipMachine: tooltip.Machine = /* @__PURE__ */ stayingOnScroll(tooltip.machine);
+
+function stayingOnScroll(machine: tooltip.Machine): tooltip.Machine {
+  return {
+    ...machine,
+    implementations: {
+      ...machine.implementations,
+      effects: { ...machine.implementations?.effects, trackScroll: () => undefined },
+    },
+  };
 }

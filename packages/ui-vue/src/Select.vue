@@ -33,6 +33,7 @@ import {
   listedOptions,
   optionGroupId,
   optionSections,
+  revealRow,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -127,7 +128,7 @@ const service = useMachine(
     collection: collection.value,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual.value ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual.value ? scroller.reveal : revealRow,
     value: multiple ? [...values.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -158,15 +159,10 @@ const itemProps = (option: SelectOption<Value>) =>
   keep(`item:${option.value}`, api.value.getItemProps({ item: option }));
 const itemTextProps = (option: SelectOption<Value>) =>
   keep(`text:${option.value}`, api.value.getItemTextProps({ item: option }));
-// Zag's key handlers read whether a search by typing is under way when the field renders, and
-// a search ends on a timer, which renders nothing: long after a search, Space would still
-// search for a space instead of opening the list or choosing. A handler taken from the machine
-// when the key comes reads it then.
-const current = () => select.connect(service, normalizeProps);
 const hidden = useTemplateRef<HTMLSelectElement>("hidden");
 let stopReset: (() => void) | undefined;
 onMounted(() => {
-  stopReset = keepSubmittedAfterReset(hidden.value, () => current().value);
+  stopReset = keepSubmittedAfterReset(hidden.value, () => api.value.value);
 });
 onBeforeUnmount(() => stopReset?.());
 // A span: the field is a button, which a <label> cannot point at. A press on it still focuses
@@ -192,7 +188,7 @@ const triggerProps = computed(() => {
     // option.
     onKeydown: (event: KeyboardEvent) => {
       if (!api.value.open && (event.key === "Home" || event.key === "End")) return;
-      (current().getTriggerProps().onKeydown as KeyHandler | undefined)?.(event);
+      (api.value.getTriggerProps().onKeydown as KeyHandler | undefined)?.(event);
     },
   };
 });
@@ -229,11 +225,11 @@ const content = computed(() => {
         surface.value,
         virtual.value
           ? (direction) =>
-              pageRowValue(scroller, collection.value.items, current().highlightedValue, direction)
+              pageRowValue(scroller, collection.value.items, api.value.highlightedValue, direction)
           : ".acme-select__item:not([data-disabled])",
         (next) => api.value.setHighlightedValue(next),
       );
-      (current().getContentProps().onKeydown as KeyHandler | undefined)?.(event);
+      (api.value.getContentProps().onKeydown as KeyHandler | undefined)?.(event);
     },
   };
 });

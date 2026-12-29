@@ -10,7 +10,6 @@ import {
   createRowScroller,
   isControlled,
   isVirtual,
-  keepMatchedHighlight,
   onFormReset,
   readCssPx,
   type SelectOption,
@@ -24,6 +23,7 @@ import {
   keepChosenLabel,
   optionGroupId,
   optionSections,
+  revealRow,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
@@ -127,7 +127,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     collection: collection(),
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual() ? scroller.reveal : revealRow,
     multiple: multiple(),
     closeOnSelect: !multiple(),
     value: multiple()
@@ -158,7 +158,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       if (!details.open) setQuery("");
     },
     // The first match is highlighted as the person types, so Enter chooses it.
-    inputBehavior: "autohighlight" as const,
+    autoHighlight: true,
     selectionBehavior: multiple() ? ("clear" as const) : ("replace" as const),
     openOnClick: true,
     disabled: props.disabled,
@@ -189,10 +189,6 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         if (isMultiple) combobox.connect(service, normalizeProps).setInputValue("", "script");
       }
     }),
-  );
-  createEffect(
-    () => [api().open, api().highlightedValue, shown()] as const,
-    () => keepMatchedHighlight(api(), shown()),
   );
   createEffect(
     () => [filter(), api().open, api().inputValue, chosenLabel()] as const,

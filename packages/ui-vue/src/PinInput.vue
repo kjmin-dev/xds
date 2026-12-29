@@ -6,6 +6,7 @@ import {
   pinSlots,
   restoreInvalidPinCharacter,
   type PinInputBaseProps,
+  pinPlaceholder,
 } from "@acme/ui-core";
 import * as pinInput from "@zag-js/pin-input";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
@@ -55,6 +56,8 @@ const service = useMachine(
     ids: { root: props.id },
     value: slots.value,
     onValueChange: (details: pinInput.ValueChangeDetails) => {
+      // `onPinInputFormReset` sees to a reset.
+      if (details.reason === "form-reset") return;
       if (state.controlled()) {
         controlledSlots = details.value;
       } else {
@@ -84,6 +87,7 @@ const help = computed(() => props.error ?? props.description);
               pinInputKeyDown(event, index, api.value, api.setValue),
           })
         "
+        :placeholder="pinPlaceholder(api.getInputState({ index }))"
         :aria-describedby="help ? `${machineId}-help` : undefined"
         class="acme-pin-input__input"
       />

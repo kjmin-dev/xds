@@ -23,8 +23,8 @@ export function pageTarget(list: HTMLElement, rows: string, direction: 1 | -1): 
  * For the keydown handler of an open Menu or Select list, ahead of Zag's, which skips a key
  * that was already handled. Tab stays in the list, which holds the focus until a choice,
  * Escape or a press outside closes it: Zag would close it and let the focus move on. PageDown
- * and PageUp move the highlight by `pageTarget`, as Zag has no page keys; `highlight` takes
- * the `data-value` of the row. A list that draws only the rows in view has no row a page away
+ * and PageUp move the highlight by `pageTarget`, where Zag's move it by ten rows whatever the
+ * list's height; `highlight` takes the `data-value` of the row. A list that draws only the rows in view has no row a page away
  * to find, and gives the function that names it in place of `rows`.
  */
 export function keepListKeys(

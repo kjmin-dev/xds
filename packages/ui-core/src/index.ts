@@ -245,7 +245,6 @@ export {
   comboboxSelectedOptions,
   createQueryTeller,
   keepChosenLabel,
-  keepMatchedHighlight,
   matchOptions,
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
@@ -307,6 +306,7 @@ export {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   datePickerTranslations,
   datePickerTriggerAttrs,
@@ -331,6 +331,7 @@ export {
   type RangeDraft,
   type RangeMonth,
   rangeDayChoice,
+  rangeDayCell,
   rangeDayClick,
   rangeGridKeyDown,
   rangeMonths,
@@ -363,6 +364,7 @@ export {
   type DescriptionListLayout,
   descriptionListClass,
 } from "./description-list.ts";
+export { dialogMachine } from "./dialog-machine.ts";
 export type { DialogBaseProps } from "./dialog.ts";
 export {
   DIFF_VIEW_PARTS,
@@ -385,11 +387,12 @@ export {
 export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
-export { leaveEscapeToFields } from "./escape.ts";
+export { type DismissAttempt, leaveEscapeToFields, overlayDismissable } from "./escape.ts";
 export { extent } from "./extent.ts";
 export { FIELDSET_PARTS, type FieldsetBaseProps } from "./fieldset.ts";
 export {
   FILE_UPLOAD_PARTS,
+  addedUploadFiles,
   type FileUploadBaseProps,
   fileRemoveLabel,
   fileUploadMachineProps,
@@ -406,6 +409,7 @@ export {
 export {
   captureFocusOrigin,
   focusClearedField,
+  focusFromDisabled,
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
@@ -430,6 +434,7 @@ export {
   wizardStepStatus,
 } from "./form-wizard.ts";
 export {
+  closeHoverCardWithFocus,
   enterHoverCard,
   type HoverCardBaseProps,
   hoverCardOptions,
@@ -533,6 +538,7 @@ export {
   type ResolvedMeterTone,
   resolveMeterTone,
 } from "./meter.ts";
+export { holdPage } from "./modal-popover.ts";
 export {
   NATIVE_SELECT_PARTS,
   type NativeSelectBaseProps,
@@ -571,6 +577,7 @@ export {
   type PinInputBaseProps,
   pinInputKeyDown,
   pinInputMachineProps,
+  pinPlaceholder,
   pinSlots,
   restoreInvalidPinCharacter,
   syncPinInputElements,
@@ -920,6 +927,7 @@ export {
   type TooltipVariantStyle,
   tooltipClass,
   tooltipEndSide,
+  tooltipMachine,
   tooltipStyle,
   tooltipStyleString,
   tooltipVariantAttributes,
@@ -948,6 +956,7 @@ export {
   type TreeNode,
   type TreeSelectionHost,
   type TreeViewBaseProps,
+  treeViewMachine,
 } from "./tree-view.ts";
 export {
   createRowScroller,
@@ -967,5 +976,6 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_TABLE_ROWS_FROM,
   viewWindow,
+  revealRow,
 } from "./virtual-rows.ts";
 // keep-sorted end

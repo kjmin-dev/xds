@@ -266,7 +266,7 @@ export function commandPaletteOptions({
     onOpenChange: (details: { open: boolean }) => {
       if (!details.open) onOpenChange?.(false);
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
   };
 }
 

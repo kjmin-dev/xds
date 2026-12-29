@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { tab, wait } from "./helpers.ts";
+import { holdsFocus, tab, wait } from "./helpers.ts";
 
 export function describeTooltip(mount: Mount) {
   describe("Tooltip", () => {
@@ -43,6 +43,44 @@ export function describeTooltip(mount: Mount) {
       await expect.element(tooltip).toBeVisible();
       await userEvent.unhover(tooltip);
       await expect.element(tooltip).not.toBeInTheDocument();
+    });
+
+    test("one that the pointer opened stays as the page scrolls, on the control still", async () => {
+      await mount("tooltip");
+      document.body.style.minHeight = "300vh";
+      await page.getByRole("button", { name: "Search" }).hover();
+      const control = page.getByRole("button", { name: "Export" });
+      await control.hover();
+      const tooltip = page.getByRole("tooltip", { name: "Export as a spreadsheet" });
+      await expect.element(tooltip, { timeout: 3000 }).toBeVisible();
+      const gap = () =>
+        tooltip.element().getBoundingClientRect().top -
+        control.element().getBoundingClientRect().top;
+      // It is where it stays once it has come in.
+      await wait(300);
+      const before = gap();
+      window.scrollTo(0, 4);
+      await wait(300);
+      await expect.element(tooltip).toBeVisible();
+      expect(Math.abs(gap() - before)).toBeLessThan(1.5);
+      document.body.style.minHeight = "";
+    });
+
+    test("in a dialog, Escape hides it first and closes the dialog next", async () => {
+      await mount("tooltip-dialog");
+      await page.getByRole("button", { name: "Edit" }).click();
+      const dialog = page.getByRole("dialog", { name: "Edit the note" });
+      await expect.poll(() => holdsFocus(dialog)).toBe(true);
+      await tab();
+      await expect.element(page.getByRole("button", { name: "Bold" })).toHaveFocus();
+      const tooltip = page.getByRole("tooltip");
+      await expect.element(tooltip).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(tooltip).not.toBeInTheDocument();
+      await wait(300);
+      await expect.element(dialog).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(dialog).not.toBeInTheDocument();
     });
 
     // behavior: Tooltip.describesLinks

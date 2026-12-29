@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { changesBehind, holdsFocus, isFocused, selectField, tab, wait } from "./helpers.ts";
+import {
+  changesBehind,
+  holdsFocus,
+  isFocused,
+  SEARCH_OVER,
+  selectField,
+  tab,
+  wait,
+} from "./helpers.ts";
 
 export function describeTimePicker(mount: Mount) {
   describe("TimePicker", () => {
@@ -28,6 +36,22 @@ export function describeTimePicker(mount: Mount) {
       await expect.element(reminder).toHaveFocus();
       // The app gets the time on a 24-hour clock, whatever the locale shows.
       await expect.element(page.getByText("Time: 10:00")).toBeVisible();
+    });
+
+    test("Space chooses what typing found once the search is over", async () => {
+      await mount("time-picker");
+      const reminder = selectField("Reminder time");
+      await reminder.click();
+      const list = page.getByRole("listbox");
+      await expect.poll(() => holdsFocus(list)).toBe(true);
+      await userEvent.keyboard("11");
+      await expect
+        .poll(() => isFocused(list.getByRole("option", { name: time("11:00 AM") })))
+        .toBe(true);
+      await wait(SEARCH_OVER);
+      await userEvent.keyboard(" ");
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.poll(() => shown(reminder)).toBe("11:00 AM");
     });
 
     test("moving the highlight changes nothing on the page behind the list", async () => {

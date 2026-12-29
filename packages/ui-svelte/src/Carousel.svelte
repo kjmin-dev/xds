@@ -37,7 +37,7 @@
   aria-roledescription={undefined}
   aria-label={props.label}
 >
-  <div {...api.getItemGroupProps()} class="acme-carousel__slides">
+  <div {...api.getViewportProps()} class="acme-carousel__slides">
     {#each props.items as item, index (item.id)}<div
         {...api.getItemProps({ index })}
         aria-roledescription={undefined}

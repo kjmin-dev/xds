@@ -118,6 +118,14 @@ export function uploadFileFromNative(file: File): UploadFile {
 }
 
 /**
+ * What the person just added, for Zag's `onFileAccept`. Zag calls it as the form is reset too, with
+ * the files the machine started with, and each library sees to a reset by itself.
+ */
+export function addedUploadFiles(details: fileUpload.FileAcceptDetails): UploadFile[] {
+  return details.reason === "form-reset" ? [] : details.files.map(uploadFileFromNative);
+}
+
+/**
  * Validates and merges newly selected or dropped files into `current`, enforcing `accept`,
  * `maxFileSize`, `multiple`, and `maxFiles`.
  */
@@ -214,22 +222,22 @@ export function fileUploadMachineProps(
   },
   labels: Pick<ComponentLabels, "dropFiles" | "removeItem">,
 ): Omit<fileUpload.Props, "id" | "onFileAccept" | "onFileChange" | "onFileReject"> {
-  // Pass `accept` as a raw string so Zag preserves wildcard MIME types verbatim, and let
-  // `mergeUploadedFiles` enforce `maxFiles` by taking up to the limit rather than rejecting a batch.
-  const maxFiles = props.multiple ? Number.POSITIVE_INFINITY : 1;
+  // Pass `accept` as a raw string so Zag preserves wildcard MIME types verbatim, and leave
+  // `maxFiles` to `mergeUploadedFiles`, which passes over what is in the list already.
   return {
     name: props.name,
     disabled: props.disabled ?? false,
     invalid: props.invalid ?? false,
     allowDrop: true,
-    maxFiles,
+    multiple: props.multiple ?? false,
     maxFileSize: props.maxFileSize,
     accept: props.accept as fileUpload.FileMimeType | undefined,
     translations: {
       dropzone: props.dropLabel ?? labels.dropFiles,
-      deleteFile: (file) => fileRemoveLabel(labels, file.name, props.removeLabel),
+      removeFile: (file) => fileRemoveLabel(labels, file.name, props.removeLabel),
       filesAdded: () => "",
-      fileDeleted: () => "",
+      filesRejected: () => "",
+      fileRemoved: () => "",
     },
   };
 }

@@ -18,6 +18,7 @@
 <script lang="ts">
   import { fileText, upload, x } from "@acme/tokens/icons";
   import {
+    addedUploadFiles,
     classes,
     FILE_UPLOAD_PARTS as PARTS,
     fileRemoveLabel,
@@ -29,7 +30,6 @@
     rootAttributes,
     sameUploadedFiles,
     syncFileUploadInput,
-    uploadFileFromNative,
   } from "@acme/ui-core";
   import * as fileUpload from "@zag-js/file-upload";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -87,15 +87,14 @@
   const invalid = $derived(error !== undefined);
   const service = useMachine(fileUpload.machine, () => ({
     id,
-    ids: rest.id !== undefined ? { root: rest.id } : undefined,
     ...fileUploadMachineProps(
       { accept, multiple, maxFiles, maxFileSize, disabled, invalid, name, dropLabel, removeLabel },
       labels(),
     ),
     acceptedFiles: nativeFiles,
     onFileAccept: (details: fileUpload.FileAcceptDetails) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const next = mergeUploadedFiles(files, incoming, { multiple, maxFiles, maxFileSize, accept });
       if (!sameUploadedFiles(files, next)) {
         control.set(next);

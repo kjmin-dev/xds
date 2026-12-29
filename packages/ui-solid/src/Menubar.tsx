@@ -49,7 +49,7 @@ export function Menubar(props: MenubarProps) {
       gutter: readCssPx(null, "--acme-space-1", space[1]),
     },
     onSelect: (details: menu.SelectionDetails) => props.onSelect?.(details.value),
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   }));
@@ -67,12 +67,7 @@ export function Menubar(props: MenubarProps) {
   // Whether the last press on a name opened its menu, which its click must then leave open.
   let pressOpened = false;
   const nameProps = (each: MenubarMenu) => {
-    // Zag's handler for a press is left out: it keeps the press from focusing the name, and the
-    // focus that comes back to it as the menu closes would then show the keyboard's ring.
-    const { onPointerDown: _onPointerDown, ...trigger } = api().getTriggerProps({
-      value: each.id,
-    }) as TriggerProps;
-    return mergeProps(trigger, {
+    return mergeProps(api().getTriggerProps({ value: each.id }) as TriggerProps, {
       onFocus: () => setFocused(each.id),
       onPointerEnter: (event: PointerEvent) => enterMenubarName(event, api(), each),
       onPointerDown: (event: PointerEvent & { currentTarget: HTMLElement }) => {
@@ -123,23 +118,27 @@ export function Menubar(props: MenubarProps) {
                 hidden={false}
                 class={MENUBAR_PARTS.popup}
               >
-                <For each={opened()?.items ?? []}>
-                  {(item) => {
-                    if (item.separator)
-                      return <div {...api().getSeparatorProps()} class={MENUBAR_PARTS.separator} />;
-                    const itemProps = createItemProps(() =>
-                      api().getItemProps({ value: item.id, disabled: item.disabled }),
-                    );
-                    return (
-                      <div {...itemProps()} class={menubarItemClass(item.danger)}>
-                        <span class={MENUBAR_PARTS.itemLabel}>{item.label}</span>
-                        <Show when={item.shortcut}>
-                          {(shortcut) => <kbd class={MENUBAR_PARTS.shortcut}>{shortcut()}</kbd>}
-                        </Show>
-                      </div>
-                    );
-                  }}
-                </For>
+                <div {...api().getListProps()} class={MENUBAR_PARTS.list}>
+                  <For each={opened()?.items ?? []}>
+                    {(item) => {
+                      if (item.separator)
+                        return (
+                          <div {...api().getSeparatorProps()} class={MENUBAR_PARTS.separator} />
+                        );
+                      const itemProps = createItemProps(() =>
+                        api().getItemProps({ value: item.id, disabled: item.disabled }),
+                      );
+                      return (
+                        <div {...itemProps()} class={menubarItemClass(item.danger)}>
+                          <span class={MENUBAR_PARTS.itemLabel}>{item.label}</span>
+                          <Show when={item.shortcut}>
+                            {(shortcut) => <kbd class={MENUBAR_PARTS.shortcut}>{shortcut()}</kbd>}
+                          </Show>
+                        </div>
+                      );
+                    }}
+                  </For>
+                </div>
               </div>
             </div>
           </TriggerContext>

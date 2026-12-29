@@ -491,8 +491,8 @@
               >
                 <Icon icon={gripVertical} size="xs" />
               </button>
-            {/if}
-            {#if column.sortable}
+              <!-- No line between the two: Svelte would draw it as a space before the label. -->
+            {/if}{#if column.sortable}
               <button
                 type="button"
                 class={TABLE_PARTS.sort}

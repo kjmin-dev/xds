@@ -243,6 +243,7 @@ interface Own<N, At> {
   Message: MessageBaseProps & {
     children?: N;
     onBranchChange?: (index: number) => void;
+    onLinkPress?: (href: string) => void;
     onCopy?: () => void;
     onRegenerate?: () => void;
     onFeedback?: (value: MessageFeedback) => void;

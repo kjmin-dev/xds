@@ -423,6 +423,11 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   message: [
     ...on("message.user-text", ["message.user-bg"], TEXT),
     ...on("message.assistant-text", ["message.assistant-bg"], TEXT),
+    // What Markdown draws in a message: its links. A system message is on the page's own surfaces,
+    // which one of them depends on the client.
+    ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
+      on(text, ["message.user-bg", "message.assistant-bg", ...SURFACES], TEXT),
+    ),
   ],
   meter: [
     ...["progress.fill", "status.success", "status.warning", "status.danger"].flatMap((fill) =>

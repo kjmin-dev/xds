@@ -90,12 +90,14 @@ fn canceled<T>() -> oneshot::Receiver<Result<Option<T>>> {
 
 /// Wraps the host platform so every opened window activates AccessKit immediately and records
 /// each `TreeUpdate` emitted by GPUI's draw pass. What GPUI runs, it runs on the test's clock, and
-/// what would reach out of the test (the clipboard, a file dialog, the keychain, the menu bar)
+/// what would reach out of the test (the clipboard, a file dialog, a link, the keychain, the menu bar)
 /// stays here.
 struct A11yCapturePlatform {
     inner: Rc<dyn Platform>,
     dispatcher: TestDispatcher,
     clipboard: RefCell<Option<ClipboardItem>>,
+    /// The addresses the system was asked to open.
+    opened: Rc<RefCell<Vec<String>>>,
     renderer: Option<Renderer>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
@@ -108,6 +110,7 @@ impl A11yCapturePlatform {
             inner,
             dispatcher: TestDispatcher::new(0),
             clipboard: RefCell::default(),
+            opened: Rc::default(),
             renderer,
             updates: CapturedUpdates::default(),
             callbacks: CapturedCallbacks::default(),
@@ -425,7 +428,9 @@ impl Platform for A11yCapturePlatform {
         self.inner.window_appearance()
     }
 
-    fn open_url(&self, _url: &str) {}
+    fn open_url(&self, url: &str) {
+        self.opened.borrow_mut().push(url.to_owned());
+    }
 
     fn on_open_urls(&self, _callback: Box<dyn FnMut(Vec<String>)>) {}
 
@@ -634,6 +639,8 @@ impl TestApp {
 
 struct Harness {
     cx: TestApp,
+    /// The addresses the system was asked to open.
+    opened: Rc<RefCell<Vec<String>>>,
     updates: CapturedUpdates,
     callbacks: CapturedCallbacks,
     inputs: CapturedInputs,
@@ -647,6 +654,7 @@ impl Harness {
             Arc::clone(&platform.callbacks),
             Rc::clone(&platform.inputs),
         );
+        let opened = Rc::clone(&platform.opened);
         let mut cx = TestApp::new(platform);
         cx.update(|cx| {
             acme_ui::init(cx);
@@ -659,6 +667,7 @@ impl Harness {
         });
         Self {
             cx,
+            opened,
             updates,
             callbacks,
             inputs,

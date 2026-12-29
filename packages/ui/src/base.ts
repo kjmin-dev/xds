@@ -113,6 +113,14 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";

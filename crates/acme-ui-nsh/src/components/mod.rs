@@ -8,6 +8,7 @@ pub mod data_nav;
 pub mod feedback;
 pub mod glass;
 pub mod inputs;
+mod markdown;
 pub mod media;
 pub mod navigation;
 pub mod overlays;

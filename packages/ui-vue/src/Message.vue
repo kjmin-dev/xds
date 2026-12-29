@@ -12,6 +12,7 @@ import {
   type MessageBaseProps,
   type MessageFeedback,
   clampBranchIndex,
+  createMarkdownReader,
   messageAuthorLabel,
   messageBranchLabel,
   rootPart,
@@ -19,10 +20,15 @@ import {
 import { computed, useSlots } from "vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
+import MessageMarkdown from "./MessageMarkdown.vue";
 
 export type { MessageFeedback, MessageRole } from "@acme/ui-core";
 
 export type MessageProps = MessageBaseProps & {
+  /**
+   * Opens a link of a message in Markdown. Without it the browser does, in a tab of its own.
+   */
+  onLinkPress?: (href: string) => void;
   onCopy?: () => void;
   onRegenerate?: () => void;
   onFeedback?: (value: MessageFeedback) => void;
@@ -32,9 +38,11 @@ const props = withDefaults(defineProps<MessageProps>(), {
   author: undefined,
   timestamp: undefined,
   streaming: false,
+  markdown: false,
   branchIndex: 0,
   branchCount: undefined,
   feedback: undefined,
+  onLinkPress: undefined,
   onCopy: undefined,
   onRegenerate: undefined,
   onFeedback: undefined,
@@ -45,6 +53,8 @@ const emit = defineEmits<{
 defineSlots<{ default?(): unknown }>();
 
 const slots = useSlots();
+const read = createMarkdownReader();
+const blocks = computed(() => (props.markdown ? read(props.content) : []));
 const labels = useLabels();
 const resolvedAuthor = computed(() => messageAuthorLabel(props.role, props.author, labels.value));
 const hasBranches = computed(() => props.branchCount !== undefined && props.branchCount > 1);
@@ -68,7 +78,10 @@ const hasActions = computed(() => Boolean(props.onCopy || props.onRegenerate || 
       <span v-if="timestamp" :class="MESSAGE_PARTS.timestamp">{{ timestamp }}</span>
     </div>
     <div :class="MESSAGE_PARTS.body">
-      <p :class="MESSAGE_PARTS.content">
+      <div v-if="markdown" :class="MESSAGE_PARTS.markdown">
+        <MessageMarkdown :blocks="blocks" :streaming="streaming" :on-link-press="onLinkPress" />
+      </div>
+      <p v-else :class="MESSAGE_PARTS.content">
         {{ content }}<span v-if="streaming" :class="MESSAGE_PARTS.cursor" aria-hidden="true" />
       </p>
       <div v-if="slots.default" :class="MESSAGE_PARTS.extra">

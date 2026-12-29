@@ -14,12 +14,23 @@ import {
   classes,
   messageAuthorLabel,
   messageBranchLabel,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
   rootPart,
 } from "@acme/ui-core";
-import { type Element, Show } from "solid-js";
+import { Dynamic } from "@solidjs/web";
+import { createMemo, type Element, For, Show } from "solid-js";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { Table } from "./Table.tsx";
 
 export type { MessageFeedback, MessageRole } from "@acme/ui-core";
 
@@ -27,6 +38,10 @@ export type MessageProps = MessageBaseProps &
   RootProps & {
     children?: Element;
     onBranchChange?: (index: number) => void;
+    /**
+     * Opens a link of a message in Markdown. Without it the browser does, in a tab of its own.
+     */
+    onLinkPress?: (href: string) => void;
     onCopy?: () => void;
     onRegenerate?: () => void;
     onFeedback?: (value: MessageFeedback) => void;
@@ -34,7 +49,143 @@ export type MessageProps = MessageBaseProps &
 
 const ROOT = rootPart("Message");
 
+type OnLinkPress = ((href: string) => void) | undefined;
+
+const Cursor = () => <span class={MESSAGE_PARTS.cursor} aria-hidden="true" />;
+
+function piece(run: MarkdownRun): Element {
+  const code = () =>
+    run.code ? <code class={MESSAGE_PARTS.inlineCode}>{run.text}</code> : run.text;
+  const struck = () => (run.strike ? <s>{code()}</s> : code());
+  const slanted = () => (run.italic ? <em>{struck()}</em> : struck());
+  return run.bold ? <strong>{slanted()}</strong> : slanted();
+}
+
+function MarkdownText(props: { runs: readonly MarkdownRun[]; onLinkPress: OnLinkPress }) {
+  return (
+    <For each={markdownLinks(props.runs)}>
+      {({ href, runs }) =>
+        href === undefined ? (
+          runs.map(piece)
+        ) : (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class={MESSAGE_PARTS.link}
+            onClick={(event) => pressMarkdownLink(event, href, props.onLinkPress)}
+          >
+            {runs.map(piece)}
+          </a>
+        )
+      }
+    </For>
+  );
+}
+
+/** The blocks one under another, with the cursor at the end of the last while more is coming. */
+function MarkdownBlocks(props: {
+  blocks: readonly MarkdownBlock[];
+  streaming: boolean;
+  onLinkPress: OnLinkPress;
+}) {
+  const last = () => props.blocks.at(-1);
+  // A block that did not change is the same object again, and `For` keeps its elements.
+  return (
+    <>
+      <For each={props.blocks}>
+        {(block) => (
+          <MarkdownPart
+            block={block}
+            streaming={props.streaming && block === last()}
+            onLinkPress={props.onLinkPress}
+          />
+        )}
+      </For>
+      <Show when={props.streaming && !holdsCursor(last() ?? { type: "rule" })}>
+        <p class={MESSAGE_PARTS.content}>
+          <Cursor />
+        </p>
+      </Show>
+    </>
+  );
+}
+
+function MarkdownPart(props: {
+  block: MarkdownBlock;
+  streaming: boolean;
+  onLinkPress: OnLinkPress;
+}) {
+  const block = props.block;
+  switch (block.type) {
+    case "paragraph":
+      return (
+        <p class={MESSAGE_PARTS.content}>
+          <MarkdownText runs={block.runs} onLinkPress={props.onLinkPress} />
+          <Show when={props.streaming}>
+            <Cursor />
+          </Show>
+        </p>
+      );
+    case "heading":
+      return (
+        <Dynamic
+          component={markdownHeading(block.level)}
+          class={MESSAGE_PARTS.heading}
+          data-level={block.level}
+        >
+          <MarkdownText runs={block.runs} onLinkPress={props.onLinkPress} />
+          <Show when={props.streaming}>
+            <Cursor />
+          </Show>
+        </Dynamic>
+      );
+    case "code":
+      return <CodeBlock code={block.text} language={block.language} />;
+    case "quote":
+      return (
+        <blockquote class={MESSAGE_PARTS.quote}>
+          <MarkdownBlocks
+            blocks={block.blocks}
+            streaming={props.streaming && holdsCursor(block)}
+            onLinkPress={props.onLinkPress}
+          />
+        </blockquote>
+      );
+    case "list": {
+      const items = () => (
+        <For each={block.items}>
+          {(item, index) => (
+            <li class={MESSAGE_PARTS.item}>
+              <MarkdownBlocks
+                blocks={item}
+                streaming={
+                  props.streaming && holdsCursor(block) && index() === block.items.length - 1
+                }
+                onLinkPress={props.onLinkPress}
+              />
+            </li>
+          )}
+        </For>
+      );
+      return block.start === undefined ? (
+        <ul class={MESSAGE_PARTS.list}>{items()}</ul>
+      ) : (
+        <ol class={MESSAGE_PARTS.list} start={block.start}>
+          {items()}
+        </ol>
+      );
+    }
+    case "table":
+      return <Table {...markdownTable(block)} />;
+    case "rule":
+      return <hr class={MESSAGE_PARTS.rule} />;
+  }
+}
+
 export function Message(props: MessageProps) {
+  const read = createMarkdownReader();
+  const blocks = createMemo(() => (props.markdown ? read(props.content) : []));
   const labels = useLabels();
   const streaming = () => Boolean(props.streaming);
   const hasBranches = () => props.branchCount !== undefined && props.branchCount > 1;
@@ -62,12 +213,25 @@ export function Message(props: MessageProps) {
         </Show>
       </div>
       <div class={MESSAGE_PARTS.body}>
-        <p class={MESSAGE_PARTS.content}>
-          {props.content}
-          <Show when={streaming()}>
-            <span class={MESSAGE_PARTS.cursor} aria-hidden="true" />
-          </Show>
-        </p>
+        <Show
+          when={props.markdown}
+          fallback={
+            <p class={MESSAGE_PARTS.content}>
+              {props.content}
+              <Show when={streaming()}>
+                <Cursor />
+              </Show>
+            </p>
+          }
+        >
+          <div class={MESSAGE_PARTS.markdown}>
+            <MarkdownBlocks
+              blocks={blocks()}
+              streaming={streaming()}
+              onLinkPress={props.onLinkPress}
+            />
+          </div>
+        </Show>
         <Show when={props.children}>
           <div class={MESSAGE_PARTS.extra}>{props.children}</div>
         </Show>

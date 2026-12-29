@@ -2215,6 +2215,9 @@
         },
         "streaming": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "markdown": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [

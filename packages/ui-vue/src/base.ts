@@ -137,5 +137,13 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

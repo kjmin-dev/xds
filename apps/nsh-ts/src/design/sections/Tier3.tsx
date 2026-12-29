@@ -12,6 +12,24 @@ import { signal } from "nsh";
 import { SectionCard } from "../SectionCard.tsx";
 import { AgentSession } from "./AgentSession.tsx";
 
+const FINDINGS = `## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. \`Table\` has a new row
+2. \`Badge\` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+\`\`\`sh
+pnpm test -- --update
+\`\`\`
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |`;
+
 export function Tier3() {
   const decision = signal<"pending" | "approved" | "rejected" | "edited">("pending");
   const thinking = signal(true);
@@ -84,6 +102,13 @@ export function Tier3() {
             ]}
           />
         </Message>
+        <Message
+          role="assistant"
+          author="Acme Agent"
+          timestamp="10:03"
+          markdown
+          content={FINDINGS}
+        />
       </Conversation>
       <Reasoning
         streaming={thinking()}

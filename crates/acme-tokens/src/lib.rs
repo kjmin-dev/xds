@@ -12,9 +12,11 @@
 #[rustfmt::skip]
 mod generated;
 mod code;
+mod markdown;
 
 pub use code::{CodeTokenKind, code_tokens};
 pub use generated::*;
+pub use markdown::{MarkdownAlign, MarkdownBlock, MarkdownRun, markdown_blocks, markdown_text};
 
 /// An sRGB color with straight (non-premultiplied) alpha.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -8933,7 +8933,8 @@
           "feedback"
         ],
         "flags": [
-          "streaming"
+          "streaming",
+          "markdown"
         ]
       },
       "api": {
@@ -8945,6 +8946,9 @@
           "content": {
             "type": "string",
             "required": true
+          },
+          "markdown": {
+            "type": "boolean"
           },
           "author": {
             "type": "string"
@@ -8969,11 +8973,17 @@
           },
           "actions": {
             "type": "MessageAction[]"
+          },
+          "ownLinks": {
+            "type": "boolean"
           }
         },
         "events": {
           "onBranchChange": {
             "type": "(index: number) => void"
+          },
+          "onLinkPress": {
+            "type": "(href: string) => void"
           },
           "onCopy": {
             "type": "() => void"
@@ -8991,11 +9001,12 @@
       ],
       "accessibility": "Exposes an article element with author/role heading, streaming busy state (`aria-busy`), and labeled action buttons using `Labels` defaults.",
       "tokens": [
-        "color.message",
         "color.border",
+        "color.link",
+        "color.message",
         "color.text",
-        "space",
         "radius",
+        "space",
         "typography"
       ],
       "clients": {
@@ -9112,6 +9123,12 @@
         },
         "selectsText": {
           "note": "The text can be selected and copied. One that is still `streaming` may wait until it is whole."
+        },
+        "drawsMarkdown": {
+          "note": "With `markdown` the content is drawn as its blocks: paragraphs, headings, lists in lists, quotes, code in a CodeBlock, tables in a Table, and rules, with bold, italic, struck and monospaced text and links in them. HTML stays text. A mark that nothing closes yet stays text while the message streams in. `design/markdown-cases.json` holds every client's reader to the same blocks."
+        },
+        "opensSafeLinks": {
+          "note": "A link opens an `http`, `https` or `mailto` address and no other; the text of any other stays text. A picture is not loaded, which would tell its server that the message was read: its text is a link to it. With `onLinkPress` the app opens the address."
         }
       },
       "differences": [
@@ -9122,6 +9139,48 @@
           ],
           "kind": "only",
           "note": "Names which of `\"copy\"`, `\"regenerate\"` and `\"feedback\"` to show on the message, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients each button shows when its handler is given."
+        },
+        {
+          "option": "ownLinks",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "In TSX on NSH the app says that it opens the links of a message in Markdown itself: `onLinkPress` is then given each address, and without it the system opens them and `onLinkPress` is not called. NSH tells a component whether the app listens to any of its events and not to which. On the other clients the handler alone decides."
+        },
+        {
+          "clients": [
+            "dart-flutter"
+          ],
+          "kind": "system",
+          "note": "Flutter has no way to open an address without a plugin, so a link of a message in Markdown only calls `onLinkPress`, where the app opens it, and without that handler its text is not a link. A link in a Flutter text takes a press and an action of a screen reader, which finds it as a link, and no focus of the keyboard."
+        },
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "VoiceOver finds the links of a message in Markdown through its rotor, as in every text of the system. Those of the line that is still `streaming` are read as its text until the next block or the end of the message."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "rust-nsh",
+            "ts-nsh",
+            "mobile-react-native",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "A piece of a text takes no edge of its own on NSH, React Native, Flutter and SwiftUI, so code in a line of Markdown is set apart by the monospaced font alone. GPUI and Compose draw the edge the web has around it; a text has one size in GPUI, so its code is as large as the line."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "The system selects within one text, so a selection in a message in Markdown stays in its paragraph, heading, item or code. On the other clients it goes on over the blocks."
         }
       ]
     },

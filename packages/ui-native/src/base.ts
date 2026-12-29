@@ -147,7 +147,7 @@ export {
 export { OptionList } from "./option-list.tsx";
 export { listedOptions } from "./optionRows.ts";
 export { SearchBox } from "./SearchField.tsx";
-export { PartText } from "./Text.tsx";
+export { monoFamily, PartText } from "./Text.tsx";
 export { FieldMessage, fieldOutline } from "./TextField.tsx";
 export {
   ClearOverIcon,

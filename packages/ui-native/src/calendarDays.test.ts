@@ -10,6 +10,7 @@ import {
   fieldName,
   firstWeekday,
   formatDay,
+  gridLocale,
   hasMonthAfter,
   hasMonthBefore,
   inRange,
@@ -195,4 +196,32 @@ test("the calendar's names are the locale's", () => {
     inZone(zone, () =>
       assert.equal(calendarNames("en-US").day("2026-01-01"), "Thursday, January 1, 2026", zone),
     );
+});
+
+test("a locale that counts other months names those of the grid", () => {
+  const persian = calendarNames("fa-IR");
+  assert.equal(persian.month("2026-03"), "مارس ۲۰۲۶");
+  assert.equal(persian.firstDay, 6);
+  assert.match(persian.day("2026-03-10"), /۱۰ مارس ۲۰۲۶/);
+  assert.match(persian.medium("2026-03-10"), /۱۰ مارس ۲۰۲۶/);
+  assert.match(formatDay("2026-03-10", "fa-IR"), /۱۰ مارس ۲۰۲۶/);
+  // A calendar a person chose for their device is in its locale, among what else they chose.
+  assert.equal(gridLocale("fa-IR-u-nu-latn"), "fa-IR-u-ca-gregory-nu-latn");
+  assert.equal(calendarNames("fa-IR-u-nu-latn").month("2026-03"), "مارس 2026");
+  for (const calendar of ["hebrew", "islamic-umalqura", "persian", "ethiopic", "indian"]) {
+    const tag = `en-US-u-ca-${calendar}-nu-latn`;
+    assert.equal(calendarNames(tag).month("2026-03"), "March 2026", calendar);
+    assert.equal(formatDay("2026-03-10", tag), "Mar 10, 2026", calendar);
+  }
+});
+
+test("a locale that only counts other years keeps them", () => {
+  assert.equal(calendarNames("th-TH").month("2026-03"), "มีนาคม 2569");
+  assert.match(formatDay("2026-03-10", "th-TH"), /2569$/);
+  for (const calendar of ["buddhist", "japanese", "roc", "gregory"]) {
+    const tag = `en-US-u-ca-${calendar}`;
+    assert.equal(gridLocale(tag), tag, calendar);
+  }
+  // The device's own locale stays the device's to read, with what it knows beside the tag.
+  assert.equal(gridLocale(), undefined);
 });

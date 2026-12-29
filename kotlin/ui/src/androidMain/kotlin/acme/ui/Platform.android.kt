@@ -27,6 +27,7 @@ import android.icu.text.DateIntervalFormat
 import android.icu.util.Calendar
 import android.icu.util.DateInterval
 import android.icu.util.GregorianCalendar
+import android.icu.util.ULocale
 import android.text.format.DateUtils
 import java.util.Date
 import java.util.Locale
@@ -91,8 +92,20 @@ actual fun WindowLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 // Java 19. ICU is the system's own locale data, from API 24.
 actual fun calendarLocale(): CalendarLocale = IcuCalendarLocale(Locale.getDefault())
 
-private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
-    override val firstDayOfWeek: DayOfWeek = isoDay(Calendar.getInstance(locale).firstDayOfWeek)
+/** The calendars whose months are those of the grid, though some count other years. */
+private val GridCalendars = setOf("gregorian", "buddhist", "japanese", "roc")
+
+/**
+ * The locale that names the days and the months. The grid is of Gregorian months, so a locale that
+ * asks for a calendar of other months (`fa-IR-u-ca-persian`) writes days in the Gregorian one here.
+ * The calendar is part of the locale: a formatter given another one keeps the names of the locale's.
+ */
+private fun gridLocale(own: ULocale): ULocale =
+    if (Calendar.getInstance(own).type in GridCalendars) own else own.setKeywordValue("calendar", "gregorian")
+
+private class IcuCalendarLocale(device: Locale) : CalendarLocale {
+    override val firstDayOfWeek: DayOfWeek = isoDay(Calendar.getInstance(device).firstDayOfWeek)
+    private val locale = gridLocale(ULocale.forLocale(device))
     private val month = DateFormat.getInstanceForSkeleton("yMMMM", locale)
     private val medium = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
     private val full = DateFormat.getDateInstance(DateFormat.FULL, locale)

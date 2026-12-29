@@ -1,0 +1,1 @@
+- **DatePicker, DateRangePicker and Calendar** — A locale that counts other months names the days and months of the grid, as on the web since 1.10.0: Persian on React Native for iOS, and in Compose on Android a locale that asks for such a calendar (`fa-IR-u-ca-persian`). The heading and the field named a Persian month over the days of a Gregorian one.

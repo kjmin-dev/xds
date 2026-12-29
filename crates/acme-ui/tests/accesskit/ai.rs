@@ -7,18 +7,19 @@ use std::time::Duration;
 
 use acme_ui::tokens::MotionPreference;
 use acme_ui::{
-    AgentApproval, AgentApprovalStatus, Conversation, Message, MessageRole, PromptAttachment,
-    PromptInput, PromptOption, Reasoning, ReasoningStep, ReasoningStepStatus, SourceItem, Sources,
-    SourcesVariant, ToolCall, ToolCallStatus,
+    AgentApproval, AgentApprovalStatus, CodeBlock, Conversation, Message, MessageRole,
+    PromptAttachment, PromptInput, PromptOption, Reasoning, ReasoningStep, ReasoningStepStatus,
+    SourceItem, Sources, SourcesVariant, ToolCall, ToolCallStatus,
 };
 use gpui_kit::accesskit::{Live, Role, Toggled};
+use gpui_kit::base::TextSelection;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     Modifiers, ParentElement as _, PlatformInput, Render, ScrollDelta, ScrollEvent, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, TouchPhase, Window, div, point, px,
 };
 
-use super::{Harness, WIDTH, all_nodes, focused_label, has_button, middle_of};
+use super::{Harness, WIDTH, all_nodes, focused_label, has_button, middle, middle_of};
 
 type Log<T> = Rc<RefCell<Vec<T>>>;
 
@@ -999,6 +1000,7 @@ fn check_vote(harness: &mut Harness) {
 }
 
 pub fn check(harness: &mut Harness) {
+    code_and_the_text_of_a_message_are_selected(harness);
     check_feed(harness, false);
     check_feed(harness, true);
     check_feed_keys(harness);
@@ -1014,4 +1016,64 @@ pub fn check(harness: &mut Harness) {
     check_composer_height(harness);
     check_composer_controls(harness);
     check_vote(harness);
+}
+
+/// Code with its lines numbered at the top of the window, over a message.
+struct Selectable;
+
+impl Render for Selectable {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(
+                CodeBlock::new("code", "let a = 1\r\nlet b = 2")
+                    .copyable(false)
+                    .show_line_numbers(true)
+                    .h(px(200.0)),
+            )
+            .child(Message::new(
+                "answer",
+                MessageRole::Assistant,
+                "Two of the checks failed.",
+            ))
+    }
+}
+
+/// What is selected after the pointer is dragged between two points.
+fn dragged(cx: &mut Harness, window: AnyWindowHandle, from: (f32, f32), to: (f32, f32)) -> String {
+    cx.mouse_down(window, point(px(from.0), px(from.1)));
+    let middle = (from.0.midpoint(to.0), from.1.midpoint(to.1));
+    cx.mouse_move(window, point(px(middle.0), px(middle.1)), true);
+    cx.mouse_move(window, point(px(to.0), px(to.1)), true);
+    cx.mouse_up(window, point(px(to.0), px(to.1)));
+    cx.cx
+        .update_window(window, |_, window, cx| {
+            TextSelection::selected_text(window, cx)
+        })
+        .expect("window is open")
+}
+
+fn code_and_the_text_of_a_message_are_selected(cx: &mut Harness) {
+    let (window, _) = cx.open(|_, cx| cx.new(|_| Selectable));
+    let edge = WIDTH - 1.0;
+    // behavior: CodeBlock.selectsText
+    // From the start of the code, past the numbers, down to under its last line.
+    assert_eq!(
+        dragged(cx, window, (50.0, 25.0), (edge, 100.0)),
+        "let a = 1\nlet b = 2"
+    );
+    // behavior: Message.selectsText
+    cx.settle(window, 2);
+    let tree = cx.tree(window);
+    let text = all_nodes(&tree)
+        .into_iter()
+        .find(|node| node.role() == Role::Paragraph)
+        .expect("the text is in the tree");
+    let y = f32::from(middle(cx, window, &text).y);
+    assert_eq!(
+        dragged(cx, window, (16.0, y), (edge, y)),
+        "Two of the checks failed."
+    );
 }

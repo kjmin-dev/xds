@@ -35,6 +35,7 @@ export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./t
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,

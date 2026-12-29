@@ -2,6 +2,13 @@
 
 import { ICON_GRID, ICON_STROKE, type Icon } from "./icons.ts";
 import {
+  dartLanguages,
+  kotlinLanguages,
+  rustLanguages,
+  swiftLanguages,
+  typeScriptLanguages,
+} from "./languages.ts";
+import {
   type ColorToken,
   INPUT_MODES,
   MODES,
@@ -706,6 +713,7 @@ export function emitTypeScript(model: Model): string {
       `export const LABEL_PRESETS = ${JSON.stringify(presets, null, 2)} as const;`,
     );
   }
+  if (model.languages) lines.push(...typeScriptLanguages(model.languages));
   lines.push("");
   return lines.join("\n");
 }
@@ -1214,6 +1222,7 @@ export function emitKotlin(model: Model, packageName: string): string {
       "}",
     );
   }
+  if (model.languages) lines.push(...kotlinLanguages(model.languages));
   lines.push("");
   return lines.join("\n");
 }
@@ -1769,6 +1778,7 @@ export function emitRust(model: Model): string {
       "}",
     );
   }
+  if (model.languages) lines.push(...rustLanguages(model.languages));
   lines.push("");
   return lines.join("\n");
 }
@@ -2214,6 +2224,7 @@ export function emitDart(model: Model): string {
       "}",
     );
   }
+  if (model.languages) lines.push(...dartLanguages(model.languages));
   lines.push("");
   return lines.join("\n");
 }
@@ -2835,6 +2846,7 @@ export function emitSwift(model: Model): string {
       "}",
     );
   }
+  if (model.languages) lines.push(...swiftLanguages(model.languages));
   lines.push("");
   return lines.join("\n");
 }

@@ -12,9 +12,11 @@
   import {
     CODE_BLOCK_PARTS,
     classes,
+    codeLines,
+    codeTokenClass,
+    codeTokens,
     rootAttributes,
     rootPart,
-    splitCodeLines,
   } from "@acme/ui-core";
   import CopyButton from "./CopyButton.svelte";
 
@@ -32,7 +34,8 @@
     ...rest
   }: CodeBlockProps = $props();
 
-  const lines = $derived(splitCodeLines(code));
+  const lines = $derived(showLineNumbers ? codeLines(code, language) : []);
+  const tokens = $derived(showLineNumbers ? [] : codeTokens(code, language));
   const showHeader = $derived(Boolean(title || language || copyable));
 </script>
 
@@ -62,9 +65,14 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <pre class={CODE_BLOCK_PARTS.pre} tabindex="0"><code class={CODE_BLOCK_PARTS.code}
       >{#if showLineNumbers}{#each lines as line, index (index)}<span class={CODE_BLOCK_PARTS.line}
-            ><span class={CODE_BLOCK_PARTS.lineNumber} aria-hidden="true">{index + 1}</span><span
-              class={CODE_BLOCK_PARTS.lineContent}>{line || " "}</span
+            ><span class={CODE_BLOCK_PARTS.lineNumber} data-line={index + 1}></span><span
+              class={CODE_BLOCK_PARTS.lineContent}
+              >{#each line as token, at (at)}{#if token.kind}<span class={codeTokenClass(token)}
+                    >{token.text}</span
+                  >{:else}{token.text}{/if}{/each}{#if line.length === 0}{" "}{/if}</span
             ></span
-          >{/each}{:else}{code}{/if}</code
+          >{/each}{:else}{#each tokens as token, at (at)}{#if token.kind}<span
+              class={codeTokenClass(token)}>{token.text}</span
+            >{:else}{token.text}{/if}{/each}{/if}</code
     ></pre>
 </div>

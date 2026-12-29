@@ -11,7 +11,9 @@
 // Generated code is laid out by its generator, not by rustfmt.
 #[rustfmt::skip]
 mod generated;
+mod code;
 
+pub use code::{CodeTokenKind, code_tokens};
 pub use generated::*;
 
 /// An sRGB color with straight (non-premultiplied) alpha.

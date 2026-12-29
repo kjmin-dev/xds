@@ -12,6 +12,7 @@
 // @endif
 
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,

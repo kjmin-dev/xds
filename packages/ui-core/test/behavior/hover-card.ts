@@ -31,6 +31,16 @@ export function describeHoverCard(mount: Mount) {
       await expect.element(profile()).not.toBeInTheDocument();
     });
 
+    test("the trigger points at its card only while there is one", async () => {
+      await mount("hover-card");
+      await expect.element(owner()).toBeVisible();
+      expect(owner().element().hasAttribute("aria-controls")).toBe(false);
+      await owner().hover();
+      await expect.element(profile()).toBeVisible();
+      const card = document.getElementById(owner().element().getAttribute("aria-controls") ?? "");
+      expect(card?.contains(profile().element())).toBe(true);
+    });
+
     test("keyboard focus reaches the action and returns on Escape", async () => {
       await mount("hover-card");
       await tabToOwner();

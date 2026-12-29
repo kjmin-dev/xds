@@ -25,6 +25,7 @@ use gpui_kit::{
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::base::TableRowsKind;
 use crate::base::ext::*;
+use crate::combobox::fold_text;
 use crate::controls::checkbox;
 use crate::controls::composes;
 use crate::controls::{IconSize, focus_handle, icon};
@@ -855,7 +856,8 @@ fn column_mins(
 /// Returns `true` when `row` matches every non-empty filter in `filters`.
 fn row_matches_filters(row: &TableRow, columns: &[TableColumn], filters: &[TableFilter]) -> bool {
     filters.iter().all(|filter| {
-        let query = filter.value.trim();
+        // Compared as a combobox's options are, so "jose" finds "José".
+        let query = fold_text(&filter.value);
         if query.is_empty() {
             return true;
         }
@@ -866,7 +868,7 @@ fn row_matches_filters(row: &TableRow, columns: &[TableColumn], filters: &[Table
             .row_cells()
             .get(col_index)
             .map_or("", SharedString::as_str);
-        cell_text.to_lowercase().contains(&query.to_lowercase())
+        fold_text(cell_text).contains(&query)
     })
 }
 
@@ -2351,6 +2353,22 @@ impl RenderOnce for Table {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // behavior: Table.filtersWithoutAccents
+    #[test]
+    fn a_filter_finds_a_cell_without_its_accents() {
+        let columns = [TableColumn::new("name", "Name")];
+        let rows = [TableRow::new("1", ["José"]), TableRow::new("2", ["Müller"])];
+        let found = |typed: &str| {
+            let filters = [TableFilter::new("name", typed.to_owned())];
+            rows.each_ref()
+                .map(|row| row_matches_filters(row, &columns, &filters))
+        };
+        assert_eq!(found("jose"), [true, false]);
+        assert_eq!(found("MULLER"), [false, true]);
+        assert_eq!(found(" müller "), [false, true]);
+        assert_eq!(found("zoe"), [false, false]);
+    }
 
     #[test]
     fn a_press_asks_for_the_rows_ascending_then_the_other_way() {

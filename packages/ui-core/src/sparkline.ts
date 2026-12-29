@@ -1,3 +1,5 @@
+import { extent } from "./extent.ts";
+
 export type SparklineVariant = "line" | "bar";
 export type SparklineTone = "accent" | "success" | "danger" | "neutral";
 
@@ -35,8 +37,7 @@ export function sparklinePoints(data: readonly number[], width = 96, height = 28
     const midY = (pad + innerH / 2).toFixed(2);
     return `${pad.toFixed(2)},${midY} ${(width - pad).toFixed(2)},${midY}`;
   }
-  const min = Math.min(...finite);
-  const max = Math.max(...finite);
+  const [min, max] = extent(finite);
   const span = max - min;
   return finite
     .map((value, index) => {
@@ -56,8 +57,7 @@ export function sparklineBars(
 ): SparklineBarRect[] {
   const finite = data.filter(Number.isFinite);
   if (finite.length === 0) return [];
-  const min = Math.min(0, ...finite);
-  const max = Math.max(...finite);
+  const [min, max] = extent(finite, 0);
   const span = max - min;
   const gap = finite.length > 1 ? 2 : 0;
   const barWidth = Math.max(1, (width - gap * (finite.length - 1)) / finite.length);

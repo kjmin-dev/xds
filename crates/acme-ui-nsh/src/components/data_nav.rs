@@ -17,6 +17,7 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, styled_root};
 use crate::components::controls::Checkbox;
 use crate::components::media::{IconSize, icon};
+use crate::components::pickers::fold_search;
 use crate::components::table_columns::{Columns, LEADING_WIDTH};
 use crate::defaults::defaults;
 use crate::labels::labels;
@@ -1553,7 +1554,8 @@ fn nsh_row_matches_filters(
     filters: &[TableFilter],
 ) -> bool {
     filters.iter().all(|filter| {
-        let query = filter.value.trim();
+        // Compared as a combobox's options are, so "jose" finds "José".
+        let query = fold_search(filter.value.trim());
         if query.is_empty() {
             return true;
         }
@@ -1561,7 +1563,7 @@ fn nsh_row_matches_filters(
             return true;
         };
         let cell_text = row.cells.get(col_index).map_or("", SharedString::as_str);
-        cell_text.to_lowercase().contains(&query.to_lowercase())
+        fold_search(cell_text).contains(&query)
     })
 }
 
@@ -3193,5 +3195,26 @@ impl IntoElement for Timeline {
         }
 
         apply_style(host, self.style).into_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TableColumn, TableFilter, TableRow, nsh_row_matches_filters};
+
+    // behavior: Table.filtersWithoutAccents
+    #[test]
+    fn a_filter_finds_a_cell_without_its_accents() {
+        let columns = [TableColumn::new("name", "Name")];
+        let rows = ["José", "Müller"].map(|name| TableRow::new(name, [name]));
+        let found = |typed: &'static str| {
+            let filters = [TableFilter::new("name", typed)];
+            rows.each_ref()
+                .map(|row| nsh_row_matches_filters(row, &columns, &filters))
+        };
+        assert_eq!(found("jose"), [true, false]);
+        assert_eq!(found("MULLER"), [false, true]);
+        assert_eq!(found(" müller "), [false, true]);
+        assert_eq!(found("zoe"), [false, false]);
     }
 }

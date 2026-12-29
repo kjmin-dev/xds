@@ -64,7 +64,8 @@
     () =>
       mergeProps(api.getTriggerProps(), {
         class: "acme-hover-card__trigger",
-        "aria-controls": rest.id ?? `${id}:content`,
+        // While it is closed there is no surface to point at.
+        "aria-controls": api.open ? (rest.id ?? `${id}:content`) : undefined,
         onkeydown: enterHoverCard,
       }) as TriggerProps,
     mergeProps,

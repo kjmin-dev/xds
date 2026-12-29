@@ -142,6 +142,46 @@ export function moveRovingFocus(
 }
 
 /**
+ * Keeps a box that scrolls in reach of the keyboard. While its content does not fit and holds no
+ * control the Tab key stops at, the box is a stop itself, with the name `named` has, and the arrow
+ * keys scroll it from there. Chrome and Firefox do this for any such box, and Safari for none.
+ * Returns what ends it.
+ */
+export function keepScrollInReach(box: HTMLElement, named: Element | null): () => void {
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const overflows = box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight;
+    const holdsStop = () =>
+      [...box.querySelectorAll<HTMLElement>(FOCUSABLE_CONTROL)].some(
+        (control) => control.tabIndex >= 0,
+      );
+    if (overflows && !holdsStop()) {
+      box.tabIndex = 0;
+      box.role = "group";
+      box.ariaLabel = named?.getAttribute("aria-label") ?? null;
+    } else if (document.activeElement !== box) {
+      // The box that has the focus keeps it: it would be lost with the stop.
+      for (const name of ["tabindex", "role", "aria-label"]) box.removeAttribute(name);
+    }
+  };
+  // Once a frame, however much of a long table is drawn anew.
+  const schedule = () => {
+    if (frame === 0) frame = requestAnimationFrame(update);
+  };
+  const sizes = new ResizeObserver(schedule);
+  sizes.observe(box);
+  const content = new MutationObserver(schedule);
+  content.observe(box, { childList: true, characterData: true, subtree: true });
+  update();
+  return () => {
+    cancelAnimationFrame(frame);
+    sizes.disconnect();
+    content.disconnect();
+  };
+}
+
+/**
  * For the control in a field that takes its choice away, which goes with the choice: gives the
  * focus to the field, which would be lost with the control.
  */

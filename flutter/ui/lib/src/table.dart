@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart' hide Icon, Table, TableRow;
 
 import 'button.dart';
 import 'choices.dart';
+import 'diacritics.dart' show foldText;
 import 'fields.dart';
 import 'icon.dart';
 import 'labels.dart';
@@ -572,9 +573,12 @@ class _TableState extends State<Table> {
     final filters = visibleColumns.any((entry) => _canFilter(entry.$2));
     final edits = visibleColumns.any((entry) => _canEdit(entry.$2));
 
-    final nonBlankFilters = _activeFilters
-        .where((f) => f.value.trim().isNotEmpty)
-        .toList();
+    // Compared as a Combobox's options are, so 'jose' finds 'José'.
+    final nonBlankFilters = [
+      for (final filter in _activeFilters)
+        if (foldText(filter.value) case final wanted when wanted.isNotEmpty)
+          (column: filter.column, wanted: wanted),
+    ];
     final colIndices = {
       for (final (index, col) in widget.columns.indexed) col.key: index,
     };
@@ -585,7 +589,7 @@ class _TableState extends State<Table> {
               final idx = colIndices[filter.column];
               if (idx == null) return true;
               final cell = idx < row.cells.length ? row.cells[idx] : '';
-              return cell.toLowerCase().contains(filter.value.toLowerCase());
+              return foldText(cell).contains(filter.wanted);
             });
           }).toList();
 

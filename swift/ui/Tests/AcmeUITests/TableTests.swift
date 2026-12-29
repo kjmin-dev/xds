@@ -189,6 +189,19 @@ final class TableTests: XCTestCase {
         XCTAssertEqual(try rest(sticky: true), try rest(sticky: false))
     }
 
+    // behavior: Table.filtersWithoutAccents
+    func testAFilterFindsACellWithoutItsAccents() {
+        let rows = [TableRow(id: "1", cells: ["name": "José"]), TableRow(id: "2", cells: ["name": "Müller"])]
+        func found(_ typed: String) -> [String] {
+            AcmeTable.matching(rows, filters: [TableFilter(column: "name", value: typed)]).map(\.id)
+        }
+        XCTAssertEqual(found("jose"), ["1"])
+        XCTAssertEqual(found("MULLER"), ["2"])
+        XCTAssertEqual(found(" müller "), ["2"])
+        XCTAssertEqual(found("zoe"), [])
+        XCTAssertEqual(found("  "), ["1", "2"])
+    }
+
     // behavior: Table.columnsDecide
     func testWhatAColumnSaysWinsOverTheTable() throws {
         let columns = [

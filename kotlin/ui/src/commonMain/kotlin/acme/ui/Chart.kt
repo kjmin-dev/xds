@@ -236,7 +236,7 @@ private fun DrawScope.axes(
 
     val ltr = layoutDirection == LayoutDirection.Ltr
     val thick = art.thick.toPx()
-    val scale = ChartScale.of(series)
+    val scale = ChartScale.of(series, line = variant == ChartVariant.Line)
     // The sign of a number is before it in every language that writes it with these digits.
     val numberStyle = art.labelStyle.copy(textDirection = TextDirection.Ltr)
     val ticks = scale.ticks.map { label(formatChartNumber(it), numberStyle) }
@@ -293,7 +293,7 @@ private fun DrawScope.axes(
         }
     }
     // Over the bars and the areas, which start at it.
-    across(at.zero, art.colors.chartAxis)
+    if (scale.holdsZero) across(at.zero, art.colors.chartAxis)
     for ((one, run) in lines) {
         if (run.size == 1) {
             // A value alone has no line to be on.

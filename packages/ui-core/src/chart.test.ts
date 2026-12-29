@@ -24,6 +24,28 @@ test("a scale holds zero and every value, at round steps", () => {
   assert.deepEqual(chartScale([series(Number.NaN, 4)]).ticks.at(-1), 4);
 });
 
+test("a line of close values is drawn over them, and not from zero", () => {
+  const close = series(98.2, 98.6, 99.1, 98.9);
+  const { ticks } = chartScale([close], true);
+  assert.deepEqual(ticks, [98, 98.5, 99, 99.5]);
+  assert.deepEqual(chartScale([series(-99.1, -98.2)], true).ticks, [-99.5, -99, -98.5, -98]);
+  // Bars and areas start at zero, and so does a line that shows its changes from there.
+  assert.equal(chartScale([close]).min, 0);
+  assert.equal(chartScale([series(60, 100)], true).min, 0);
+  assert.equal(chartScale([series(-1, 1)], true).min, -1);
+  assert.deepEqual(chartScale([series(7, 7)], true), { min: 0, max: 7.5, ticks: [0, 2.5, 5, 7.5] });
+  // No finer than the two decimals of the labels, which would be the same for two lines.
+  assert.deepEqual(chartScale([series(98.2, 98.201)], true).ticks, [98.2, 98.21]);
+  const drawn = (variant: "line" | "area") => layOutChart({ variant, series: [close] });
+  assert.equal(drawn("line").zero, undefined);
+  assert.notEqual(drawn("area").zero, undefined);
+});
+
+test("a series may be longer than a call takes arguments", () => {
+  const long = Array.from({ length: 200_000 }, (_, index) => index % 100);
+  assert.equal(chartScale([{ data: long }]).max, 100);
+});
+
 test("a series takes the color it asks for, or that of its place", () => {
   assert.equal(chartColorIndex(undefined, 0), 1);
   assert.equal(chartColorIndex(undefined, 7), 2);

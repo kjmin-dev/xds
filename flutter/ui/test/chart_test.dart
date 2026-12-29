@@ -93,6 +93,34 @@ void main() {
     }
   });
 
+  // behavior: Chart.showsCloseValues
+  testWidgets('draws a line of close values over them, and not from zero', (
+    tester,
+  ) async {
+    ChartScale of(List<double> data, {bool line = true}) =>
+        ChartScale.of([ChartSeries(id: '', label: '', data: data)], line: line);
+    const close = [98.2, 98.6, 99.1, 98.9];
+    expect(of(close).ticks, [98, 98.5, 99, 99.5]);
+    expect(of(close, line: false).min, 0);
+    expect(of([60, 100]).min, 0);
+    expect(of([7, 7]).min, 0);
+    expect(of([98.2, 98.201]).ticks, [98.2, 98.21]);
+    await tester.pumpWidget(
+      _host(
+        const Chart(
+          label: 'Uptime',
+          variant: ChartVariant.line,
+          series: [ChartSeries(id: 'a', label: 'A', data: close)],
+          categories: _months,
+        ),
+      ),
+    );
+    final drawn = _Drawn(tester);
+    expect(drawn.paths.last.$1.height, greaterThan(60));
+    // No line at zero, which is not on this axis.
+    expect(drawn.lines.map((line) => line.$2), isNot(contains(_axis)));
+  });
+
   for (final direction in TextDirection.values) {
     // behavior: Chart.alignsLabels
     testWidgets('has each category under its bars and points '

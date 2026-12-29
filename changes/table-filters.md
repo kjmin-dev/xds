@@ -1,0 +1,1 @@
+- **Table** — A filter over a column finds a cell without its accents on every client, as a Combobox finds an option: `jose` finds `José`. White space around what is typed, and more than one space in a row, make no difference.

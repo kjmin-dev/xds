@@ -96,6 +96,25 @@ class ChartTest {
         assertEquals(1f, heights[1].toFloat() / heights[2], 0.1f)
     }
 
+    // behavior: Chart.showsCloseValues
+    @Test
+    fun aLineOfCloseValuesIsDrawnOverThemAndNotFromZero() {
+        fun of(vararg values: Float, line: Boolean = true) =
+            ChartScale.of(listOf(ChartSeries("a", "A", values.toList())), line)
+        assertEquals(listOf(98f, 98.5f, 99f, 99.5f), of(98.2f, 98.6f, 99.1f, 98.9f).ticks)
+        assertEquals(98.2f, of(98.2f, 98.4f).min, "a Float that is a little less than its decimal")
+        assertEquals(0f, of(98.2f, 98.6f, line = false).min)
+        assertEquals(0f, of(60f, 100f).min)
+        assertEquals(0f, of(7f, 7f).min)
+        assertEquals(listOf(98.2f, 98.21f), of(98.2f, 98.201f).ticks)
+        runComposeUiTest {
+            show(listOf(ChartSeries("a", "A", listOf(98.2f, 99.1f, 98.6f))), variant = ChartVariant.Line)
+            val drawn = pixels()
+            val rows = (0 until drawn.width).flatMap { drawn.rowsOf(it, colors.chart1) }
+            assertTrue(rows.max() - rows.min() > drawn.height / 3, "$rows")
+        }
+    }
+
     @Test
     fun aZeroHasNoBarAndANumberThatIsNoneLeavesAGap() {
         val scale = ChartScale.of(listOf(ChartSeries("a", "A", listOf(3f, 0f, Float.NaN))))

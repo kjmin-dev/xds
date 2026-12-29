@@ -26,6 +26,51 @@ export function describeDiffView(mount: Mount) {
       ]);
     });
 
+    // behavior: DiffView.scrollsTogether
+    test("lines longer than their room scroll together", async () => {
+      await mount("diff-view");
+      const name = "Wide, one column";
+      const region = page.getByRole("region", { name });
+      await expect.element(region).toBeVisible();
+      const body = region.element().querySelector<HTMLElement>(".acme-diff-view__body");
+      if (!body) throw new Error("no lines");
+      const cells = [...body.querySelectorAll<HTMLElement>(".acme-diff-view__line")];
+      expect(body.scrollWidth).toBeGreaterThan(body.clientWidth);
+      for (const cell of cells) expect(cell.scrollWidth).toBe(cell.clientWidth);
+      // Every line is as wide as the longest, and so is its color.
+      expect(new Set(cells.map((cell) => cell.getBoundingClientRect().width)).size).toBe(1);
+      // The keyboard reaches what scrolls, and a diff that fits is no stop on the way.
+      await expect.element(body).toHaveAttribute("tabindex", "0");
+      expect(page.getByRole("group", { name }).element()).toBe(body);
+      const fits = page.getByRole("region", { name: "One column" }).element();
+      expect(fits.querySelector("[tabindex]")).toBeNull();
+    });
+
+    // behavior: DiffView.splitPairsChanges
+    test("each side has half of the width, and pairs what changed", async () => {
+      await mount("diff-view");
+      const wide = page.getByRole("region", { name: "Wide, side by side" });
+      await expect.element(wide).toBeVisible();
+      const body = wide.element().querySelector<HTMLElement>(".acme-diff-view__body");
+      const cells = [...wide.element().querySelectorAll(".acme-diff-view__split-cell")];
+      expect(body?.scrollWidth).toBe(body?.clientWidth);
+      expect(body?.hasAttribute("tabindex")).toBe(false);
+      const [, , removed, added] = cells.map((cell) => cell.getBoundingClientRect());
+      if (!removed || !added) throw new Error("no change");
+      expect(Math.abs(removed.width - added.width)).toBeLessThanOrEqual(1);
+      // The long line wraps, and the short one beside it is as high.
+      expect(added.height).toBeGreaterThan(30);
+      expect([removed.top, removed.height]).toEqual([added.top, added.height]);
+      const mixed = page.getByRole("region", { name: "Uneven" }).element();
+      expect(lines(mixed, ".acme-diff-view__split-row")).toEqual([
+        "|-|a||+|c",
+        "|-|b|||",
+        "||d|||d",
+        "||||+|e",
+        "|-|f|||",
+      ]);
+    });
+
     // behavior: DiffView.drawsUnknownTypes
     test("a line of a type it does not know is drawn as one that did not change", async () => {
       await mount("diff-view");

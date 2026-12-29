@@ -57,6 +57,25 @@ final class AgentComponentsTests: XCTestCase {
         }
     }
 
+    // MARK: DiffView
+
+    // behavior: DiffView.splitPairsChanges
+    func testASplitDiffPairsWhatChangedAndKeepsTheRestLevel() {
+        let lines = [
+            AcmeDiffLine(type: .removed, content: "a"), AcmeDiffLine(type: .removed, content: "b"),
+            AcmeDiffLine(type: .added, content: "c"), AcmeDiffLine(type: .context, content: "d"),
+            AcmeDiffLine(type: .added, content: "e"), AcmeDiffLine(type: .removed, content: "f"),
+        ]
+        let rows = AcmeDiffView.splitRows(lines)
+        XCTAssertEqual(rows.map { $0.left?.content ?? "" }, ["a", "b", "d", "", "f"])
+        XCTAssertEqual(rows.map { $0.right?.content ?? "" }, ["c", "", "d", "e", ""])
+        // Nothing scrolls sideways: a long line wraps in its half.
+        for (layout, scrolls) in [(AcmeDiffViewLayout.split, 0), (.unified, 1)] {
+            let hosted = HostedView(AcmeTheme { AcmeDiffView(label: "Change", lines: lines, layout: layout) })
+            XCTAssertEqual(hosted.views(UIScrollView.self).count, scrolls)
+        }
+    }
+
     // MARK: Message
 
     func testActionsOfAMessageStayInItWithTheCounterOnOneLine() throws {

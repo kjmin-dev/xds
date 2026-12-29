@@ -5,10 +5,11 @@ import {
   diffLinePrefix,
   diffLineType,
   diffStats,
+  keepScrollInReach,
   rootPart,
   splitDiffRows,
 } from "@acme/ui-core";
-import { computed } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { useDefaults } from "./defaults.ts";
 
 export type { DiffLine, DiffLineType, DiffSplitRow, DiffViewLayout } from "@acme/ui-core";
@@ -27,6 +28,14 @@ const stats = computed(() => diffStats(props.lines));
 const splitRows = computed(() =>
   resolvedLayout.value === "split" ? splitDiffRows(props.lines) : [],
 );
+const body = useTemplateRef<HTMLDivElement>("body");
+watch(
+  body,
+  (element, _, onCleanup) => {
+    if (element) onCleanup(keepScrollInReach(element, element.parentElement));
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>
@@ -43,7 +52,7 @@ const splitRows = computed(() =>
         <span :class="DIFF_VIEW_PARTS.removedStat">-{{ stats.removed }}</span>
       </span>
     </div>
-    <div :class="DIFF_VIEW_PARTS.body">
+    <div ref="body" :class="DIFF_VIEW_PARTS.body">
       <template v-if="resolvedLayout === 'unified'">
         <div
           v-for="(line, index) in lines"

@@ -7,6 +7,7 @@ import {
   type IconGlyph,
 } from "@acme/tokens/icons";
 import { type CompositionKey, isCompositionKey } from "./composition.ts";
+import { foldText } from "./fold-text.ts";
 
 /** A column of a Table. */
 export type TableColumn = {
@@ -178,6 +179,7 @@ export function visibleTableColumns(
   return visible;
 }
 
+/** The rows whose cells hold what is typed over their columns, compared as a Combobox's options are. */
 export function filterTableRows(
   rows: readonly TableRow[],
   columns: readonly TableColumn[],
@@ -186,14 +188,14 @@ export function filterTableRows(
   if (!filters || filters.length === 0) return rows;
   const active: { index: number; query: string }[] = [];
   for (const filter of filters) {
-    const query = filter.value.trim().toLowerCase();
+    const query = foldText(filter.value);
     if (!query) continue;
     const index = columns.findIndex((column) => column.key === filter.column);
     if (index !== -1) active.push({ index, query });
   }
   if (active.length === 0) return rows;
   return rows.filter((row) =>
-    active.every(({ index, query }) => (row.cells[index] ?? "").toLowerCase().includes(query)),
+    active.every(({ index, query }) => foldText(row.cells[index] ?? "").includes(query)),
   );
 }
 

@@ -16,7 +16,7 @@
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
 import { componentCount } from "../npm/component-count.ts";
@@ -279,6 +279,9 @@ export async function buildPackage(out: string, xds: string): Promise<string> {
   await prepareManifests(directory, version);
   await addDocuments(directory, version);
   await checkRenamed(directory);
+  // The names are of another length than the placeholder's, so lines break elsewhere, and pub.dev
+  // marks down a package the formatter would change.
+  run(join(dirname(flutter()), "dart"), ["format", "--output", "write", "lib"], directory);
 
   await ownRepository(directory);
   // pub's validation, which warns of what pub.dev would refuse or mark down.

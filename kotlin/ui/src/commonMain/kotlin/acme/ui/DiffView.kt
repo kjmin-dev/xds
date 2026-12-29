@@ -238,7 +238,8 @@ private fun LineNumber(number: Int?, width: Dp, style: TextStyle) {
     )
 }
 
-private fun buildSplitRows(lines: List<DiffLine>): List<Pair<DiffLine?, DiffLine?>> {
+/** The rows of the split view: removals with the additions after them beside, and what did not change on both sides. */
+internal fun buildSplitRows(lines: List<DiffLine>): List<Pair<DiffLine?, DiffLine?>> {
     val result = mutableListOf<Pair<DiffLine?, DiffLine?>>()
     var i = 0
     while (i < lines.size) {
@@ -249,11 +250,8 @@ private fun buildSplitRows(lines: List<DiffLine>): List<Pair<DiffLine?, DiffLine
         } else {
             val removed = mutableListOf<DiffLine>()
             val added = mutableListOf<DiffLine>()
-            while (i < lines.size && lines[i].type != DiffLineType.Context) {
-                if (lines[i].type == DiffLineType.Removed) removed.add(lines[i])
-                else added.add(lines[i])
-                i++
-            }
+            while (i < lines.size && lines[i].type == DiffLineType.Removed) removed.add(lines[i++])
+            while (i < lines.size && lines[i].type == DiffLineType.Added) added.add(lines[i++])
             val count = maxOf(removed.size, added.size)
             for (k in 0 until count) {
                 result.add(removed.getOrNull(k) to added.getOrNull(k))

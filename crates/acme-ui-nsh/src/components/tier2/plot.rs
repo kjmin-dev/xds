@@ -23,29 +23,40 @@ pub(super) struct Scale {
 }
 
 /// How far past a step a value may be for being a 32-bit number: 0.3 is a little more than 0.3.
-const ROUNDING: f64 = 1e-5;
+const ROUNDING: f64 = 1e-3;
 
-/// The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten.
+/// The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. The labels have two
+/// decimals, so it has no more: labels of finer steps would be wrong, or the same.
 fn round_step(rough: f64) -> f64 {
-    let power = 10_f64.powf(rough.log10().floor());
+    let power = 10_f64.powf(rough.log10().floor().max(-2.0));
     let times = [1.0, 2.0, 2.5, 5.0]
         .into_iter()
+        .filter(|&times| power >= 0.1 || times != 2.5)
         .find(|times| times * power >= rough * 0.999)
         .unwrap_or(10.0);
     times * power
 }
 
+/// Whether a line over these values would look flat on a scale from zero: they are all on one
+/// side of it, and less than a sixth of the way to the furthest apart, as spreadsheets have it.
+fn looks_flat_from_zero(low: f64, high: f64) -> bool {
+    low * high > 0.0 && high > low && high - low < low.abs().max(high.abs()) / 6.0
+}
+
 impl Scale {
-    /// A scale that holds every value and zero, from which bars and areas start. Its ends and
-    /// its ticks are whole steps from zero, so one of them is zero.
-    pub(super) fn of(series: &[ChartSeries]) -> Self {
-        let (low, high) = series
+    /// A scale that holds every value and zero, from which bars and areas start; a `line` that
+    /// would look flat from zero is without it. Its ends and its ticks are whole steps from zero.
+    pub(super) fn of(series: &[ChartSeries], line: bool) -> Self {
+        let (mut low, mut high) = series
             .iter()
             .flat_map(|series| series.data.iter().copied())
             .filter(|value| value.is_finite())
-            .fold((0.0_f64, 0.0_f64), |(low, high), value| {
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| {
                 (low.min(value.into()), high.max(value.into()))
             });
+        if !line || !looks_flat_from_zero(low, high) {
+            (low, high) = (low.min(0.0), high.max(0.0));
+        }
         if low == high {
             return Self {
                 min: 0.0,
@@ -63,6 +74,11 @@ impl Scale {
             max: at(last),
             ticks: (first..=last).map(at).collect(),
         }
+    }
+
+    /// Whether zero is on it, and so the line the shapes stand on.
+    pub(super) fn holds_zero(&self) -> bool {
+        self.min <= 0.0 && self.max >= 0.0
     }
 }
 
@@ -211,26 +227,44 @@ mod tests {
     #[test]
     fn the_scale_holds_zero_in_whole_steps() {
         assert_eq!(
-            Scale::of(&[series(&[12.0, 88.0])]).ticks,
+            Scale::of(&[series(&[12.0, 88.0])], false).ticks,
             [0.0, 50.0, 100.0]
         );
-        let crossing = Scale::of(&[series(&[-30.0, 60.0])]);
+        let crossing = Scale::of(&[series(&[-30.0, 60.0])], false);
         assert_eq!(crossing.ticks, [-50.0, 0.0, 50.0, 100.0]);
         assert_eq!((crossing.min, crossing.max), (-50.0, 100.0));
-        assert_eq!(Scale::of(&[series(&[-3.0, -9.0])]).max, 0.0);
+        assert_eq!(Scale::of(&[series(&[-3.0, -9.0])], false).max, 0.0);
         assert_eq!(
-            Scale::of(&[series(&[0.1, 0.3])]).ticks,
+            Scale::of(&[series(&[0.1, 0.3])], false).ticks,
             [0.0, 0.1, 0.2, 0.3]
         );
         // Nothing to span: still a line at zero.
-        assert_eq!(Scale::of(&[series(&[0.0, f32::NAN])]).ticks, [0.0, 1.0]);
+        assert_eq!(
+            Scale::of(&[series(&[0.0, f32::NAN])], false).ticks,
+            [0.0, 1.0]
+        );
+    }
+
+    // behavior: Chart.showsCloseValues
+    #[test]
+    fn a_line_of_close_values_is_drawn_over_them_and_not_from_zero() {
+        let close = [98.2, 98.6, 99.1, 98.9];
+        let drawn = Scale::of(&[series(&close)], true);
+        assert_eq!(drawn.ticks, [98.0, 98.5, 99.0, 99.5]);
+        assert!(!drawn.holds_zero());
+        assert!(Scale::of(&[series(&close)], false).holds_zero());
+        for data in [[60.0, 100.0], [7.0, 7.0]] {
+            assert!(Scale::of(&[series(&data)], true).holds_zero(), "{data:?}");
+        }
+        // Two decimals are what the labels have.
+        assert_eq!(Scale::of(&[series(&[98.2, 98.201])], true).ticks.len(), 2);
     }
 
     // behavior: Chart.drawsFromZero
     #[test]
     fn bars_start_at_zero_go_down_below_it_and_a_zero_has_none() {
         let data = [series(&[50.0, 0.0, -50.0])];
-        let scale = Scale::of(&data);
+        let scale = Scale::of(&data, false);
         assert_eq!((scale.min, scale.max), (-50.0, 50.0));
         let bars = bars(&data, 3, &scale, PLOT);
         assert_eq!(bars.len(), 2, "a zero draws nothing");
@@ -241,7 +275,7 @@ mod tests {
     #[test]
     fn a_group_of_bars_is_around_the_middle_of_its_place() {
         let data = [series(&[1.0, 2.0]), series(&[2.0, 1.0])];
-        let scale = Scale::of(&data);
+        let scale = Scale::of(&data, false);
         for rtl in [false, true] {
             let plot = Plot { rtl, ..PLOT };
             let bars = bars(&data, 2, &scale, plot);
@@ -263,7 +297,7 @@ mod tests {
     #[test]
     fn a_value_that_is_no_number_leaves_a_gap_in_its_place() {
         let data = [1.0, f32::NAN, 3.0, 4.0];
-        let scale = Scale::of(&[series(&data)]);
+        let scale = Scale::of(&[series(&data)], false);
         let runs = runs(&data, 4, &scale, PLOT);
         assert_eq!(runs.iter().map(Vec::len).collect::<Vec<_>>(), [1, 2]);
         assert_eq!(runs[1][0].0, PLOT.x(2, 4));

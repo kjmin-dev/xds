@@ -84,6 +84,34 @@ impl DiffLine {
     }
 }
 
+/// The rows of the split view, by the places of their lines: removals with the additions after them
+/// beside, and what did not change on both sides.
+fn split_rows(lines: &[DiffLine]) -> Vec<(Option<usize>, Option<usize>)> {
+    let mut rows = Vec::with_capacity(lines.len());
+    let mut at = 0;
+    while at < lines.len() {
+        if lines[at].kind == DiffLineKind::Context {
+            rows.push((Some(at), Some(at)));
+            at += 1;
+            continue;
+        }
+        let run = |from: usize, kind| {
+            from + lines[from..]
+                .iter()
+                .take_while(|line| line.kind == kind)
+                .count()
+        };
+        let (removed, added) = (at, run(at, DiffLineKind::Removed));
+        let end = run(added, DiffLineKind::Added);
+        for index in 0..(added - removed).max(end - added) {
+            let place = |from: usize, to: usize| Some(from + index).filter(|place| *place < to);
+            rows.push((place(removed, added), place(added, end)));
+        }
+        at = end;
+    }
+    rows
+}
+
 /// Code or text diff viewer supporting unified and split layouts.
 #[derive(IntoElement)]
 pub struct DiffView {
@@ -254,24 +282,30 @@ impl RenderOnce for DiffView {
         };
 
         let row = || div().flex().flex_row_in(dir);
-        let lines = self.lines.iter().enumerate().map(|(index, line)| {
-            let on = |side: DiffLineKind| {
-                let shown = line.kind == DiffLineKind::Context || line.kind == side;
-                cell(index, side, shown.then_some(line))
-            };
-            match layout {
-                DiffViewLayout::Unified => {
-                    row().child(cell(index, DiffLineKind::Context, Some(line)))
-                }
-                DiffViewLayout::Split => row()
-                    .child(
-                        on(DiffLineKind::Removed)
-                            .border_end_in(dir, px(t.border.width_thin))
-                            .border_color(color(c.border_default)),
-                    )
-                    .child(on(DiffLineKind::Added)),
-            }
-        });
+        let lines: Vec<_> = match layout {
+            DiffViewLayout::Unified => self
+                .lines
+                .iter()
+                .enumerate()
+                .map(|(index, line)| row().child(cell(index, DiffLineKind::Context, Some(line))))
+                .collect(),
+            DiffViewLayout::Split => split_rows(&self.lines)
+                .into_iter()
+                .enumerate()
+                .map(|(index, (left, right))| {
+                    let on = |side, place: Option<usize>| {
+                        cell(index, side, place.map(|place| &self.lines[place]))
+                    };
+                    row()
+                        .child(
+                            on(DiffLineKind::Removed, left)
+                                .border_end_in(dir, px(t.border.width_thin))
+                                .border_color(color(c.border_default)),
+                        )
+                        .child(on(DiffLineKind::Added, right))
+                })
+                .collect(),
+        };
         let body = div()
             .flex()
             .flex_col()
@@ -283,5 +317,34 @@ impl RenderOnce for DiffView {
         root = root.child(body);
         root.style().refine(&self.style);
         root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // behavior: DiffView.splitPairsChanges
+    #[test]
+    fn a_split_view_pairs_what_changed_and_keeps_the_rest_level() {
+        let lines = [
+            DiffLine::removed("a"),
+            DiffLine::removed("b"),
+            DiffLine::added("c"),
+            DiffLine::context("d"),
+            DiffLine::added("e"),
+            DiffLine::removed("f"),
+        ];
+        assert_eq!(
+            split_rows(&lines),
+            [
+                (Some(0), Some(2)),
+                (Some(1), None),
+                (Some(3), Some(3)),
+                (None, Some(4)),
+                (Some(5), None),
+            ]
+        );
+        assert_eq!(split_rows(&[]), []);
     }
 }

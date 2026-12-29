@@ -88,6 +88,19 @@ test("a row and all the rows shown are selected and let go, and other pages keep
   assert.deepEqual(selectionState([], new Set(["1"])), { all: false, some: false });
 });
 
+// behavior: Table.filtersWithoutAccents
+test("a filter finds a cell without its accents", () => {
+  const people = [
+    { id: "1", cells: ["José", "Ana", "1"] },
+    { id: "2", cells: ["Müller", "Ana", "2"] },
+  ];
+  const found = (value: string) =>
+    filterTableRows(COLUMNS, people, [{ column: "name", value }]).map(({ id }) => id);
+  assert.deepEqual(found("jose"), ["1"]);
+  assert.deepEqual(found("MULLER"), ["2"]);
+  assert.deepEqual(found("zoe"), []);
+});
+
 // behavior: Table.paginates
 test("a page holds its rows, and with totalRows the app brings each page itself", () => {
   const page = (given: number, totalRows?: number) => {

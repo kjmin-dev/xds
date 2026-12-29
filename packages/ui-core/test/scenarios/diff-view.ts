@@ -13,6 +13,24 @@ const UNKNOWN = [
   { type: "removed", oldLine: 2, content: "old" },
 ] as readonly unknown[] as readonly DiffLine[];
 
+const LONG =
+  "export const endpoint = readEnvironment('SERVICE_ENDPOINT') ?? 'https://example.com';";
+const WIDE: readonly DiffLine[] = [
+  { type: "context", oldLine: 1, newLine: 1, content: "short" },
+  { type: "removed", oldLine: 2, content: "old" },
+  { type: "added", newLine: 2, content: `${LONG} ${LONG}` },
+];
+
+const line = (type: DiffLine["type"], content: string): DiffLine => ({ type, content });
+const UNEVEN = [
+  line("removed", "a"),
+  line("removed", "b"),
+  line("added", "c"),
+  line("context", "d"),
+  line("added", "e"),
+  line("removed", "f"),
+];
+
 export function diffView(): Screen {
   const { ui, screen } = builder<Record<string, never>>();
   return screen({}, [
@@ -20,5 +38,8 @@ export function diffView(): Screen {
     ui.DiffView({ label: "Side by side", lines: LINES, layout: "split" }),
     ui.DiffView({ label: "Unknown, one column", lines: UNKNOWN }),
     ui.DiffView({ label: "Unknown, side by side", lines: UNKNOWN, layout: "split" }),
+    ui.DiffView({ label: "Wide, one column", lines: WIDE }),
+    ui.DiffView({ label: "Wide, side by side", lines: WIDE, layout: "split" }),
+    ui.DiffView({ label: "Uneven", lines: UNEVEN, layout: "split" }),
   ]);
 }

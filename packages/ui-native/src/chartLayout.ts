@@ -1,3 +1,5 @@
+import { extent } from "./extent.ts";
+
 /** What of a ChartSeries its shape is drawn from. */
 export type ChartData = { label: string; data: readonly number[]; colorIndex?: number };
 
@@ -13,21 +15,33 @@ export function chartColor(colorIndex: number | undefined, place: number): numbe
 /** The values a chart spans, and those its lines and labels are at. */
 export type ChartScale = { min: number; max: number; ticks: readonly number[] };
 
-/** The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. */
+/**
+ * The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. The labels have two
+ * decimals, so it has no more: labels of finer steps would be wrong, or the same.
+ */
 function roundStep(rough: number): number {
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].find((times) => times * power >= rough * 0.999) ?? 10;
-  return step * power;
+  const power = 10 ** Math.max(-2, Math.floor(Math.log10(rough)));
+  const steps = power < 0.1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+  return (steps.find((times) => times * power >= rough * 0.999) ?? 10) * power;
 }
 
 /**
- * A scale that holds every value and zero, from which bars and areas start. Its ends and its
- * ticks are whole steps from zero, so one of them is zero.
+ * Whether a line over these values would look flat on a scale from zero: they are all on one side
+ * of it, and less than a sixth of the way to the furthest apart, as spreadsheets have it.
  */
-export function chartScale(series: readonly ChartData[]): ChartScale {
+function looksFlatFromZero(low: number, high: number): boolean {
+  const furthest = Math.max(Math.abs(low), Math.abs(high));
+  return low * high > 0 && high > low && high - low < furthest / 6;
+}
+
+/**
+ * A scale of whole steps that holds every value. It holds zero too, from which bars and areas
+ * start; `line` leaves zero out where the line would look flat from there.
+ */
+export function chartScale(series: readonly ChartData[], line = false): ChartScale {
   const values = series.flatMap(({ data }) => data.filter(Number.isFinite));
-  const low = Math.min(0, ...values);
-  const high = Math.max(0, ...values);
+  let [low, high] = extent(values);
+  if (!line || !looksFlatFromZero(low, high)) [low, high] = [Math.min(0, low), Math.max(0, high)];
   if (low === high) return { min: 0, max: 1, ticks: [0, 1] };
   const step = roundStep((high - low) / 3);
   const first = Math.floor(low / step + 1e-9);

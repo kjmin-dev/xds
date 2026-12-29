@@ -1,0 +1,1 @@
+- **HoverCard and Sources** — On the web, the control of a closed card no longer names a card that is not on the page to assistive technology (`aria-controls`).

@@ -37,6 +37,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -306,6 +307,24 @@ class TableBehaviorTest {
             onNodeWithText("Person4 Lovelace").assertExists()
             filters = listOf(TableFilter("name", "Person1"))
             onNodeWithText("Person1 Lovelace").assertExists()
+        }
+    }
+
+    // behavior: Table.filtersWithoutAccents
+    @Test
+    fun aFilterFindsACellWithoutItsAccents() = runComposeUiTest {
+        var typed by mutableStateOf("jose")
+        val people = listOf(TableRow("1", listOf("José")), TableRow("2", listOf("Müller")))
+        show {
+            Table(
+                "People", listOf(TableColumn("name", "Name")), people, Modifier.width(900.dp),
+                filters = listOf(TableFilter("name", typed)),
+            )
+        }
+        for ((wanted, found) in listOf("jose" to "José", "MULLER" to "Müller", " müller " to "Müller")) {
+            typed = wanted
+            onNodeWithText(found).assertExists()
+            onAllNodesWithText(if (found == "José") "Müller" else "José").assertCountEquals(0)
         }
     }
 

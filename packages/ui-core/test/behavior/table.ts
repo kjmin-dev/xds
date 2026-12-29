@@ -89,6 +89,10 @@ export function describeTable(mount: Mount) {
       await expect.element(grid.getByRole("cell", { name: "Mercury" })).toBeVisible();
       await expect.element(grid.getByRole("cell", { name: "Earth" })).toBeVisible();
       expect(grid.element().textContent).not.toContain("Jupiter");
+      // behavior: Table.filtersWithoutAccents
+      await kindFilter.fill("RÓCK");
+      await expect.element(grid.getByRole("cell", { name: "Earth" })).toBeVisible();
+      expect(grid.element().textContent).not.toContain("Jupiter");
       await kindFilter.fill("");
       await expect.element(grid.getByRole("cell", { name: "Jupiter" })).toBeVisible();
     });
@@ -281,6 +285,27 @@ export function describeTable(mount: Mount) {
           .toBeInViewport();
         expect(head.map((part) => box(part).top)).toEqual(before);
       }
+    });
+
+    // behavior: Table.scrollsWithKeys
+    test("a table that scrolls and holds no control is a stop of the Tab key", async () => {
+      await mount("table-sticky");
+      await expect.element(tableOf("Guests")).toBeVisible();
+      const guests = frame("Guests");
+      await expect.element(guests).toHaveAttribute("tabindex", "0");
+      expect(page.getByRole("group", { name: "Guests" }).element()).toBe(guests);
+      guests.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => guests.scrollLeft).toBeGreaterThan(0);
+      // The filters of this one are what the Tab key stops at, and scrolls to.
+      expect(frame("Crew").hasAttribute("tabindex")).toBe(false);
+      // With room for its columns it scrolls no more, and is a stop only while it has the focus.
+      if (guests.parentElement) guests.parentElement.style.width = "1200px";
+      await expect.poll(() => guests.scrollWidth <= guests.clientWidth).toBe(true);
+      expect(document.activeElement).toBe(guests);
+      guests.blur();
+      if (guests.parentElement) guests.parentElement.style.width = "1201px";
+      await expect.element(guests).not.toHaveAttribute("tabindex");
     });
 
     // behavior: Table.firstColumnStays

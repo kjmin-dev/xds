@@ -208,7 +208,7 @@ public struct AcmeChart: View {
     ) {
         let bars = resolvedVariant == .bar
         let mirrored = layoutDirection == .rightToLeft
-        let scale = ChartScale(values: series.flatMap(\.data))
+        let scale = ChartScale(values: series.flatMap(\.data), line: resolvedVariant == .line)
         let count = max(series.map(\.data.count).max() ?? 0, categories?.count ?? 0)
         let font = theme.resolvedFont(theme.typography.footnote, dynamicTypeSize: dynamicTypeSize)
         // A stored closure may not hold the context that is passed in.
@@ -299,7 +299,9 @@ public struct AcmeChart: View {
             }
         }
         // Over the bars, which start at it.
-        context.stroke(rule(plot.zero), with: .color(c.chartAxis), lineWidth: theme.border.widthThin)
+        if scale.holdsZero {
+            context.stroke(rule(plot.zero), with: .color(c.chartAxis), lineWidth: theme.border.widthThin)
+        }
     }
 
     @ViewBuilder
@@ -329,29 +331,43 @@ public struct AcmeChart: View {
     }
 }
 
-/// The values a chart's vertical axis runs over. Zero is always among its ticks, since bars and
-/// areas start there.
+/// The values a chart's vertical axis runs over. Zero is among its ticks, since bars and areas
+/// start there, except under a line that would look flat from zero.
 struct ChartScale: Equatable {
     let ticks: [Double]
 
     var lower: Double { ticks.first ?? 0 }
     var upper: Double { ticks.last ?? 1 }
 
-    init(values: [Double]) {
+    /// Whether zero is on it, and so the line the shapes stand on.
+    var holdsZero: Bool { lower <= 0 && upper >= 0 }
+
+    init(values: [Double], line: Bool = false) {
         let finite = values.filter(\.isFinite)
-        let low = min(0, finite.min() ?? 0)
-        let high = max(0, finite.max() ?? 0)
+        var low = finite.min() ?? 0
+        var high = finite.max() ?? 0
+        if !line || !Self.looksFlatFromZero(low, high) {
+            low = min(0, low)
+            high = max(0, high)
+        }
         guard high > low else {
             ticks = [0, 1]
             return
         }
         // Steps of 1, 2 or 5 times a power of ten, about four of them.
         let rough = (high - low) / 4
-        let power = pow(10, floor(log10(rough)))
+        // The labels have two decimals, so a step has no more: finer ones would read the same.
+        let power = pow(10, max(-2, floor(log10(rough))))
         let step = [1, 2, 5, 10].map { $0 * power }.first { $0 >= rough * 0.999 } ?? 10 * power
         let first = Int(floor(low / step + 1e-9))
         let last = Int(ceil(high / step - 1e-9))
         ticks = (first...last).map { Double($0) * step }
+    }
+
+    /// Whether a line over these values would look flat on a scale from zero: they are all on one
+    /// side of it, and less than a sixth of the way to the furthest apart, as spreadsheets have it.
+    private static func looksFlatFromZero(_ low: Double, _ high: Double) -> Bool {
+        low * high > 0 && high > low && high - low < max(abs(low), abs(high)) / 6
     }
 }
 

@@ -8,6 +8,13 @@ bool _isCombiningDiacritic(int rune) =>
     (rune >= 0x20D0 && rune <= 0x20FF) ||
     (rune >= 0xFE20 && rune <= 0xFE2F);
 
+final _whitespace = RegExp(r'\s+');
+
+/// Text as a combobox and a table's filters compare it: in lower case, without accents and with
+/// runs of space as one, so that 'sao paulo' finds 'São Paulo'.
+String foldText(String text) =>
+    stripDiacritics(text).toLowerCase().replaceAll(_whitespace, ' ').trim();
+
 /// Strips combining diacritics and folds precomposed Latin, Greek, and Cyrillic letters.
 String stripDiacritics(String text) {
   final out = StringBuffer();

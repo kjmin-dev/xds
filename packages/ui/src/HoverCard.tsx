@@ -50,7 +50,8 @@ export function HoverCard(props: HoverCardProps) {
   const provided = useProvideTrigger(
     mergeProps(api.getTriggerProps(), {
       className: "acme-hover-card__trigger",
-      "aria-controls": props.id ?? `${id}:content`,
+      // While it is closed there is no surface to point at.
+      "aria-controls": api.open ? (props.id ?? `${id}:content`) : undefined,
       onKeyDown: enterHoverCard,
     }),
     mergeProps,

@@ -2265,6 +2265,136 @@ mod tests {
         assert!(!rendered.component_files["Button.kt"].contains("enum class ControlSize"));
     }
 
+    /// The name a top-level declaration of a Kotlin file has, without its receiver, and whether
+    /// the library keeps it to itself.
+    fn kotlin_declaration(line: &str) -> Option<(&str, bool)> {
+        let internal = line.strip_prefix("internal ");
+        let mut rest = internal.unwrap_or(line);
+        while let Some(after) = [
+            "expect ",
+            "actual ",
+            "inline ",
+            "data ",
+            "enum ",
+            "sealed ",
+            "suspend ",
+            "const ",
+            "value ",
+            "open ",
+            "abstract ",
+        ]
+        .iter()
+        .find_map(|modifier| rest.strip_prefix(modifier))
+        {
+            rest = after;
+        }
+        let rest = ["fun ", "val ", "var ", "class ", "interface ", "object "]
+            .iter()
+            .find_map(|kind| rest.strip_prefix(kind))?;
+        // `fun <T> List<T>.name(`, `val Dp.name: Float`
+        let rest = match rest.strip_prefix('<') {
+            Some(generics) => generics.split_once("> ")?.1,
+            None => rest,
+        };
+        let end = rest.find(['(', ':', '=', ' ', '{']).unwrap_or(rest.len());
+        let name = rest[..end].rsplit('.').next()?;
+        (!name.is_empty()).then_some((name, internal.is_some()))
+    }
+
+    /// A copy is in a module of the app, which sees the library's public names only.
+    /// `mise run check:library-compose` compiles the copies; this says so of every change.
+    #[test]
+    fn a_compose_copy_uses_no_internal_name_of_the_library() {
+        let (mut internal, mut public) = (BTreeSet::new(), BTreeSet::new());
+        for path in template::template().files.keys() {
+            if !path.starts_with("kotlin/ui/src/") || !path.contains("Main/kotlin/") {
+                continue;
+            }
+            let text = extract_template_source(NativeChannel::Compose, path).expect("a source");
+            for (name, is_internal) in text.lines().filter_map(kotlin_declaration) {
+                let names = if is_internal {
+                    &mut internal
+                } else {
+                    &mut public
+                };
+                names.insert(name.to_owned());
+            }
+        }
+        // A public function may have an overload that is not.
+        internal.retain(|name| !public.contains(name));
+        assert!(internal.contains("dateTimeOf") && internal.contains("reordered"));
+
+        let catalog = NativeCatalog::load(NativeChannel::Compose).expect("the catalog");
+        let mut used = Vec::new();
+        for group in &catalog.groups {
+            let copies = catalog
+                .render_ejected(&BTreeSet::from([group.components[0].clone()]), "xds.app")
+                .expect("the copies");
+            for (file, text) in &copies.component_files {
+                let own: BTreeSet<&str> = text
+                    .lines()
+                    .filter_map(kotlin_declaration)
+                    .map(|(name, _)| name)
+                    .collect();
+                let code: String = text
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with(['*', '/']))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                used.extend(
+                    words(&code)
+                        .into_iter()
+                        .filter(|word| internal.contains(*word) && !own.contains(word))
+                        .map(|word| (file.clone(), word.to_owned())),
+                );
+            }
+        }
+        assert_eq!(used, Vec::<(String, String)>::new());
+    }
+
+    /// The same of a GPUI copy: what it takes from the library is at its root, or in `base`.
+    #[test]
+    fn a_gpui_copy_takes_only_what_the_library_exports() {
+        let index = GpuiIndex::load().expect("the library's names");
+        let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");
+        let mut missing = Vec::new();
+        for group in &catalog.groups {
+            let copies = catalog
+                .render_ejected(&BTreeSet::from([group.components[0].clone()]), "")
+                .expect("the copies");
+            for (file, text) in &copies.component_files {
+                for stmt in joined_rust_uses(text) {
+                    let path = stmt.trim().trim_end_matches(';').to_owned();
+                    let Some(path) = path.strip_prefix("use xds_ui::") else {
+                        continue;
+                    };
+                    let in_base = path.strip_prefix("base::");
+                    let path = in_base.unwrap_or(path);
+                    // A path into a module, such as `base::ext::*` or `base::chrono::{Local, Months}`.
+                    if path
+                        .split('{')
+                        .next()
+                        .is_some_and(|module| module.contains("::"))
+                    {
+                        continue;
+                    }
+                    let items = path.trim_matches(['{', '}']).split(',');
+                    for item in items.map(str::trim) {
+                        let name = item.split(" as ").next().unwrap_or(item);
+                        let exported = match in_base {
+                            Some(_) => index.base_exports.contains(name),
+                            None => name == "tokens" || index.root_owner.contains_key(name),
+                        };
+                        if !exported {
+                            missing.push((file.clone(), name.to_owned()));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(missing, Vec::<(String, String)>::new());
+    }
+
     #[test]
     fn reads_the_declarations_of_a_dart_file() {
         let text = "\

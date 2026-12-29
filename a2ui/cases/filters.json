@@ -1,0 +1,317 @@
+{
+  "name": "filters",
+  "title": "Filters that may be left empty",
+  "description": "Choices a person can take away again. Each field that is cleared writes an empty text, an empty list or, for a range, nothing to its path. Options are listed under their group, and one that cannot be chosen is shown with why.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "filters",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "room": "",
+          "owners": ["ada", "grace"],
+          "status": "open",
+          "due": "2026-03-10",
+          "created": {
+            "start": "2026-03-01",
+            "end": "2026-03-07"
+          },
+          "after": "09:30",
+          "reminder": "2026-03-09T18:00"
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "filters",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["room", "owner", "status", "day", "period", "after", "remind", "show"]
+          },
+          {
+            "id": "room",
+            "component": "Select",
+            "label": "Room",
+            "placeholder": "Any room",
+            "clearable": true,
+            "options": [
+              {
+                "value": "kitchen",
+                "label": "Kitchen",
+                "group": "Ground floor"
+              },
+              {
+                "value": "hall",
+                "label": "Hall",
+                "group": "Ground floor",
+                "description": "Closed for repairs",
+                "disabled": true
+              },
+              {
+                "value": "study",
+                "label": "Study",
+                "group": "First floor"
+              }
+            ],
+            "value": {
+              "@path": "/room"
+            }
+          },
+          {
+            "id": "owner",
+            "component": "Combobox",
+            "label": "Owners",
+            "multiple": true,
+            "clearable": true,
+            "options": [
+              {
+                "value": "ada",
+                "label": "Ada",
+                "group": "Design"
+              },
+              {
+                "value": "grace",
+                "label": "Grace",
+                "group": "Engineering"
+              }
+            ],
+            "values": {
+              "@path": "/owners"
+            }
+          },
+          {
+            "id": "status",
+            "component": "RadioGroup",
+            "label": "Status",
+            "options": [
+              {
+                "value": "open",
+                "label": "Open"
+              },
+              {
+                "value": "done",
+                "label": "Done"
+              },
+              {
+                "value": "archived",
+                "label": "Archived",
+                "description": "Only for administrators",
+                "disabled": true
+              }
+            ],
+            "value": {
+              "@path": "/status"
+            }
+          },
+          {
+            "id": "day",
+            "component": "DatePicker",
+            "label": "Due",
+            "clearable": true,
+            "value": {
+              "@path": "/due"
+            }
+          },
+          {
+            "id": "period",
+            "component": "DateRangePicker",
+            "label": "Created",
+            "clearable": true,
+            "value": {
+              "@path": "/created"
+            }
+          },
+          {
+            "id": "after",
+            "component": "TimePicker",
+            "label": "Not before",
+            "clearable": true,
+            "value": {
+              "@path": "/after"
+            }
+          },
+          {
+            "id": "remind",
+            "component": "DateTimePicker",
+            "label": "Reminder",
+            "clearable": true,
+            "value": {
+              "@path": "/reminder"
+            }
+          },
+          {
+            "id": "show",
+            "component": "Button",
+            "label": "Show results",
+            "variant": "primary",
+            "onPress": {
+              "event": {
+                "name": "filter",
+                "context": {
+                  "room": {
+                    "@path": "/room"
+                  },
+                  "owners": {
+                    "@path": "/owners"
+                  },
+                  "status": {
+                    "@path": "/status"
+                  },
+                  "due": {
+                    "@path": "/due"
+                  },
+                  "created": {
+                    "@path": "/created"
+                  },
+                  "after": {
+                    "@path": "/after"
+                  },
+                  "reminder": {
+                    "@path": "/reminder"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Clear Room",
+      "absent": true
+    },
+    {
+      "role": "button",
+      "name": "Clear Owners"
+    },
+    {
+      "role": "button",
+      "name": "Clear Due"
+    },
+    {
+      "role": "button",
+      "name": "Clear Created"
+    },
+    {
+      "role": "button",
+      "name": "Clear Not before"
+    },
+    {
+      "role": "radio",
+      "name": "Archived",
+      "exact": false,
+      "disabled": true
+    },
+    {
+      "role": "radio",
+      "name": "Open",
+      "checked": true
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Room",
+        "exact": false
+      }
+    },
+    {
+      "see": {
+        "role": "group",
+        "name": "First floor"
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Kitchen"
+      }
+    },
+    {
+      "see": {
+        "role": "button",
+        "name": "Clear Room"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Room"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Owners"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Due"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Created"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Not before"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Clear Reminder",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Show results"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Clear",
+      "exact": false,
+      "absent": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "filter",
+      "context": {
+        "room": "",
+        "owners": [],
+        "status": "open",
+        "due": "",
+        "after": "",
+        "reminder": ""
+      }
+    }
+  ],
+  "data": {
+    "/room": "",
+    "/owners": [],
+    "/due": "",
+    "/after": "",
+    "/reminder": ""
+  }
+}

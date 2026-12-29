@@ -264,4 +264,98 @@ class CompositionTest {
         press(Key.Enter)
         assertEquals("word\n", text)
     }
+
+    // behavior: TagInput.leavesKeysToInputMethod
+    @Test
+    fun aTagInputLeavesTheKeysOfACompositionAlone() = runComposeUiTest {
+        var tags by mutableStateOf(emptyList<String>())
+        val keyboard = show { TagInput("Cities", tags, suggestions = cities.map { it.label }, onValuesChange = { tags = it }) }
+        field().performClick()
+        compose(keyboard, "울")
+        for (key in listOf(Key.DirectionDown, Key.DirectionUp, Key.Enter, Key.Escape)) {
+            press(key)
+            assertEquals(emptyList(), tags, "$key")
+            assertEquals("울", text(), "$key")
+            assertTrue(lists("서울") && lists("울산"), "$key")
+        }
+        finish(keyboard)
+        // No key of the composition marked a suggestion, so what was typed is the tag.
+        press(Key.Enter)
+        assertEquals(listOf("울"), tags)
+        compose(keyboard, "울")
+        finish(keyboard)
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        assertEquals(listOf("울", "서울"), tags)
+    }
+
+    // behavior: Popover.leavesEscapeToField
+    @Test
+    fun aPopoverLeavesTheEscapeOfAFieldInItAlone() = runComposeUiTest {
+        var open by mutableStateOf(true)
+        var query by mutableStateOf("")
+        val keyboard = show {
+            Popover("Filter", open, { open = it }, trigger = { Button("Filter", it) }) {
+                SearchField("Name", query, { query = it })
+            }
+        }
+        field().performClick()
+        compose(keyboard, "울")
+        press(Key.Escape)
+        assertTrue(open)
+        assertEquals("울", query)
+        finish(keyboard)
+        // The field's own, which empties it, and the next is the popover's.
+        press(Key.Escape)
+        assertTrue(open)
+        assertEquals("", query)
+        press(Key.Escape)
+        assertEquals(false, open)
+    }
+
+    // behavior: TextField.submitsWithReturn
+    @Test
+    fun enterSubmitsATextFieldWhoseKeyboardHasNoActionOfItsOwn() {
+        for (options in listOf(null, KeyboardOptions.Default, KeyboardOptions(imeAction = ImeAction.Default))) {
+            runComposeUiTest {
+                var sent = 0
+                show {
+                    if (options == null) {
+                        TextField("Name", "Ada", {}, onSubmit = { sent++ })
+                    } else {
+                        TextField("Name", "Ada", {}, keyboardOptions = options, onSubmit = { sent++ })
+                    }
+                }
+                field().performClick()
+                press(Key.Enter)
+                assertEquals(1, sent, "$options")
+                press(Key.NumPadEnter)
+                assertEquals(2, sent, "$options")
+            }
+        }
+    }
+
+    @Test
+    fun aTextFieldKeepsTheActionTheAppGivesItsKeyboard() {
+        for ((given, submits, shown) in listOf(
+            Triple(ImeAction.Unspecified, true, ImeAction.Done),
+            Triple(ImeAction.Default, true, ImeAction.Done),
+            Triple(ImeAction.Next, true, ImeAction.Next),
+            Triple(ImeAction.None, true, ImeAction.None),
+            Triple(ImeAction.Unspecified, false, ImeAction.Default),
+        )) {
+            runComposeUiTest {
+                show {
+                    TextField(
+                        "Name",
+                        "",
+                        {},
+                        keyboardOptions = KeyboardOptions(imeAction = given),
+                        onSubmit = if (submits) ({}) else null,
+                    )
+                }
+                assertEquals(shown, field().fetchSemanticsNode().config.getOrNull(SemanticsProperties.ImeAction), "$given")
+            }
+        }
+    }
 }

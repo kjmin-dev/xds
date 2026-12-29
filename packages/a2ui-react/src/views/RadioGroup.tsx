@@ -8,6 +8,7 @@ export const view: View<"RadioGroup"> = ({ props }) => (
       value: option.value ?? "",
       label: option.label ?? "",
       description: option.description,
+      disabled: option.disabled,
     }))}
     value={props.value}
     onChange={props.setValue}

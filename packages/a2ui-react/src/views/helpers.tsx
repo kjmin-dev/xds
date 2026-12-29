@@ -127,6 +127,16 @@ export const givenTexts = (list: readonly string[] | undefined): string[] | unde
   list === undefined ? undefined : texts(list);
 
 /**
+ * The value of a choice, for a field that shows whether there is one. An agent writes an empty text
+ * for none, and so does a field that is cleared, unless an option stands for it.
+ */
+export const choice = (
+  value: string | undefined,
+  options: readonly { value?: string }[] | undefined,
+): string | undefined =>
+  value === "" && !items(options).some((option) => option.value === "") ? undefined : value;
+
+/**
  * The numbers of such a list. What is no number stays in its place as one that is none, which a
  * chart leaves a gap for.
  */

@@ -1,5 +1,5 @@
 import { Select } from "@acme/ui";
-import { fieldError, givenTexts, items, type View } from "./helpers.tsx";
+import { choice, fieldError, givenText, givenTexts, items, type View } from "./helpers.tsx";
 
 export const view: View<"Select"> = ({ props }) => (
   <Select
@@ -8,8 +8,10 @@ export const view: View<"Select"> = ({ props }) => (
       value: String(option.value ?? ""),
       label: String(option.label ?? ""),
       description: option.description,
+      disabled: option.disabled,
+      group: givenText(option.group),
     }))}
-    value={props.value}
+    value={choice(props.value, props.options)}
     onChange={props.setValue}
     multiple={props.multiple}
     values={givenTexts(props.values)}
@@ -18,5 +20,7 @@ export const view: View<"Select"> = ({ props }) => (
     description={props.description}
     error={fieldError(props)}
     disabled={props.disabled}
+    clearable={props.clearable}
+    onClear={() => (props.multiple ? props.setValues([]) : props.setValue(""))}
   />
 );

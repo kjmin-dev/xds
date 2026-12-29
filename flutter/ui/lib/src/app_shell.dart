@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/widgets.dart' as w;
@@ -34,7 +35,8 @@ enum AppShellSizeClass {
 /// outside, Escape or Back. A compact shell without a tab bar and a drawer of its own has its
 /// sidebar there. The app opens and closes it in [onDrawerOpenChanged].
 ///
-/// The content keeps its state as the size class changes.
+/// The content keeps its state as the size class changes. It ends above an on-screen keyboard, as
+/// in a Material Scaffold: the tab bar stays where it is, under the keyboard.
 class AppShell extends w.StatefulWidget {
   const AppShell({
     super.key,
@@ -128,10 +130,12 @@ class _AppShellState extends w.State<AppShell> {
             child: w.Semantics(
               scopesRoute: true,
               explicitChildNodes: true,
-              child: _navigation(
-                w.Padding(
-                  padding: w.EdgeInsets.all(theme.space.s4),
-                  child: content,
+              child: _AboveKeyboard(
+                child: _navigation(
+                  w.Padding(
+                    padding: w.EdgeInsets.all(theme.space.s4),
+                    child: content,
+                  ),
                 ),
               ),
             ),
@@ -189,12 +193,23 @@ class _AppShellState extends w.State<AppShell> {
             ? AppShellSizeClass.of(constraints.maxWidth)
             : widget.sizeClass;
         _report(size);
-        return _shell(theme, size);
+        // A keyboard takes the edge of the screen it covers out of `padding`, and the tab bar would
+        // sink into it as the keyboard comes up: `viewPadding` still has it.
+        final edge = w.MediaQuery.viewPaddingOf(context).bottom;
+        final end = math.max(edge, w.MediaQuery.paddingOf(context).bottom);
+        // What a keyboard covers of the shell, which ends above that edge already.
+        final covered = w.MediaQuery.viewInsetsOf(context).bottom - end;
+        return _shell(theme, size, edge, math.max(0, covered));
       },
     );
   }
 
-  w.Widget _shell(AcmeThemeData theme, AppShellSizeClass size) {
+  w.Widget _shell(
+    AcmeThemeData theme,
+    AppShellSizeClass size,
+    double edge,
+    double covered,
+  ) {
     final AppShell(:sidebar, :navigationRail, :tabBar, :title, :topBar) =
         widget;
     final compact = size == AppShellSizeClass.compact;
@@ -212,6 +227,7 @@ class _AppShellState extends w.State<AppShell> {
     final body = w.ColoredBox(
       color: theme.colors.backgroundBase,
       child: w.SafeArea(
+        minimum: w.EdgeInsets.only(bottom: edge),
         child: w.Column(
           crossAxisAlignment: w.CrossAxisAlignment.stretch,
           children: [
@@ -220,36 +236,62 @@ class _AppShellState extends w.State<AppShell> {
             else if (title != null)
               _header(theme, hasDrawer: drawer != null),
             w.Expanded(
-              // The keys keep the state of the content and of a navigation that stays, whatever
-              // comes and goes beside them.
-              key: const w.ValueKey('body'),
-              child: w.Row(
-                crossAxisAlignment: w.CrossAxisAlignment.stretch,
+              child: w.CustomMultiChildLayout(
+                delegate: _BodyAndTabs(covered: showsTabBar ? covered : 0),
                 children: [
-                  if (showsRail)
-                    _navigation(navigationRail, key: const w.ValueKey('rail')),
-                  if (showsSidebar)
-                    _navigation(
-                      _sidebar(theme),
-                      key: const w.ValueKey('sidebar'),
-                    ),
-                  w.Expanded(
-                    key: const w.ValueKey('main'),
-                    child: w.Semantics(
-                      container: true,
-                      explicitChildNodes: true,
-                      role: SemanticsRole.main,
-                      label: title,
-                      child: w.Padding(
-                        padding: w.EdgeInsets.all(theme.space.s4),
-                        child: widget.child,
-                      ),
+                  w.LayoutId(
+                    // The keys keep the state of the content and of a navigation that stays,
+                    // whatever comes and goes beside them.
+                    key: const w.ValueKey('body'),
+                    id: _Slot.body,
+                    child: w.Row(
+                      crossAxisAlignment: w.CrossAxisAlignment.stretch,
+                      children: [
+                        if (showsRail)
+                          _navigation(
+                            navigationRail,
+                            key: const w.ValueKey('rail'),
+                          ),
+                        if (showsSidebar)
+                          _navigation(
+                            _sidebar(theme),
+                            key: const w.ValueKey('sidebar'),
+                          ),
+                        w.Expanded(
+                          key: const w.ValueKey('main'),
+                          child: w.Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            role: SemanticsRole.main,
+                            label: title,
+                            child: w.Padding(
+                              // A rail and a sidebar keep their height: what they hold may not
+                              // fit beside a keyboard, and the person is typing elsewhere.
+                              padding: w.EdgeInsets.all(theme.space.s4).add(
+                                w.EdgeInsets.only(
+                                  bottom: showsTabBar ? 0 : covered,
+                                ),
+                              ),
+                              child: w.MediaQuery.removeViewInsets(
+                                context: context,
+                                removeBottom: true,
+                                child: widget.child,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  if (showsTabBar)
+                    w.LayoutId(
+                      key: const w.ValueKey('tabs'),
+                      id: _Slot.tabs,
+                      child: _navigation(tabBar),
+                    ),
                 ],
               ),
             ),
-            if (showsTabBar) _navigation(tabBar, key: const w.ValueKey('tabs')),
             ModalPanel(
               key: const w.ValueKey('drawer'),
               open: widget.drawerOpen && drawer != null,
@@ -266,4 +308,45 @@ class _AppShellState extends w.State<AppShell> {
     );
     return body;
   }
+}
+
+enum _Slot { body, tabs }
+
+/// The body over the tab bar. A keyboard that covers the end of both takes its room from the body
+/// alone, and only what is more than the tab bar's: the tab bar is under the keyboard then.
+class _BodyAndTabs extends w.MultiChildLayoutDelegate {
+  _BodyAndTabs({required this.covered});
+  final double covered;
+
+  @override
+  void performLayout(w.Size size) {
+    final width = w.BoxConstraints.tightFor(width: size.width);
+    final tabs = hasChild(_Slot.tabs)
+        ? layoutChild(_Slot.tabs, width.copyWith(maxHeight: size.height)).height
+        : 0.0;
+    final body = math.max(0.0, size.height - math.max(tabs, covered));
+    layoutChild(_Slot.body, width.tighten(height: body));
+    if (tabs > 0) positionChild(_Slot.tabs, w.Offset(0, size.height - tabs));
+  }
+
+  @override
+  bool shouldRelayout(_BodyAndTabs old) => old.covered != covered;
+}
+
+/// Ends [child] above an on-screen keyboard, and tells it that this is done.
+class _AboveKeyboard extends w.StatelessWidget {
+  const _AboveKeyboard({required this.child});
+  final w.Widget child;
+
+  @override
+  w.Widget build(w.BuildContext context) => w.Padding(
+    padding: w.EdgeInsets.only(
+      bottom: w.MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: w.MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: child,
+    ),
+  );
 }

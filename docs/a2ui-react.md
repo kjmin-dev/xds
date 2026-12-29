@@ -243,7 +243,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->32<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->33<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
 
 <!-- a2ui:cases -->
 | Case | What it shows |
@@ -261,6 +261,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 | `drawer` | A pointer panel closes through its bound open state and sends its close action. |
 | `edit-cells` | A table whose cells can be edited. The cell and its new text are written to the data model, and the agent, which keeps the rows, sends them with the text in them. |
 | `extended-components` | AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette. |
+| `filters` | Choices a person can take away again. Each field that is cleared writes an empty text, an empty list or, for a range, nothing to its path. Options are listed under their group, and one that cannot be chosen is shown with why. |
 | `library` | A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action. |
 | `links` | A link that sends an action, an external one that opens its address in a new tab, and a disabled one. |
 | `order` | Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions. |

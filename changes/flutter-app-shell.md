@@ -1,0 +1,1 @@
+- **AppShell** — In Flutter an on-screen keyboard no longer covers its content, which ends above the keyboard, where a page that scrolls brings the focused field into sight; so does what the open drawer holds. The tab bar stays at the bottom, under the keyboard. An app that already makes that room around the shell, such as with a Scaffold, sees no change.

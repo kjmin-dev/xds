@@ -1,0 +1,1 @@
+- **React Native library** — React Native 0.89 is supported, beside 0.86 to 0.88. On Android an app on it needs `react-native-svg` 15.16.1 or later, which the older ones do not build with there.

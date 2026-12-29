@@ -55,12 +55,13 @@ export const KEYWORDS = [
 /**
  * What an app must already have, at a version in these ranges: the support window of the
  * channel. The oldest React Native is the oldest minor release the React Native team supports,
- * and the newest the one the Expo SDK of the template runs; consumer.ts checks both ends. The
- * Expo modules are optional: without them the glass surfaces take their opaque material.
+ * and the newest its latest one; consumer.ts checks both ends, and the one the Expo SDK of the
+ * template runs. The Expo modules are optional: without them the glass surfaces take their opaque
+ * material.
  */
 export const PEERS = {
   react: "^19.2.3",
-  "react-native": ">=0.86.0 <0.89.0",
+  "react-native": ">=0.86.0 <0.90.0",
   // BottomSheet, ColorPicker, Menu, and DateRangePicker rely on RNGH v3 hooks/relations (`usePanGesture`, `requireToFail`/`block`), decoupled from the workspace pin.
   "react-native-gesture-handler": "^3.0.0",
   "react-native-safe-area-context": "^5.11.1",
@@ -160,7 +161,7 @@ export function readme(): string {
     "",
     "## Highlights",
     "",
-    "- **Expo & bare React Native** — supports React Native 0.86–0.88; Expo modules (`expo-blur`, `expo-glass-effect`, `expo-linear-gradient`) are optional peers for adaptive glass surfaces, and `expo-haptics` for haptic feedback.",
+    "- **Expo & bare React Native** — supports React Native 0.86–0.89; Expo modules (`expo-blur`, `expo-glass-effect`, `expo-linear-gradient`) are optional peers for adaptive glass surfaces, and `expo-haptics` for haptic feedback.",
     "- **Pre-compiled with React Compiler** — shipped ready to run without configuring React Compiler over `node_modules`.",
     "- **5 WCAG contrast-checked themes** — import presets from `@xds/react-native/themes` or generate custom brand themes with `npx @xds/cli export-theme --format react-native`.",
     "- **Customizable `Defaults` & `Labels`** — override component option defaults and localized accessibility strings per subtree.",

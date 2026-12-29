@@ -318,6 +318,7 @@ interface Own<N, At, AtCell> {
     onExpandedRowsChange?: (ids: string[]) => void;
     onFiltersChange?: (filters: TableFilter[]) => void;
     onHiddenColumnsChange?: (keys: string[]) => void;
+    onColumnOrderChange?: (keys: string[]) => void;
     onCellEdit?: (edit: TableCellEdit) => void;
   };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };

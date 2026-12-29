@@ -124,6 +124,7 @@ export const list = () => [
       { key: "action", label: "Action", custom: true, minWidth: 120 },
     ],
     rows: SERVICES,
+    reorderableColumns: true,
     onRowPress: keep,
     renderCell: (_, { column, value }) =>
       column === "state"

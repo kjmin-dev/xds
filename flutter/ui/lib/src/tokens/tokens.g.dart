@@ -3769,6 +3769,7 @@ final class LabelPreset {
     required this.jumpToLatest,
     required this.model,
     required this.moreActions,
+    required this.moveColumn,
     required this.moveDown,
     required this.moveUp,
     required this.navigation,
@@ -3867,6 +3868,7 @@ final class LabelPreset {
   final String jumpToLatest;
   final String model;
   final String moreActions;
+  final String moveColumn;
   final String moveDown;
   final String moveUp;
   final String navigation;
@@ -3971,6 +3973,7 @@ enum LabelLocale {
       jumpToLatest: "الانتقال إلى الأحدث",
       model: "النموذج",
       moreActions: "مزيد من الإجراءات",
+      moveColumn: "نقل العمود",
       moveDown: "نقل لأسفل",
       moveUp: "نقل لأعلى",
       navigation: "التنقل",
@@ -4073,6 +4076,7 @@ enum LabelLocale {
       jumpToLatest: "Zum Neuesten",
       model: "Modell",
       moreActions: "Weitere Aktionen",
+      moveColumn: "Spalte verschieben",
       moveDown: "Nach unten",
       moveUp: "Nach oben",
       navigation: "Navigation",
@@ -4175,6 +4179,7 @@ enum LabelLocale {
       jumpToLatest: "Jump to latest",
       model: "Model",
       moreActions: "More actions",
+      moveColumn: "Move column",
       moveDown: "Move down",
       moveUp: "Move up",
       navigation: "Navigation",
@@ -4277,6 +4282,7 @@ enum LabelLocale {
       jumpToLatest: "Ir al final",
       model: "Modelo",
       moreActions: "Más acciones",
+      moveColumn: "Mover columna",
       moveDown: "Bajar",
       moveUp: "Subir",
       navigation: "Navegación",
@@ -4379,6 +4385,7 @@ enum LabelLocale {
       jumpToLatest: "Aller au plus récent",
       model: "Modèle",
       moreActions: "Plus d'actions",
+      moveColumn: "Déplacer la colonne",
       moveDown: "Descendre",
       moveUp: "Monter",
       navigation: "Navigation",
@@ -4481,6 +4488,7 @@ enum LabelLocale {
       jumpToLatest: "最新へ移動",
       model: "モデル",
       moreActions: "その他の操作",
+      moveColumn: "列を移動",
       moveDown: "下へ移動",
       moveUp: "上へ移動",
       navigation: "ナビゲーション",
@@ -4583,6 +4591,7 @@ enum LabelLocale {
       jumpToLatest: "최신으로 이동",
       model: "모델",
       moreActions: "추가 작업",
+      moveColumn: "열 이동",
       moveDown: "아래로 이동",
       moveUp: "위로 이동",
       navigation: "탐색",
@@ -4685,6 +4694,7 @@ enum LabelLocale {
       jumpToLatest: "跳至最新",
       model: "模型",
       moreActions: "更多操作",
+      moveColumn: "移动列",
       moveDown: "下移",
       moveUp: "上移",
       navigation: "导航",

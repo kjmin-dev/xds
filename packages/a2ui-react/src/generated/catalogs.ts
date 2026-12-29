@@ -3959,6 +3959,17 @@ export const CORE_CATALOG: CatalogDocument = {
         "columnsLabel": {
           "$ref": "common_types.json#/$defs/DynamicString"
         },
+        "columnOrder": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The `key`s of the columns in the order they are shown. One that it does not name comes after those it does. Bind it to a path, which a person's move writes. The `cells` of a row stay in the order of `columns`."
+        },
+        "onColumnOrderChange": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a person moves a column. Bind `columnOrder` to a path: what the person did is written there before this is sent, and the event's `context` reads it."
+        },
+        "moveColumnLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
         "groupBy": {
           "type": "string",
           "description": "Column key used to group visible rows under labeled group headers."
@@ -4019,6 +4030,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
         "columnToggle": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "reorderableColumns": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
         "editable": {
@@ -6577,6 +6591,9 @@ export type ResolvedProps = {
     hiddenColumns?: string[];
     onHiddenColumnsChange?: () => Promise<void>;
     columnsLabel?: string;
+    columnOrder?: string[];
+    onColumnOrderChange?: () => Promise<void>;
+    moveColumnLabel?: string;
     groupBy?: string;
     cellEdit?: {
     rowId?: string;
@@ -6592,6 +6609,7 @@ export type ResolvedProps = {
     expandable?: boolean;
     filterable?: boolean;
     columnToggle?: boolean;
+    reorderableColumns?: boolean;
     editable?: boolean;
     setSort: (value: {
     column?: string;
@@ -6605,6 +6623,7 @@ export type ResolvedProps = {
     value?: string;
   }[]) => void;
     setHiddenColumns: (value: string[]) => void;
+    setColumnOrder: (value: string[]) => void;
     setCellEdit: (value: {
     rowId?: string;
     column?: string;

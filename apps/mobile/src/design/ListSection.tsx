@@ -212,6 +212,7 @@ export function ListSection({
         label="Services"
         columns={SERVICE_COLUMNS}
         rows={SERVICES}
+        reorderableColumns
         onRowPress={() => {}}
         renderCell={({ column, value }) =>
           column === "state" ? (

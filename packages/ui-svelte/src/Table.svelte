@@ -2,8 +2,8 @@
   @component
   Rows of data under a row of column headers, to read and compare across. Supports sortable
   columns, optional sticky header/first column, pointer column resizing, row multi-selection,
-  integrated pagination, expandable detail rows, per-column filtering, column visibility toggles,
-  row grouping, and inline cell editing.
+  integrated pagination, expandable detail rows, per-column filtering, column visibility toggles
+  and order, row grouping, and inline cell editing.
 -->
 <script module lang="ts">
   import type {
@@ -34,6 +34,8 @@
       onExpandedRowsChange?: (ids: string[]) => void;
       onFiltersChange?: (filters: TableFilter[]) => void;
       onHiddenColumnsChange?: (keys: string[]) => void;
+      /** Called with the keys of all columns in their new order, once for each move. */
+      onColumnOrderChange?: (keys: string[]) => void;
       onCellEdit?: (edit: TableCellEdit) => void;
       /**
        * Draws the cells of each column that is `custom`. It may hold controls: a press on one
@@ -46,12 +48,14 @@
 </script>
 
 <script lang="ts">
+  import { gripVertical } from "@acme/tokens/icons";
   import {
     clampColumnWidth,
     columnGrowth,
     classes,
     columnSort,
     createRowScroller,
+    dragTableColumn,
     expandIcon,
     filterTableRows,
     focusEditedCell,
@@ -59,6 +63,8 @@
     hideableTableColumns,
     isVirtualTable,
     keepScrollInReach,
+    keepTableGripFocus,
+    moveTableColumn,
     nextSort,
     paginatedTableRows,
     pressesTableRow,
@@ -72,6 +78,8 @@
     tableColumnStyle,
     tableEditKey,
     tableFilterValue,
+    tableGripAttributes,
+    tableGripKey,
     tablePressColumn,
     tableSelectAllState,
     toggleAllTableRows,
@@ -115,6 +123,9 @@
     columnToggle = false,
     hiddenColumns,
     columnsLabel,
+    reorderableColumns = false,
+    columnOrder,
+    moveColumnLabel,
     groupBy,
     editable = false,
     editCellLabel,
@@ -124,6 +135,7 @@
     onExpandedRowsChange,
     onFiltersChange,
     onHiddenColumnsChange,
+    onColumnOrderChange,
     onCellEdit,
     renderCell,
     onRowPress,
@@ -138,6 +150,7 @@
   let internalExpandedRows = $state<string[]>([]);
   let internalFilters = $state<TableFilter[]>([]);
   let internalHiddenColumns = $state<string[]>([]);
+  let internalColumnOrder = $state<string[]>([]);
   let editingCell = $state<{ rowId: string; columnKey: string } | null>(null);
   let draftValue = $state("");
   // The cell whose text is still to be handed over: a field that goes loses the focus too, after
@@ -152,7 +165,11 @@
   const activeHiddenColumns = $derived(
     hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns,
   );
-  const visibleColumns = $derived(visibleTableColumns(columns, activeHiddenColumns));
+  const activeColumnOrder = $derived(columnOrder !== undefined ? columnOrder : internalColumnOrder);
+
+  const visibleColumns = $derived(
+    visibleTableColumns(columns, activeHiddenColumns, activeColumnOrder),
+  );
   const pressColumn = $derived(onRowPress ? tablePressColumn(visibleColumns, editable) : undefined);
   const hideableColumns = $derived(hideableTableColumns(columns));
   const filteredRows = $derived(filterTableRows(rows, columns, activeFilters));
@@ -184,6 +201,7 @@
     () => body,
     `tr.${TABLE_PARTS.row}`,
   );
+  const effectiveMoveLabel = $derived(moveColumnLabel ?? labels().moveColumn);
   const effectiveResizeLabel = $derived(resizeColumnLabel ?? labels().resizeColumn);
   const effectiveSelectAllLabel = $derived(selectAllLabel ?? labels().selectAll);
   const effectiveSelectRowLabel = $derived(selectRowLabel ?? labels().selectRow);
@@ -214,6 +232,21 @@
     const next = toggleHiddenColumn(activeHiddenColumns, columnKey);
     if (hiddenColumns === undefined) internalHiddenColumns = next;
     onHiddenColumnsChange?.(next);
+  }
+
+  function handleMoveColumn(from: number, to: number) {
+    const next = moveTableColumn(columns, activeHiddenColumns, activeColumnOrder, from, to);
+    if (columnOrder === undefined) internalColumnOrder = next;
+    onColumnOrderChange?.(next);
+  }
+
+  function keyGrip(from: number, event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
+    const to = tableGripKey(event, from, visibleColumns.length);
+    if (to === undefined) return;
+    event.preventDefault();
+    if (to === from) return;
+    keepTableGripFocus(event.currentTarget);
+    handleMoveColumn(from, to);
   }
 
   function focusOnMount(node: HTMLInputElement) {
@@ -436,17 +469,29 @@
             />
           </th>
         {/if}
-        {#each visibleColumns as entry (entry.column.key)}
+        {#each visibleColumns as entry, at (entry.column.key)}
           {@const column = entry.column}
           {@const direction = columnSort(sort, column.key)}
           {@const width = tableColumnStyle(column, columnWidths[column.key])}
           <th
             scope="col"
             aria-sort={direction}
+            aria-label={reorderableColumns || resizableColumns ? column.label : undefined}
             class={classes(TABLE_PARTS.header, end(column.align))}
             style:width={width?.width}
             style:min-width={width?.["min-width"]}
           >
+            {#if reorderableColumns}
+              <button
+                type="button"
+                {...tableGripAttributes(effectiveMoveLabel, column, at, visibleColumns.length)}
+                class={TABLE_PARTS.grip}
+                onpointerdown={(event) => dragTableColumn(event, (to) => handleMoveColumn(at, to))}
+                onkeydown={(event) => keyGrip(at, event)}
+              >
+                <Icon icon={gripVertical} size="xs" />
+              </button>
+            {/if}
             {#if column.sortable}
               <button
                 type="button"

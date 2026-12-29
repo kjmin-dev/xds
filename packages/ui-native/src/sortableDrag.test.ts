@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  dropIndex,
-  edgeScroll,
-  movedIds,
-  movedOrder,
-  nextPlace,
-  rowTops,
-  scrollStep,
-} from "./sortableDrag.ts";
+import { edgeScroll, scrollStep } from "./edgeScroll.ts";
+import { dropIndex, movedIds, movedOrder, nextPlace, rowTops } from "./sortableDrag.ts";
 
 // Rows of different heights, 8 apart.
 const heights = [60, 40, 80, 60];

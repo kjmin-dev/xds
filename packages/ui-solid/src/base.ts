@@ -116,6 +116,7 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

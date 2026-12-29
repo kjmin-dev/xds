@@ -99,6 +99,7 @@ export {
   sameRowProps,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

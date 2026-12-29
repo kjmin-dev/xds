@@ -539,7 +539,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     // The cell of an empty table.
     ...on("text.secondary", ["table.background"], TEXT),
     ...on("table.header-text", ["table.header-background"], TEXT),
-    ...on("table.header-text-hover", ["table.header-background"], TEXT),
+    // On the second the header of a column that is being moved.
+    ...on("table.header-text-hover", ["table.header-background", "table.background"], TEXT),
+    // The line where that column goes.
+    ...on("border.focus", ["table.header-background"], PART),
   ],
   tabs: [
     ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>

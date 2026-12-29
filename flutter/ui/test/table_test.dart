@@ -1,6 +1,8 @@
 import 'package:acme_ui/acme_ui.dart';
-import 'package:acme_ui/src/table.dart' show nextSort;
-import 'package:acme_ui/src/table_layout.dart' show columnWidths;
+import 'package:acme_ui/src/table.dart'
+    show moveTableColumn, nextSort, visibleTableColumns;
+import 'package:acme_ui/src/table_layout.dart'
+    show columnWidths, headerSpans, tableDropPlace;
 import 'package:flutter/rendering.dart'
     show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -77,6 +79,72 @@ void main() {
     expect(columnWidths([1, 2, 2], [60, 38, 10], 120), [60, 38, 22]);
     expect(columnWidths([1, 3], [60, 70], 100), [60, 70]);
     expect(columnWidths([], [], 100), <double>[]);
+  });
+
+  const planets = [
+    TableColumn(key: 'name', label: 'Name', sortable: true),
+    TableColumn(key: 'kind', label: 'Kind'),
+    TableColumn(key: 'moons', label: 'Moons', end: true),
+  ];
+
+  test('the columns are in the order given, those it does not name after the '
+      'rest', () {
+    List<String> keys([
+      List<String> order = const [],
+      List<String> hidden = const [],
+    ]) => [
+      for (final (index, column) in visibleTableColumns(planets, hidden, order))
+        '${column.key} $index',
+    ];
+    expect(keys(), ['name 0', 'kind 1', 'moons 2']);
+    expect(keys(['moons']), ['moons 2', 'name 0', 'kind 1']);
+    expect(keys(['moons', 'gone', 'kind']), ['moons 2', 'kind 1', 'name 0']);
+    expect(keys(['moons', 'kind', 'name'], ['kind']), ['moons 2', 'name 0']);
+  });
+
+  test('a column moves among the visible ones, and a hidden one keeps its '
+      'place', () {
+    expect(moveTableColumn(planets, [], [], 0, 2), ['kind', 'moons', 'name']);
+    expect(moveTableColumn(planets, [], ['moons'], 0, 1), [
+      'name',
+      'moons',
+      'kind',
+    ]);
+    expect(moveTableColumn(planets, ['kind'], [], 0, 1), [
+      'moons',
+      'kind',
+      'name',
+    ]);
+    expect(moveTableColumn(planets, [], [], 1, 1), ['name', 'kind', 'moons']);
+  });
+
+  test('a column is let go after those whose middle the finger is past', () {
+    final headers = headerSpans(
+      [100, 40, 200],
+      leading: 0,
+      scrolled: 0,
+      pinned: false,
+    );
+    List<int> from(int index, List<double> places) => [
+      for (final at in places) tableDropPlace(headers, index, at),
+    ];
+    expect(from(0, [10, 119, 121, 239, 241, 999]), [0, 0, 1, 1, 2, 2]);
+    expect(from(2, [-5, 49, 51, 119, 300]), [0, 0, 1, 1, 2]);
+  });
+
+  test('the headers go with the scroll, but for a first column that stays', () {
+    List<double> starts(double scrolled, {required bool pinned}) => [
+      for (final header in headerSpans(
+        [100, 40, 200],
+        leading: 32,
+        scrolled: scrolled,
+        pinned: pinned,
+      ))
+        header.start,
+    ];
+    expect(starts(0, pinned: false), [32, 132, 172]);
+    expect(starts(50, pinned: false), [-18, 82, 122]);
+    expect(starts(50, pinned: true), [32, 82, 122]);
   });
 
   group('the header', () {
@@ -1049,5 +1117,374 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(w.EditableText), findsOneWidget);
     expect(pressed, isEmpty);
+  });
+
+  // behavior: Table.movesColumns
+  group('a column is put in order by the grip in its header', () {
+    const columns = [
+      ...planets,
+      TableColumn(key: 'year', label: 'Year', end: true),
+    ];
+    const jupiter = [
+      TableRow(id: 'jupiter', cells: ['Jupiter', 'Gas', '95', '12']),
+    ];
+    final grips = find.byWidgetPredicate(
+      (widget) =>
+          widget is w.Semantics &&
+          (widget.properties.slider ?? false) &&
+          (widget.properties.label ?? '').startsWith('Move column: '),
+    );
+    Finder grip(String column) => find.byWidgetPredicate(
+      (widget) =>
+          widget is w.Semantics &&
+          widget.properties.label == 'Move column: $column',
+    );
+
+    /// The columns by the places of their grips, from the edge the line starts at.
+    List<String> order(WidgetTester tester, {bool ltr = true}) {
+      final found = [
+        for (final element in grips.evaluate())
+          (
+            tester.getCenter(find.byElementPredicate((e) => e == element)).dx,
+            (element.widget as w.Semantics).properties.label!.substring(13),
+          ),
+      ]..sort((a, b) => ltr ? a.$1.compareTo(b.$1) : b.$1.compareTo(a.$1));
+      return [for (final (_, column) in found) column];
+    }
+
+    /// The texts of the one row, in the order they are shown.
+    List<String> cells(WidgetTester tester, {bool ltr = true}) =>
+        [...jupiter.first.cells]..sort((a, b) {
+          final (left, right) = (
+            tester.getCenter(find.text(a)).dx,
+            tester.getCenter(find.text(b)).dx,
+          );
+          return ltr ? left.compareTo(right) : right.compareTo(left);
+        });
+
+    /// Where a share of the header of [column] is, which its grip starts and the next one ends.
+    double within(
+      WidgetTester tester,
+      String column,
+      double share, {
+      required bool ltr,
+    }) {
+      double start(String column) => ltr
+          ? tester.getRect(grip(column)).left
+          : tester.getRect(grip(column)).right;
+      final shown = order(tester, ltr: ltr);
+      final next = shown.indexOf(column) + 1;
+      final table = tester.getRect(find.byType(Table));
+      final end = next == shown.length
+          ? (ltr ? table.right : table.left)
+          : start(shown[next]);
+      return start(column) + (end - start(column)) * share;
+    }
+
+    for (final direction in w.TextDirection.values) {
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        testWidgets('which is dragged ${direction.name} by ${kind.name}', (
+          tester,
+        ) async {
+          final ltr = direction == w.TextDirection.ltr;
+          final orders = <List<String>>[];
+          final page = w.ScrollController();
+          addTearDown(page.dispose);
+          await tester.pumpWidget(
+            _host(
+              direction: direction,
+              w.SingleChildScrollView(
+                controller: page,
+                child: w.SizedBox(
+                  height: 2000,
+                  child: w.Column(
+                    crossAxisAlignment: w.CrossAxisAlignment.stretch,
+                    children: [
+                      Table(
+                        label: 'Planets',
+                        columns: columns,
+                        rows: jupiter,
+                        reorderableColumns: true,
+                        onColumnOrderChanged: orders.add,
+                        onSortChanged: (sort) => fail('sorted by $sort'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(order(tester, ltr: ltr), ['Name', 'Kind', 'Moons', 'Year']);
+          var finger = await tester.startGesture(
+            tester.getCenter(grip('Name')),
+            kind: kind,
+          );
+          // A finger that strays up and down still moves the column, and not the page.
+          await finger.moveBy(const w.Offset(0, -40));
+          await finger.moveTo(
+            w.Offset(within(tester, 'Moons', 0.8, ltr: ltr), 5),
+          );
+          await tester.pump();
+          expect(orders, isEmpty);
+          await finger.up();
+          await tester.pump();
+          expect(page.offset, 0);
+          // Once, however many columns it went past.
+          expect(orders, [
+            ['kind', 'moons', 'name', 'year'],
+          ]);
+          expect(order(tester, ltr: ltr), ['Kind', 'Moons', 'Name', 'Year']);
+          // The cells go with their column.
+          expect(cells(tester, ltr: ltr), ['Gas', '95', 'Jupiter', '12']);
+          finger = await tester.startGesture(
+            tester.getCenter(grip('Year')),
+            kind: kind,
+          );
+          await finger.moveTo(
+            w.Offset(within(tester, 'Kind', 0.2, ltr: ltr), 5),
+          );
+          await finger.up();
+          await tester.pump();
+          expect(orders.last, ['year', 'kind', 'moons', 'name']);
+        });
+      }
+    }
+
+    testWidgets('and not where the drag is given up, or ends where it began', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Table(
+            label: 'Planets',
+            columns: columns,
+            rows: jupiter,
+            reorderableColumns: true,
+            onColumnOrderChanged: (keys) => fail('moved to $keys'),
+          ),
+        ),
+      );
+      final from = tester.getCenter(grip('Kind'));
+      final far = w.Offset(within(tester, 'Year', 0.9, ltr: true), from.dy);
+      var finger = await tester.startGesture(from);
+      await finger.moveTo(far);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await finger.up();
+      finger = await tester.startGesture(from);
+      await finger.moveTo(far);
+      await finger.cancel();
+      finger = await tester.startGesture(from);
+      await finger.moveTo(far);
+      await finger.moveTo(from);
+      await finger.up();
+      await tester.pump();
+      expect(order(tester), ['Name', 'Kind', 'Moons', 'Year']);
+    });
+
+    for (final (direction, sticky) in [
+      (w.TextDirection.ltr, false),
+      (w.TextDirection.ltr, true),
+      (w.TextDirection.rtl, true),
+    ]) {
+      testWidgets('near the edge of a table that scrolls ${direction.name}, '
+          '${sticky ? 'whose first column stays' : 'which goes along'}', (
+        tester,
+      ) async {
+        final ltr = direction == w.TextDirection.ltr;
+        final orders = <List<String>>[];
+        await tester.pumpWidget(
+          _host(
+            direction: direction,
+            w.SizedBox(
+              width: 402,
+              child: Table(
+                label: 'Planets',
+                columns: [
+                  for (final column in columns)
+                    TableColumn(
+                      key: column.key,
+                      label: column.label,
+                      minWidth: 150,
+                    ),
+                ],
+                rows: jupiter,
+                stickyFirstColumn: sticky,
+                reorderableColumns: true,
+                onColumnOrderChanged: orders.add,
+              ),
+            ),
+          ),
+        );
+        final position = tester.state<w.ScrollableState>(_sideways).position;
+        expect(position.maxScrollExtent, 200);
+        final finger = await tester.startGesture(
+          tester.getCenter(grip('Kind')),
+        );
+        // Far from the edge neither the drag nor the table scrolls.
+        await finger.moveBy(w.Offset(ltr ? 40 : -40, 0));
+        await tester.pumpAndSettle();
+        expect(position.pixels, 0);
+        final table = tester.getRect(find.byType(Table));
+        await finger.moveTo(
+          w.Offset(ltr ? table.right - 4 : table.left + 4, 10),
+        );
+        await tester.pumpAndSettle();
+        expect(position.pixels, 200);
+        await finger.up();
+        await tester.pump();
+        expect(orders, [
+          ['name', 'moons', 'year', 'kind'],
+        ]);
+      });
+    }
+
+    for (final direction in w.TextDirection.values) {
+      for (final width in [200.0, 800.0]) {
+        testWidgets('with the arrow keys ${direction.name} in $width, and the '
+            'focus stays on it', (tester) async {
+          final ltr = direction == w.TextDirection.ltr;
+          var given = ['moons', 'name'];
+          final orders = <List<String>>[];
+          await tester.pumpWidget(
+            _host(
+              direction: direction,
+              w.StatefulBuilder(
+                builder: (_, setState) => w.SizedBox(
+                  width: width,
+                  child: Table(
+                    label: 'Planets',
+                    columns: columns,
+                    rows: jupiter,
+                    stickyFirstColumn: true,
+                    reorderableColumns: true,
+                    columnOrder: given,
+                    onColumnOrderChanged: (keys) {
+                      orders.add(keys);
+                      setState(() => given = keys);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          );
+          // The columns that the order does not name come after those it does.
+          expect(order(tester, ltr: ltr), ['Moons', 'Name', 'Kind', 'Year']);
+          final (onward, back) = ltr
+              ? (LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowLeft)
+              : (LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          Future<void> press(LogicalKeyboardKey key, List<String> keys) async {
+            await tester.sendKeyEvent(key);
+            await tester.pump();
+            await tester.pump();
+            expect(orders.last, keys);
+            final focused = w.FocusManager.instance.primaryFocus!.context!;
+            expect(
+              find.ancestor(
+                of: find.byElementPredicate((element) => element == focused),
+                matching: grip('Moons'),
+              ),
+              findsOneWidget,
+            );
+            // Where it is now the table scrolls to.
+            expect(grip('Moons').hitTestable(), findsOneWidget);
+          }
+
+          await press(onward, ['name', 'moons', 'kind', 'year']);
+          await press(LogicalKeyboardKey.end, [
+            'name',
+            'kind',
+            'year',
+            'moons',
+          ]);
+          // There is nowhere to go from the end.
+          await press(onward, ['name', 'kind', 'year', 'moons']);
+          expect(orders, hasLength(2));
+          await press(back, ['name', 'kind', 'moons', 'year']);
+          await press(LogicalKeyboardKey.home, [
+            'moons',
+            'name',
+            'kind',
+            'year',
+          ]);
+        });
+      }
+    }
+
+    testWidgets('which assistive technology has as a slider', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final orders = <List<String>>[];
+      await tester.pumpWidget(
+        _host(
+          Table(
+            label: 'Planets',
+            columns: columns,
+            rows: jupiter,
+            hiddenColumns: const ['kind', 'year'],
+            reorderableColumns: true,
+            onColumnOrderChanged: orders.add,
+          ),
+        ),
+      );
+      SemanticsNode node() => tester.getSemantics(grip('Name'));
+      final before = node().id;
+      expect(
+        node(),
+        matchesSemantics(
+          label: 'Move column: Name',
+          isSlider: true,
+          isFocusable: true,
+          hasFocusAction: true,
+          value: '1 / 2',
+          increasedValue: '2 / 2',
+          decreasedValue: '1 / 2',
+          hasIncreaseAction: true,
+        ),
+      );
+      tester.semantics.increase(find.semantics.byLabel('Move column: Name'));
+      await tester.pump();
+      // The hidden columns keep their places, as the visible ones pass them.
+      expect(orders, [
+        ['moons', 'kind', 'name', 'year'],
+      ]);
+      expect(
+        node(),
+        matchesSemantics(
+          label: 'Move column: Name',
+          isSlider: true,
+          isFocusable: true,
+          hasFocusAction: true,
+          value: '2 / 2',
+          increasedValue: '2 / 2',
+          decreasedValue: '1 / 2',
+          hasDecreaseAction: true,
+        ),
+      );
+      // The same node, with which a screen reader stays.
+      expect(node().id, before);
+      tester.semantics.decrease(find.semantics.byLabel('Move column: Name'));
+      await tester.pump();
+      expect(orders.last, ['name', 'kind', 'moons', 'year']);
+      semantics.dispose();
+    });
+
+    testWidgets('as high as a row with a checkbox', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          input: Input.touch,
+          Table(
+            label: 'Planets',
+            columns: columns,
+            rows: jupiter,
+            selectable: true,
+            reorderableColumns: true,
+          ),
+        ),
+      );
+      final size = tester.getSize(grip('Moons'));
+      expect(size.width, greaterThanOrEqualTo(32));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
   });
 }

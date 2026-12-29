@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use acme_ui::{Badge, Direction, Table, TableColumn, TableData, TableFilter, TableRow, button};
-use gpui_kit::accesskit::{Role, Toggled};
+use gpui_kit::accesskit::{Action, Role, Toggled};
 use gpui_kit::{
     AnyWindowHandle, InteractiveElement as _, Modifiers, ParentElement as _, PlatformInput,
     ScrollDelta, ScrollEvent, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -578,6 +578,268 @@ fn check_resizing(harness: &mut Harness) {
     rtl(harness, false);
 }
 
+/// What a table of planets reports as its columns are moved, and the order the app has them in.
+#[derive(Default, Clone)]
+struct Moves {
+    reported: Rc<RefCell<Vec<String>>>,
+    order: Rc<RefCell<Option<Vec<SharedString>>>>,
+}
+
+/// A table whose columns are moved. It keeps the order itself where `moves` has none.
+fn planets(moves: &Moves) -> Table {
+    let table = Table::new(
+        "planets",
+        "Planets",
+        [
+            TableColumn::new("name", "Name").sortable(),
+            TableColumn::new("kind", "Kind"),
+            TableColumn::new("moons", "Moons").align_end(),
+            TableColumn::new("year", "Year").align_end(),
+        ],
+    )
+    .rows([TableRow::new("jupiter", ["Jupiter", "Gas", "95", "12"])])
+    .on_sort_change(|sort, _, _| panic!("a grip sorts nothing: {sort:?}"))
+    .reorderable_columns(true)
+    .on_column_order_change({
+        let moves = moves.clone();
+        move |keys, _, _| {
+            moves.reported.borrow_mut().push(keys.join(" "));
+            if let Some(order) = moves.order.borrow_mut().as_mut() {
+                *order = keys.to_vec();
+            }
+        }
+    });
+    match &*moves.order.borrow() {
+        Some(order) => table.column_order(order.clone()),
+        None => table,
+    }
+}
+
+/// The headers, and the cells of the first row, as they are read: from the start of the line.
+fn order_of(harness: &Harness, window: AnyWindowHandle) -> (String, String) {
+    let headers = labels_of(harness, window, Role::ColumnHeader);
+    let cells = labels_of(harness, window, Role::Cell);
+    (headers.join(" "), cells.join(" "))
+}
+
+fn check_moving_columns(harness: &mut Harness) {
+    // behavior: Table.movesColumns
+    for right_to_left in [false, true] {
+        rtl(harness, right_to_left);
+        let moves = Moves::default();
+        let window = {
+            let moves = moves.clone();
+            stage(harness, move |_, _| {
+                div().w(px(600.0)).child(planets(&moves))
+            })
+        };
+        let grip = |harness: &mut Harness, column: &str| {
+            middle_of(
+                harness,
+                window,
+                Role::Slider,
+                &format!("Move column: {column}"),
+            )
+        };
+        // A share of the way through a header, from the start of the line.
+        let within = |harness: &mut Harness, column: &str, share: f64| {
+            let header = header(harness, window, column);
+            let (from, to) = if right_to_left {
+                (header.right, header.left)
+            } else {
+                (header.left, header.right)
+            };
+            point(px((from + (to - from) * share) as f32), middle(header))
+        };
+        assert_eq!(
+            order_of(harness, window),
+            ("Name Kind Moons Year".into(), "Jupiter Gas 95 12".into())
+        );
+        let (from, to) = (grip(harness, "Name"), within(harness, "Moons", 0.8));
+        let past = within(harness, "Kind", 0.6);
+        harness.mouse_down(window, from);
+        harness.mouse_move(window, past, true);
+        // One that strays up and down still moves the column.
+        harness.mouse_move(window, point(to.x, to.y + px(80.0)), true);
+        harness.settle(window, 2);
+        assert!(moves.reported.borrow().is_empty(), "not before the release");
+        harness.mouse_up(window, point(to.x, to.y + px(80.0)));
+        harness.settle(window, 2);
+        // Once, however many columns it went past, and the cells go with their column.
+        assert_eq!(*moves.reported.borrow(), ["kind moons name year"]);
+        assert_eq!(
+            order_of(harness, window),
+            ("Kind Moons Name Year".into(), "Gas 95 Jupiter 12".into())
+        );
+        let (from, to) = (grip(harness, "Year"), within(harness, "Kind", 0.2));
+        harness.mouse_down(window, from);
+        harness.mouse_move(window, to, true);
+        harness.mouse_up(window, to);
+        harness.settle(window, 2);
+        assert_eq!(moves.reported.borrow()[1..], ["year kind moons name"]);
+
+        // Escape gives it up, and one that ends where it began moves nothing.
+        let (from, to) = (grip(harness, "Kind"), within(harness, "Name", 0.9));
+        harness.mouse_down(window, from);
+        harness.mouse_move(window, to, true);
+        harness.dispatch_key(window, "escape");
+        harness.mouse_move(window, to, true);
+        harness.mouse_up(window, to);
+        harness.mouse_down(window, from);
+        harness.mouse_move(window, to, true);
+        harness.mouse_move(window, from, true);
+        harness.mouse_up(window, from);
+        harness.settle(window, 2);
+        assert_eq!(moves.reported.borrow().len(), 2);
+        assert_eq!(order_of(harness, window).0, "Year Kind Moons Name");
+        harness.close(window);
+    }
+    rtl(harness, false);
+}
+
+fn check_moving_with_keys(harness: &mut Harness) {
+    // behavior: Table.movesColumns
+    for (right_to_left, sticky) in [(false, false), (false, true), (true, false), (true, true)] {
+        rtl(harness, right_to_left);
+        let moves = Moves::default();
+        *moves.order.borrow_mut() = Some(vec!["moons".into(), "name".into()]);
+        let window = {
+            let moves = moves.clone();
+            // Too narrow for its columns, so that it has to scroll to where one goes.
+            stage(harness, move |_, _| {
+                div()
+                    .w(px(200.0))
+                    .child(planets(&moves).sticky_first_column(sticky))
+            })
+        };
+        // The columns that the order does not name come after those it does.
+        assert_eq!(order_of(harness, window).0, "Moons Name Kind Year");
+        let (onward, back) = if right_to_left {
+            ("left", "right")
+        } else {
+            ("right", "left")
+        };
+        enter(harness, window);
+        for _ in 0..6 {
+            if focused(harness, window) == "Move column: Moons" {
+                break;
+            }
+            walk(harness, window, &["tab"]);
+        }
+        for (key, order) in [
+            (onward, "name moons kind year"),
+            ("end", "name kind year moons"),
+            // There is nowhere to go from the end.
+            (onward, "name kind year moons"),
+            (back, "name kind moons year"),
+            ("home", "moons name kind year"),
+        ] {
+            let context = format!("{key}, right to left {right_to_left}, sticky {sticky}");
+            assert_eq!(
+                walk(harness, window, &[key]),
+                ["Move column: Moons"],
+                "the focus stays on it: {context}"
+            );
+            harness.settle(window, 2);
+            assert_eq!(
+                moves.reported.borrow().last().map(String::as_str),
+                Some(order),
+                "{context}"
+            );
+            let table = drawn(harness, window, Role::Table, "Planets");
+            let moved = header(harness, window, "Moons");
+            assert!(
+                moved.left >= table.left - 1.0 && moved.right <= table.right + 1.0,
+                "the table scrolls to it: {moved:?} in {table:?}, {context}"
+            );
+        }
+        assert_eq!(moves.reported.borrow().len(), 4);
+        harness.close(window);
+    }
+    rtl(harness, false);
+}
+
+fn check_moving_for_assistive_technology(harness: &mut Harness) {
+    // behavior: Table.movesColumns
+    let moves = Moves::default();
+    let window = {
+        let moves = moves.clone();
+        stage(harness, move |_, _| {
+            planets(&moves)
+                .hidden_columns(["kind", "year"])
+                .move_column_label("Shift")
+        })
+    };
+    let grip = |harness: &Harness| {
+        let tree = harness.tree(window);
+        let nodes = all_nodes(&tree);
+        let node = nodes
+            .into_iter()
+            .find(|node| {
+                node.role() == Role::Slider && node.label().as_deref() == Some("Shift: Name")
+            })
+            .expect("the grip is a slider");
+        let says = (
+            node.min_numeric_value(),
+            node.numeric_value(),
+            node.max_numeric_value(),
+        );
+        (says, node.locate().0)
+    };
+    let (says, id) = grip(harness);
+    assert_eq!(says, (Some(1.0), Some(1.0), Some(2.0)));
+    // There is nowhere to go before the first place.
+    harness.dispatch_a11y_action(window, Action::Decrement, id);
+    assert!(moves.reported.borrow().is_empty());
+    harness.dispatch_a11y_action(window, Action::Increment, id);
+    // The hidden columns keep their places, as the visible ones pass them.
+    assert_eq!(*moves.reported.borrow(), ["moons kind name year"]);
+    let (says, id) = grip(harness);
+    assert_eq!(says, (Some(1.0), Some(2.0), Some(2.0)));
+    harness.dispatch_a11y_action(window, Action::Decrement, id);
+    assert_eq!(moves.reported.borrow()[1..], ["name kind moons year"]);
+    harness.close(window);
+}
+
+/// A column held at the edge of a table that shows a part of its columns gets past the others.
+fn check_moving_scrolls(harness: &mut Harness) {
+    // behavior: Table.movesColumns
+    for (right_to_left, sticky) in [(false, false), (false, true), (true, true)] {
+        rtl(harness, right_to_left);
+        let last = Rc::new(RefCell::new(String::new()));
+        let window = {
+            let last = last.clone();
+            stage(harness, move |_, _| {
+                let last = last.clone();
+                div().w(px(300.0)).child(
+                    wide(3)
+                        .sticky_first_column(sticky)
+                        .reorderable_columns(true)
+                        .on_column_order_change(move |keys, _, _| {
+                            *last.borrow_mut() = keys.join(" ");
+                        }),
+                )
+            })
+        };
+        let grip = middle_of(harness, window, Role::Slider, "Move column: Responsibility");
+        let place = |harness: &mut Harness| header(harness, window, "City").left;
+        let before = place(harness);
+        harness.mouse_down(window, grip);
+        // Far from both edges nothing scrolls.
+        harness.mouse_move(window, point(px(150.0), grip.y), true);
+        harness.settle(window, 4);
+        assert_eq!(place(harness), before);
+        let edge = point(px(if right_to_left { 4.0 } else { 296.0 }), grip.y);
+        harness.mouse_move(window, edge, true);
+        harness.settle(window, 60);
+        assert!((place(harness) - before).abs() > 100.0, "sticky {sticky}");
+        harness.mouse_up(window, edge);
+        assert_eq!(*last.borrow(), "name city team role", "sticky {sticky}");
+        harness.close(window);
+    }
+    rtl(harness, false);
+}
+
 fn check_columns_decide(harness: &mut Harness) {
     // behavior: Table.columnsDecide
     // What the table says holds for the column that says nothing, and the others say it
@@ -899,6 +1161,10 @@ pub fn check(harness: &mut Harness) {
     check_groups_and_details(harness);
     check_pages(harness);
     check_resizing(harness);
+    check_moving_columns(harness);
+    check_moving_with_keys(harness);
+    check_moving_for_assistive_technology(harness);
+    check_moving_scrolls(harness);
     check_own_scroll(harness);
     check_page(harness);
     check_first_column(harness);

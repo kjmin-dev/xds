@@ -15,6 +15,7 @@ pub mod pickers;
 pub mod sheet;
 pub mod surfaces;
 mod table_columns;
+mod table_order;
 pub mod tier2;
 pub mod tier3;
 pub mod tier4;

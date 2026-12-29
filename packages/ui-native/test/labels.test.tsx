@@ -466,6 +466,7 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
         "columns",
         "expandRow",
         "filterColumn",
+        "moveColumn",
         "selectAll",
         "selectRow",
         "sortedAscending",
@@ -482,6 +483,7 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
           expandedRows={["1"]}
           filterable
           columnToggle
+          reorderableColumns
         />
       ),
     },

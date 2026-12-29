@@ -266,6 +266,29 @@ test("a cell's edit reaches the app while the next cell is open already", async 
   expect(app.value("text:Adax")).toBe("Adax");
 });
 
+test("a column that is moved stays there, whether the app keeps the order or the table", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await open("./test/Columns.tsx", device);
+    expect(app.texts()).toContain("Given kind");
+    // `kind` is first where the app says so.
+    await app.drag("label:Given: Kind", { x: 1000, y: 0 });
+    expect(app.texts()).toContain("Given name moons kind");
+    await app.drag("label:Own: Name", { x: 1000, y: 0 });
+    expect(app.texts()).toContain("Own kind moons name");
+    await app.drag("label:Own: Moons", { x: -1000, y: 0 });
+    expect(app.texts()).toContain("Own moons kind name");
+  }
+
+  const app = await open("./test/Columns.tsx", DESKTOP);
+  await app.keyboard.press("Tab");
+  await app.keyboard.press("ArrowRight");
+  expect(app.texts()).toContain("Given name kind moons");
+  // The grip has the focus still.
+  await app.keyboard.press("End");
+  expect(app.texts()).toContain("Given name moons kind");
+  expect(app.accessibility("label:Given: Kind")?.value).toBe("3 / 3");
+});
+
 test("a message and a prompt show only the actions asked for", async () => {
   const app = await open("./test/Parts.tsx", DESKTOP);
   expect(app.shows("Nobody listens")).toBe(true);

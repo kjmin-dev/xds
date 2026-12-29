@@ -14892,6 +14892,8 @@
           "filterColumnLabel",
           "hiddenColumns",
           "columnsLabel",
+          "columnOrder",
+          "moveColumnLabel",
           "groupBy",
           "editCellLabel"
         ],
@@ -14903,6 +14905,7 @@
           "expandable",
           "filterable",
           "columnToggle",
+          "reorderableColumns",
           "editable"
         ]
       },
@@ -14995,6 +14998,15 @@
           "columnsLabel": {
             "type": "string"
           },
+          "reorderableColumns": {
+            "type": "boolean"
+          },
+          "columnOrder": {
+            "type": "string[]"
+          },
+          "moveColumnLabel": {
+            "type": "string"
+          },
           "groupBy": {
             "type": "string"
           },
@@ -15028,6 +15040,9 @@
             "type": "(filters: TableFilter[]) => void"
           },
           "onHiddenColumnsChange": {
+            "type": "(keys: string[]) => void"
+          },
+          "onColumnOrderChange": {
             "type": "(keys: string[]) => void"
           },
           "onCellEdit": {
@@ -15208,6 +15223,15 @@
           "behavior": "headerStaysInPage",
           "kind": "adapts",
           "note": "The frame of the table scrolls it sideways, and the browser keeps a sticky header inside the nearest frame that scrolls either way. So with `stickyHeader` the table scrolls its own rows, in a height of up to 24rem, and its header stays there."
+        },
+        {
+          "option": "reorderableColumns",
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "A finger drags the grip, and VoiceOver or TalkBack adjusts it. It takes no arrow keys, as the Slider of these two clients takes none."
         }
       ],
       "a2ui": {
@@ -15398,6 +15422,18 @@
           "columnsLabel": {
             "type": "string"
           },
+          "columnOrder": {
+            "type": "strings",
+            "description": "The `key`s of the columns in the order they are shown. One that it does not name comes after those it does. Bind it to a path, which a person's move writes. The `cells` of a row stay in the order of `columns`."
+          },
+          "onColumnOrderChange": {
+            "type": "action",
+            "carries": "columnOrder",
+            "description": "Sent when a person moves a column."
+          },
+          "moveColumnLabel": {
+            "type": "string"
+          },
           "groupBy": {
             "type": "key",
             "description": "Column key used to group visible rows under labeled group headers."
@@ -15439,6 +15475,7 @@
           "expandedRows",
           "filters",
           "hiddenColumns",
+          "columnOrder",
           "cellEdit"
         ],
         "shows": [
@@ -15448,6 +15485,7 @@
           "expandedRows",
           "filters",
           "hiddenColumns",
+          "columnOrder",
           "cellEdit"
         ]
       },
@@ -15477,6 +15515,9 @@
             "rust-nsh"
           ],
           "note": "With `resizableColumns` the end of a header is dragged, or moved with the arrow keys, toward the end of the line to make its column wider."
+        },
+        "movesColumns": {
+          "note": "With `reorderableColumns` each header has a grip that moves its column among the others: dragged, it reports the new order once, on release, and Escape or a cancelled gesture reports none. For the keyboard and assistive technology it is a slider from the first place to the last. `columnOrder` gives the columns by key; one that it does not name comes after those it does. A row's `cells` stay in the order of `columns`."
         },
         "selectsRows": {
           "note": "With `selectable` a box before each row chooses it, and the one in the header chooses the rows shown, or none of them once all are. Rows chosen on other pages stay so."
@@ -18872,6 +18913,12 @@
       "default": "More actions",
       "components": [
         "SplitButton"
+      ]
+    },
+    "moveColumn": {
+      "default": "Move column",
+      "components": [
+        "Table"
       ]
     },
     "moveDown": {

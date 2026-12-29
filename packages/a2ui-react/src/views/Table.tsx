@@ -83,6 +83,13 @@ export const view: View<"Table"> = ({ props }) => (
       void props.onHiddenColumnsChange?.();
     }}
     columnsLabel={props.columnsLabel}
+    reorderableColumns={props.reorderableColumns}
+    columnOrder={givenTexts(props.columnOrder)}
+    onColumnOrderChange={(keys) => {
+      props.setColumnOrder(keys);
+      void props.onColumnOrderChange?.();
+    }}
+    moveColumnLabel={props.moveColumnLabel}
     groupBy={props.groupBy}
     editable={props.editable}
     onCellEdit={report(props.setCellEdit, props.onCellEdit)}

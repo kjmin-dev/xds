@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
@@ -447,6 +447,109 @@ export function describeTable(mount: Mount) {
         await expect.poll(width).toBeCloseTo(dragged + 16, 0);
       },
     );
+
+    const headers = (table: string) =>
+      [...page.getByRole("table", { name: table }).element().querySelectorAll("th")].map((th) =>
+        th.getAttribute("aria-label"),
+      );
+    const firstRow = (table: string) =>
+      [
+        ...(page.getByRole("table", { name: table }).element().querySelector("tbody tr")
+          ?.children ?? []),
+      ].map((cell) => cell.textContent);
+    const grip = (table: string, column: string) =>
+      page.getByRole("table", { name: table }).getByRole("slider", {
+        name: `Move column: ${column}`,
+        exact: true,
+      });
+    /** Presses on the grip of a column, moves to a share of another header's width, and waits. */
+    const drag = async (table: string, column: string, over: string, share: number) => {
+      const held = grip(table, column).element();
+      const header = [
+        ...page.getByRole("table", { name: table }).element().querySelectorAll("th"),
+      ].find((th) => th.getAttribute("aria-label") === over);
+      const from = held.getBoundingClientRect();
+      const to = header?.getBoundingClientRect() ?? from;
+      const at = { clientX: to.left + to.width * share, clientY: to.top + to.height / 2 };
+      const pointer = (type: string, where: { clientX: number; clientY: number }) =>
+        held.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, ...where }),
+        );
+      // A pointer of a script has nothing to capture.
+      const capture = vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
+      onTestFinished(() => capture.mockRestore());
+      pointer("pointerdown", { clientX: from.left + 4, clientY: from.top + 4 });
+      pointer("pointermove", at);
+      return {
+        marked: [
+          ...page.getByRole("table", { name: table }).element().querySelectorAll("[data-drop]"),
+        ].map((th) => `${th.getAttribute("data-drop")} ${th.getAttribute("aria-label")}`),
+        release: () => pointer("pointerup", at),
+      };
+    };
+
+    test.each(["ltr", "rtl"] as const)(
+      "a column is dragged by its grip to a place among the others: %s",
+      async (direction) => {
+        // behavior: Table.movesColumns
+        document.documentElement.dir = direction;
+        onTestFinished(() => document.documentElement.removeAttribute("dir"));
+        await mount("table-column-order");
+        const far = direction === "ltr" ? 0.8 : 0.2;
+        expect(headers("Planets")).toEqual(["Name", "Moons", "Year"]);
+        let held = await drag("Planets", "Name", "Moons", far);
+        expect(held.marked).toEqual(["after Moons"]);
+        held.release();
+        await expect.poll(() => headers("Planets")).toEqual(["Moons", "Name", "Year"]);
+        // The cells go with their column.
+        expect(firstRow("Planets")).toEqual(["95", "Jupiter", "12"]);
+        held = await drag("Planets", "Year", "Moons", 1 - far);
+        expect(held.marked).toEqual(["before Moons"]);
+        held.release();
+        await expect.poll(() => headers("Planets")).toEqual(["Year", "Moons", "Name"]);
+      },
+    );
+
+    test("a drag that is given up moves nothing, and one that ends where it began", async () => {
+      // behavior: Table.movesColumns
+      await mount("table-column-order");
+      const held = await drag("Wide", "Moons", "Name", 0.8);
+      expect(held.marked).toEqual(["after Name"]);
+      await userEvent.keyboard("{Escape}");
+      expect(document.querySelector("[data-drop], [data-dragging]")).toBeNull();
+      held.release();
+      const back = await drag("Wide", "Moons", "Moons", 0.9);
+      expect(back.marked).toEqual([]);
+      back.release();
+      await wait(50);
+      await expect.element(page.getByText("Order: moons name (0)")).toBeVisible();
+    });
+
+    test("the arrow keys move a column, and the focus stays on its grip", async () => {
+      // behavior: Table.movesColumns
+      await mount("table-column-order");
+      // The columns that the order does not name come after those it does.
+      expect(headers("Wide")).toEqual(["Moons", "Name", "Kind", "Year"]);
+      (grip("Wide", "Moons").element() as HTMLElement).focus();
+      await expect.element(grip("Wide", "Moons")).toHaveAttribute("aria-valuenow", "1");
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(page.getByText("Order: name moons kind year (1)")).toBeVisible();
+      await expect.element(grip("Wide", "Moons")).toHaveFocus();
+      await expect.element(grip("Wide", "Moons")).toHaveAttribute("aria-valuenow", "2");
+      await userEvent.keyboard("{End}");
+      await expect.element(page.getByText("Order: name kind year moons (2)")).toBeVisible();
+      await expect.element(grip("Wide", "Moons")).toHaveFocus();
+      // There is nowhere to go from the end.
+      await userEvent.keyboard("{ArrowRight}");
+      await wait(50);
+      await expect.element(page.getByText("Order: name kind year moons (2)")).toBeVisible();
+      // A hidden column keeps its place, as the visible ones pass it.
+      (grip("Planets", "Name").element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => headers("Planets")).toEqual(["Moons", "Name", "Year"]);
+      await expect.element(grip("Planets", "Name")).toHaveFocus();
+      expect(grip("Planets", "Name").element().getAttribute("aria-valuemax")).toBe("3");
+    });
 
     const said = (label: string) => page.getByLabelText(label, { exact: true });
     const services = () => page.getByRole("table", { name: "Services" });

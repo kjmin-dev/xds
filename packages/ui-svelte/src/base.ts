@@ -115,6 +115,7 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   rootAttributes,
   switchClass,
   switchLabelClass,

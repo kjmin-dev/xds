@@ -20,6 +20,7 @@ use crate::DirectionalExt as _;
 use crate::IconSize;
 use crate::TextTone;
 use crate::TextVariant;
+use crate::base::edge_scroll;
 use crate::base::scrollers_around;
 use crate::color;
 use crate::components::shadow;
@@ -194,24 +195,6 @@ fn shifts(rows: &[Extent], order: &[usize], gap: Pixels) -> Vec<Pixels> {
         top += rows[row].height + gap;
     }
     shifts
-}
-
-/// How far the area around the list is scrolled in a frame, for a pointer at `y` in it: faster
-/// the nearer it is to the edge, within `edge` of it.
-fn edge_scroll(y: Pixels, view: Bounds<Pixels>, edge: Pixels, fastest: Pixels) -> Pixels {
-    // Two edges closer together than that leave a middle where nothing scrolls.
-    let edge = edge.min(view.size.height / 3.0);
-    if edge <= px(0.0) {
-        return px(0.0);
-    }
-    let speed = |past: Pixels| fastest * (past / edge).min(1.0);
-    if y < view.top() + edge {
-        -speed(view.top() + edge - y)
-    } else if y > view.bottom() - edge {
-        speed(y - view.bottom() + edge)
-    } else {
-        px(0.0)
-    }
 }
 
 /// A row that is held by its handle.
@@ -610,7 +593,9 @@ impl RenderOnce for SortableList {
                             return went != bounds.top();
                         };
                         let at = scroller.offset();
-                        let by = edge_scroll(drag.pointer, scroller.bounds(), edge, fastest);
+                        let view = scroller.bounds();
+                        let by =
+                            edge_scroll(drag.pointer, view.top()..view.bottom(), edge, fastest);
                         let most = scroller.max_offset().y.max(px(0.0));
                         let next = (at.y - by).clamp(-most, px(0.0));
                         scroller.set_offset(point(at.x, next));
@@ -690,9 +675,9 @@ impl RenderOnce for SortableList {
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::{Bounds, Pixels, point, px, size};
+    use gpui_kit::{Pixels, px};
 
-    use super::{Extent, drop_place, edge_scroll, next_place, reordered, shifts};
+    use super::{Extent, drop_place, next_place, reordered, shifts};
 
     fn rows(heights: &[f32]) -> Vec<Extent> {
         let mut top = px(0.0);
@@ -740,15 +725,5 @@ mod tests {
         let shift = |order: &[usize]| -> Vec<Pixels> { shifts(&rows, order, px(8.0)) };
         assert_eq!(shift(&[0, 1, 2]), [px(0.0); 3]);
         assert_eq!(shift(&[1, 0, 2]), [px(68.0), px(-48.0), px(0.0)]);
-    }
-
-    #[test]
-    fn an_area_scrolls_only_near_its_edges() {
-        let view = Bounds::new(point(px(0.0), px(100.0)), size(px(200.0), px(300.0)));
-        let by = |y: f32| edge_scroll(px(y), view, px(48.0), px(12.0));
-        assert_eq!(by(250.0), px(0.0));
-        assert_eq!(by(100.0), px(-12.0));
-        assert_eq!(by(376.0), px(6.0));
-        assert_eq!(by(900.0), px(12.0));
     }
 }

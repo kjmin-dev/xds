@@ -4524,6 +4524,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let jumpToLatest: String
     public let model: String
     public let moreActions: String
+    public let moveColumn: String
     public let moveDown: String
     public let moveUp: String
     public let navigation: String
@@ -4622,6 +4623,7 @@ public struct LabelPreset: Sendable, Equatable {
         jumpToLatest: String,
         model: String,
         moreActions: String,
+        moveColumn: String,
         moveDown: String,
         moveUp: String,
         navigation: String,
@@ -4719,6 +4721,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.jumpToLatest = jumpToLatest
         self.model = model
         self.moreActions = moreActions
+        self.moveColumn = moveColumn
         self.moveDown = moveDown
         self.moveUp = moveUp
         self.navigation = navigation
@@ -4848,6 +4851,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "الانتقال إلى الأحدث",
                 model: "النموذج",
                 moreActions: "مزيد من الإجراءات",
+                moveColumn: "نقل العمود",
                 moveDown: "نقل لأسفل",
                 moveUp: "نقل لأعلى",
                 navigation: "التنقل",
@@ -4947,6 +4951,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Zum Neuesten",
                 model: "Modell",
                 moreActions: "Weitere Aktionen",
+                moveColumn: "Spalte verschieben",
                 moveDown: "Nach unten",
                 moveUp: "Nach oben",
                 navigation: "Navigation",
@@ -5046,6 +5051,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Jump to latest",
                 model: "Model",
                 moreActions: "More actions",
+                moveColumn: "Move column",
                 moveDown: "Move down",
                 moveUp: "Move up",
                 navigation: "Navigation",
@@ -5145,6 +5151,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Ir al final",
                 model: "Modelo",
                 moreActions: "Más acciones",
+                moveColumn: "Mover columna",
                 moveDown: "Bajar",
                 moveUp: "Subir",
                 navigation: "Navegación",
@@ -5244,6 +5251,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Aller au plus récent",
                 model: "Modèle",
                 moreActions: "Plus d'actions",
+                moveColumn: "Déplacer la colonne",
                 moveDown: "Descendre",
                 moveUp: "Monter",
                 navigation: "Navigation",
@@ -5343,6 +5351,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "最新へ移動",
                 model: "モデル",
                 moreActions: "その他の操作",
+                moveColumn: "列を移動",
                 moveDown: "下へ移動",
                 moveUp: "上へ移動",
                 navigation: "ナビゲーション",
@@ -5442,6 +5451,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "최신으로 이동",
                 model: "모델",
                 moreActions: "추가 작업",
+                moveColumn: "열 이동",
                 moveDown: "아래로 이동",
                 moveUp: "위로 이동",
                 navigation: "탐색",
@@ -5541,6 +5551,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "跳至最新",
                 model: "模型",
                 moreActions: "更多操作",
+                moveColumn: "移动列",
                 moveDown: "下移",
                 moveUp: "上移",
                 navigation: "导航",

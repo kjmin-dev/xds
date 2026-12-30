@@ -61,7 +61,7 @@ pub use crate::overlays::{
 pub use crate::pagination::{Entry, clamp_page, entries};
 pub use crate::pinned::{PinEdge, Pinned, pinned};
 pub use crate::popover::{AnchoredPopover, AnchoredPopoverState};
-pub use crate::scroll_area::{scroll_keys, scrolling};
+pub use crate::scroll_area::{edge_scroll, scroll_keys, scrolling};
 pub use crate::selectable_text::SelectableText;
 pub use crate::srgb::{Hsv, normalized};
 pub use crate::step_count::{step_count, step_progress};

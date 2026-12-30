@@ -327,6 +327,14 @@ pub struct TableProps {
     pub hidden_columns: Prop<Option<Vec<SharedString>>>,
     /// Label for the column visibility toggle control.
     pub columns_label: Prop<Option<SharedString>>,
+    /// Puts a grip in each header that moves its column among the others: it is dragged, or moved
+    /// with the arrow keys.
+    pub reorderable_columns: Prop<Option<bool>>,
+    /// The ids of the columns, in the order they are shown. One that it does not name comes after
+    /// those it does. The cells of a row stay in the order of `columns`.
+    pub column_order: Prop<Option<Vec<SharedString>>>,
+    /// What a screen reader calls a column's grip.
+    pub move_column_label: Prop<Option<SharedString>>,
     /// Column key used to group rows under shared group headers.
     pub group_by: Prop<Option<SharedString>>,
     /// Lets a person edit the cells of every column that does not say otherwise itself.
@@ -356,6 +364,8 @@ pub enum TableEvent {
     FiltersChange(Vec<TableFilter>),
     /// The user toggled column visibility: the keys of the hidden columns.
     HiddenColumnsChange(Vec<SharedString>),
+    /// The user moved a column: the ids of all columns in their new order.
+    ColumnOrderChange(Vec<SharedString>),
     /// The user committed an inline edit on a cell.
     CellEdit(TableCellEdit),
     /// The user pressed a row of a table with `pressableRows`: its id.
@@ -370,11 +380,12 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
     let held_expanded_rows = controlled(props.expanded_rows);
     let held_filters = controlled(props.filters);
     let held_hidden_columns = controlled(props.hidden_columns);
+    let held_column_order = controlled(props.column_order);
     // An edit the app takes changes the rows, while the next cell is open already.
-    let editing = c::CellEditing::new();
+    let kept = c::TableKept::new();
     dynamic(move || {
         let mut it = c::Table::new(props.columns.get(), props.rows.get());
-        it.editing = Some(editing);
+        it.kept = Some(kept);
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -447,6 +458,15 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         if let Some(value) = props.columns_label.get() {
             it = it.columns_label(value);
         }
+        if let Some(value) = props.reorderable_columns.get() {
+            it = it.reorderable_columns(value);
+        }
+        if let Some(value) = held_column_order.get() {
+            it = it.column_order(value);
+        }
+        if let Some(value) = props.move_column_label.get() {
+            it = it.move_column_label(value);
+        }
         if let Some(value) = props.group_by.get() {
             it = it.group_by(value);
         }
@@ -476,6 +496,10 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         it = it.on_hidden_columns_change(move |value| {
             held_hidden_columns.said(Some(value.clone()));
             cx.emit(TableEvent::HiddenColumnsChange(value));
+        });
+        it = it.on_column_order_change(move |value| {
+            held_column_order.said(Some(value.clone()));
+            cx.emit(TableEvent::ColumnOrderChange(value));
         });
         it = it.on_cell_edit(move |value| cx.emit(TableEvent::CellEdit(value)));
         if props.pressable_rows.get() == Some(true) {

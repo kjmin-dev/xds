@@ -122,6 +122,7 @@ export {
 } from "./button-variants.ts";
 export { ClearControl, useClearStyles } from "./clear-control.tsx";
 export { useDefaults } from "./defaults.ts";
+export { edgeScroll, scrollStep } from "./edgeScroll.ts";
 export { EntryField } from "./entry-field.tsx";
 export { extent } from "./extent.ts";
 export { foldText } from "./foldText.ts";

@@ -106,6 +106,7 @@ pub(super) fn render() -> AnyElement {
         .map(|cells| TableRow::new(cells[0], cells)),
     )
     .label("Services")
+    .reorderable_columns(true)
     .on_row_press(|_| {})
     .render_cell(|cell| {
         if cell.column == "state" {

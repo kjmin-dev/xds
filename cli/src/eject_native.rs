@@ -507,6 +507,11 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "swift/ui/Sources/AcmeUI/Internal/PanRegion.swift",
         "PanRegion.swift",
     ),
+    (
+        "EdgeScroller",
+        "swift/ui/Sources/AcmeUI/Internal/EdgeScroller.swift",
+        "EdgeScroller.swift",
+    ),
 ];
 
 /// Swift types that stay in `XdsUI`: option enums referenced by `XdsComponentDefaults` and shared

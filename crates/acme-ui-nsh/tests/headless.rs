@@ -38,6 +38,9 @@ mod charts;
 /// the app makes.
 #[path = "headless/choices.rs"]
 mod choices;
+/// The columns of a table that a person puts in order.
+#[path = "headless/columns.rs"]
+mod columns;
 /// What a person enters in a field of a set form: a code, a number.
 #[path = "headless/entry.rs"]
 mod entry;

@@ -664,7 +664,7 @@ fn scroller(app: &Headless, horizontal: bool) -> Option<String> {
 }
 
 /// The view that scrolls sideways.
-fn across(app: &Headless) -> Option<String> {
+pub(super) fn across(app: &Headless) -> Option<String> {
     scroller(app, true)
 }
 

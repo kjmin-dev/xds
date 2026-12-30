@@ -1,8 +1,17 @@
 // What a Table does with the flags of its columns, and with the text of a cell that is edited.
 
-import { describe, expect, test } from "@jest/globals";
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
-import { Badge, Button, Table, type TableCellEdit, type TableColumn } from "../src/index.ts";
+import { AccessibilityInfo, I18nManager, Platform, View } from "react-native";
+import { State } from "react-native-gesture-handler";
+import {
+  Badge,
+  Button,
+  Table,
+  type TableCellEdit,
+  type TableColumn,
+  type TableProps,
+} from "../src/index.ts";
 import { DEFAULT_LABELS } from "../src/labels.ts";
 import { show } from "./said.tsx";
 
@@ -236,5 +245,219 @@ describe("a row is pressed", () => {
       false,
     );
     expect(pressed).toEqual([]);
+  });
+});
+
+// behavior: Table.movesColumns
+describe("a column is put in order by the grip in its header", () => {
+  const planets: TableColumn[] = [
+    { key: "name", label: "Name", sortable: true },
+    { key: "kind", label: "Kind" },
+    { key: "moons", label: "Moons", align: "end" },
+    { key: "year", label: "Year", align: "end" },
+  ];
+  const jupiter = [{ id: "jupiter", cells: ["Jupiter", "Gas", "95", "12"] }];
+
+  const shown = async (props: Partial<TableProps> = {}) => {
+    const orders: string[][] = [];
+    const sorts: string[] = [];
+    await show(
+      <Table
+        label="Planets"
+        columns={planets}
+        rows={jupiter}
+        reorderableColumns
+        onColumnOrderChange={(keys) => orders.push(keys)}
+        onSortChange={({ column }) => sorts.push(column)}
+        {...props}
+      />,
+      DEFAULT_LABELS,
+    );
+    return { orders, sorts };
+  };
+  const grip = (column: string) => screen.getByLabelText(`Move column: ${column}`);
+  /** The columns by their grips, and the texts of the one row, both as they are shown. */
+  const columnsShown = () => named(/^Move column: /).map((name) => name.slice(13));
+  const cellsShown = () =>
+    screen
+      .queryAllByText(/^(Jupiter|Gas|95|12)$/)
+      .map(({ children: [text] }) => (typeof text === "string" ? text : ""));
+
+  type Host = ReturnType<typeof grip>;
+  /** Lays the headers out, each 100 wide, from the leading edge of a table 390 wide. */
+  const layOut = async () => {
+    for (const column of columnsShown()) {
+      let header: Host | null = grip(column);
+      while (header && header.props.role !== "columnheader") header = header.parent;
+      if (!header) throw new Error(`no header holds the grip of ${column}`);
+      await fireEvent(header, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 36 } },
+      });
+    }
+  };
+  /** A finger on the grip of a column, as the native recognizer tells of it. */
+  const finger = (column: string) => {
+    let host: Host | null = grip(column);
+    while (host && !host.props.handlerTags) host = host.parent;
+    if (!host) throw new Error(`nothing hears a finger on the grip of ${column}`);
+    const [handlerTag] = host.props.handlerTags as number[];
+    const send = (event: string, state: number, x: number, oldState?: number) =>
+      act(async () => {
+        const handlerData = { absoluteX: x, absoluteY: 20, x, y: 20, translationX: 0 };
+        host.props[event]({
+          nativeEvent: { state, oldState, handlerTag, handlerData },
+          state,
+          oldState,
+          handlerTag,
+          handlerData,
+        });
+      });
+    return {
+      down: async () => {
+        await send("onGestureHandlerStateChange", State.BEGAN, 10, State.UNDETERMINED);
+        await send("onGestureHandlerStateChange", State.ACTIVE, 10, State.BEGAN);
+      },
+      move: (x: number) => send("onGestureHandlerEvent", State.ACTIVE, x),
+      up: (x: number) => send("onGestureHandlerStateChange", State.END, x, State.ACTIVE),
+      cancel: (x: number) => send("onGestureHandlerStateChange", State.CANCELLED, x, State.ACTIVE),
+    };
+  };
+
+  const { isRTL } = I18nManager;
+  afterEach(() => {
+    I18nManager.isRTL = isRTL;
+    jest.restoreAllMocks();
+  });
+
+  test.each([false, true])("which a finger drags, right to left: %s", async (rtl) => {
+    I18nManager.isRTL = rtl;
+    // Counted from the edge the line starts at.
+    const at = (x: number) => (rtl ? 390 - x : x);
+    const { orders, sorts } = await shown();
+    await layOut();
+    expect(columnsShown()).toEqual(["Name", "Kind", "Moons", "Year"]);
+    const first = finger("Name");
+    await first.down();
+    await first.move(at(140));
+    await first.move(at(160));
+    await first.move(at(255));
+    expect(orders).toEqual([]);
+    await first.up(at(255));
+    // Once, however many columns it went past.
+    expect(orders).toEqual([["kind", "moons", "name", "year"]]);
+    expect(columnsShown()).toEqual(["Kind", "Moons", "Name", "Year"]);
+    // The cells go with their column, and the header that was dragged is not pressed.
+    expect(cellsShown()).toEqual(["Gas", "95", "Jupiter", "12"]);
+    expect(sorts).toEqual([]);
+
+    const last = finger("Year");
+    await last.down();
+    await last.move(at(20));
+    await last.up(at(20));
+    expect(orders).toEqual([orders[0], ["year", "kind", "moons", "name"]]);
+  });
+
+  test("and not where the drag is given up, or ends where it began", async () => {
+    const { orders } = await shown();
+    await layOut();
+    const kind = finger("Kind");
+    await kind.down();
+    await kind.move(260);
+    await kind.cancel(260);
+    await kind.down();
+    await kind.move(260);
+    await kind.move(180);
+    await kind.up(180);
+    expect(orders).toEqual([]);
+    expect(columnsShown()).toEqual(["Name", "Kind", "Moons", "Year"]);
+  });
+
+  test("near the edge of a table that scrolls sideways, which goes on under the finger", async () => {
+    const views = View.prototype as unknown as Record<string, unknown>;
+    const before = { rect: views.getBoundingClientRect, first: views.firstElementChild };
+    const scrolls: number[] = [];
+    const rect = (x: number, width: number) => ({ x, y: 0, width, height: 36 });
+    const strip = {
+      scrollTo: ({ x }: { x: number }) => scrolls.push(x),
+      getBoundingClientRect: () => rect(0, 200),
+    };
+    // The table shows 200 of its columns' 400: each asks for 100.
+    Object.defineProperties(views, {
+      parentElement: { configurable: true, get: () => strip },
+      firstElementChild: {
+        configurable: true,
+        get: () => ({ getBoundingClientRect: () => rect(0, 0) }),
+      },
+      lastElementChild: {
+        configurable: true,
+        get: () => ({
+          children: planets.map(() => ({ getBoundingClientRect: () => rect(0, 100) })),
+        }),
+      },
+    });
+    views.getBoundingClientRect = () => rect(0, 200);
+    try {
+      const { orders } = await shown();
+      await layOut();
+      views.getBoundingClientRect = () => rect(0, 400);
+      const name = finger("Name");
+      await name.down();
+      await name.move(199);
+      await act(async () => jest.advanceTimersByTime(16 * 60));
+      // No further than its end.
+      expect(scrolls.at(-1)).toBe(200);
+      await name.up(199);
+      expect(orders).toEqual([["kind", "moons", "year", "name"]]);
+    } finally {
+      views.getBoundingClientRect = before.rect;
+      for (const name of ["parentElement", "firstElementChild", "lastElementChild"])
+        delete views[name];
+    }
+  });
+
+  test("which a screen reader has as a slider from the first place to the last", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockReturnValue();
+    const { orders } = await shown({ hiddenColumns: ["kind"] });
+    const place = () => {
+      const { props } = grip("Name");
+      expect(props.accessibilityRole).toBe("adjustable");
+      return props.accessibilityValue;
+    };
+    const text = (now: number) => (Platform.OS === "ios" ? { text: `${now} / 3` } : {});
+    expect(place()).toEqual({ min: 1, max: 3, now: 1, ...text(1) });
+    const adjust = (actionName: string) =>
+      fireEvent(grip("Name"), "accessibilityAction", { nativeEvent: { actionName } });
+    // There is nowhere to go before the first place.
+    await adjust("decrement");
+    expect(orders).toEqual([]);
+    await adjust("increment");
+    // The hidden column keeps its place, as the visible ones pass it.
+    expect(orders).toEqual([["moons", "kind", "name", "year"]]);
+    expect(place()).toEqual({ min: 1, max: 3, now: 2, ...text(2) });
+    expect(focus).toHaveBeenCalledTimes(1);
+    await adjust("decrement");
+    expect(orders.at(-1)).toEqual(["name", "kind", "moons", "year"]);
+  });
+
+  test("into the order the app gives, where it gives one", async () => {
+    const { orders } = await shown({ columnOrder: ["moons", "name"], moveColumnLabel: "Shift" });
+    expect(named(/^Shift: /)).toEqual([
+      "Shift: Moons",
+      "Shift: Name",
+      "Shift: Kind",
+      "Shift: Year",
+    ]);
+    expect(cellsShown()).toEqual(["95", "Jupiter", "Gas", "12"]);
+    await fireEvent(screen.getByLabelText("Shift: Moons"), "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    expect(orders).toEqual([["name", "moons", "kind", "year"]]);
+    // The app has not taken it.
+    expect(cellsShown()).toEqual(["95", "Jupiter", "Gas", "12"]);
+  });
+
+  test("and stays as it was without one", async () => {
+    await shown({ reorderableColumns: false });
+    expect(named(/^Move column/)).toEqual([]);
   });
 });

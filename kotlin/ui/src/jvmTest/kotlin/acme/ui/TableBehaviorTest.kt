@@ -17,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -50,6 +52,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -569,5 +572,203 @@ class TableBehaviorTest {
         }
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).assertCountEquals(2)
         onAllNodes(hasContentDescription("Edit cell", substring = true)).assertCountEquals(2)
+    }
+
+    private val planets = listOf(
+        TableColumn("name", "Name", sortable = true),
+        TableColumn("kind", "Kind"),
+        TableColumn("moons", "Moons", end = true),
+        TableColumn("year", "Year", end = true),
+    )
+    private val jupiter = listOf(TableRow("jupiter", listOf("Jupiter", "Gas", "95", "12")))
+
+    private fun ComposeUiTest.grip(column: String) = onNodeWithContentDescription("Move column: $column", substring = true)
+
+    /** The columns by the places of their grips, from the edge the line starts at. */
+    private fun ComposeUiTest.order(direction: LayoutDirection = LayoutDirection.Ltr): List<String> =
+        onAllNodes(hasContentDescription("Move column: ", substring = true)).fetchSemanticsNodes()
+            .sortedBy { if (direction == LayoutDirection.Ltr) it.positionInRoot.x else -it.positionInRoot.x }
+            .map { it.config[SemanticsProperties.ContentDescription].first().removePrefix("Move column: ") }
+
+    /** The texts of the one row, in the order they are shown. */
+    private fun ComposeUiTest.cells(direction: LayoutDirection = LayoutDirection.Ltr): List<String> =
+        jupiter[0].cells.sortedBy { cell -> text(cell).left.let { if (direction == LayoutDirection.Ltr) it else -it } }
+
+    // behavior: Table.movesColumns
+    @Test
+    fun aColumnIsDraggedByItsGripToAPlaceAmongTheOthers() {
+        for (direction in LayoutDirection.entries) runComposeUiTest {
+            val orders = mutableListOf<List<String>>()
+            val ltr = direction == LayoutDirection.Ltr
+            show(direction) {
+                Table(
+                    "Planets", planets, jupiter, Modifier.width(800.dp), reorderableColumns = true,
+                    onColumnOrderChange = { orders += it }, onSortChange = { error("a grip sorts nothing: $it") },
+                )
+            }
+            assertEquals(listOf("Name", "Kind", "Moons", "Year"), order(direction))
+            fun drag(column: String, over: String, share: Float) {
+                val from = grip(column).place()
+                val (start, end) = grip(over).place().let { if (ltr) it.left to header(over, direction) else it.right to header(over, direction) }
+                grip(column).performTouchInput {
+                    down(center)
+                    // A finger that strays up and down still moves the column.
+                    moveBy(Offset(0f, 30f))
+                    moveTo(Offset(start + (end - start) * share - from.left, 60f))
+                }
+            }
+            drag("Name", over = "Moons", share = 0.8f)
+            assertEquals(emptyList(), orders)
+            grip("Name").performTouchInput { up() }
+            waitForIdle()
+            // Once, however many columns it went past.
+            assertEquals(listOf(listOf("kind", "moons", "name", "year")), orders)
+            assertEquals(listOf("Kind", "Moons", "Name", "Year"), order(direction))
+            // The cells go with their column.
+            assertEquals(listOf("Gas", "95", "Jupiter", "12"), cells(direction))
+            drag("Year", over = "Kind", share = 0.2f)
+            grip("Year").performTouchInput { up() }
+            waitForIdle()
+            assertEquals(listOf("year", "kind", "moons", "name"), orders.last())
+        }
+    }
+
+    /** Where the header of a column ends: at the grip of the next one, or with the table. */
+    private fun ComposeUiTest.header(column: String, direction: LayoutDirection): Float {
+        val next = order(direction).let { it.getOrNull(it.indexOf(column) + 1) }
+        val ltr = direction == LayoutDirection.Ltr
+        // With so many columns each takes the room its texts leave, and a grip is at its start.
+        return if (next == null) (if (ltr) 800f else 0f) else grip(next).place().let { if (ltr) it.left else it.right }
+    }
+
+    // behavior: Table.movesColumns
+    @Test
+    fun aDragThatIsGivenUpMovesNothingAndOneThatEndsWhereItBegan() = runComposeUiTest {
+        show {
+            Table(
+                "Planets", planets, jupiter, Modifier.width(800.dp), reorderableColumns = true,
+                onColumnOrderChange = { error("nothing was moved to $it") },
+            )
+        }
+        // To the end of the table, which has nothing to scroll there.
+        fun lift() = grip("Kind").run {
+            val from = place().left
+            performTouchInput {
+                down(center)
+                moveTo(Offset(790f - from, 10f))
+            }
+        }
+        lift()
+        waitForIdle()
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        grip("Kind").performTouchInput { up() }
+        lift()
+        grip("Kind").performTouchInput { cancel() }
+        lift()
+        waitForIdle()
+        grip("Kind").performTouchInput {
+            moveTo(center)
+            up()
+        }
+        waitForIdle()
+        assertEquals(listOf("Name", "Kind", "Moons", "Year"), order())
+    }
+
+    // behavior: Table.movesColumns
+    @Test
+    fun aDragNearTheEdgeOfATableThatScrollsSidewaysTakesItAlong() {
+        for (sticky in listOf(false, true)) runComposeUiTest {
+            val orders = mutableListOf<List<String>>()
+            val wide = planets.map { TableColumn(it.key, it.label, minWidth = 150.dp) }
+            show {
+                Table(
+                    "Planets", wide, jupiter, Modifier.width(400.dp), stickyFirstColumn = sticky, reorderableColumns = true,
+                    onColumnOrderChange = { orders += it },
+                )
+            }
+            val year = grip("Year").place().left
+            grip("Kind").performTouchInput {
+                down(center)
+                // Past the slop, still far from the edge: neither the drag nor the table scrolls.
+                moveBy(Offset(60f, 0f))
+            }
+            waitForIdle()
+            assertEquals(year, grip("Year").place().left)
+            val from = grip("Kind").place().left
+            grip("Kind").performTouchInput { moveTo(Offset(396f - from, 10f)) }
+            waitForIdle()
+            // To its end, where the last column ends with the table.
+            assertEquals(year - 200f, grip("Year").place().left, 1f)
+            val now = grip("Kind").place().left
+            grip("Kind").performTouchInput {
+                moveTo(Offset(396f - now, 10f))
+                up()
+            }
+            waitForIdle()
+            assertEquals(listOf(listOf("name", "moons", "year", "kind")), orders, "sticky $sticky")
+        }
+    }
+
+    // behavior: Table.movesColumns
+    @Test
+    fun theArrowKeysMoveAColumnAndTheFocusStaysOnItsGrip() {
+        for (sticky in listOf(false, true)) for (direction in LayoutDirection.entries) runComposeUiTest {
+            var given by mutableStateOf(listOf("moons", "name"))
+            val orders = mutableListOf<List<String>>()
+            show(direction) {
+                Table(
+                    "Planets", planets, jupiter, Modifier.width(if (sticky) 200.dp else 800.dp), stickyFirstColumn = sticky,
+                    reorderableColumns = true, columnOrder = given, onColumnOrderChange = { orders += it; given = it },
+                )
+            }
+            // The columns that the order does not name come after those it does.
+            assertEquals(listOf("Moons", "Name", "Kind", "Year"), order(direction))
+            val (forward, back) =
+                if (direction == LayoutDirection.Ltr) Key.DirectionRight to Key.DirectionLeft else Key.DirectionLeft to Key.DirectionRight
+            grip("Moons").performSemanticsAction(SemanticsActions.RequestFocus)
+            fun press(key: Key, vararg order: String) {
+                grip("Moons").performKeyInput { pressKey(key) }
+                waitForIdle()
+                assertEquals(order.toList(), orders.last())
+                grip("Moons").assertIsFocused()
+            }
+            press(forward, "name", "moons", "kind", "year")
+            press(Key.MoveEnd, "name", "kind", "year", "moons")
+            // There is nowhere to go from the end.
+            press(forward, "name", "kind", "year", "moons")
+            assertEquals(2, orders.size)
+            press(back, "name", "kind", "moons", "year")
+            press(Key.MoveHome, "moons", "name", "kind", "year")
+        }
+    }
+
+    // behavior: Table.movesColumns
+    @Test
+    fun aScreenReaderHasAGripAsASliderFromTheFirstPlaceToTheLast() = runComposeUiTest {
+        val orders = mutableListOf<List<String>>()
+        show {
+            Table(
+                "Planets", planets, jupiter, Modifier.width(800.dp), hiddenColumns = listOf("kind", "year"),
+                reorderableColumns = true, onColumnOrderChange = { orders += it },
+            )
+        }
+        fun place() = grip("Name").fetchSemanticsNode().config.let {
+            it[SemanticsProperties.ProgressBarRangeInfo] to it[SemanticsProperties.StateDescription]
+        }
+        assertEquals(ProgressBarRangeInfo(1f, 1f..2f, 0) to "1 / 2", place())
+        // Android asks for a twentieth of a range of one step.
+        fun adjust(by: Float) {
+            val now = place().first.current
+            grip("Name").performSemanticsAction(SemanticsActions.SetProgress) { it(now + by) }
+            waitForIdle()
+        }
+        adjust(-0.05f)
+        assertEquals(emptyList(), orders)
+        adjust(0.05f)
+        // The hidden columns keep their places, as the visible ones pass them.
+        assertEquals(listOf(listOf("moons", "kind", "name", "year")), orders)
+        assertEquals(ProgressBarRangeInfo(2f, 1f..2f, 0) to "2 / 2", place())
+        adjust(-0.05f)
+        assertEquals(listOf("name", "kind", "moons", "year"), orders.last())
     }
 }

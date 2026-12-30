@@ -9,7 +9,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,15 +22,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -38,16 +45,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -57,22 +74,34 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -85,9 +114,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.offset
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -158,6 +189,59 @@ internal fun nextSort(sort: TableSort?, column: String): TableSort = TableSort(
 
 /** Whether the table edits the cells of a column: never those the app draws. */
 private fun TableColumn.isEdited(table: Boolean) = !custom && (editable ?: table)
+
+/** The columns in the order a person gave them, those that [order] does not name after the rest. */
+private fun orderedTableColumns(columns: List<TableColumn>, order: List<String>): List<IndexedValue<TableColumn>> {
+    val places = order.withIndex().associate { (place, key) -> key to place }
+    // A sort keeps those of one place, which are the columns without one, as they were.
+    return columns.withIndex().sortedBy { places[it.value.key] ?: order.size }
+}
+
+/** The columns that are not [hidden] in the order they are shown, each with the index of its cell in a row. */
+internal fun visibleTableColumns(
+    columns: List<TableColumn>,
+    hidden: Collection<String>,
+    order: List<String>,
+): List<IndexedValue<TableColumn>> = orderedTableColumns(columns, order).filter { it.value.key !in hidden }
+
+/**
+ * The keys of all columns once the visible one at the place [from] has moved to the place [to]
+ * among the visible ones. A hidden column keeps its place.
+ */
+internal fun moveTableColumn(
+    columns: List<TableColumn>,
+    hidden: Collection<String>,
+    order: List<String>,
+    from: Int,
+    to: Int,
+): List<String> {
+    val keys = visibleTableColumns(columns, hidden, order).map { it.value.key }.toMutableList()
+    keys.add(to, keys.removeAt(from))
+    val moved = keys.iterator()
+    return orderedTableColumns(columns, order).map { if (it.value.key in hidden) it.value.key else moved.next() }
+}
+
+/** Where a header lies along its row, from the leading edge of what the table shows. */
+internal class HeaderSpan(val start: Int, val size: Int)
+
+/**
+ * Where the headers of these [widths] lie. [leading] is the width of the cells before them, and
+ * [scrolled] how far the table is scrolled from its leading edge, where a [pinned] first column
+ * stays.
+ */
+internal fun headerSpans(widths: List<Int>, leading: Int, scrolled: Int, pinned: Boolean): List<HeaderSpan> {
+    var next = leading
+    return widths.mapIndexed { index, size ->
+        HeaderSpan(if (pinned && index == 0) next else next - scrolled, size).also { next += size }
+    }
+}
+
+/**
+ * The place a column has once its header is let go with the finger or the pointer at [at]: after
+ * each of the others whose middle it is past.
+ */
+internal fun tableDropPlace(headers: List<HeaderSpan>, from: Int, at: Float): Int =
+    headers.withIndex().count { (index, header) -> index != from && at > header.start + header.size / 2f }
 
 /** What a column's texts ask of its width: see [columnWidths]. */
 internal class ColumnNeed(
@@ -302,17 +386,20 @@ private fun StickyHeader(header: @Composable () -> Unit, rows: @Composable () ->
 /**
  * The cells of a row: `first`, the first column and what comes before it, and the `others`.
  * With `scroll`, how far the table is scrolled sideways, `first` stays at the leading edge and
- * the others are cut off beside it, for the reasons [StickyHeader] cuts off the rows.
+ * the others are cut off beside it, for the reasons [StickyHeader] cuts off the rows. With
+ * `level` a cell that fills the height is as high as the row.
  */
 @Composable
 private fun TableCells(
     scroll: ScrollState?,
     modifier: Modifier,
+    level: Boolean = false,
     first: @Composable RowScope.() -> Unit,
     others: @Composable RowScope.() -> Unit,
 ) {
     if (scroll == null) {
-        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val height = if (level) Modifier.height(IntrinsicSize.Min) else Modifier
+        Row(modifier.fillMaxWidth().then(height), verticalAlignment = Alignment.CenterVertically) {
             first()
             others()
         }
@@ -324,9 +411,13 @@ private fun TableCells(
             Row(verticalAlignment = Alignment.CenterVertically, content = others)
         },
         modifier.fillMaxWidth(),
-    ) { (firstPart, othersPart), constraints ->
-        val lead = firstPart.measure(Constraints())
-        val rest = othersPart.measure(Constraints())
+    ) { parts, constraints ->
+        val cells = if (level) {
+            Constraints.fixedHeight(parts.maxOf { it.minIntrinsicHeight(Constraints.Infinity) })
+        } else {
+            Constraints()
+        }
+        val (lead, rest) = parts.map { it.measure(cells) }
         val height = maxOf(lead.height, rest.height)
         layout(constraints.constrainWidth(lead.width + rest.width), height) {
             val by = scroll.value.coerceIn(0, rest.width)
@@ -367,6 +458,14 @@ private sealed interface TableDisplayItem {
  * @param stickyFirstColumn Keeps the first column, with the checkbox and the expand button before
  *   it, at the leading edge while the table scrolls sideways. Where they would take more than two
  *   thirds of the table they scroll with the rest, which would have no room to be read in.
+ * @param reorderableColumns Puts a grip in each header that moves its column among the others: it is
+ *   dragged, or moved with the arrow keys.
+ * @param columnOrder The columns by key, in the order they are shown. One that it does not name
+ *   comes after those it does. The cells of a row stay in the order of [columns]. Without it the
+ *   table keeps the order itself.
+ * @param onColumnOrderChange Called with the keys of all columns in their new order, once for each
+ *   move.
+ * @param moveColumnLabel Names the grips, before the name of their column.
  * @param onCellEdit Called with the text of an edited cell on Enter, once the person leaves it, or
  *   before another cell opens. Escape leaves the cell as it was.
  * @param renderCell Draws the cells of each column that is `custom`. It may hold controls: a press
@@ -409,6 +508,10 @@ fun Table(
     hiddenColumns: List<String>? = null,
     onHiddenColumnsChange: ((List<String>) -> Unit)? = null,
     columnsLabel: String = LocalLabels.current.columns,
+    reorderableColumns: Boolean = false,
+    columnOrder: List<String>? = null,
+    onColumnOrderChange: ((List<String>) -> Unit)? = null,
+    moveColumnLabel: String = LocalLabels.current.moveColumn,
     groupBy: String? = null,
     editable: Boolean = false,
     onCellEdit: ((TableCellEdit) -> Unit)? = null,
@@ -422,6 +525,7 @@ fun Table(
     var internalExpandedRows by remember { mutableStateOf(emptyList<String>()) }
     var internalFilters by remember { mutableStateOf(emptyList<TableFilter>()) }
     var internalHiddenColumns by remember { mutableStateOf(emptyList<String>()) }
+    var internalColumnOrder by remember { mutableStateOf(emptyList<String>()) }
     var columnMenuOpen by remember { mutableStateOf(false) }
     var editingCell by remember { mutableStateOf<Pair<String, String>?>(null) }
     var editingValue by remember { mutableStateOf("") }
@@ -433,8 +537,10 @@ fun Table(
     val activeHiddenColumns = hiddenColumns ?: internalHiddenColumns
     val hiddenSet = remember(activeHiddenColumns) { activeHiddenColumns.toSet() }
 
-    val visibleColumns = remember(columns, hiddenSet) {
-        columns.withIndex().filter { it.value.key !in hiddenSet }
+    val activeColumnOrder = columnOrder ?: internalColumnOrder
+
+    val visibleColumns = remember(columns, hiddenSet, activeColumnOrder) {
+        visibleTableColumns(columns, hiddenSet, activeColumnOrder)
     }
     fun canFilter(column: TableColumn) = column.filterable ?: filterable
     // A press on a cell the table edits opens it, so one of others is left to press the row by.
@@ -500,19 +606,24 @@ fun Table(
     val endCellWords = rememberWordWidths(endCellStyle)
     val headerWords = rememberWordWidths(Typography.label.resolved(colors.tableHeaderText))
     val cellPadding = with(density) { Space.s3.roundToPx() * 2 }
+    // The grip takes the place of the padding before the text.
+    val gripRoom = if (reorderableColumns) with(density) { GripWidth.roundToPx() - Space.s3.roundToPx() } else 0
     val arrowRoom = with(density) { Space.s1.roundToPx() + sizes.iconXs.roundToPx() }
     val filterRoom = with(density) { Space.s16.roundToPx() + Space.s2.roundToPx() * 2 }
     val needs = remember(
-        visibleColumns, visibleRows, cellWords, endCellWords, headerWords, cellPadding, arrowRoom, filterRoom, filterable,
+        visibleColumns, visibleRows, cellWords, endCellWords, headerWords, cellPadding, arrowRoom, gripRoom, filterRoom,
+        filterable,
     ) {
         visibleColumns.map { (origIndex, column) ->
             val texts = visibleRows.asSequence().map { it.cells.getOrElse(origIndex) { "" } }
             val (length, width) = (if (column.end) endCellWords else cellWords).longest(texts)
             // A header is one line, with the arrow of a sortable one.
-            val header = headerWords.width(column.label) + if (column.sortable) arrowRoom else 0
+            val header = headerWords.width(column.label) + gripRoom + if (column.sortable) arrowRoom else 0
+            // The grip is about as wide as three characters more.
+            val headerLength = column.label.length + (if (column.sortable) 2 else 0) + if (reorderableColumns) 3 else 0
             val filter = if (canFilter(column)) filterRoom else 0
             ColumnNeed(
-                weight = (maxOf(length, column.label.length + if (column.sortable) 2 else 0) + 4).toFloat(),
+                weight = (maxOf(length, headerLength) + 4).toFloat(),
                 least = maxOf(
                     maxOf(width, header) + cellPadding,
                     filter,
@@ -563,6 +674,12 @@ fun Table(
         onHiddenColumnsChange?.invoke(next)
     }
 
+    fun moveColumn(from: Int, to: Int) {
+        val next = moveTableColumn(columns, activeHiddenColumns, activeColumnOrder, from, to)
+        if (columnOrder == null) internalColumnOrder = next
+        onColumnOrderChange?.invoke(next)
+    }
+
     fun commitEdit() {
         val active = editingCell ?: return
         // Closed first: closing takes the focus from it, and the text is handed over once.
@@ -595,6 +712,18 @@ fun Table(
         val stuckAcross = across.takeIf {
             stickyFirstColumn && scrollsAcross && (before + (widths.firstOrNull() ?: 0)) * 3 <= room * 2
         }
+        // The columns stay in one part of the row where none of them is held back, so that one that
+        // moves keeps what it holds.
+        val firstColumns = if (stuckAcross != null) 1 else visibleColumns.size
+        val columnKeys = visibleColumns.map { it.value.key }
+        val drag = rememberColumnDrag(
+            keys = columnKeys,
+            enabled = reorderableColumns,
+            // One that nothing scrolls by says that there is always more.
+            scroll = across.takeIf { scrollsAcross },
+            spans = { headerSpans(widths, before, across.value, pinned = stuckAcross != null) },
+            onMove = ::moveColumn,
+        )
         val scrollsRows = constraints.hasBoundedHeight
         val useLazy = visibleRows.size >= 100 && scrollsRows
 
@@ -602,19 +731,45 @@ fun Table(
         fun RenderHeaderCell(visibleIndex: Int) {
             val column = visibleColumns[visibleIndex].value
             val direction = sort?.takeIf { it.column == column.key }?.direction
-            TableHeader(
-                column = column,
-                direction = direction,
-                order = when (direction) {
-                    SortDirection.Ascending -> ascendingLabel
-                    SortDirection.Descending -> descendingLabel
-                    null -> null
-                },
-                onPress = { onSortChange(nextSort(sort, column.key)) },
-                modifier = Modifier.width(columnWidths[visibleIndex]).semantics {
-                    collectionItemInfo = CollectionItemInfo(0, 1, visibleIndex, 1)
-                },
-            )
+            val header = @Composable { modifier: Modifier ->
+                TableHeader(
+                    column = column,
+                    direction = direction,
+                    order = when (direction) {
+                        SortDirection.Ascending -> ascendingLabel
+                        SortDirection.Descending -> descendingLabel
+                        null -> null
+                    },
+                    onPress = { onSortChange(nextSort(sort, column.key)) },
+                    modifier = modifier,
+                    besideGrip = reorderableColumns,
+                    held = drag.isHeld(column.key),
+                )
+            }
+            val cell = Modifier.width(columnWidths[visibleIndex]).semantics {
+                collectionItemInfo = CollectionItemInfo(0, 1, visibleIndex, 1)
+            }
+            if (!reorderableColumns) {
+                header(cell)
+                return
+            }
+            Row(
+                cell
+                    .fillMaxHeight()
+                    .background(if (drag.isHeld(column.key)) colors.tableBackground else colors.tableHeaderBackground)
+                    .dropLine(
+                        drag.sideAt(visibleIndex),
+                        colors.borderFocus,
+                        // The border of the table is drawn over the ends of its rows.
+                        inset = if (visibleIndex == 0 || visibleIndex == visibleColumns.lastIndex) Border.widthThin else 0.dp,
+                    )
+                    .bringIntoViewRequester(drag.header(column.key).inView),
+                horizontalArrangement = if (column.end) Arrangement.End else Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ColumnGrip(column.key, "$moveColumnLabel: ${column.label}", visibleIndex, visibleColumns.size, drag)
+                header(Modifier.weight(1f, fill = !column.end))
+            }
         }
 
         @Composable
@@ -637,6 +792,7 @@ fun Table(
             TableCells(
                 stuckAcross,
                 Modifier.background(colors.tableHeaderBackground),
+                level = reorderableColumns,
                 first = {
                     if (expandable) Spacer(Modifier.width(expandWidth))
                     if (selectable) {
@@ -653,9 +809,9 @@ fun Table(
                             },
                         )
                     }
-                    if (visibleColumns.isNotEmpty()) RenderHeaderCell(0)
+                    for (index in 0..<firstColumns.coerceAtMost(columnKeys.size)) key(columnKeys[index]) { RenderHeaderCell(index) }
                 },
-                others = { for (index in 1..visibleColumns.lastIndex) RenderHeaderCell(index) },
+                others = { for (index in firstColumns..columnKeys.lastIndex) key(columnKeys[index]) { RenderHeaderCell(index) } },
             )
             if (visibleColumns.any { canFilter(it.value) }) {
                 TableDivider()
@@ -665,9 +821,9 @@ fun Table(
                     first = {
                         if (expandable) Spacer(Modifier.width(expandWidth))
                         if (selectable) Spacer(Modifier.width(selectWidth))
-                        if (visibleColumns.isNotEmpty()) RenderFilterCell(0)
+                        for (index in 0..<firstColumns.coerceAtMost(columnKeys.size)) key(columnKeys[index]) { RenderFilterCell(index) }
                     },
-                    others = { for (index in 1..visibleColumns.lastIndex) RenderFilterCell(index) },
+                    others = { for (index in firstColumns..columnKeys.lastIndex) key(columnKeys[index]) { RenderFilterCell(index) } },
                 )
             }
         }
@@ -780,9 +936,9 @@ fun Table(
                             },
                         )
                     }
-                    if (visibleColumns.isNotEmpty()) RenderCell(row, rowIndex, 0)
+                    for (index in 0..<firstColumns.coerceAtMost(columnKeys.size)) key(columnKeys[index]) { RenderCell(row, rowIndex, index) }
                 },
-                others = { for (index in 1..visibleColumns.lastIndex) RenderCell(row, rowIndex, index) },
+                others = { for (index in firstColumns..columnKeys.lastIndex) key(columnKeys[index]) { RenderCell(row, rowIndex, index) } },
             )
             if (isExpanded && row.details != null) {
                 TableDivider()
@@ -905,6 +1061,7 @@ fun Table(
                 Modifier
                     // What is under the rows keeps its room, and the rows scroll in what is left.
                     .then(if (scrollsRows) Modifier.weight(1f, fill = false) else Modifier)
+                    .then(if (reorderableColumns) Modifier.columnDragFrame(drag) else Modifier)
                     .then(if (scrollsAcross) Modifier.horizontalScroll(across) else Modifier),
             ) {
                 Box(Modifier.width(with(density) { maxOf(room, leastWidth).toDp() })) {
@@ -1079,6 +1236,276 @@ private fun TableDivider() {
     Box(Modifier.fillMaxWidth().height(Border.widthThin).background(LocalColors.current.tableBorder))
 }
 
+/** How much of a header its grip takes: more than the 24 a pointer needs, and as high as the row. */
+private val GripWidth: Dp
+    @Composable @ReadOnlyComposable get() = Space.s8
+
+/** What the grips of a table's columns do, and the column that one of them holds. */
+private class ColumnDrag {
+    /** The columns shown, in their order. */
+    var keys: List<String> = emptyList()
+    var enabled = false
+    var ltr = true
+    lateinit var spans: () -> List<HeaderSpan>
+    lateinit var onMove: (from: Int, to: Int) -> Unit
+
+    /** A column in the hand, and the columns there were as it was taken. */
+    private class Held(val key: String, val keys: List<String>)
+
+    private var held by mutableStateOf<Held?>(null)
+
+    /** The finger, from the leading edge of what the table shows. */
+    private var at by mutableFloatStateOf(0f)
+
+    /** What the table shows of its columns, which stays where it is as they scroll. */
+    var frame: LayoutCoordinates? = null
+
+    /** A column that a key or a screen reader moved, whose grip keeps the focus. */
+    var moved: String? = null
+
+    /** A drag whose columns the app has changed is over: the places it knows are of others. */
+    private val current get() = held?.takeIf { enabled && it.keys == keys }
+    val isDragging get() = current != null
+
+    fun isHeld(key: String) = current?.key == key
+
+    /** Where the held column would go, or null while none is held. */
+    val place: Int?
+        get() = current?.let { tableDropPlace(spans(), keys.indexOf(it.key), at) }
+
+    /** On which side of the header at [index] the held column would go: before it, after it, or neither. */
+    fun sideAt(index: Int): Int {
+        val from = current?.let { keys.indexOf(it.key) } ?: return 0
+        return if (index == place && index != from) index.compareTo(from) else 0
+    }
+
+    fun lift(key: String, finger: Float) {
+        held = Held(key, keys)
+        at = finger
+    }
+
+    fun dragTo(finger: Float) {
+        at = finger
+    }
+
+    fun drop() {
+        val from = current?.let { keys.indexOf(it.key) }
+        val to = place
+        held = null
+        if (from != null && to != null && to != from) onMove(from, to)
+    }
+
+    fun cancel() {
+        held = null
+    }
+
+    /** Moves a column for a key or a screen reader, as far as there are places. */
+    fun moveTo(key: String, to: Int) {
+        val from = keys.indexOf(key)
+        val place = to.coerceIn(keys.indices)
+        if (place == from) return
+        moved = key
+        onMove(from, place)
+    }
+
+    /**
+     * How fast the table scrolls under the finger, from -1 to 1: the faster the closer the finger is
+     * to an edge, within [edge] of it. 0 where there is no more of the table that way.
+     */
+    fun edgeScroll(scroll: ScrollState, edge: Float): Float {
+        val width = frame?.size?.width?.toFloat() ?: return 0f
+        if (!isDragging) return 0f
+        // Two edges closer together than that leave a middle where nothing scrolls.
+        val near = minOf(edge, width / 3)
+        return when {
+            at < near && scroll.canScrollBackward -> -minOf(1f, (near - at) / near)
+            at > width - near && scroll.canScrollForward -> minOf(1f, (at - width + near) / near)
+            else -> 0f
+        }
+    }
+
+    /** What a header is asked for once its column has moved. */
+    class Header {
+        val focus = FocusRequester()
+        val inView = BringIntoViewRequester()
+    }
+
+    private val headers = mutableMapOf<String, Header>()
+
+    fun header(key: String): Header = headers.getOrPut(key) { Header() }
+
+    /** Takes the focus for a drag, for Escape, which goes to what has it. */
+    val focus = FocusRequester()
+}
+
+@Composable
+private fun rememberColumnDrag(
+    keys: List<String>,
+    enabled: Boolean,
+    scroll: ScrollState?,
+    spans: () -> List<HeaderSpan>,
+    onMove: (from: Int, to: Int) -> Unit,
+): ColumnDrag {
+    val drag = remember { ColumnDrag() }
+    drag.keys = keys
+    drag.enabled = enabled
+    drag.ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    drag.spans = spans
+    drag.onMove = onMove
+    if (!enabled) return drag
+
+    val haptic = LocalHapticFeedback.current
+    val edge = with(LocalDensity.current) { Space.s12.toPx() }
+    LaunchedEffect(drag.isDragging) {
+        if (!drag.isDragging) return@LaunchedEffect
+        drag.focus.requestFocus()
+        var last = drag.place
+        snapshotFlow { drag.place }.collect {
+            if (it != null && it != last) performAcmeHaptic(haptic, AcmeHaptic.Selection)
+            last = it
+        }
+    }
+    LaunchedEffect(drag.isDragging, scroll) {
+        if (!drag.isDragging || scroll == null) return@LaunchedEffect
+        snapshotFlow { drag.edgeScroll(scroll, edge) != 0f }.collect { near ->
+            var last = if (near) withFrameNanos { it } else return@collect
+            while (drag.edgeScroll(scroll, edge) != 0f) {
+                withFrameNanos { now ->
+                    // At its fastest fifteen times the width of the edge in a second.
+                    scroll.dispatchRawDelta(drag.edgeScroll(scroll, edge) * edge * 15 * (now - last) / 1_000_000_000f)
+                    last = now
+                }
+            }
+        }
+    }
+    LaunchedEffect(keys) {
+        val moved = drag.moved ?: return@LaunchedEffect
+        drag.moved = null
+        if (moved !in keys) return@LaunchedEffect
+        // One that moved into or out of what stays at the leading edge is another view there.
+        drag.header(moved).focus.requestFocus()
+        // Its header is where it goes a frame later.
+        withFrameNanos {}
+        drag.header(moved).inView.bringIntoView()
+    }
+    return drag
+}
+
+/** What the table shows of its columns: where a finger is measured, and where Escape gives up a drag. */
+private fun Modifier.columnDragFrame(drag: ColumnDrag): Modifier = this
+    .onPreviewKeyEvent { event ->
+        val cancels = drag.isDragging && event.type == KeyEventType.KeyDown && event.key == Key.Escape
+        if (cancels) drag.cancel()
+        cancels
+    }
+    .focusRequester(drag.focus)
+    // Not `focusable`, which would scroll the page to the table as a column is lifted.
+    .focusProperties { canFocus = drag.isDragging }
+    .focusTarget()
+    .onPlaced { drag.frame = it }
+
+/** The line where a column goes once it is let go: before a header, or with [side] over 0 after it. */
+@Composable
+private fun Modifier.dropLine(side: Int, color: Color, inset: Dp): Modifier {
+    val width = Border.widthThick
+    return drawWithContent {
+        drawContent()
+        if (side == 0) return@drawWithContent
+        val left = (side < 0) == (layoutDirection == LayoutDirection.Ltr)
+        val line = Size(width.toPx(), size.height)
+        drawRect(color, Offset(if (left) inset.toPx() else size.width - line.width - inset.toPx(), 0f), line)
+    }
+}
+
+/**
+ * What a column is dragged by. For the keyboard and for assistive technology it is a slider over the
+ * places of the columns: the column is at [place] of [count], counted from 0.
+ */
+@Composable
+private fun ColumnGrip(column: String, name: String, place: Int, count: Int, drag: ColumnDrag) {
+    val colors = LocalColors.current
+    val haptic = LocalHapticFeedback.current
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val latest by rememberUpdatedState(place)
+    val key by rememberUpdatedState(column)
+    // Not state: only a finger's place is read through it.
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+
+    /** Where [position] on the grip is from the leading edge of what the table shows. */
+    fun finger(position: Offset): Float? {
+        val frame = drag.frame?.takeIf { it.isAttached } ?: return null
+        val grip = coordinates[0]?.takeIf { it.isAttached } ?: return null
+        val x = frame.localPositionOf(grip, position).x
+        return if (drag.ltr) x else frame.size.width - x
+    }
+    Box(
+        Modifier
+            .width(GripWidth)
+            .fillMaxHeight()
+            .onPlaced { coordinates[0] = it }
+            .focusRing(RoundedCornerShape(Radius.sm))
+            .semantics {
+                val said = "${place + 1} / $count"
+                desktopAccessibleDescription(name, state = said)
+                stateDescription = said
+                progressBarRangeInfo = ProgressBarRangeInfo(place + 1f, 1f..count.toFloat(), steps = maxOf(0, count - 2))
+                setProgress { target ->
+                    // Android asks for a part of a step where there is one alone.
+                    drag.moveTo(key, (if (target > latest + 1) ceil(target) else floor(target)).toInt() - 1)
+                    true
+                }
+            }
+            .onKeyEvent { event ->
+                if (
+                    event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed
+                ) {
+                    return@onKeyEvent false
+                }
+                val forward = if (drag.ltr) 1 else -1
+                val to = when (event.key) {
+                    Key.DirectionRight -> latest + forward
+                    Key.DirectionLeft -> latest - forward
+                    Key.DirectionUp -> latest + 1
+                    Key.DirectionDown -> latest - 1
+                    Key.MoveHome -> 0
+                    Key.MoveEnd -> drag.keys.lastIndex
+                    else -> return@onKeyEvent false
+                }
+                drag.moveTo(key, to)
+                true
+            }
+            .focusRequester(drag.header(column).focus)
+            .focusable(interactionSource = interactions)
+            .hoverable(interactions)
+            .pointerInput(drag) {
+                detectDragGestures(
+                    orientationLock = null,
+                    // From where the finger went down: a fast one is far from there by the time it
+                    // counts as a drag.
+                    onDragStart = { down, _, _ ->
+                        finger(down.position)?.let {
+                            performAcmeHaptic(haptic, AcmeHaptic.ImpactLight)
+                            drag.lift(key, it)
+                        }
+                    },
+                    onDragEnd = { drag.drop() },
+                    onDragCancel = { drag.cancel() },
+                ) { change, _ ->
+                    change.consume()
+                    finger(change.position)?.let(drag::dragTo)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            IconName.GripVertical,
+            size = IconSize.Xs,
+            color = if (hovered || drag.isHeld(column)) colors.tableHeaderTextHover else colors.tableHeaderText,
+        )
+    }
+}
+
 /** A column's header: a button when the column is sortable, with the arrow of its order. */
 @Composable
 private fun TableHeader(
@@ -1087,11 +1514,16 @@ private fun TableHeader(
     order: String?,
     onPress: () -> Unit,
     modifier: Modifier,
+    /** Whether a grip takes the place of its padding at the start. */
+    besideGrip: Boolean,
+    /** Whether its column is being moved. */
+    held: Boolean,
 ) {
     val colors = LocalColors.current
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
-    val text = if (direction != null || (column.sortable && hovered)) colors.tableHeaderTextHover else colors.tableHeaderText
+    val stands = direction != null || held || (column.sortable && hovered)
+    val text = if (stands) colors.tableHeaderTextHover else colors.tableHeaderText
     val label = @Composable {
         BasicText(
             text = column.label,
@@ -1117,7 +1549,7 @@ private fun TableHeader(
                     Modifier.semantics(mergeDescendants = true) { heading() }
                 },
             )
-            .padding(horizontal = Space.s3, vertical = Space.s2),
+            .padding(start = if (besideGrip) 0.dp else Space.s3, end = Space.s3, top = Space.s2, bottom = Space.s2),
         contentAlignment = if (column.end) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         if (!column.sortable) {

@@ -37,6 +37,7 @@ const SHARED_MODULES = new Set([
   "button-variants.ts",
   "clear-control.tsx",
   "defaults.ts",
+  "edgeScroll.ts",
   "entry-field.tsx",
   "extent.ts",
   "foldText.ts",

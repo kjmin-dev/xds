@@ -20,6 +20,9 @@ struct PanRegion: UIViewRepresentable {
 
     var direction: Direction
     var disabled = false
+    /// Whether a touch at a point of the window is on what is drawn over the anchor, which nothing
+    /// tells the recognizer where something else lies over it.
+    var takes: (UIView, CGPoint) -> Bool = { _, _ in true }
     /// The view the drag is on, as it begins.
     var onBegin: (UIView) -> Void = { _ in }
     let onChange: (Drag) -> Void
@@ -92,9 +95,16 @@ struct PanRegion: UIViewRepresentable {
             }
         }
 
-        private func holds(_ touch: CGPoint, of recognizer: UIGestureRecognizer) -> Bool {
+        func holds(_ touch: CGPoint, of recognizer: UIGestureRecognizer) -> Bool {
             guard let anchor, let view = recognizer.view, !parent.disabled else { return false }
-            return anchor.bounds.contains(anchor.convert(touch, from: view))
+            guard anchor.bounds.contains(anchor.convert(touch, from: view)) else { return false }
+            // What a scroll view has moved out of itself is still there for the recognizer.
+            var around = anchor.superview
+            while let clip = around, clip !== view {
+                if clip is UIScrollView, !clip.bounds.contains(clip.convert(touch, from: view)) { return false }
+                around = clip.superview
+            }
+            return parent.takes(anchor, view.convert(touch, to: nil))
         }
 
         func gestureRecognizer(

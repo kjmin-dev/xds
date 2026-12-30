@@ -149,6 +149,7 @@ public struct ContainersSection: View {
                     rows: [("Gateway", "Running"), ("Mail", "Stopped"), ("Search", "Failing")].map {
                         TableRow(id: $0.0, cells: ["name": $0.0, "state": $0.1])
                     },
+                    reorderableColumns: true,
                     onRowPress: { _ in },
                     renderCell: { cell in
                         if cell.column == "state" {

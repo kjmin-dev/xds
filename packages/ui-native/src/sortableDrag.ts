@@ -71,30 +71,3 @@ export function movedIds(ids: readonly string[], order: readonly number[]): stri
   if (order.every((row, place) => row === place)) return undefined;
   return order.flatMap((row) => ids[row] ?? []);
 }
-
-/** How near an edge of what scrolls a dragged row's finger has to be for it to scroll. */
-const EDGE = 56;
-/** The most it scrolls in a frame, with the finger at the edge. */
-const FASTEST = 14;
-
-/** How far to scroll in this frame for a finger at `y` between `top` and `bottom`. */
-export function edgeScroll(y: number, top: number, bottom: number): number {
-  // Two edges closer together than that leave a middle where nothing scrolls.
-  const edge = Math.min(EDGE, (bottom - top) / 3);
-  if (edge <= 0) return 0;
-  const share = (past: number) => FASTEST * Math.min(1, past / edge);
-  if (y < top + edge) return -share(top + edge - y);
-  if (y > bottom - edge) return share(y - bottom + edge);
-  return 0;
-}
-
-/**
- * Where a page at `top` scrolls to by `by`, no further than `furthest`. A page may rest before
- * its start or past its end, under a bar it has an inset for or as it bounces, and one that is
- * there is not pulled back.
- */
-export function scrollStep(top: number, by: number, furthest: number): number {
-  if (by < 0) return Math.min(top, Math.max(0, top + by));
-  if (by > 0) return Math.max(top, Math.min(furthest, top + by));
-  return top;
-}

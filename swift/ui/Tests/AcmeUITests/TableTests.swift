@@ -343,4 +343,247 @@ final class TableTests: XCTestCase {
         XCTAssertNil(AcmeTable.pressColumn([drawn[0]], editable: true))
         XCTAssertEqual(AcmeTable.pressColumn([drawn[1], drawn[0]], editable: false), "name")
     }
+
+    // MARK: Columns in an order
+
+    private let planets = [
+        TableColumn(key: "name", title: "Name"),
+        TableColumn(key: "kind", title: "Kind"),
+        TableColumn(key: "moons", title: "Moons", numeric: true),
+    ]
+
+    func testTheColumnsAreInTheOrderGivenThoseItDoesNotNameAfterTheRest() {
+        func keys(_ order: [String] = [], hidden: [String] = []) -> [String] {
+            TableColumnOrder(planets, hidden: hidden, order: order).visible.map(\.key)
+        }
+        XCTAssertEqual(keys(), ["name", "kind", "moons"])
+        XCTAssertEqual(keys(["moons"]), ["moons", "name", "kind"])
+        XCTAssertEqual(keys(["moons", "gone", "kind"]), ["moons", "kind", "name"])
+        XCTAssertEqual(keys(["moons", "kind", "name"], hidden: ["kind"]), ["moons", "name"])
+    }
+
+    // behavior: Table.movesColumns
+    func testAColumnMovesAmongTheVisibleOnesAndAHiddenOneKeepsItsPlace() {
+        func moved(_ order: [String], hidden: [String] = [], from: Int, to: Int) -> [String] {
+            TableColumnOrder(planets, hidden: hidden, order: order).moving(from: from, to: to)
+        }
+        XCTAssertEqual(moved([], from: 0, to: 2), ["kind", "moons", "name"])
+        XCTAssertEqual(moved(["moons"], from: 0, to: 1), ["name", "moons", "kind"])
+        XCTAssertEqual(moved([], hidden: ["kind"], from: 0, to: 1), ["moons", "kind", "name"])
+        XCTAssertEqual(moved([], from: 1, to: 1), ["name", "kind", "moons"])
+    }
+
+    func testAColumnIsLetGoAfterThoseWhoseMiddleTheFingerIsPast() {
+        let headers = TableColumnOrder.spans(of: [100, 40, 200], leading: 0, scrolled: 0, pinned: false)
+        func from(_ index: Int, _ places: [CGFloat]) -> [Int] {
+            places.map { TableColumnOrder.dropPlace(among: headers, from: index, at: $0) }
+        }
+        XCTAssertEqual(from(0, [10, 119, 121, 239, 241, 999]), [0, 0, 1, 1, 2, 2])
+        XCTAssertEqual(from(2, [-5, 49, 51, 119, 300]), [0, 0, 1, 1, 2])
+    }
+
+    func testTheHeadersGoWithTheScrollButForAFirstColumnThatStays() {
+        func starts(_ scrolled: CGFloat, pinned: Bool) -> [CGFloat] {
+            TableColumnOrder.spans(of: [100, 40, 200], leading: 32, scrolled: scrolled, pinned: pinned).map(\.start)
+        }
+        XCTAssertEqual(starts(0, pinned: false), [32, 132, 172])
+        XCTAssertEqual(starts(50, pinned: false), [-18, 82, 122])
+        XCTAssertEqual(starts(50, pinned: true), [32, 82, 122])
+    }
+
+    /// Where the cell of each column is, and what the table reported.
+    @MainActor
+    @Observable
+    final class Moves {
+        @ObservationIgnored var places: [String: CGFloat] = [:]
+        @ObservationIgnored var orders: [[String]] = []
+        var given: [String]?
+
+        /// The columns from the leading edge on.
+        func shown(_ direction: LayoutDirection) -> [String] {
+            let sorted = places.sorted { $0.value < $1.value }.map(\.key)
+            return direction == .leftToRight ? sorted : sorted.reversed()
+        }
+    }
+
+    private struct MovesHost: View {
+        let moves: Moves
+        var hidden: [String] = []
+        var sticky = false
+
+        var body: some View {
+            AcmeTable(
+                label: "Planets",
+                columns: ["name", "kind", "moons", "year"].map {
+                    TableColumn(key: $0, title: $0, sortable: true, minWidth: 100, custom: true)
+                },
+                rows: [TableRow(id: "jupiter", cells: ["name": "Jupiter"])],
+                onSortChange: { _ in XCTFail("a grip sorts nothing") },
+                stickyFirstColumn: sticky,
+                hiddenColumns: hidden,
+                reorderableColumns: true,
+                columnOrder: moves.given,
+                onColumnOrderChange: { moves.orders.append($0) },
+                renderCell: { cell in
+                    AcmeText(cell.column)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: {
+                            moves.places[cell.column] = $0
+                        }
+                }
+            )
+        }
+    }
+
+    // behavior: Table.movesColumns
+    func testDraggingAGripMovesItsColumnAndReportsOnceOnRelease() throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let moves = Moves()
+            let hosted = HostedView(
+                AcmeTheme { MovesHost(moves: moves, hidden: ["kind"]) }.environment(\.layoutDirection, direction),
+                width: 440)
+            let onward: CGFloat = direction == .leftToRight ? 1 : -1
+            let first = direction == .leftToRight ? 0 : 2
+            XCTAssertEqual(moves.shown(direction), ["name", "moons", "year"])
+            XCTAssertEqual(Finger.regions(hosted).count, 3)
+
+            // Its grip is at the start of the first of three headers of 100.
+            var finger = try Finger(on: hosted, region: first)
+            for step in 1...8 { finger.move(x: onward * 190 * CGFloat(step) / 8, y: 30) }
+            hosted.settle()
+            XCTAssertEqual(moves.orders, [], "not before the release")
+            finger.lift()
+            hosted.settle()
+            // The hidden column keeps its place, as the visible ones pass it.
+            XCTAssertEqual(moves.orders, [["moons", "kind", "name", "year"]])
+            XCTAssertEqual(moves.shown(direction), ["moons", "name", "year"])
+
+            // One that the system takes away, and one that ends where it began, move nothing.
+            finger = try Finger(on: hosted, region: first)
+            finger.move(x: onward * 260)
+            finger.cancel()
+            finger = try Finger(on: hosted, region: first)
+            finger.move(x: onward * 260)
+            finger.move(x: onward * 40)
+            finger.lift()
+            hosted.settle()
+            XCTAssertEqual(moves.orders.count, 1)
+
+            // Another order from the app, whose columns it does not name come last.
+            moves.given = ["year"]
+            hosted.settle()
+            XCTAssertEqual(moves.shown(direction), ["year", "name", "moons"])
+            finger = try Finger(on: hosted, region: 2 - first)
+            finger.move(x: -onward * 210)
+            finger.lift()
+            hosted.settle()
+            XCTAssertEqual(moves.orders.last, ["moons", "year", "kind", "name"])
+            XCTAssertEqual(moves.shown(direction), ["year", "name", "moons"], "the app has not taken it")
+        }
+    }
+
+    // behavior: Table.movesColumns
+    // No frame is drawn here that the scroller could go by, so the test scrolls in its place.
+    func testAColumnIsLetGoWhereTheTableHasScrolledUnderTheFinger() throws {
+        for (direction, sticky) in [(LayoutDirection.leftToRight, false), (.leftToRight, true), (.rightToLeft, true)] {
+            let moves = Moves()
+            let hosted = HostedView(
+                AcmeTheme { MovesHost(moves: moves, sticky: sticky) }.environment(\.layoutDirection, direction),
+                width: 300)
+            let scroll = try XCTUnwrap(hosted.scrollViews.first)
+            let mirrored = direction == .rightToLeft
+            // The grip of the second column, at 116 of the 300 the table shows of 400.
+            let finger = try Finger(on: hosted, region: mirrored ? 2 : 1)
+            finger.move(x: mirrored ? -180 : 180)
+            scroll.contentOffset.x = mirrored ? 0 : scroll.contentSize.width - scroll.bounds.width
+            finger.move(x: mirrored ? -180 : 180)
+            finger.lift()
+            hosted.settle()
+            XCTAssertEqual(moves.orders, [["name", "moons", "year", "kind"]], "\(direction), sticky \(sticky)")
+        }
+    }
+
+    func testAFingerNearTheEdgeOfTheTableScrollsItSideways() throws {
+        let hosted = HostedView(AcmeTheme { MovesHost(moves: Moves()) }, width: 300)
+        let scroll = try XCTUnwrap(hosted.scrollViews.first)
+        let grip = try XCTUnwrap(Finger.regions(hosted).first)
+        let scroller = EdgeScroller(axis: .horizontal)
+        var moved: [CGFloat] = []
+        func finger(_ x: CGFloat) {
+            scroller.move(
+                to: PanRegion.Drag(translation: CGSize(width: x - 16, height: 0), velocity: .zero, location: CGPoint(x: x, y: 20)))
+            scroller.scroll(for: 0.05)
+        }
+        scroller.begin(around: grip) { moved.append($0) }
+        finger(150)
+        XCTAssertEqual(scroll.contentOffset.x, 0)
+        XCTAssertEqual(moved, [134])
+        finger(299)
+        let once = scroll.contentOffset.x
+        XCTAssertGreaterThan(once, 10)
+        XCTAssertEqual(moved.last, 283 + once, "with what went by under the finger")
+        for _ in 0..<20 { finger(299) }
+        XCTAssertEqual(scroll.contentOffset.x, scroll.contentSize.width - scroll.bounds.width, accuracy: 0.5)
+        for _ in 0..<20 { finger(1) }
+        XCTAssertEqual(scroll.contentOffset.x, 0)
+        scroller.end()
+    }
+
+    func testAGripTakesNoTouchWhereTheTableDoesNotShowIt() throws {
+        for sticky in [false, true] {
+            let hosted = HostedView(
+                AcmeTheme { MovesHost(moves: Moves(), sticky: sticky).padding(.leading, 60) }, width: 300)
+            let scroll = try XCTUnwrap(hosted.scrollViews.first)
+            func taken(_ x: CGFloat) -> Bool {
+                Finger.regions(hosted).contains { anchor in
+                    guard let coordinator = anchor.pan.delegate as? PanRegion.Coordinator else { return false }
+                    return coordinator.holds(CGPoint(x: x, y: anchor.convert(anchor.bounds, to: nil).midY), of: anchor.pan)
+                }
+            }
+            XCTAssertTrue(taken(60 + 16), "the first")
+            XCTAssertTrue(taken(60 + 116), "the second")
+            // The grip of the second column goes under a first one that stays, or out of the table.
+            scroll.contentOffset.x = sticky ? 60 : 120
+            hosted.settle()
+            XCTAssertFalse(taken(sticky ? 60 + 56 : 60 - 4), "sticky \(sticky)")
+        }
+    }
+
+    // behavior: Table.movesColumns
+    // By itself, since what a scroll view holds is out of reach of the elements here.
+    func testVoiceOverHasAGripAsASliderFromTheFirstPlaceToTheLast() throws {
+        struct Host: View {
+            let steps: ([Int]) -> Void
+            @State private var place = 0
+
+            var body: some View {
+                AcmeTheme {
+                    TableColumnGrip(
+                        label: "Move column: Name", color: .black, place: place, count: 3,
+                        takes: { _, _ in true }, onBegin: { _ in }, onDrag: { _ in }, onEnd: { _ in },
+                        onStep: { to in
+                            steps([place, to])
+                            place = to
+                        }
+                    )
+                }
+            }
+        }
+        var steps: [[Int]] = []
+        let hosted = HostedView(Host { steps.append($0) })
+        func grip() throws -> NSObject { try XCTUnwrap(hosted.element("Move column: Name")) }
+        XCTAssertTrue(try grip().accessibilityTraits.contains(.adjustable))
+        XCTAssertEqual(try grip().accessibilityValue, "1 / 3")
+        try grip().accessibilityDecrement()
+        hosted.settle()
+        XCTAssertEqual(steps, [], "there is nowhere to go before the first place")
+        try grip().accessibilityIncrement()
+        hosted.settle()
+        XCTAssertEqual(try grip().accessibilityValue, "2 / 3")
+        try grip().accessibilityIncrement()
+        hosted.settle()
+        try grip().accessibilityIncrement()
+        hosted.settle()
+        XCTAssertEqual(steps, [[0, 1], [1, 2]])
+        XCTAssertEqual(try grip().accessibilityValue, "3 / 3")
+    }
 }

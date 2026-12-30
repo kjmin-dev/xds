@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { gripVertical } from "@acme/tokens/icons";
 import {
   clampColumnWidth,
   columnGrowth,
   columnSort,
   createRowScroller,
+  dragTableColumn,
   expandIcon,
   filterTableRows,
   focusEditedCell,
@@ -11,6 +13,8 @@ import {
   hideableTableColumns,
   isVirtualTable,
   keepScrollInReach,
+  keepTableGripFocus,
+  moveTableColumn,
   nextSort,
   paginatedTableRows,
   pressesTableRow,
@@ -29,6 +33,8 @@ import {
   tableColumnStyle,
   tableEditKey,
   tableFilterValue,
+  tableGripAttributes,
+  tableGripKey,
   tablePressColumn,
   tableSelectAllState,
   toggleAllTableRows,
@@ -69,6 +75,7 @@ const props = withDefaults(defineProps<TableProps>(), {
   expandable: false,
   filterable: false,
   columnToggle: false,
+  reorderableColumns: false,
   editable: false,
 });
 const emit = defineEmits<{
@@ -78,6 +85,8 @@ const emit = defineEmits<{
   expandedRowsChange: [ids: string[]];
   filtersChange: [filters: TableFilter[]];
   hiddenColumnsChange: [keys: string[]];
+  /** The keys of all columns in their new order, once for each move. */
+  columnOrderChange: [keys: string[]];
   cellEdit: [edit: TableCellEdit];
 }>();
 defineSlots<{
@@ -94,6 +103,7 @@ const columnWidths = ref<Record<string, number>>({});
 const internalExpandedRows = ref<string[]>([]);
 const internalFilters = ref<TableFilter[]>([]);
 const internalHiddenColumns = ref<string[]>([]);
+const internalColumnOrder = ref<string[]>([]);
 const editingCell = ref<{ rowId: string; columnKey: string } | null>(null);
 const draftValue = ref("");
 // The cell whose text is still to be handed over: a field that goes loses the focus too, after its
@@ -111,8 +121,11 @@ const activeFilters = computed(() =>
 const activeHiddenColumns = computed(() =>
   props.hiddenColumns !== undefined ? props.hiddenColumns : internalHiddenColumns.value,
 );
+const activeColumnOrder = computed(() =>
+  props.columnOrder !== undefined ? props.columnOrder : internalColumnOrder.value,
+);
 const visibleColumns = computed(() =>
-  visibleTableColumns(props.columns, activeHiddenColumns.value),
+  visibleTableColumns(props.columns, activeHiddenColumns.value, activeColumnOrder.value),
 );
 const pressColumn = computed(() =>
   props.onRowPress ? tablePressColumn(visibleColumns.value, props.editable) : undefined,
@@ -165,6 +178,7 @@ const drawn = useVirtualRows(
   () => body.value,
   `tr.${TABLE_PARTS.row}`,
 );
+const resolvedMoveLabel = computed(() => props.moveColumnLabel ?? labels.value.moveColumn);
 const resolvedResizeLabel = computed(() => props.resizeColumnLabel ?? labels.value.resizeColumn);
 const resolvedSelectAllLabel = computed(() => props.selectAllLabel ?? labels.value.selectAll);
 const resolvedSelectRowLabel = computed(() => props.selectRowLabel ?? labels.value.selectRow);
@@ -222,6 +236,27 @@ const handleToggleColumn = (columnKey: string) => {
   const next = toggleHiddenColumn(activeHiddenColumns.value, columnKey);
   if (props.hiddenColumns === undefined) internalHiddenColumns.value = next;
   emit("hiddenColumnsChange", next);
+};
+
+const handleMoveColumn = (from: number, to: number) => {
+  const next = moveTableColumn(
+    props.columns,
+    activeHiddenColumns.value,
+    activeColumnOrder.value,
+    from,
+    to,
+  );
+  if (props.columnOrder === undefined) internalColumnOrder.value = next;
+  emit("columnOrderChange", next);
+};
+
+const keyGrip = (from: number, event: KeyboardEvent) => {
+  const to = tableGripKey(event, from, visibleColumns.value.length);
+  if (to === undefined) return;
+  event.preventDefault();
+  if (to === from) return;
+  keepTableGripFocus(event.currentTarget as HTMLElement);
+  handleMoveColumn(from, to);
 };
 
 const focusCellInput = (el: unknown) => {
@@ -355,13 +390,24 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             />
           </th>
           <th
-            v-for="{ column } in visibleColumns"
+            v-for="({ column }, at) in visibleColumns"
             :key="column.key"
             scope="col"
             :aria-sort="columnSort(sort, column.key)"
+            :aria-label="reorderableColumns || resizableColumns ? column.label : undefined"
             :class="[TABLE_PARTS.header, end(column.align)]"
             :style="tableColumnStyle(column, columnWidths[column.key])"
           >
+            <button
+              v-if="reorderableColumns"
+              type="button"
+              v-bind="tableGripAttributes(resolvedMoveLabel, column, at, visibleColumns.length)"
+              :class="TABLE_PARTS.grip"
+              @pointerdown="dragTableColumn($event, (to) => handleMoveColumn(at, to))"
+              @keydown="keyGrip(at, $event)"
+            >
+              <Icon :icon="gripVertical" size="xs" />
+            </button>
             <button
               v-if="column.sortable"
               type="button"

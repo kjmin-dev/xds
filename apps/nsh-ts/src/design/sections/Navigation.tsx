@@ -128,6 +128,7 @@ export function Navigation() {
       />
       <Table
         label="Services"
+        reorderableColumns
         pressableRows
         columns={[
           { id: "name", label: "Service" },

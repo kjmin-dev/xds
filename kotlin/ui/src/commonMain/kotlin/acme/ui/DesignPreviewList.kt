@@ -101,6 +101,7 @@ internal fun ListSection() {
             ),
             rows = listOf("Gateway" to "Running", "Mail" to "Stopped", "Search" to "Failing")
                 .map { (name, state) -> TableRow(name, listOf(name, state, "")) },
+            reorderableColumns = true,
             renderCell = { cell ->
                 if (cell.column == "state") {
                     val tone = when (cell.value) {

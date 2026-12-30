@@ -251,6 +251,7 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                 ]
                 .map(|cells| TableRow::new(cells[0], cells)),
             )
+            .reorderable_columns(true)
             .on_row_press(|_, _, _| {})
             .render_cell(|cell, _, _| {
                 if cell.column == "state" {

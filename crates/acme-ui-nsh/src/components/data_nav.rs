@@ -19,6 +19,9 @@ use crate::components::controls::Checkbox;
 use crate::components::media::{IconSize, icon};
 use crate::components::pickers::fold_search;
 use crate::components::table_columns::{Columns, LEADING_WIDTH};
+use crate::components::table_order::{
+    Grips, KeptOrder, grip_width, move_table_column, visible_table_columns,
+};
 use crate::defaults::defaults;
 use crate::labels::labels;
 use crate::rows::rows_of;
@@ -1238,14 +1241,10 @@ impl RowParts {
     /// The column whose cells are the button of a row that can be pressed: the first the table
     /// does not edit, and one of text before one the app draws, which may hold a control of its
     /// own. Without such a column a row cannot be pressed.
-    fn press_column(
-        &self,
-        columns: &[TableColumn],
-        hidden: impl Fn(&SharedString) -> bool,
-    ) -> Option<SharedString> {
+    fn press_column(&self, shown: &[(usize, &TableColumn)]) -> Option<SharedString> {
         self.on_press.as_ref()?;
         let free = || {
-            let shown = columns.iter().filter(|column| !hidden(&column.id));
+            let shown = shown.iter().map(|(_, column)| column);
             shown.filter(|column| !column.edits(self.editable))
         };
         free()
@@ -1414,6 +1413,10 @@ pub struct Table {
     hidden_columns: Vec<SharedString>,
     on_hidden_columns_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     columns_label: Option<SharedString>,
+    reorderable_columns: bool,
+    column_order: Option<Vec<SharedString>>,
+    on_column_order_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    move_column_label: Option<SharedString>,
     group_by: Option<SharedString>,
     editable: bool,
     on_cell_edit: Option<Rc<dyn Fn(TableCellEdit)>>,
@@ -1422,7 +1425,7 @@ pub struct Table {
     on_row_press: Option<Rc<dyn Fn(SharedString)>>,
     id: Option<SharedString>,
     caller: &'static std::panic::Location<'static>,
-    pub(crate) editing: Option<CellEditing>,
+    pub(crate) kept: Option<TableKept>,
     style: StyleRefinement,
 }
 
@@ -1465,6 +1468,10 @@ impl Table {
             hidden_columns: Vec::new(),
             on_hidden_columns_change: None,
             columns_label: None,
+            reorderable_columns: false,
+            column_order: None,
+            on_column_order_change: None,
+            move_column_label: None,
             group_by: None,
             editable: false,
             on_cell_edit: None,
@@ -1473,12 +1480,13 @@ impl Table {
             on_row_press: None,
             id: None,
             caller: std::panic::Location::caller(),
-            editing: None,
+            kept: None,
             style: StyleRefinement::default(),
         }
     }
 
-    /// Stable identifier used to preserve inline cell editing state when the table is rebuilt.
+    /// Stable identifier used to preserve inline cell editing state, and the order of the columns
+    /// a person moved, when the table is rebuilt.
     pub fn id(mut self, id: impl Into<SharedString>) -> Self {
         self.id = Some(id.into());
         self
@@ -1659,6 +1667,36 @@ impl Table {
         self
     }
 
+    /// Puts a grip in each header that moves its column among the others: it is dragged, or moved
+    /// with the arrow keys.
+    pub const fn reorderable_columns(mut self, reorderable: bool) -> Self {
+        self.reorderable_columns = reorderable;
+        self
+    }
+
+    /// The columns by id, in the order they are shown. One that it does not name comes after
+    /// those it does. The cells of a row stay in the order of the table's columns. Without it the
+    /// table keeps the order itself.
+    pub fn column_order(
+        mut self,
+        columns: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.column_order = Some(columns.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Called with the ids of all columns in their new order, once for each move.
+    pub fn on_column_order_change(mut self, handler: impl Fn(Vec<SharedString>) + 'static) -> Self {
+        self.on_column_order_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Names the grips, before the label of their column: `move_column` of the labels unless set.
+    pub fn move_column_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.move_column_label = Some(label.into());
+        self
+    }
+
     pub fn group_by(mut self, column: impl Into<SharedString>) -> Self {
         self.group_by = Some(column.into());
         self
@@ -1754,22 +1792,58 @@ type CellEditHandler = Rc<dyn Fn(TableCellEdit)>;
 
 /// What identifies a [`Table`] across rebuilds inside `dynamic(...)` when keeping its open cell.
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum TableEditKey {
+enum TableKey {
     Id(SharedString),
     Site(&'static std::panic::Location<'static>, Option<SharedString>),
 }
 
-type TableEditSlots = Vec<(Owner, CellEditing)>;
+type TableSlots = Vec<(Owner, TableKept)>;
 
-/// Engine-scoped table of live [`CellEditing`] handles so rebuilding a [`Table`] after an edit
-/// reclaims its handle without leaking across separate engines or tests.
+/// Engine-scoped table of live [`TableKept`] handles so rebuilding a [`Table`] after an edit or
+/// after a column was moved reclaims its handle without leaking across separate engines or tests.
 #[derive(Clone, Default)]
-struct TableEditings(Rc<RefCell<HashMap<TableEditKey, TableEditSlots>>>);
+struct KeptTables(Rc<RefCell<HashMap<TableKey, TableSlots>>>);
+
+/// What a [`Table`] keeps while a change of its rows or its columns makes it again. A `Copy`
+/// handle.
+#[derive(Clone, Copy)]
+pub(crate) struct TableKept {
+    editing: CellEditing,
+    order: KeptOrder,
+}
+
+impl TableKept {
+    pub(crate) fn new() -> Self {
+        Self {
+            editing: CellEditing::new(),
+            order: KeptOrder::new(),
+        }
+    }
+
+    /// Reuses the handle of a rebuilt [`Table`] whose previous run was just disposed, or creates
+    /// a detached one so its signals outlive the per-run owner of `dynamic(...)`.
+    fn for_table(key: TableKey) -> Self {
+        let Some(store) = try_global::<KeptTables>() else {
+            return Self::new();
+        };
+        let map = store.get_untracked().0;
+        let current = Owner::current();
+        let mut guard = map.borrow_mut();
+        let slots = guard.entry(key).or_default();
+        if let Some((mounted, kept)) = slots.iter_mut().find(|(mounted, _)| !mounted.is_live()) {
+            *mounted = current;
+            return *kept;
+        }
+        let kept = Owner::detached().run(Self::new);
+        slots.push((current, kept));
+        kept
+    }
+}
 
 /// The cell of a [`Table`] whose field is open, and what was typed in it. A `Copy` handle, which
 /// a table keeps while a change of its rows makes the table again.
 #[derive(Clone, Copy)]
-pub(crate) struct CellEditing {
+struct CellEditing {
     open: Signal<Option<CellKey>>,
     draft: Stored<SharedString>,
     /// The cell that has the keyboard focus, or has it back once its field is gone.
@@ -1777,31 +1851,12 @@ pub(crate) struct CellEditing {
 }
 
 impl CellEditing {
-    pub(crate) fn new() -> Self {
+    fn new() -> Self {
         Self {
             open: signal(None),
             draft: stored(SharedString::from("")),
             focused: stored(None),
         }
-    }
-
-    /// Reuses the editing handle of a rebuilt [`Table`] whose previous run was just disposed, or
-    /// creates a detached one so its signals outlive the per-run owner of `dynamic(...)`.
-    fn for_table(key: TableEditKey) -> Self {
-        let Some(store) = try_global::<TableEditings>() else {
-            return Self::new();
-        };
-        let map = store.get_untracked().0;
-        let current = Owner::current();
-        let mut guard = map.borrow_mut();
-        let slots = guard.entry(key).or_default();
-        if let Some((mounted, editing)) = slots.iter_mut().find(|(mounted, _)| !mounted.is_live()) {
-            *mounted = current;
-            return *editing;
-        }
-        let editing = Owner::detached().run(Self::new);
-        slots.push((current, editing));
-        editing
     }
 
     fn is_open(self, cell: &CellKey) -> bool {
@@ -2016,13 +2071,21 @@ impl IntoElement for Table {
         let filters_sig = signal(self.filters);
         let hidden_sig: Signal<Rc<Ids>> =
             signal(Rc::new(self.hidden_columns.into_iter().collect()));
-        let editing = self.editing.unwrap_or_else(|| {
+        let TableKept {
+            editing,
+            order: kept_order,
+        } = self.kept.unwrap_or_else(|| {
             let key = match self.id {
-                Some(id) => TableEditKey::Id(id),
-                None => TableEditKey::Site(self.caller, self.label.clone()),
+                Some(id) => TableKey::Id(id),
+                None => TableKey::Site(self.caller, self.label.clone()),
             };
-            CellEditing::for_table(key)
+            TableKept::for_table(key)
         });
+        let order_sig: Signal<Rc<[SharedString]>> = signal(
+            self.column_order
+                .unwrap_or_else(|| kept_order.own.get())
+                .into(),
+        );
 
         // The rows the filters let through, and of those the ones of the page shown, by their
         // places. With `total_rows` the app gives the rows of one page alone.
@@ -2097,6 +2160,7 @@ impl IntoElement for Table {
 
         // A finger has no handle to drag an edge by.
         let resizable = self.resizable_columns && input() == Input::Pointer;
+        let reorderable = self.reorderable_columns;
         let resize_column_label = self.resize_column_label.unwrap_or(l.resize_column);
         let sticky_header = self.sticky_header;
         let layout = Columns::new(
@@ -2104,7 +2168,33 @@ impl IntoElement for Table {
             &columns,
             &rows,
             usize::from(expandable) + usize::from(selectable),
+            if reorderable { grip_width() } else { 0.0 },
         );
+        let grips = reorderable.then(|| {
+            let columns = columns.clone();
+            let on_order = self.on_column_order_change;
+            Grips::new(
+                self.move_column_label.unwrap_or(l.move_column),
+                layout,
+                kept_order,
+                move || {
+                    hidden_sig.with(|_| ());
+                    order_sig.with(|_| ());
+                },
+                move |from, to| {
+                    let next = hidden_sig.with_untracked(|hidden| {
+                        order_sig.with_untracked(|order| {
+                            move_table_column(&columns, |id| hidden.contains(id), order, from, to)
+                        })
+                    });
+                    kept_order.own.replace(next.clone());
+                    order_sig.set(next.clone().into());
+                    if let Some(on_order) = &on_order {
+                        on_order(next);
+                    }
+                },
+            )
+        });
         let shown_columns = {
             let columns = columns.clone();
             move || {
@@ -2218,13 +2308,18 @@ impl IntoElement for Table {
             }));
         }
 
-        // Header row (reactive to hidden_columns when column_toggle is enabled).
+        // Header row (reactive to hidden_columns when column_toggle is enabled, and to the order
+        // of the columns).
         let build_header = {
             let columns = columns.clone();
             let rows = rows.clone();
             let on_sort = on_sort.clone();
             let on_select = on_select.clone();
-            move |hidden_now: &Ids| {
+            move |hidden_now: &Ids, order_now: &[SharedString]| {
+                let visible =
+                    visible_table_columns(&columns, |id| hidden_now.contains(id), order_now);
+                let visible_ids: Rc<[SharedString]> =
+                    visible.iter().map(|(_, col)| col.id.clone()).collect();
                 let line = view()
                     .flex_row()
                     .items_center()
@@ -2274,13 +2369,11 @@ impl IntoElement for Table {
                     );
                 }
 
-                for col in columns.iter() {
-                    if hidden_now.contains(&col.id) {
-                        continue;
-                    }
+                for (at, (_, col)) in visible.into_iter().enumerate() {
                     let col_id = col.id.clone();
                     let sortable = col.sortable;
                     let on_sort_cb = on_sort.clone();
+                    let held = grips.as_ref().map(|grips| grips.holds(at));
                     let mut cell = nsh_base::button()
                         .disabled(!sortable)
                         .flex_row()
@@ -2289,12 +2382,18 @@ impl IntoElement for Table {
                         .child(
                             text(col.label.clone())
                                 .typography(t.typography.label)
-                                .text_color(token_color(|c| c.text_secondary)),
+                                .text_color(move || {
+                                    if held.as_ref().is_some_and(|held| held()) {
+                                        token_color(|c| c.table_header_text_hover)
+                                    } else {
+                                        token_color(|c| c.text_secondary)
+                                    }
+                                }),
                         );
                     if col.numeric {
                         cell = cell.justify_end();
                     }
-                    if !resizable {
+                    if !resizable && !reorderable {
                         cell = layout.sized(cell, col);
                     }
                     if sortable {
@@ -2321,13 +2420,26 @@ impl IntoElement for Table {
                             }
                         });
                     }
-                    let cell = if resizable {
-                        let label =
-                            SharedString::from(format!("{resize_column_label}: {}", col.label));
-                        let around = view().flex_row().items_center().child(cell.flex_1());
-                        layout
-                            .resizable(layout.sized(around, col), col, label)
-                            .into_element()
+                    let cell = if resizable || reorderable {
+                        let around = view().flex_row().items_center();
+                        let mut around = layout.measured(layout.sized(around, col), col);
+                        around = match &grips {
+                            // The grip is beside the text, wherever that is.
+                            Some(grips) => {
+                                let around = around.justify_end();
+                                let cell = if col.numeric { cell } else { cell.flex_1() };
+                                grips
+                                    .header(around, &visible_ids, at, &col.label)
+                                    .child(cell)
+                            }
+                            None => around.child(cell.flex_1()),
+                        };
+                        if resizable {
+                            let label =
+                                SharedString::from(format!("{resize_column_label}: {}", col.label));
+                            around = layout.resizable(around, col, label);
+                        }
+                        around.into_element()
                     } else {
                         cell.into_element()
                     };
@@ -2338,14 +2450,14 @@ impl IntoElement for Table {
         };
 
         let mut header = view().flex_col().w_full();
-        header = if column_toggle {
+        header = if column_toggle || reorderable {
             header.child(dynamic(move || {
-                let hidden_now = hidden_sig.get();
-                build_header(&hidden_now)
+                let (hidden_now, order_now) = (hidden_sig.get(), order_sig.get());
+                build_header(&hidden_now, &order_now)
             }))
         } else {
-            let hidden_now = hidden_sig.get_untracked();
-            header.child(build_header(&hidden_now))
+            let (hidden_now, order_now) = (hidden_sig.get_untracked(), order_sig.get_untracked());
+            header.child(build_header(&hidden_now, &order_now))
         };
 
         // Per-column filter row.
@@ -2354,9 +2466,13 @@ impl IntoElement for Table {
             let on_filters_cb = on_filters.clone();
             let filter_lbl = filter_column_label;
             header = header.child(dynamic(move || {
-                let hidden_now = hidden_sig.get();
-                let shows = |col: &TableColumn| !hidden_now.contains(&col.id);
-                if !(cols_for_filter.iter()).any(|col| shows(col) && col.filters(filterable)) {
+                let (hidden_now, order_now) = (hidden_sig.get(), order_sig.get());
+                let visible = visible_table_columns(
+                    &cols_for_filter,
+                    |id| hidden_now.contains(id),
+                    &order_now,
+                );
+                if !visible.iter().any(|(_, col)| col.filters(filterable)) {
                     return view().into_element();
                 }
                 let line = view()
@@ -2374,7 +2490,7 @@ impl IntoElement for Table {
                     leading.push(view().w(px(LEADING_WIDTH)).into_element());
                 }
 
-                for col in cols_for_filter.iter().filter(|col| shows(col)) {
+                for (_, col) in visible {
                     // The gap to the next field is the cell's own, so the columns stay in line.
                     let mut cell = layout.sized(view(), col).pe(px(t.space.s2));
                     if col.filters(filterable) {
@@ -2447,9 +2563,11 @@ impl IntoElement for Table {
                 .as_ref()
                 .and_then(|key| cols.iter().position(|col| &col.id == key));
             dynamic(move || {
-                let hidden_now = hidden_sig.get();
+                let (hidden_now, order_now) = (hidden_sig.get(), order_sig.get());
                 let expanded_now = expanded.get();
-                let press_column = parts.press_column(&cols, |id| hidden_now.contains(id));
+                let visible =
+                    visible_table_columns(&cols, |id| hidden_now.contains(id), &order_now);
+                let press_column = parts.press_column(&visible);
 
                 let shown_now = shown.get();
                 let filtered: Vec<&TableRow> = shown_now.iter().map(|&at| &rows_ref[at]).collect();
@@ -2541,10 +2659,7 @@ impl IntoElement for Table {
                         );
                     }
 
-                    for (col_idx, col) in cols.iter().enumerate() {
-                        if hidden_now.contains(&col.id) {
-                            continue;
-                        }
+                    for &(col_idx, col) in &visible {
                         let val = row
                             .cells
                             .get(col_idx)
@@ -2660,13 +2775,17 @@ impl IntoElement for Table {
             let cols = columns;
             let rows_ref = rows;
             let hidden_now = hidden_sig.get_untracked();
-            let press_column = parts.press_column(&cols, |id| hidden_now.contains(id));
             let drawn = move || shown.with(|rows| rows.len());
             let listed = rows_of(drawn, move |pos: Position| {
                 let Some(row) = shown.with(|rows| rows.get(pos.index()).map(|&at| &rows_ref[at]))
                 else {
                     return view();
                 };
+                // Read by each row, so that the list stays where it is scrolled.
+                let order_now = order_sig.get();
+                let visible =
+                    visible_table_columns(&cols, |id| hidden_now.contains(id), &order_now);
+                let press_column = parts.press_column(&visible);
                 let row_id = row.id.clone();
                 let mut leading = Vec::new();
                 let mut cells = Vec::new();
@@ -2703,10 +2822,7 @@ impl IntoElement for Table {
                     );
                 }
 
-                for (col_idx, col) in cols.iter().enumerate() {
-                    if hidden_now.contains(&col.id) {
-                        continue;
-                    }
+                for (col_idx, col) in visible {
                     let val = row
                         .cells
                         .get(col_idx)
@@ -2728,7 +2844,8 @@ impl IntoElement for Table {
             }
         };
 
-        container = container.child(layout.scrolled(body, shown_columns));
+        let follows = reorderable.then(|| kept_order.scrolled());
+        container = container.child(layout.scrolled(body, shown_columns, follows));
 
         if page_size.is_some() {
             let on_page_change = self.on_page_change;

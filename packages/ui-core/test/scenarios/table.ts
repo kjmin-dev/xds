@@ -324,3 +324,43 @@ export function tableCells(): Screen {
     el("output", { "aria-label": "Stopped" }, ({ stopped }) => stopped),
   ]);
 }
+
+/**
+ * A table whose columns are put in order, which keeps it itself, with one column that can be
+ * hidden; and one that is wider than its frame, whose order the screen keeps and shows.
+ */
+export function tableColumnOrder(): Screen {
+  const { ui, el, screen } = builder<{ order: string[]; moves: number }>();
+  const columns = [
+    { key: "name", label: "Name", sortable: true },
+    { key: "kind", label: "Kind" },
+    { key: "moons", label: "Moons", align: "end" as const },
+    { key: "year", label: "Year", align: "end" as const },
+  ];
+  const rows = [
+    { id: "jupiter", cells: ["Jupiter", "Gas", "95", "12"] },
+    { id: "earth", cells: ["Earth", "Rocky", "1", "1"] },
+  ];
+  return screen({ order: ["moons", "name"], moves: 0 }, [
+    ui.Table({
+      label: "Planets",
+      columns,
+      rows,
+      reorderableColumns: true,
+      hiddenColumns: ["kind"],
+    }),
+    el(
+      "div",
+      { style: { width: "320px" } },
+      ui.Table({
+        label: "Wide",
+        columns: columns.map((column) => ({ ...column, minWidth: 160 })),
+        rows,
+        reorderableColumns: true,
+        columnOrder: (state) => state.order,
+        onColumnOrderChange: (state, order) => ({ order, moves: state.moves + 1 }),
+      }),
+    ),
+    ui.Text({}, (state) => `Order: ${state.order.join(" ")} (${state.moves})`),
+  ]);
+}

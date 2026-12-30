@@ -26,6 +26,7 @@ use crate::icon_button;
 use crate::labels;
 use crate::palette;
 use crate::reduced_motion;
+use crate::selectable_text::SelectableText;
 use crate::theme::theme;
 
 /// Author role of a [`Message`].
@@ -226,7 +227,7 @@ impl RenderOnce for Message {
                 .child(if self.streaming {
                     streaming_text((self.id.clone(), "cursor").into(), &self.content, cx)
                 } else {
-                    self.content.into_any_element()
+                    SelectableText::new((self.id.clone(), "text"), self.content).into_any_element()
                 }),
             NodeFlags {
                 live: self.streaming.then_some(accesskit::Live::Off),

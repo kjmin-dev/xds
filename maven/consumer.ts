@@ -46,6 +46,7 @@ import { parseArgs, promisify } from "node:util";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitKotlin } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
+import { loadLanguages } from "../tools/design-build/src/languages.ts";
 import { loadLocales } from "../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import { lanes, runGradleBeside } from "./beside.ts";
@@ -756,6 +757,7 @@ const brandModel = await themeModel(
 );
 brandModel.icons = await loadIcons(join(project, "design/icons"));
 brandModel.locales = await loadLocales(project);
+brandModel.languages = await loadLanguages(project);
 const brandTokens = emitKotlin(brandModel, "xds.tokens");
 
 // The builds before the emulator starts leave no Gradle daemon behind, nor the Kotlin daemon,

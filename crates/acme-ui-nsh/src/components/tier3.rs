@@ -1363,6 +1363,7 @@ impl IntoElement for Message {
                     .gap(px(t.space.s0_5))
                     .child(
                         text(move || content.get())
+                            .select_text()
                             .flex_shrink(1.0)
                             .min_w(px(0.0))
                             .typography(t.typography.body)

@@ -34,6 +34,7 @@ import { decodePng, differingPixels } from "../maven/png.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitDart } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
+import { loadLanguages } from "../tools/design-build/src/languages.ts";
 import { loadLocales } from "../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import { PACKAGE, buildPackage, flutter, scaffold } from "./build.ts";
@@ -484,6 +485,7 @@ async function checkPictures() {
   );
   brandModel.icons = await loadIcons(join(reference, "design/icons"));
   brandModel.locales = await loadLocales(reference);
+  brandModel.languages = await loadLanguages(reference);
   const brandTokens = emitDart(brandModel);
 
   // Each app draws one theme after the other, into one directory, beside the other app.

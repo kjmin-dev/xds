@@ -31,6 +31,7 @@ export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "
 export { createVirtualRows } from "./virtual-rows.ts";
 export { withStyle } from "./zag-style.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,

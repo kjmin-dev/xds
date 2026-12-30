@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -277,7 +278,9 @@ private fun MessageText(text: String, color: Color, streaming: Boolean) {
     val width = Space.s1_5
     val height = Space.s4
     Box {
-        BasicText(text, style = Typography.body.resolved(color), onTextLayout = { laidOut = it })
+        SelectionContainer {
+            BasicText(text, style = Typography.body.resolved(color), onTextLayout = { laidOut = it })
+        }
         if (streaming) {
             // Beside the text and no part of it: it is not read out, and does not move a word to
             // the next line. The message's padding has room for one at the end of a full line.

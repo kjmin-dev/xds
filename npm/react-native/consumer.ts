@@ -47,6 +47,7 @@ import { lanes, runBeside } from "../../maven/beside.ts";
 import { runGradle } from "../../maven/downloads.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
+import { loadLanguages } from "../../tools/design-build/src/languages.ts";
 import { loadLocales } from "../../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
 import {
@@ -777,6 +778,7 @@ const brandModel = await themeModel(
 );
 brandModel.icons = await loadIcons(join(project, "design/icons"));
 brandModel.locales = await loadLocales(project);
+brandModel.languages = await loadLanguages(project);
 const brandTokens = emitTypeScript(brandModel);
 
 type ExpoApp = { label: string; app: App; id: ConsumerRole };

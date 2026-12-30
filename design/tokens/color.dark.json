@@ -658,6 +658,21 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "code-block": {
+      "comment": {
+        "$value": "{color.text.secondary}",
+        "$description": "Code by its parts. The text says the same without the color."
+      },
+      "keyword": {
+        "$value": "{color.text.accent}"
+      },
+      "number": {
+        "$value": "{color.status.warning}"
+      },
+      "string": {
+        "$value": "{color.status.success}"
+      }
+    },
     "color-picker": {
       "surface": {
         "$value": "{color.background.raised}"

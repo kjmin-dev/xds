@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 
 import 'arrival.dart';
 import 'button.dart';
+import 'fields.dart';
 import 'labels.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -149,18 +150,20 @@ class _MessageState extends State<Message> {
               container: true,
               // Once it is whole: a screen reader would start over with every word.
               liveRegion: _isNew! && !streaming,
-              child: Text.rich(
-                TextSpan(
-                  text: content,
-                  children: [
-                    if (streaming)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: _Cursor(color: textColor),
-                      ),
-                  ],
+              child: SelectableContent(
+                child: Text.rich(
+                  TextSpan(
+                    text: content,
+                    children: [
+                      if (streaming)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: _Cursor(color: textColor),
+                        ),
+                    ],
+                  ),
+                  style: body,
                 ),
-                style: body,
               ),
             ),
           ?child,

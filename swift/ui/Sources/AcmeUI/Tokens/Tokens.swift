@@ -193,6 +193,11 @@ public struct ColorTokens: Sendable, Equatable {
     public let chipSelectedText: Color
     public let chipDisabledBackground: Color
     public let chipDisabledText: Color
+    /// Code by its parts. The text says the same without the color.
+    public let codeBlockComment: Color
+    public let codeBlockKeyword: Color
+    public let codeBlockNumber: Color
+    public let codeBlockString: Color
     public let colorPickerSurface: Color
     public let colorPickerText: Color
     public let colorPickerBorder: Color
@@ -555,6 +560,10 @@ public struct ColorTokens: Sendable, Equatable {
         chipSelectedText: Color,
         chipDisabledBackground: Color,
         chipDisabledText: Color,
+        codeBlockComment: Color,
+        codeBlockKeyword: Color,
+        codeBlockNumber: Color,
+        codeBlockString: Color,
         colorPickerSurface: Color,
         colorPickerText: Color,
         colorPickerBorder: Color,
@@ -860,6 +869,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.chipSelectedText = chipSelectedText
         self.chipDisabledBackground = chipDisabledBackground
         self.chipDisabledText = chipDisabledText
+        self.codeBlockComment = codeBlockComment
+        self.codeBlockKeyword = codeBlockKeyword
+        self.codeBlockNumber = codeBlockNumber
+        self.codeBlockString = codeBlockString
         self.colorPickerSurface = colorPickerSurface
         self.colorPickerText = colorPickerText
         self.colorPickerBorder = colorPickerBorder
@@ -1169,6 +1182,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .chipSelectedText: chipSelectedText
         case .chipDisabledBackground: chipDisabledBackground
         case .chipDisabledText: chipDisabledText
+        case .codeBlockComment: codeBlockComment
+        case .codeBlockKeyword: codeBlockKeyword
+        case .codeBlockNumber: codeBlockNumber
+        case .codeBlockString: codeBlockString
         case .colorPickerSurface: colorPickerSurface
         case .colorPickerText: colorPickerText
         case .colorPickerBorder: colorPickerBorder
@@ -1479,6 +1496,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("chip-selected-text", chipSelectedText),
             ("chip-disabled-background", chipDisabledBackground),
             ("chip-disabled-text", chipDisabledText),
+            ("code-block-comment", codeBlockComment),
+            ("code-block-keyword", codeBlockKeyword),
+            ("code-block-number", codeBlockNumber),
+            ("code-block-string", codeBlockString),
             ("color-picker-surface", colorPickerSurface),
             ("color-picker-text", colorPickerText),
             ("color-picker-border", colorPickerBorder),
@@ -1789,6 +1810,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case chipSelectedText = "chip.selected-text"
     case chipDisabledBackground = "chip.disabled-background"
     case chipDisabledText = "chip.disabled-text"
+    case codeBlockComment = "code-block.comment"
+    case codeBlockKeyword = "code-block.keyword"
+    case codeBlockNumber = "code-block.number"
+    case codeBlockString = "code-block.string"
     case colorPickerSurface = "color-picker.surface"
     case colorPickerText = "color-picker.text"
     case colorPickerBorder = "color-picker.border"
@@ -2745,6 +2770,10 @@ private let defaultThemeLightColors = ColorTokens(
     chipSelectedText: srgb(0x18181c),
     chipDisabledBackground: srgb(0xececf0),
     chipDisabledText: srgb(0xa9a9b4),
+    codeBlockComment: srgb(0x5c5c66),
+    codeBlockKeyword: srgb(0x4f46e5),
+    codeBlockNumber: srgb(0xb54708),
+    codeBlockString: srgb(0x067647),
     colorPickerSurface: srgb(0xffffff),
     colorPickerText: srgb(0x18181c),
     colorPickerBorder: srgb(0x84848f),
@@ -3052,6 +3081,10 @@ private let defaultThemeDarkColors = ColorTokens(
     chipSelectedText: srgb(0xf5f5f7),
     chipDisabledBackground: srgb(0x2c2c33),
     chipDisabledText: srgb(0x5c5c66),
+    codeBlockComment: srgb(0xa9a9b4),
+    codeBlockKeyword: srgb(0xa5b4fc),
+    codeBlockNumber: srgb(0xfdb022),
+    codeBlockString: srgb(0x47cd89),
     colorPickerSurface: srgb(0x222228),
     colorPickerText: srgb(0xf5f5f7),
     colorPickerBorder: srgb(0x84848f),
@@ -3359,6 +3392,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     chipSelectedText: srgb(0x18181c),
     chipDisabledBackground: srgb(0xececf0),
     chipDisabledText: srgb(0x84848f),
+    codeBlockComment: srgb(0x44444c),
+    codeBlockKeyword: srgb(0x4338ca),
+    codeBlockNumber: srgb(0xb54708),
+    codeBlockString: srgb(0x067647),
     colorPickerSurface: srgb(0xffffff),
     colorPickerText: srgb(0x18181c),
     colorPickerBorder: srgb(0x44444c),
@@ -3666,6 +3703,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     chipSelectedText: srgb(0xf5f5f7),
     chipDisabledBackground: srgb(0x2c2c33),
     chipDisabledText: srgb(0x84848f),
+    codeBlockComment: srgb(0xe2e2e8),
+    codeBlockKeyword: srgb(0xc7d2fe),
+    codeBlockNumber: srgb(0xfdb022),
+    codeBlockString: srgb(0x47cd89),
     colorPickerSurface: srgb(0x222228),
     colorPickerText: srgb(0xf5f5f7),
     colorPickerBorder: srgb(0xc9c9d1),
@@ -5538,4 +5579,219 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
         }
         return allCases.first(where: { $0.rawValue.lowercased() == language }) ?? .en
     }
+}
+
+/// What CodeBlock knows of a language, generated from design/languages.json.
+public struct CodeLanguage: Sendable, Equatable {
+    public let names: [String]
+    public let lineComments: [String]
+    public let blockComment: [String]
+    public let strings: [String]
+    public let multilineStrings: [String]
+    public let keywords: [String]
+    public let ignoreCase: Bool
+    public let tags: Bool
+
+    public static let all: [CodeLanguage] = [
+        CodeLanguage(
+            names: ["c", "h"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["NULL", "auto", "bool", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "true", "typedef", "union", "unsigned", "void", "volatile", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["c++", "cc", "cpp", "cxx", "hpp"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["alignas", "auto", "bool", "break", "case", "catch", "char", "class", "co_await", "co_return", "co_yield", "concept", "const", "const_cast", "consteval", "constexpr", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false", "final", "float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "override", "private", "protected", "public", "register", "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static", "static_assert", "static_cast", "struct", "switch", "template", "this", "throw", "true", "try", "typedef", "typename", "union", "unsigned", "using", "virtual", "void", "volatile", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["c#", "cs", "csharp"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["abstract", "as", "async", "await", "base", "bool", "break", "byte", "case", "catch", "char", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "false", "finally", "float", "for", "foreach", "get", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "record", "ref", "return", "sealed", "set", "short", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "using", "var", "virtual", "void", "while", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["css", "less", "scss"],
+            lineComments: [],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["!important", "@container", "@font-face", "@import", "@keyframes", "@layer", "@media", "@property", "@supports"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["dart"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: ["\"\"\"", "'''"],
+            keywords: ["String", "abstract", "as", "assert", "async", "await", "base", "bool", "break", "case", "catch", "class", "const", "continue", "default", "do", "double", "dynamic", "else", "enum", "export", "extends", "extension", "external", "factory", "false", "final", "finally", "for", "get", "if", "implements", "import", "in", "int", "interface", "is", "late", "library", "mixin", "new", "null", "on", "operator", "part", "required", "rethrow", "return", "sealed", "set", "static", "super", "switch", "sync", "this", "throw", "true", "try", "typedef", "var", "void", "when", "while", "with", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["go", "golang"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: ["`"],
+            keywords: ["any", "bool", "break", "byte", "case", "chan", "const", "continue", "default", "defer", "else", "error", "fallthrough", "false", "float32", "float64", "for", "func", "go", "goto", "if", "import", "int", "int64", "interface", "iota", "map", "nil", "package", "range", "return", "rune", "select", "string", "struct", "switch", "true", "type", "uint", "var"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["html", "svg", "vue", "xml"],
+            lineComments: [],
+            blockComment: ["<!--", "-->"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: [],
+            ignoreCase: false,
+            tags: true
+        ),
+        CodeLanguage(
+            names: ["java"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: ["\"\"\""],
+            keywords: ["abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "if", "implements", "import", "instanceof", "int", "interface", "long", "native", "new", "null", "package", "permits", "private", "protected", "public", "record", "return", "sealed", "short", "static", "super", "switch", "synchronized", "this", "throw", "throws", "transient", "true", "try", "var", "void", "volatile", "while", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["cjs", "cts", "javascript", "js", "jsx", "mjs", "mts", "ts", "tsx", "typescript"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: ["`"],
+            keywords: ["abstract", "any", "as", "asserts", "async", "await", "boolean", "break", "case", "catch", "class", "const", "continue", "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "from", "function", "get", "if", "implements", "import", "in", "infer", "instanceof", "interface", "is", "keyof", "let", "namespace", "never", "new", "null", "number", "of", "private", "protected", "public", "readonly", "return", "satisfies", "set", "static", "string", "super", "switch", "symbol", "this", "throw", "true", "try", "type", "typeof", "undefined", "unknown", "using", "var", "void", "while", "with", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["json", "json5", "jsonc"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["false", "null", "true"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["kotlin", "kt", "kts"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: ["\"\"\""],
+            keywords: ["abstract", "actual", "as", "break", "by", "catch", "class", "companion", "const", "constructor", "continue", "crossinline", "data", "do", "else", "enum", "expect", "false", "final", "finally", "for", "fun", "if", "import", "in", "infix", "init", "inline", "inner", "interface", "internal", "is", "lateinit", "noinline", "null", "object", "open", "operator", "out", "override", "package", "private", "protected", "public", "reified", "return", "sealed", "super", "suspend", "tailrec", "this", "throw", "true", "try", "typealias", "val", "value", "var", "vararg", "when", "where", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["php"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["abstract", "and", "array", "as", "break", "case", "catch", "class", "clone", "const", "continue", "declare", "default", "do", "echo", "else", "elseif", "enum", "extends", "false", "final", "finally", "fn", "for", "foreach", "function", "global", "if", "implements", "include", "instanceof", "interface", "match", "namespace", "new", "null", "or", "private", "protected", "public", "readonly", "require", "require_once", "return", "static", "string", "switch", "this", "throw", "trait", "true", "try", "use", "var", "void", "while", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["py", "python"],
+            lineComments: ["#"],
+            blockComment: [],
+            strings: ["\"", "'"],
+            multilineStrings: ["\"\"\"", "'''"],
+            keywords: ["False", "None", "True", "and", "as", "assert", "async", "await", "break", "case", "class", "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "match", "nonlocal", "not", "or", "pass", "raise", "return", "self", "try", "while", "with", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["rb", "ruby"],
+            lineComments: ["#"],
+            blockComment: [],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["BEGIN", "END", "alias", "and", "begin", "break", "case", "class", "def", "do", "else", "elsif", "end", "ensure", "false", "for", "if", "in", "module", "next", "nil", "not", "or", "redo", "require", "rescue", "retry", "return", "self", "super", "then", "true", "undef", "unless", "until", "when", "while", "yield"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["rs", "rust"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\""],
+            multilineStrings: [],
+            keywords: ["Self", "as", "async", "await", "bool", "break", "char", "const", "continue", "crate", "dyn", "else", "enum", "extern", "f32", "f64", "false", "fn", "for", "i32", "i64", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "static", "str", "struct", "super", "trait", "true", "type", "u32", "u64", "u8", "union", "unsafe", "use", "usize", "where", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["bash", "sh", "shell", "zsh"],
+            lineComments: ["#"],
+            blockComment: [],
+            strings: [],
+            multilineStrings: ["\"", "'"],
+            keywords: ["case", "do", "done", "elif", "else", "esac", "exec", "exit", "export", "fi", "for", "function", "if", "in", "local", "readonly", "return", "select", "set", "shift", "source", "then", "trap", "unset", "until", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["mysql", "postgres", "postgresql", "sql", "sqlite"],
+            lineComments: ["--"],
+            blockComment: ["/*", "*/"],
+            strings: [],
+            multilineStrings: ["'", "\""],
+            keywords: ["add", "all", "alter", "and", "as", "asc", "between", "by", "case", "cast", "column", "constraint", "create", "cross", "default", "delete", "desc", "distinct", "drop", "else", "end", "exists", "false", "foreign", "from", "full", "group", "having", "if", "in", "index", "inner", "insert", "into", "is", "join", "key", "left", "like", "limit", "not", "null", "offset", "on", "or", "order", "outer", "primary", "references", "returning", "right", "select", "set", "table", "then", "true", "union", "unique", "update", "using", "values", "view", "when", "where", "with"],
+            ignoreCase: true,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["swift"],
+            lineComments: ["//"],
+            blockComment: ["/*", "*/"],
+            strings: ["\""],
+            multilineStrings: ["\"\"\""],
+            keywords: ["Any", "Self", "actor", "any", "as", "associatedtype", "async", "await", "break", "case", "catch", "class", "continue", "default", "defer", "deinit", "do", "else", "enum", "extension", "fallthrough", "false", "fileprivate", "final", "for", "func", "get", "guard", "if", "import", "in", "indirect", "init", "inout", "internal", "is", "isolated", "lazy", "let", "mutating", "nil", "nonisolated", "open", "operator", "override", "private", "protocol", "public", "repeat", "required", "rethrows", "return", "self", "set", "some", "static", "struct", "subscript", "super", "switch", "throw", "throws", "true", "try", "typealias", "unowned", "var", "weak", "where", "while"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["ini", "toml"],
+            lineComments: ["#"],
+            blockComment: [],
+            strings: ["\"", "'"],
+            multilineStrings: ["\"\"\"", "'''"],
+            keywords: ["false", "true"],
+            ignoreCase: false,
+            tags: false
+        ),
+        CodeLanguage(
+            names: ["yaml", "yml"],
+            lineComments: ["#"],
+            blockComment: [],
+            strings: ["\"", "'"],
+            multilineStrings: [],
+            keywords: ["false", "no", "null", "true", "yes"],
+            ignoreCase: false,
+            tags: false
+        ),
+    ]
 }

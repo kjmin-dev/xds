@@ -59,9 +59,8 @@ void main() {
     );
     expect(find.text('CLI'), findsOneWidget);
     expect(find.text('sh'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('echo one'), findsOneWidget);
+    expect(find.text('1\n2'), findsOneWidget);
+    expect(find.text('echo one\necho two', findRichText: true), findsOneWidget);
   });
 
   testWidgets('FormField and Fieldset render labels and errors', (

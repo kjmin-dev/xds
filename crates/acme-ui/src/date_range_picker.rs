@@ -574,7 +574,9 @@ impl DateRangePicker {
                 value: self.value,
                 min_length: self.min_length,
                 max_length: self.max_length,
-                unavailable: self.is_date_unavailable.map(Unavailable::new),
+                // By this path a copy that `xds eject` makes takes the library's type, as its
+                // `RangeChoosing` is.
+                unavailable: self.is_date_unavailable.map(crate::base::Unavailable::new),
                 start_label: self.start_label.unwrap_or(labels.start),
                 end_label: self.end_label.unwrap_or(labels.end),
                 on_change: self.on_change,

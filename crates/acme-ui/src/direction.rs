@@ -144,6 +144,18 @@ pub trait DirectionalExt: Styled + Sized {
         }
     }
 
+    /// A border on the start side.
+    fn border_start_in(
+        self,
+        direction: Direction,
+        width: impl Clone + Into<gpui_kit::AbsoluteLength>,
+    ) -> Self {
+        match direction {
+            Direction::Ltr => self.border_l(width),
+            Direction::Rtl => self.border_r(width),
+        }
+    }
+
     /// A border on the end side.
     fn border_end_in(
         self,

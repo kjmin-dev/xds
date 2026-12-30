@@ -245,6 +245,7 @@ interface Own<N, At, AtCell> {
   Message: MessageBaseProps & {
     children?: N;
     onBranchChange?: (index: number) => void;
+    onLinkPress?: (href: string) => void;
     onCopy?: () => void;
     onRegenerate?: () => void;
     onFeedback?: (value: MessageFeedback) => void;

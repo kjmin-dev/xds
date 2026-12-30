@@ -145,5 +145,13 @@ export {
   bannerIconPath,
   type BannerTone,
   type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

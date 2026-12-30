@@ -17,6 +17,23 @@ use super::{DesignPreview, Look, row};
 const ANSWER: &str = "The index is built concurrently, so writes go on while it is. Each batch is \
                       checked before the next one starts, and a batch that fails is rolled back \
                       on its own. ";
+const FINDINGS: &str = "## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. `Table` has a new row
+2. `Badge` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+```sh
+pnpm test -- --update
+```
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |";
 /// How many times the answer is written over, so that it outgrows the feed.
 const TIMES: usize = 4;
 
@@ -161,6 +178,16 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                     .disabled(streaming)
                     .on_click(cx.listener(|this, _, _, cx| write_answer(this, cx))),
             ),
+        )
+        .child(
+            Message::new(
+                "preview-tier3-msg-markdown",
+                MessageRole::Assistant,
+                FINDINGS,
+            )
+            .author("Acme Agent")
+            .timestamp("10:43 AM")
+            .markdown(true),
         )
         .child(long)
         .child(

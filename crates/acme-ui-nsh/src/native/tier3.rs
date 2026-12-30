@@ -222,6 +222,10 @@ pub struct MessageProps {
     pub role: Prop<MessageRole>,
     /// Primary text content of the message.
     pub content: Prop<SharedString>,
+    /// Draws `content` as Markdown: headings, lists, quotes, code, tables, links and emphasis.
+    /// HTML in it stays text, a picture is a link to it, and only `http`, `https` and `mailto`
+    /// addresses open.
+    pub markdown: Prop<Option<bool>>,
     /// Optional display name for the message author.
     pub author: Prop<Option<SharedString>>,
     /// Optional formatted timestamp shown in the header.
@@ -236,6 +240,9 @@ pub struct MessageProps {
     pub feedback: Prop<Option<MessageFeedback>>,
     /// Which action buttons (`"copy"`, `"regenerate"`, `"feedback"`) to show.
     pub actions: Prop<Option<Vec<MessageAction>>>,
+    /// Whether the app opens the links of a message in Markdown itself, when `onLinkPress` gives
+    /// it one. Without it the system does, and `onLinkPress` is not called.
+    pub own_links: Prop<Option<bool>>,
     /// Optional nested content such as tool calls, reasoning, or sources.
     pub children: Prop<Option<Slot>>,
 }
@@ -245,6 +252,8 @@ pub struct MessageProps {
 pub enum MessageEvent {
     /// Fired when the user navigates to another response branch, with its zero-based index.
     BranchChange(usize),
+    /// Fired when the user presses a link that the app opens (`ownLinks`), with its address.
+    LinkPress(SharedString),
     /// Fired when the user presses the copy action.
     Copy,
     /// Fired when the user presses the regenerate action.
@@ -259,6 +268,7 @@ pub enum MessageEvent {
 pub fn Message(props: MessageProps, cx: Scope<MessageEvent>) -> impl IntoElement {
     dynamic(move || {
         let mut it = c::Message::new(props.role.get(), move || props.content.get())
+            .markdown(props.markdown.get().unwrap_or_default())
             .streaming(move || props.streaming.get().unwrap_or_default());
         if let Some(value) = props.author.get() {
             it = it.author(value);
@@ -279,6 +289,9 @@ pub fn Message(props: MessageProps, cx: Scope<MessageEvent>) -> impl IntoElement
             it = it.child(value.element());
         }
         it = it.on_branch_change(move |index| cx.emit(MessageEvent::BranchChange(index)));
+        if props.own_links.get().unwrap_or_default() {
+            it = it.on_link_press(move |href| cx.emit(MessageEvent::LinkPress(href)));
+        }
         let actions = props.actions.get().unwrap_or_default();
         if actions.contains(&MessageAction::Copy) {
             it = it.on_copy(move || cx.emit(MessageEvent::Copy));

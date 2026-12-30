@@ -1,6 +1,25 @@
 import '../../../acme_ui.dart';
 import '../shared.dart';
 
+const _findings = '''
+## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. `Table` has a new row
+2. `Badge` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+```sh
+pnpm test -- --update
+```
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |''';
+
 class MessageSpecimen extends StatefulWidget {
   const MessageSpecimen({super.key});
 
@@ -32,6 +51,14 @@ class _MessageSpecimenState extends State<MessageSpecimen> {
       onCopy: () {},
       onRegenerate: () {},
       onFeedback: (f) => setState(() => _feedback = f),
+    ),
+    Message(
+      role: MessageRole.assistant,
+      author: 'Reviewer',
+      timestamp: '10:15',
+      content: _findings,
+      markdown: true,
+      onLinkPress: (_) {},
     ),
     const Message(
       role: MessageRole.assistant,

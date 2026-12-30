@@ -9,6 +9,9 @@ export function describeNumberField(mount: Mount) {
       await input.click();
       await userEvent.keyboard("{ArrowUp}{ArrowUp}");
       await expect.element(input).toHaveValue("0.3");
+      // The caret goes to the end in the frame after a step. In that frame it would take away the
+      // selection by which `fill` replaces the text, and the 8 would come after it.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       await input.fill("8");
       await userEvent.keyboard("{Enter}");
       await expect.element(input).toHaveValue("3");

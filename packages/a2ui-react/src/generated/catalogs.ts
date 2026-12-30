@@ -2234,6 +2234,9 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         "streaming": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "markdown": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
@@ -6198,6 +6201,7 @@ export type ResolvedProps = {
     onRegenerate?: () => Promise<void>;
     onFeedback?: () => Promise<void>;
     streaming?: boolean;
+    markdown?: boolean;
     setBranchIndex: (value: number) => void;
     setFeedback: (value: "up" | "down") => void;
   };

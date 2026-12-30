@@ -53,7 +53,7 @@ import { link } from "./scenarios/link.ts";
 import { longLists } from "./scenarios/long-lists.ts";
 import { menu } from "./scenarios/menu.ts";
 import { menubar } from "./scenarios/menubar.ts";
-import { message } from "./scenarios/message.ts";
+import { message, messageMarkdown } from "./scenarios/message.ts";
 import { meter } from "./scenarios/meter.ts";
 import { nativeSelect } from "./scenarios/native-select.ts";
 import { numberField } from "./scenarios/number-field.ts";
@@ -164,6 +164,7 @@ export const SCREENS = {
   menu: menu(),
   menubar: menubar(),
   message: message(),
+  "message-markdown": messageMarkdown(),
   meter: meter(),
   "native-select": nativeSelect(),
   "number-field": numberField(),

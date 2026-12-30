@@ -1,11 +1,14 @@
 use std::time::Duration;
 
+use acme_tokens::{MarkdownAlign, MarkdownBlock, MarkdownRun, markdown_blocks, markdown_text};
 use acme_ui_nsh::{
     AgentApproval, AgentApprovalStatus, AgentApprovalTone, CodeBlock, Conversation, Message,
     MessageRole, PromptAttachment, PromptInput, PromptOption, Reasoning, ReasoningStep,
     ReasoningStepStatus, SourceItem, Sources, ToolCall, ToolCallStatus,
 };
 use nsh_core::{Command, PayloadValue};
+use nsh_testing::DragOptions;
+use serde_json::{Value, json};
 
 use super::*;
 
@@ -851,7 +854,7 @@ fn the_parts_of_code_are_in_their_colors() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../design/language-cases.json"
     );
-    let file: serde_json::Value =
+    let file: Value =
         serde_json::from_str(&std::fs::read_to_string(file).expect("the cases are there"))
             .expect("the cases are JSON");
     let c = acme_tokens::DEFAULT_THEME.colors(acme_tokens::Mode::Light);
@@ -934,4 +937,342 @@ fn code_and_the_text_of_a_message_are_selected() {
     assert!(!selectable("1\n2"));
     // behavior: Message.selectsText
     assert!(selectable("Two of the checks failed."));
+}
+
+fn runs_as_json(runs: &[MarkdownRun]) -> Value {
+    let run = |run: &MarkdownRun| {
+        let mut value = json!({ "text": run.text });
+        for (key, on) in [
+            ("bold", run.bold),
+            ("italic", run.italic),
+            ("strike", run.strike),
+            ("code", run.code),
+        ] {
+            if on {
+                value[key] = json!(true);
+            }
+        }
+        if let Some(href) = &run.href {
+            value["href"] = json!(href);
+        }
+        value
+    };
+    runs.iter().map(run).collect()
+}
+
+/// The blocks as `design/markdown-cases.json` writes them.
+fn as_json(blocks: &[MarkdownBlock]) -> Value {
+    let block = |block: &MarkdownBlock| match block {
+        MarkdownBlock::Paragraph { runs } => {
+            json!({ "type": "paragraph", "runs": runs_as_json(runs) })
+        }
+        MarkdownBlock::Heading { level, runs } => {
+            json!({ "type": "heading", "level": level, "runs": runs_as_json(runs) })
+        }
+        MarkdownBlock::Code { language, text } => {
+            let mut value = json!({ "type": "code", "text": text });
+            if let Some(language) = language {
+                value["language"] = json!(language);
+            }
+            value
+        }
+        MarkdownBlock::Quote { blocks } => {
+            json!({ "type": "quote", "blocks": as_json(blocks) })
+        }
+        MarkdownBlock::List { start, items } => {
+            let items: Value = items.iter().map(|item| as_json(item)).collect();
+            let mut value = json!({ "type": "list", "items": items });
+            if let Some(start) = start {
+                value["start"] = json!(start);
+            }
+            value
+        }
+        MarkdownBlock::Rule => json!({ "type": "rule" }),
+        MarkdownBlock::Table {
+            align,
+            header,
+            rows,
+        } => {
+            let align: Value = align
+                .iter()
+                .map(|align| match align {
+                    MarkdownAlign::Start => "start",
+                    MarkdownAlign::End => "end",
+                })
+                .collect();
+            json!({ "type": "table", "align": align, "header": header, "rows": rows })
+        }
+    };
+    blocks.iter().map(block).collect()
+}
+
+#[test]
+fn the_blocks_of_a_message_are_those_of_the_cases_every_client_is_held_to() {
+    // behavior: Message.drawsMarkdown
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../design/markdown-cases.json"
+    );
+    let file: Value =
+        serde_json::from_str(&std::fs::read_to_string(file).expect("the cases are there"))
+            .expect("the cases are JSON");
+    for case in file["cases"].as_array().expect("a list") {
+        let name = &case["name"];
+        let blocks = markdown_blocks(case["markdown"].as_str().expect("a text"));
+        assert_eq!(as_json(&blocks), case["blocks"], "{name}");
+        assert_eq!(markdown_text(&blocks), case["text"], "{name}");
+    }
+}
+
+const MARKDOWN: &str = "## What failed
+
+Two checks **failed** in [the *web* suite](https://xds.dev/runs/1):
+
+3. `build`, on ~~Tuesday~~ today
+4. `chart.rs`
+   - in Safari
+
+> Try it again.
+
+```sh
+pnpm test
+```
+
+| Check | Time |
+| --- | --: |
+| build | 12 |
+
+---
+
+<img src=x> ![A chart](https://xds.dev/chart.png) [no](javascript:alert(1))";
+
+/// The parts of the texts on screen that are pressed, which the keys reach too.
+fn links(app: &Headless) -> Vec<String> {
+    let nodes = app.screen().layout_nodes().into_iter();
+    nodes
+        .filter_map(|node| node.text)
+        .flat_map(|node| {
+            let text: Vec<u16> = node.text.text.encode_utf16().collect();
+            let links = node.text.links.iter().filter(|link| link.focus_stop);
+            links
+                .map(|link| String::from_utf16_lossy(&text[link.start as usize..link.end as usize]))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// What the system was asked to open.
+fn opened(app: &Headless) -> Vec<String> {
+    app.screen()
+        .commands()
+        .iter()
+        .filter_map(|(_, command)| match command {
+            Command::OpenUrl { url, .. } => Some(url.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_message_in_markdown_is_drawn_as_its_blocks() {
+    let _guard = serial();
+    // behavior: Message.drawsMarkdown
+    for device in DEVICES {
+        let app = mount_on(device, || {
+            Message::new(MessageRole::Assistant, MARKDOWN)
+                .markdown(true)
+                .into_element()
+        });
+        for shown in [
+            "role:header[What failed]",
+            "text:3.",
+            "text:build, on Tuesday today",
+            "text:4.",
+            "text:in Safari",
+            "text:Try it again.",
+            "text:SH",
+            "text:pnpm test",
+            "label:Check, Time",
+            "text:<img src=x> A chart no",
+        ] {
+            assert!(
+                app.screen().layout(shown).is_ok_and(|node| node.is_some()),
+                "{shown} on {device:?}"
+            );
+        }
+        // The pieces of a paragraph are one text, which is selected as one.
+        let line = app
+            .screen()
+            .layout_nodes()
+            .into_iter()
+            .filter_map(|node| node.text)
+            .map(|node| node.text)
+            .find(|text| text.text == "Two checks failed in the web suite:")
+            .expect("the paragraph is one text");
+        assert!(line.is_selectable());
+        let look = |piece: &str| {
+            let start = line.text.find(piece).expect("it is in the text") as u32;
+            let span = line.spans.iter().find(|span| span.start == start);
+            span.expect("a piece of its own").style
+        };
+        assert_eq!(look("failed").font_weight, 600);
+        assert_eq!(look("Two").font_weight, 400);
+        let web = look("web");
+        assert!(web.italic && web.decoration.underline);
+        let style = |selector: &str| app.screen().span_style(selector).expect(selector);
+        assert!(style("text:Tuesday").decoration.line_through);
+        assert!(style("text:chart.rs").font_size.0 < style("text:4.").font_size.0);
+        // The list in the list is further in than the one around it.
+        let left = |shown: &str| {
+            let node = app.screen().layout(shown).expect("one").expect("laid out");
+            node.bounds.origin.x.0
+        };
+        assert!(left("text:in Safari") > left("text:build, on Tuesday today"));
+    }
+}
+
+#[test]
+fn a_link_of_a_message_opens_a_safe_address_alone() {
+    let _guard = serial();
+    // behavior: Message.opensSafeLinks
+    for device in DEVICES {
+        let (pressed, on_link_press) = recorder::<SharedString>();
+        let mut app = mount_on(device, move || {
+            Message::new(MessageRole::Assistant, MARKDOWN)
+                .markdown(true)
+                .on_link_press(on_link_press.clone())
+                .into_element()
+        });
+        assert_eq!(
+            links(&app),
+            ["the web suite", "A chart"],
+            "and `no` is none"
+        );
+        app.press("text:the web suite").expect("press it");
+        assert_eq!(
+            recorded(&pressed).as_deref(),
+            Some("https://xds.dev/runs/1")
+        );
+        assert_eq!(opened(&app), [""; 0], "the app opens it");
+
+        // Without the app the system opens it, here by the keys.
+        let mut app = mount_on(device, || {
+            Message::new(MessageRole::Assistant, "See [the run](https://xds.dev).")
+                .markdown(true)
+                .into_element()
+        });
+        if matches!(device, Device::Desktop) {
+            app.press_key("tab").expect("reach the link");
+            app.press_key("enter").expect("follow it");
+        } else {
+            app.press("text:the run").expect("press it");
+        }
+        assert_eq!(opened(&app), ["https://xds.dev"], "{device:?}");
+    }
+}
+
+#[test]
+fn a_selection_goes_over_the_blocks_of_a_message() {
+    const CONTENT: &str = "# Plan\n\nRead **it**.\n\n1. Then\n2. Done\n\n```sh\npnpm test\n```";
+    let _guard = serial();
+    // behavior: Message.selectsText
+    let message = || {
+        Message::new(MessageRole::Assistant, CONTENT)
+            .timestamp("10:14")
+            .markdown(true)
+    };
+    let app = mount(move || message().into_element());
+    let together = |shown: &str| app.screen().in_selectable_view(shown).expect(shown);
+    assert!(together("text:Plan") && together("text:pnpm test"));
+    assert!(!together("text:10:14"));
+
+    // The area around it hears what is selected in it.
+    let (selected, on_selection) = recorder::<TextSelectionEvent>();
+    let mut app = mount(move || {
+        let on_selection = on_selection.clone();
+        view()
+            .selectable(true)
+            .on_text_selection_change(move |event: &TextSelectionEvent| on_selection(event.clone()))
+            .child(message())
+            .into_element()
+    });
+    let origin = |app: &Headless, shown: &str| {
+        let text = app.screen().layout(shown).expect("one").expect("laid out");
+        (text.bounds.origin, text.bounds.bottom())
+    };
+    let (from, _) = origin(&app, "text:Plan");
+    let (_, end) = origin(&app, "text:pnpm test");
+    let down = point(px(600.0), px(end.0 - from.y.0));
+    app.drag("text:Plan", down, DragOptions::default())
+        .expect("select it");
+    let text = recorded(&selected).expect("something is selected").text;
+    assert!(
+        text.ends_with("Read it.\n\n1. Then\n2. Done\n\npnpm test"),
+        "as a list is copied, without the name of the code: {text:?}"
+    );
+}
+
+/// A text with a view in it, which only the cursor is, holds one more character than its own.
+fn cursors(app: &Headless) -> Vec<String> {
+    app.screen()
+        .layout_nodes()
+        .into_iter()
+        .filter_map(|node| node.text)
+        .filter(|node| node.text.text.ends_with('\u{fffc}'))
+        .map(|node| node.text.text.trim_end_matches('\u{fffc}').to_owned())
+        .collect()
+}
+
+#[test]
+fn a_message_in_markdown_streams_in_with_its_cursor_at_the_end() {
+    let _guard = serial();
+    // behavior: Message.drawsMarkdown
+    let parts = [
+        "# Plan\n\n- Read the **first",
+        "** file",
+        "\n- Then the second",
+        "\n\n```ts\nconst",
+    ];
+    let mut app = mount(move || {
+        let shown = signal(1_usize);
+        let streaming = signal(true);
+        Conversation::new("Chat")
+            .child(
+                Message::new(MessageRole::Assistant, move || {
+                    parts[..shown.get()].concat()
+                })
+                .markdown(true)
+                .streaming(streaming),
+            )
+            .child(button("More").on_press(move || shown.set(shown.get_untracked() + 1)))
+            .child(button("End").on_press(move || streaming.set(false)))
+            .into_element()
+    });
+    let node = |app: &Headless| {
+        app.screen()
+            .layout_nodes()
+            .into_iter()
+            .find(|node| {
+                node.text
+                    .as_ref()
+                    .is_some_and(|node| node.text.text == "Plan")
+            })
+            .expect("the heading")
+            .id
+    };
+    let heading = node(&app);
+    // A mark that is still open is text.
+    assert_eq!(cursors(&app), ["Read the **first"]);
+    app.press("text:More").expect("more");
+    assert_eq!(cursors(&app), ["Read the first file"]);
+    app.press("text:More").expect("more");
+    assert_eq!(cursors(&app), ["Then the second"]);
+    app.press("text:More").expect("more");
+    assert_eq!(cursors(&app), [""], "a line of its own after code");
+    assert_eq!(node(&app), heading, "what has come is not made again");
+    app.press("text:End").expect("it is whole");
+    assert_eq!(cursors(&app), [""; 0]);
+    // What a screen reader hears is what it says, without the marks.
+    let said = "Assistant. Plan\nRead the first file\nThen the second\nconst";
+    assert_eq!(announced(&app).last().map(String::as_str), Some(said));
 }

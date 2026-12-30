@@ -352,7 +352,7 @@ impl CodeBlock {
 
 styled_root!(CodeBlock);
 
-fn mono_font() -> SharedString {
+pub(crate) fn mono_font() -> SharedString {
     SharedString::from(
         theme()
             .font
@@ -409,6 +409,8 @@ impl IntoElement for CodeBlock {
 
         if has_header {
             let mut header = view()
+                // In a message whose texts are selected together, only the code is one of them.
+                .select_none()
                 .flex_row()
                 .items_center()
                 .justify_between()
@@ -477,6 +479,7 @@ impl IntoElement for CodeBlock {
                 .collect();
             body = body.child(
                 nsh_core::prelude::text(SharedString::from(numbers.join("\n")))
+                    .select_none()
                     .min_w(px(t.space.s6))
                     .text_right()
                     .typography(t.typography.detail)

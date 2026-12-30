@@ -110,6 +110,10 @@ export function Text(props: TextProps) {
   return <PartText {...props} variant={variant} tone={tone} />;
 }
 
+/** The font of code, which each platform has under a name of its own. */
+export const monoFamily = () =>
+  Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
+
 /**
  * Text as the library's components draw their own parts: with what they pass and nothing from a
  * `Defaults`, so an app's defaults for its text never restyle a card's title or a menu's rows.
@@ -128,9 +132,8 @@ export function PartText({
 }: TextProps & { allowFontScaling?: boolean; mono?: boolean; selectable?: boolean }) {
   const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
-  const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
   const custom = isCustomTextVariant(variant)
-    ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily)
+    ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily())
     : undefined;
   const resolvedStyle = custom
     ? custom.style
@@ -146,7 +149,7 @@ export function PartText({
       lineBreakStrategyIOS="hangul-word"
       style={[
         resolvedStyle,
-        mono ? { fontFamily: monoFamily } : null,
+        mono ? { fontFamily: monoFamily() } : null,
         color ? { color } : null,
         style,
       ]}

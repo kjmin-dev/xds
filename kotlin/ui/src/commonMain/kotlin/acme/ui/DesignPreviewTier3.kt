@@ -11,6 +11,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
+private const val Findings = """## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. `Table` has a new row
+2. `Badge` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+```sh
+pnpm test -- --update
+```
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |"""
+
 @Composable
 internal fun Tier3ComponentsSection() {
     var approvalStatus by remember { mutableStateOf(AgentApprovalStatus.Pending) }
@@ -48,6 +66,13 @@ internal fun Tier3ComponentsSection() {
                 )
                 Message(role = MessageRole.Assistant, content = "Checking the contrast of each pair", streaming = true)
             }
+
+            Message(
+                role = MessageRole.Assistant,
+                timestamp = "10:15",
+                content = Findings,
+                markdown = true,
+            )
 
             Conversation(
                 label = "Long conversation",

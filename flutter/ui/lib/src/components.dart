@@ -43,7 +43,7 @@ export 'labels.dart'
         directionForLocale;
 export 'lightbox.dart';
 export 'link.dart';
-export 'message.dart';
+export 'message.dart' show Message, MessageFeedback, MessageRole;
 export 'meter.dart';
 export 'native_select.dart';
 export 'number_field.dart';

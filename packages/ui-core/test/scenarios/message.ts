@@ -32,3 +32,55 @@ export function message(): Screen {
     ui.Button({ onPress: () => ({ streaming: false }) }, "Finish"),
   ]);
 }
+
+export const MARKDOWN = `## What failed
+
+Two checks **failed** in [the *web* suite](https://xds.dev/runs/1):
+
+1. \`build\`, on ~~Tuesday~~ today
+2. \`test\`
+   - in Safari
+
+> Try it again.
+
+\`\`\`sh
+pnpm test
+\`\`\`
+
+| Check | Time |
+| --- | --: |
+| build | 12 |
+
+---
+
+<img src=x> ![A chart](https://xds.dev/chart.png) [no](javascript:alert(1))`;
+
+/** A message in Markdown whose links the app opens, and one that is still arriving. */
+export function messageMarkdown(): Screen {
+  const { ui, el, screen } = builder<{ opened: string; parts: number }>();
+  const parts = [
+    "# Plan\n\n- Read the **first",
+    "** file",
+    "\n- Then the second",
+    "\n\n```ts\nconst",
+  ];
+  return screen({ opened: "", parts: 1 }, [
+    ui.Message({
+      id: "whole",
+      role: "assistant",
+      content: MARKDOWN,
+      markdown: true,
+      onLinkPress: (_, opened) => ({ opened }),
+    }),
+    ui.Message({
+      id: "arriving",
+      role: "assistant",
+      content: (state) => parts.slice(0, state.parts).join(""),
+      markdown: true,
+      streaming: true,
+    }),
+    ui.Message({ id: "plain", role: "user", content: "**as** written" }),
+    ui.Button({ onPress: (state) => ({ parts: state.parts + 1 }) }, "More"),
+    el("p", {}, "Opened: ", (state) => state.opened),
+  ]);
+}

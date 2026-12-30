@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clickMenubarName, menubarTabStop, openMenubarMenu, pressMenubarName } from "./menubar.ts";
+import {
+  clickMenubarName,
+  highlightedSubmenuRow,
+  menubarTabStop,
+  openMenubarMenu,
+  pressMenubarName,
+} from "./menubar.ts";
 
 const menus = [
   { id: "file", label: "File", items: [] },
@@ -19,12 +25,23 @@ test("the open menu is the one whose name opened the list", () => {
   assert.equal(openMenubarMenu(menus, null), undefined);
 });
 
+test("a highlighted row that opens a submenu is found by its id, and another by the machine", () => {
+  const recent = { id: "recent", label: "Recent", items: [{ id: "report", label: "Report" }] };
+  const file = { id: "file", label: "File", items: [{ id: "new", label: "New" }, recent] };
+  const row = "bar:file:recent:submenu:row";
+  assert.equal(highlightedSubmenuRow("bar", file, row), row);
+  assert.equal(highlightedSubmenuRow("bar", file, "new"), undefined);
+  assert.equal(highlightedSubmenuRow("bar", file, null), undefined);
+  assert.equal(highlightedSubmenuRow("bar", undefined, row), undefined);
+});
+
 /** The api of a machine with the menu `triggerValue` open, or none, and what is asked of it. */
 function machine(triggerValue: string | null) {
   const asked: string[] = [];
   const api = {
     open: triggerValue !== null,
     triggerValue,
+    highlightedValue: null,
     setOpen: (open: boolean) => asked.push(open ? "open" : "close"),
     setTriggerValue: (value: string | null) => asked.push(`menu ${value}`),
     setHighlightedValue: () => undefined,

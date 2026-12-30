@@ -9,6 +9,27 @@ public struct OverlaysSection: View {
 
     public init() {}
 
+    /// What the menu holds, and its picture.
+    static var menuItems: [MenuItem] {
+        [
+            MenuItem(label: "Edit", icon: .pencil) {},
+            MenuItem(label: "Duplicate", icon: .copy) {},
+            MenuItem(label: "Archive", icon: .folder, disabled: true) {},
+            MenuItem(
+                label: "Share",
+                icon: .share2,
+                items: [
+                    MenuItem(label: "Copy the link") {},
+                    MenuItem(
+                        label: "Send to",
+                        items: [MenuItem(label: "The team") {}, MenuItem(label: "Everyone") {}]
+                    ),
+                ]
+            ),
+            MenuItem(label: "Delete", icon: .trash, role: .danger) {},
+        ]
+    }
+
     public var body: some View {
         PreviewSection("Overlays", description: "Bottom sheet, dialog, menu, and popover.") {
             AcmeMenu(
@@ -21,14 +42,7 @@ public struct OverlaysSection: View {
             HStack(spacing: theme.space.s2) {
                 AcmeButton("Sheet", variant: .secondary, size: .sm) { sheetOpen = true }
                 AcmeButton("Dialog", variant: .secondary, size: .sm) { dialogOpen = true }
-                AcmeMenu(
-                    label: "Actions",
-                    items: [
-                        MenuItem(label: "Edit", icon: .pencil) {},
-                        MenuItem(label: "Duplicate", icon: .copy) {},
-                        MenuItem(label: "Delete", icon: .trash, role: .danger) {},
-                    ]
-                ) { open in
+                AcmeMenu(label: "Actions", items: Self.menuItems) { open in
                     AcmeButton("Menu", variant: .secondary, size: .sm, action: open)
                 }
                 AcmePopover(

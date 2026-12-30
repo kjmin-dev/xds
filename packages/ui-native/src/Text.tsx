@@ -1,5 +1,11 @@
-import { type ReactNode, useContext } from "react";
-import { Text as NativeText, Platform, type StyleProp, type TextStyle } from "react-native";
+import { type ReactNode, type Ref, useContext } from "react";
+import {
+  type HostInstance,
+  Text as NativeText,
+  Platform,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
 import {
   type CustomTextVariant,
   defineTextVariant,
@@ -129,7 +135,13 @@ export function PartText({
   selectable = false,
   style,
   children,
-}: TextProps & { allowFontScaling?: boolean; mono?: boolean; selectable?: boolean }) {
+  ref,
+}: TextProps & {
+  allowFontScaling?: boolean;
+  mono?: boolean;
+  ref?: Ref<HostInstance> | undefined;
+  selectable?: boolean;
+}) {
   const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
   const custom = isCustomTextVariant(variant)
@@ -141,6 +153,7 @@ export function PartText({
   const color = tone ? toneColor(colors, tone) : (custom?.color ?? inherited ?? colors.textPrimary);
   return (
     <NativeText
+      {...(ref && { ref })}
       {...(heading ? { role: "heading" as const } : {})}
       {...(numberOfLines ? { numberOfLines } : {})}
       {...(allowFontScaling === undefined ? {} : { allowFontScaling })}

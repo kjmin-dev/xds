@@ -1,6 +1,15 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Animated,
+  type HostInstance,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -77,10 +86,20 @@ export function TallSheet(props: BottomSheetProps) {
  *
  * `onGone` is called once after each closing, by the person or by the owner, when the way out has
  * played. Give it a function that stays the same. A sheet that is taken away does not call it.
+ *
+ * It may hold more than one screen, as a Menu with submenus does: `onBack` takes the back button and
+ * a screen reader's gesture for it in place of `onClose`, and `titleRef` is for the screen reader's
+ * focus as the title changes.
  */
-export function DepartingSheet(props: BottomSheetProps & { onGone: () => void }) {
+export function DepartingSheet(props: DepartingSheetProps) {
   return <Sheet {...props} tall={false} />;
 }
+
+type DepartingSheetProps = BottomSheetProps & {
+  onGone: () => void;
+  onBack?: (() => void) | undefined;
+  titleRef?: RefObject<HostInstance | null>;
+};
 
 function Sheet({
   open,
@@ -92,7 +111,9 @@ function Sheet({
   children,
   tall,
   onGone,
-}: BottomSheetProps & { tall: boolean; onGone?: () => void }) {
+  onBack = onClose,
+  titleRef,
+}: BottomSheetProps & Partial<DepartingSheetProps> & { tall: boolean }) {
   const styles = useStyles();
   const labels = useLabels();
   const closeLabel = givenCloseLabel ?? labels.close;
@@ -245,7 +266,7 @@ function Sheet({
       </View>
       <View style={[styles.content, tall && styles.fill]}>
         {title && (
-          <Text variant="heading" heading>
+          <Text ref={titleRef} variant="heading" heading>
             {title}
           </Text>
         )}
@@ -259,7 +280,7 @@ function Sheet({
       transparent
       statusBarTranslucent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={onBack}
       onShow={() => {
         window.modal.onShow();
         onSheetEvent?.("shown");
@@ -289,7 +310,7 @@ function Sheet({
             // React Native 0.88 turns `aria-modal` into VoiceOver's modal flag on a Pressable only,
             // not on a View, so the sheet keeps the older prop.
             accessibilityViewIsModal
-            onAccessibilityEscape={onClose}
+            onAccessibilityEscape={onBack}
             onLayout={(event) => {
               const next = Math.round(event.nativeEvent.layout.height);
               if (next > 0) setMeasuredHeight((prev) => (prev === next ? prev : next));

@@ -51,7 +51,9 @@ import { labels } from "./scenarios/labels.ts";
 import { lightbox } from "./scenarios/lightbox.ts";
 import { link } from "./scenarios/link.ts";
 import { longLists } from "./scenarios/long-lists.ts";
+import { menuSubmenus } from "./scenarios/menu-submenus.ts";
 import { menu } from "./scenarios/menu.ts";
+import { menubarSubmenus } from "./scenarios/menubar-submenus.ts";
 import { menubar } from "./scenarios/menubar.ts";
 import { message, messageMarkdown } from "./scenarios/message.ts";
 import { meter } from "./scenarios/meter.ts";
@@ -162,7 +164,9 @@ export const SCREENS = {
   link: link(),
   "long-lists": longLists(),
   menu: menu(),
+  menuSubmenus: menuSubmenus(),
   menubar: menubar(),
+  menubarSubmenus: menubarSubmenus(),
   message: message(),
   "message-markdown": messageMarkdown(),
   meter: meter(),

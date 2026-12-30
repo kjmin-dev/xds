@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { isFocused, tab } from "./helpers.ts";
+import { isFocused, tab, wait } from "./helpers.ts";
 
 const name = (label: string) => page.getByRole("menuitem", { name: label, exact: true });
 const menu = (label: string) => page.getByRole("menu", { name: label });
@@ -152,6 +152,113 @@ export function describeMenubar(mount: Mount) {
       await expect.element(menu("Edit")).toBeVisible();
       await name("Edit").click();
       await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+    });
+
+    // behavior: Menubar.opensSubmenus
+    test("the keys open a row's submenu, close it, and go on to the next menu from inside it", async () => {
+      await mount("menubarSubmenus");
+      (name("Edit").element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await on("Copy");
+      // The first item of the next menu is one that opens a submenu.
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(menu("File")).toBeVisible();
+      await on("Open recent");
+      await expect.element(item("Open recent")).toHaveAttribute("aria-expanded", "false");
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(menu("Open recent")).toBeVisible();
+      await on("Weekly report");
+      await expect.element(item("Open recent")).toHaveAttribute("aria-expanded", "true");
+      await userEvent.keyboard("{ArrowLeft}");
+      await expect.element(menu("Open recent")).not.toBeInTheDocument();
+      await on("Open recent");
+      await expect.element(menu("File")).toBeVisible();
+      await userEvent.keyboard("{Enter}");
+      await on("Weekly report");
+      await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+      await on("Plan");
+      await userEvent.keyboard("{Escape}");
+      await on("Older");
+      await userEvent.keyboard(" ");
+      await on("Plan");
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(menu("Edit")).toBeVisible();
+      await on("Copy");
+      expect(page.getByRole("menu").elements()).toHaveLength(1);
+      await userEvent.keyboard("{ArrowLeft}");
+      await on("Open recent");
+      // Past a disabled one, to a row with nothing to open, and from there to the menu before.
+      await userEvent.keyboard("{ArrowDown}");
+      await on("Save");
+      await userEvent.keyboard("{ArrowLeft}");
+      await on("Copy");
+      await userEvent.keyboard("{Escape}");
+      await expect.element(name("Edit")).toHaveFocus();
+    });
+
+    // behavior: Menubar.choosesInSubmenu
+    test("onSelect gets the id chosen in a submenu, and the focus goes back to the name", async () => {
+      await mount("menubarSubmenus");
+      (name("File").element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await on("Open recent");
+      await userEvent.keyboard("{ArrowRight}");
+      await on("Weekly report");
+      await userEvent.keyboard("{End}{ArrowRight}");
+      await on("Plan");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(chosen()).toHaveTextContent("plan");
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await expect.element(name("File")).toHaveFocus();
+    });
+
+    test("the pointer opens a submenu, and leaves it for another menu of the bar", async () => {
+      await mount("menubarSubmenus");
+      await name("File").click();
+      await item("Open recent").hover();
+      await expect.element(menu("Open recent")).toBeVisible();
+      await item("Weekly report").hover();
+      await expect.element(item("Weekly report")).toHaveAttribute("data-highlighted");
+      await name("Edit").hover();
+      await expect.element(menu("Edit")).toBeVisible();
+      await expect.element(menu("Open recent")).not.toBeInTheDocument();
+      await name("File").hover();
+      await item("Open recent").click();
+      await item("Weekly report").click();
+      await expect.element(chosen()).toHaveTextContent("report");
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await name("File").click();
+      await item("Open recent").click();
+      await expect.element(menu("Open recent")).toBeVisible();
+      await page.getByText("Outside").click();
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+    });
+
+    test("a submenu's keys are mirrored from right to left", async () => {
+      const previous = document.documentElement.dir;
+      document.documentElement.dir = "rtl";
+      try {
+        await mount("menubarSubmenus");
+        (name("File").element() as HTMLElement).focus();
+        await userEvent.keyboard("{ArrowDown}");
+        await on("Open recent");
+        await userEvent.keyboard("{ArrowLeft}");
+        await on("Weekly report");
+        await wait(300);
+        const row = item("Open recent").element().getBoundingClientRect();
+        expect(menu("Open recent").element().getBoundingClientRect().right).toBeLessThan(
+          row.left + 8,
+        );
+        await userEvent.keyboard("{ArrowRight}");
+        await on("Open recent");
+        await userEvent.keyboard("{ArrowLeft}");
+        await on("Weekly report");
+        await userEvent.keyboard("{ArrowLeft}");
+        await expect.element(menu("Edit")).toBeVisible();
+        await on("Copy");
+      } finally {
+        document.documentElement.dir = previous;
+      }
     });
   });
 }

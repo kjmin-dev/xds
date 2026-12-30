@@ -19,6 +19,19 @@ export function pageTarget(list: HTMLElement, rows: string, direction: 1 | -1): 
   return target?.dataset.value;
 }
 
+/** What of a key's event tells where it was pressed, and whose handler has it. */
+export type KeyOrigin = { target: EventTarget | null; currentTarget: EventTarget | null };
+
+/**
+ * Whether a key was pressed in this list itself. React and Solid hand an event of a submenu, which
+ * is drawn elsewhere on the page, to the menu it is written in as well.
+ */
+export function isOwnKey({ target, currentTarget }: Partial<KeyOrigin>): boolean {
+  // A copy that `xds eject` made earlier says less of the event than it has.
+  if (!(target instanceof Node) || !(currentTarget instanceof Node)) return true;
+  return currentTarget.contains(target);
+}
+
 /**
  * For the keydown handler of an open Menu or Select list, ahead of Zag's, which skips a key
  * that was already handled. Tab stays in the list, which holds the focus until a choice,
@@ -28,11 +41,12 @@ export function pageTarget(list: HTMLElement, rows: string, direction: 1 | -1): 
  * to find, and gives the function that names it in place of `rows`.
  */
 export function keepListKeys(
-  event: { key: string; preventDefault(): void },
+  event: { key: string; preventDefault(): void } & Partial<KeyOrigin>,
   list: HTMLElement | null | undefined,
   rows: string | ((direction: 1 | -1) => string | undefined),
   highlight: (value: string) => void,
 ): void {
+  if (!isOwnKey(event)) return;
   if (event.key === "Tab") event.preventDefault();
   if ((event.key === "PageDown" || event.key === "PageUp") && list) {
     event.preventDefault();

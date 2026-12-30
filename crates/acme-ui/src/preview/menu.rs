@@ -10,6 +10,7 @@ use crate::MenuAlign;
 use crate::MenuItem;
 use crate::Popover;
 use crate::PopoverPlacement;
+use crate::Submenu;
 use crate::TextVariant;
 use crate::button;
 use crate::color;
@@ -78,9 +79,20 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                 .on_select(choose("Duplicate")),
         )
         .item(
-            MenuItem::new("Share")
-                .icon(tokens::Icon::Share2)
+            MenuItem::new("Archive")
+                .icon(tokens::Icon::Folder)
                 .disabled(true),
+        )
+        .item(
+            Submenu::new("Share")
+                .icon(tokens::Icon::Share2)
+                .item(MenuItem::new("Copy the link").on_select(choose("Copy the link")))
+                .separator()
+                .item(
+                    Submenu::new("Send to")
+                        .item(MenuItem::new("The team").on_select(choose("The team")))
+                        .item(MenuItem::new("Everyone").on_select(choose("Everyone"))),
+                ),
         )
         .separator()
         .item(

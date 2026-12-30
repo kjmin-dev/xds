@@ -106,6 +106,9 @@ fun BottomSheet(
  * @param tall Takes most of the screen's height whatever the content's, for a list that scrolls
  *   inside it: give the list `Modifier.weight(1f)`. Dragged down, the list scrolls until it is at
  *   its top, and then the sheet follows the finger; the handle and the title drag the sheet at once.
+ * @param onBack What Back and Escape do in place of [onDismiss], in a sheet that shows more than one
+ *   screen, as a [Menu] with submenus does.
+ * @param titleFocus Gives the title the focus, for a screen reader to follow as the title changes.
  */
 @Composable
 fun BottomSheetContainer(
@@ -115,6 +118,8 @@ fun BottomSheetContainer(
     tall: Boolean,
     surface: Surface = Surface.Solid,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    titleFocus: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // How much of the sheet is off the bottom of the screen: 1 is all of it, 0 is none. One
@@ -138,11 +143,12 @@ fun BottomSheetContainer(
     if (!present) return
 
     val requestDismiss by rememberUpdatedState(onDismiss)
+    val requestBack by rememberUpdatedState(onBack ?: onDismiss)
     // What a screen reader says for the action that closes the sheet.
     val closeLabel = LocalLabels.current.close
     val isReduced by rememberUpdatedState(reduced)
     val dismissVelocityPx by rememberUpdatedState(with(LocalDensity.current) { DismissVelocity.toPx() })
-    WindowLayer(onDismiss = { requestDismiss() }) {
+    WindowLayer(onDismiss = { requestBack() }) {
         val colors = LocalColors.current
         val focus = remember { FocusRequester() }
         // How far the sheet has to move to be off the screen, and its own height, in pixels.
@@ -250,7 +256,15 @@ fun BottomSheetContainer(
                         (if (tall) Modifier.weight(1f) else Modifier).padding(Space.s4),
                         verticalArrangement = Arrangement.spacedBy(Space.s3),
                     ) {
-                        if (title != null) Text(title, style = Typography.heading, tone = TextTone.Primary, heading = true)
+                        if (title != null) {
+                            Text(
+                                title,
+                                modifier = if (titleFocus != null) Modifier.focusRequester(titleFocus).focusable() else Modifier,
+                                style = Typography.heading,
+                                tone = TextTone.Primary,
+                                heading = true,
+                            )
+                        }
                         content()
                     }
                 }

@@ -4,25 +4,27 @@
 // trigger.
 //
 // The trigger reports that it opens a menu and whether the menu is open. The arrow keys move
-// the highlight and Enter chooses.
+// the highlight and Enter chooses. An item with `items` opens them in a menu beside its row.
 import { space } from "@acme/tokens";
 import {
+  chooseMenuItem,
   contextMenuKey,
   contextRegionPress,
-  createItemPropsCache,
   firstMenuValue,
   keepListKeys,
   layoutRect,
   leaveEscapeToFields,
   type MenuBaseProps,
+  menuDirection,
   opensOnPress,
+  pageDirection,
   readCssPx,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId, useTemplateRef } from "vue";
-import MenuRow from "./MenuRow.vue";
+import { computed, shallowRef, useId, useTemplateRef } from "vue";
+import MenuRows from "./MenuRows.vue";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -50,10 +52,12 @@ defineSlots<{
 }>();
 
 const id = useId();
+const dir = shallowRef(pageDirection());
 const service = useMachine(
   menu.machine,
   computed((): menu.Props => ({
     id,
+    dir: dir.value,
     ids: { content: appId, contextTrigger: `${id}:context` },
     finalFocusEl: () =>
       triggerMode === "context" ? document.getElementById(`${id}:context`) : null,
@@ -63,25 +67,23 @@ const service = useMachine(
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
-    onSelect: (details) => {
-      // The values are positions, because two items may have the same label.
-      const item = items[Number(details.value)];
-      if (item && item !== "separator") item.onSelect();
+    onOpenChange: ({ open }) => {
+      if (open) dir.value = menuDirection(id);
     },
+    onSelect: ({ value }) => chooseMenuItem(items, value),
     dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   })),
 );
 const api = computed(() => menu.connect(service, normalizeProps));
-const keep = createItemPropsCache();
-const itemProps = (index: number, disabled?: boolean) =>
-  keep(`item:${index}`, api.value.getItemProps({ value: String(index), disabled }));
 
 // Whether the last press on the trigger opened the menu, which its click must then not do.
 let pressOpened = false;
 const trigger = computed(() => {
-  return mergeProps(api.value.getTriggerProps(), {
+  // The trigger keeps the page's own direction: `dir` is of when the menu last opened.
+  const { dir: _dir, ...triggerProps } = api.value.getTriggerProps();
+  return mergeProps(triggerProps, {
     // Added to the control's own class; the trigger looks pressed while its menu is open.
     class: "acme-menu__trigger",
     // A mouse opens the menu as its button goes down; touch and pen open it on the click, as
@@ -105,7 +107,7 @@ const trigger = computed(() => {
       // After the machine has opened the menu.
       requestAnimationFrame(() => {
         if (!api.value.open) return;
-        const first = firstMenuValue(items);
+        const first = firstMenuValue(id, items);
         if (first !== undefined) api.value.setHighlightedValue(first);
       });
     },
@@ -115,7 +117,7 @@ const trigger = computed(() => {
 const region = computed(() => {
   // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
   // for the sake of a long press, which the stylesheet sees to for a finger alone.
-  const { style: _style, ...rest } = api.value.getContextTriggerProps();
+  const { style: _style, dir: _dir, ...rest } = api.value.getContextTriggerProps();
   return mergeProps(rest, {
     class: "acme-menu__region",
     onPointerdown: contextRegionPress,
@@ -172,14 +174,7 @@ const content = computed(() =>
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div v-bind="mergeProps(content, $attrs)" ref="surface" :hidden="false" class="acme-menu">
           <div v-bind="api.getListProps()" ref="list" class="acme-menu__list">
-            <template v-for="(item, index) in items" :key="index">
-              <div
-                v-if="item === 'separator'"
-                v-bind="api.getSeparatorProps()"
-                class="acme-menu__separator"
-              />
-              <MenuRow v-else :item="item" :row="itemProps(index, item.disabled)" />
-            </template>
+            <MenuRows :id="id" :items="items" :service="service" />
           </div>
         </div>
       </div>

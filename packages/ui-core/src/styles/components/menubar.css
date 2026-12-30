@@ -4,10 +4,11 @@
  *
  * Parts: `.acme-menubar__trigger` (a name), `__positioner` (placed by Zag), `__popup` (the
  * surface, role="menu"), `__list` (what scrolls in it), `__item` with `__item--danger`,
- * `__item-label`, `__shortcut`, `__separator`.
+ * `__item-label`, `__shortcut`, `__chevron` (an icon at the end of a row that opens a submenu),
+ * `__separator`. A submenu is another positioner, surface and list beside its row.
  * States: `[aria-expanded="true"]` on the name whose menu is open, `[data-highlighted]` on the
  * item the arrow keys or the pointer are on (the focus stays on the list, so it is the only sign
- * of it), `[data-disabled]`, and `[data-state="closed"]` on the list while it animates out.
+ * of it), `[aria-expanded="true"]` on the item whose submenu is open, `[data-disabled]`, and `[data-state="closed"]` on the list while it animates out.
  */
 @layer components {
   .acme-menubar {
@@ -74,6 +75,14 @@
     animation: acme-menubar-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
   }
 
+  .acme-menubar__popup[data-side="right"] {
+    animation-name: acme-menubar-enter-right;
+  }
+
+  .acme-menubar__popup[data-side="left"] {
+    animation-name: acme-menubar-enter-left;
+  }
+
   /* As Menu's list: what scrolls, inside the surface's border and corners. */
   .acme-menubar__list {
     display: flex;
@@ -121,7 +130,9 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .acme-menubar__item[data-highlighted] {
+  /* The row of an open submenu keeps the highlight, which ties the submenu to it. */
+  .acme-menubar__item[data-highlighted],
+  .acme-menubar__item[aria-expanded="true"] {
     background-color: var(--acme-color-menu-item-background-hover);
   }
 
@@ -143,9 +154,22 @@
     font-size: var(--acme-typography-footnote-size);
   }
 
+  .acme-menubar__chevron {
+    color: var(--acme-color-menu-icon);
+  }
+
+  /* It points to where the submenu opens. */
+  .acme-menubar__chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
   /* Recolored, not faded, like a disabled button. */
-  .acme-menubar__item[data-disabled] {
+  .acme-menubar__item[data-disabled],
+  .acme-menubar__item[data-disabled] .acme-menubar__chevron {
     color: var(--acme-color-menu-text-disabled);
+  }
+
+  .acme-menubar__item[data-disabled] {
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -160,10 +184,16 @@
   /* As in menu.css: forced colors draw every fill in the page's color. */
   @media (forced-colors: active) {
     .acme-menubar__trigger[aria-expanded="true"],
-    .acme-menubar__item[data-highlighted] {
+    .acme-menubar__item[data-highlighted],
+    .acme-menubar__item[aria-expanded="true"] {
       forced-color-adjust: none;
       background-color: Highlight;
       color: HighlightText;
+    }
+
+    .acme-menubar__item[data-highlighted] .acme-menubar__chevron,
+    .acme-menubar__item[aria-expanded="true"] .acme-menubar__chevron {
+      color: inherit;
     }
   }
 }
@@ -174,5 +204,19 @@
   from {
     opacity: 0;
     transform: translate3d(0, -0.25rem, 0) scale(0.95);
+  }
+}
+
+@keyframes acme-menubar-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(-0.25rem, 0, 0) scale(0.95);
+  }
+}
+
+@keyframes acme-menubar-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(0.25rem, 0, 0) scale(0.95);
   }
 }

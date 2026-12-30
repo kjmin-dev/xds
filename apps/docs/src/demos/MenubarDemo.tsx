@@ -7,6 +7,14 @@ const MENUS = [
     label: "File",
     items: [
       { id: "new", label: "New File", shortcut: "⌘N" },
+      {
+        id: "recent",
+        label: "Open Recent",
+        items: [
+          { id: "report", label: "Weekly report" },
+          { id: "roadmap", label: "Roadmap" },
+        ],
+      },
       { id: "save", label: "Save", shortcut: "⌘S" },
       { id: "export", label: "Export", disabled: true },
     ],

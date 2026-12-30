@@ -2,7 +2,8 @@
   @component
   The menus of an application, side by side. The bar is one stop of the Tab key; the arrow keys
   move across the names and, in an open menu, to the neighboring one. While a menu is open the
-  pointer opens the one whose name it is over.
+  pointer opens the one whose name it is over. An item with `items` opens them in a menu beside its
+  row.
 -->
 <script module lang="ts">
   import type { MenubarBaseProps } from "@acme/ui-core";
@@ -22,12 +23,12 @@
   import {
     classes,
     clickMenubarName,
-    createItemPropsCache,
     enterMenubarName,
+    highlightedSubmenuRow,
     leaveEscapeToFields,
     MENUBAR_PARTS,
     type MenubarMenu,
-    menubarItemClass,
+    menubarMenuId,
     menubarTabStop,
     moveMenubarMenu,
     moveMenubarName,
@@ -39,6 +40,8 @@
   } from "@acme/ui-core";
   import * as menu from "@zag-js/menu";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import { createDirection } from "./direction.svelte.ts";
+  import MenubarRows from "./MenubarRows.svelte";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
   import { resetTrigger, type TriggerProps } from "./trigger.svelte.ts";
@@ -46,8 +49,10 @@
   let { label, menus, onSelect, class: className, style, ...rest }: MenubarProps = $props();
 
   const id = $props.id();
+  const direction = createDirection();
   const service = useMachine(menu.machine, () => ({
     id,
+    dir: direction.current,
     positioning: {
       placement: "bottom-start" as const,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
@@ -85,11 +90,12 @@
   };
   const content = $derived(
     mergeProps(api.getContentProps(), {
+      "aria-activedescendant": highlightedSubmenuRow(id, opened, api.highlightedValue),
       // This handler runs before Zag's.
-      onkeydown: (event: KeyboardEvent) => moveMenubarMenu(event, api, menus),
+      onkeydown: (event: KeyboardEvent) => moveMenubarMenu(event, api, menus, id),
     }),
   );
-  const keep = createItemPropsCache();
+  const bar = $derived({ id, menus, service });
   // Nothing inside opens an overlay from a control outside it.
   resetTrigger();
 </script>
@@ -100,6 +106,7 @@
   aria-label={label}
   class={classes(rootPart("Menubar"), className)}
   {style}
+  {@attach direction.track}
 >
   {#each menus as each (each.id)}
     <button
@@ -118,22 +125,10 @@
         <!-- Shown through its exit animation; Zag would hide it as it closes. -->
         <div {...content} bind:this={popup} hidden={false} class={MENUBAR_PARTS.popup}>
           <div {...api.getListProps()} class={MENUBAR_PARTS.list}>
-            {#each opened.items as item (`${opened.id}:${item.id}`)}
-              {#if item.separator}
-                <div {...api.getSeparatorProps()} class={MENUBAR_PARTS.separator}></div>
-              {:else}
-                <div
-                  {...keep(
-                    `${opened.id}:${item.id}`,
-                    api.getItemProps({ value: item.id, disabled: item.disabled }),
-                  )}
-                  class={menubarItemClass(item.danger)}
-                >
-                  <span class={MENUBAR_PARTS.itemLabel}>{item.label}</span>
-                  {#if item.shortcut}<kbd class={MENUBAR_PARTS.shortcut}>{item.shortcut}</kbd>{/if}
-                </div>
-              {/if}
-            {/each}
+            <!-- The rows of another menu are others, whatever their ids. -->
+            {#key opened.id}
+              <MenubarRows id={menubarMenuId(id, opened)} items={opened.items} {service} {bar} />
+            {/key}
           </div>
         </div>
       </div>

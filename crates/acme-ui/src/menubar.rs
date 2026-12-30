@@ -16,6 +16,7 @@ use gpui_kit::{
 
 use crate::DirectionalExt as _;
 use crate::MenuItem;
+use crate::Submenu;
 use crate::TypographyExt as _;
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::color;
@@ -23,7 +24,7 @@ use crate::controls::{Step, focus_handles, move_index};
 use crate::direction;
 use crate::direction::along_line_key;
 use crate::hover_card::{ahead, seek};
-use crate::overlays::{MenuEntry, short_menu};
+use crate::overlays::{MenuEntry, MenuLevel, draw_submenus, short_menu};
 use crate::palette;
 use crate::theme;
 
@@ -36,6 +37,8 @@ pub struct MenubarItem {
     pub disabled: bool,
     pub danger: bool,
     pub separator: bool,
+    /// More items, which open beside this one in place of choosing it.
+    pub items: Vec<Self>,
 }
 
 impl MenubarItem {
@@ -47,6 +50,7 @@ impl MenubarItem {
             disabled: false,
             danger: false,
             separator: false,
+            items: Vec::new(),
         }
     }
 
@@ -67,6 +71,13 @@ impl MenubarItem {
 
     pub const fn separator(mut self, separator: bool) -> Self {
         self.separator = separator;
+        self
+    }
+
+    /// Items that open beside this one, each of which may have items again. It is not chosen
+    /// itself then, and has no shortcut and no danger color.
+    pub fn items(mut self, items: impl IntoIterator<Item = Self>) -> Self {
+        self.items = items.into_iter().collect();
         self
     }
 }
@@ -99,7 +110,8 @@ type SelectHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 /// last: Left and Right move across the names, and Down, Enter, Space or a press opens the menu
 /// under one. An open menu is drawn over the page. The keys of a [`Menu`](crate::Menu) move in
 /// it, Left and Right open the menu beside it, and choosing an item, Escape and a press outside
-/// close it.
+/// close it. An item with items of its own opens them beside its row, as a
+/// [`Submenu`](crate::Submenu) does, and Left goes back out of them.
 #[derive(IntoElement)]
 pub struct Menubar {
     id: ElementId,
@@ -189,6 +201,42 @@ impl Bar {
             cx.notify();
         });
     }
+}
+
+/// The rows of a menu of the bar and of its submenus. Choosing one tells its `id`.
+fn rows(items: &[MenubarItem], bar: &Bar, on_select: Option<&SelectHandler>) -> Vec<MenuEntry> {
+    items
+        .iter()
+        .map(|item| {
+            if item.separator {
+                return MenuEntry::Separator;
+            }
+            if !item.items.is_empty() {
+                let submenu = Submenu::new(item.label.clone()).disabled(item.disabled);
+                return rows(&item.items, bar, on_select)
+                    .into_iter()
+                    .fold(submenu, Submenu::item)
+                    .into();
+            }
+            let (bar, on_select, chosen) = (bar.clone(), on_select.cloned(), item.id.clone());
+            let entry = MenuItem::new(item.label.clone())
+                .disabled(item.disabled)
+                .danger(item.danger)
+                .on_select(move |_, window, cx| {
+                    // Before the app hears of it, which may open a dialog that gives the focus
+                    // back to where it was.
+                    bar.close(window, cx);
+                    if let Some(on_select) = &on_select {
+                        on_select(&chosen, window, cx);
+                    }
+                });
+            match &item.shortcut {
+                Some(shortcut) => entry.shortcut(shortcut.clone()),
+                None => entry,
+            }
+            .into()
+        })
+        .collect()
 }
 
 impl RenderOnce for Menubar {
@@ -358,39 +406,15 @@ impl RenderOnce for Menubar {
 
         let popup = self.menus.get(current).filter(|_| open).map(|menu| {
             let id: ElementId = (self.id.clone(), format!("menu-{}", menu.id)).into();
-            let entries: Vec<MenuEntry> = menu
-                .items
-                .iter()
-                .map(|item| {
-                    if item.separator {
-                        return MenuEntry::Separator;
-                    }
-                    let (bar, on_select, chosen) =
-                        (bar.clone(), self.on_select.clone(), item.id.clone());
-                    let entry = MenuItem::new(item.label.clone())
-                        .disabled(item.disabled)
-                        .danger(item.danger)
-                        .on_select(move |_, window, cx| {
-                            // Before the app hears of it, which may open a dialog that gives
-                            // the focus back to where it was.
-                            bar.close(window, cx);
-                            if let Some(on_select) = &on_select {
-                                on_select(&chosen, window, cx);
-                            }
-                        });
-                    MenuEntry::Item(match &item.shortcut {
-                        Some(shortcut) => entry.shortcut(shortcut.clone()),
-                        None => entry,
-                    })
-                })
-                .collect();
+            let entries = Rc::new(rows(&menu.items, &bar, self.on_select.as_ref()));
+            let level = MenuLevel::new(&id, menu.label.clone(), entries, None, window, cx);
             let name = name_bounds.borrow()[current];
             let margin = px(t.space.s1);
             // As high as the longer of the two sides of the name has room for: over the names
             // there would be no telling whose menu it is.
             let room =
                 (window.viewport_size().height - name.bottom()).max(name.top()) - margin * 2.0;
-            let menu = short_menu(&id, menu.label.clone(), &entries, None, room, window, cx);
+            let menu = short_menu(&level, None, room, window, cx);
             if enters && let Some(first) = &menu.first {
                 first.focus(window, cx);
             }
@@ -402,10 +426,12 @@ impl RenderOnce for Menubar {
                 .relative()
                 .track_focus(&inner)
                 .on_mouse_down_out({
-                    let bar = bar.clone();
+                    let (bar, submenus) = (bar.clone(), level.submenus().clone());
                     move |event, window, cx| {
-                        // A press on a name is that name's to answer.
-                        if !bar_bounds.get().contains(&event.position) {
+                        // A press on a name is that name's to answer, and one in a submenu its row's.
+                        if !bar_bounds.get().contains(&event.position)
+                            && !submenus.hold(event.position, cx)
+                        {
                             bar.close(window, cx);
                         }
                     }
@@ -428,6 +454,7 @@ impl RenderOnce for Menubar {
                     }
                     surface
                 })
+                .children(draw_submenus(&level, window, cx))
                 .child(menu.surface)
                 .vertical_scrollbar(&menu.scroll);
             let placed = Positioner::side(name)

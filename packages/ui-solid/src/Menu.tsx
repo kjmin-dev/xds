@@ -1,7 +1,10 @@
 import { space } from "@acme/tokens";
-import { check } from "@acme/tokens/icons";
+import { check, chevronRight } from "@acme/tokens/icons";
 import {
+  CLOSED_SUBMENU,
+  chooseMenuItem,
   classes,
+  clickSubmenuRow,
   contextMenuKey,
   contextRegionPress,
   firstMenuValue,
@@ -9,14 +12,27 @@ import {
   layoutRect,
   leaveEscapeToFields,
   type MenuBaseProps,
+  type MenuItem,
+  menuDirection,
   menuItemClass,
+  menuItemValue,
   opensOnPress,
+  pageDirection,
   readCssPx,
+  submenuId,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
+import {
+  type Accessor,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  type Element,
+  For,
+  Show,
+} from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
@@ -24,6 +40,7 @@ import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { createItemProps } from "./rows.ts";
+import { createSubmenu } from "./submenu.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 
 export type { MenuItem } from "@acme/ui-core";
@@ -40,15 +57,16 @@ export type MenuProps = MenuBaseProps &
  * trigger.
  *
  * The trigger reports that it opens a menu and whether the menu is open. The arrow keys move
- * the highlight and Enter chooses.
+ * the highlight and Enter chooses. An item with `items` opens them in a menu beside its row.
  *
  * Its `class` and `style` are the menu's surface's, which is in the page only while it is open.
  */
 export function Menu(props: MenuProps) {
-  const labels = useLabels();
   const id = createUniqueId();
+  const [dir, setDir] = createSignal(pageDirection());
   const service = useMachine(menu.machine, () => ({
     id,
+    dir: dir(),
     // The app's id goes on the surface, where Zag looks for it by this one.
     ids: { content: props.id, contextTrigger: `${id}:context` },
     finalFocusEl: () =>
@@ -59,11 +77,10 @@ export function Menu(props: MenuProps) {
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
-    onSelect: (details: menu.SelectionDetails) => {
-      // The values are positions, because two items may have the same label.
-      const item = props.items[Number(details.value)];
-      if (item && item !== "separator") item.onSelect();
+    onOpenChange: ({ open }: menu.OpenChangeDetails) => {
+      if (open) setDir(menuDirection(id));
     },
+    onSelect: ({ value }: menu.SelectionDetails) => chooseMenuItem(props.items, value),
     dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
@@ -72,7 +89,9 @@ export function Menu(props: MenuProps) {
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   let pressOpened = false;
   const trigger = provideTrigger(() => {
-    return mergeProps(api().getTriggerProps() as TriggerProps, {
+    // The trigger keeps the page's own direction: `dir` is of when the menu last opened.
+    const { dir: _dir, ...triggerProps } = api().getTriggerProps() as TriggerProps;
+    return mergeProps(triggerProps, {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       class: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click,
@@ -96,7 +115,7 @@ export function Menu(props: MenuProps) {
         // After the machine has opened the menu.
         requestAnimationFrame(() => {
           if (!api().open) return;
-          const first = firstMenuValue(props.items);
+          const first = firstMenuValue(id, props.items);
           if (first !== undefined) api().setHighlightedValue(first);
         });
       },
@@ -105,7 +124,7 @@ export function Menu(props: MenuProps) {
   const region = createMemo(() => {
     // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
     // for the sake of a long press, which the stylesheet sees to for a finger alone.
-    const { style: _style, ...rest } = api().getContextTriggerProps();
+    const { style: _style, dir: _dir, ...rest } = api().getContextTriggerProps();
     return mergeProps(rest, {
       class: "acme-menu__region",
       onPointerDown: contextRegionPress,
@@ -126,9 +145,7 @@ export function Menu(props: MenuProps) {
   const content = mergeProps(() => api().getContentProps(), rootAttributes(props), {
     // This handler runs before Zag's.
     onKeyDown: (event: KeyboardEvent) =>
-      keepListKeys(event, list, ".acme-menu__item:not([data-disabled])", (value) =>
-        api().setHighlightedValue(value),
-      ),
+      keepListKeys(event, list, ROWS, (value) => api().setHighlightedValue(value)),
     // The app's, laid over Zag's.
     get style() {
       return props.style;
@@ -182,36 +199,145 @@ export function Menu(props: MenuProps) {
                   ref={(element) => (list = element)}
                   class="acme-menu__list"
                 >
-                  <For each={props.items}>
-                    {(item, index) => {
-                      if (item === "separator")
-                        return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
-                      const itemProps = createItemProps(() =>
-                        api().getItemProps({ value: String(index()), disabled: item.disabled }),
-                      );
-                      return (
-                        <div {...itemProps()} class={menuItemClass(item.danger)}>
-                          <Show when={item.icon}>
-                            {(name) => (
-                              <Icon icon={name()} size="sm" class="acme-menu__item-icon" />
-                            )}
-                          </Show>
-                          <span class="flex-1">{item.label}</span>
-                          <Show when={item.shortcut}>
-                            <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
-                          </Show>
-                          {/* Named, so a screen reader hears the state that the check shows. */}
-                          <Show when={item.selected}>
-                            <Icon icon={check} size="sm" label={labels().stateSelected} />
-                          </Show>
-                        </div>
-                      );
-                    }}
-                  </For>
+                  <MenuRows id={id} items={props.items} service={service} api={api} />
                 </div>
               </div>
             </div>
           </TriggerContext>
+        </Portal>
+      </Show>
+    </>
+  );
+}
+
+/** The rows the keys can be on. */
+const ROWS = ".acme-menu__item:not([data-disabled])";
+
+type MenuRowsProps = {
+  /** The id of the menu they are in. */
+  id: string;
+  items: readonly MenuItem[];
+  service: menu.Service;
+  api: Accessor<menu.Api>;
+};
+
+/** The rows of the menu, or of a submenu. */
+function MenuRows(props: MenuRowsProps) {
+  return (
+    <For each={props.items}>
+      {(item, index) => {
+        if (item === "separator")
+          return <div {...props.api().getSeparatorProps()} class="acme-menu__separator" />;
+        const itemProps = createItemProps(() => {
+          const value = menuItemValue(props.id, props.items, index());
+          const row = props.api().getItemProps({ value, disabled: item.disabled });
+          return item.items && item.disabled ? { ...row, ...CLOSED_SUBMENU } : row;
+        });
+        return item.items && !item.disabled ? (
+          <Submenu
+            id={submenuId(props.id, index())}
+            item={item}
+            itemProps={itemProps}
+            parent={props.service}
+          />
+        ) : (
+          <MenuRow item={item} itemProps={itemProps} />
+        );
+      }}
+    </For>
+  );
+}
+
+type RowItemProps = ReturnType<menu.Api["getItemProps"]>;
+
+function MenuRow(props: {
+  item: Exclude<MenuItem, "separator">;
+  itemProps: Accessor<RowItemProps>;
+}) {
+  const labels = useLabels();
+  return (
+    <div {...props.itemProps()} class={menuItemClass(props.item.danger)}>
+      <Show when={props.item.icon}>
+        {(name) => <Icon icon={name()} size="sm" class="acme-menu__item-icon" />}
+      </Show>
+      <span class="flex-1">{props.item.label}</span>
+      <Show when={props.item.shortcut}>
+        <kbd class="acme-menu__shortcut">{props.item.shortcut}</kbd>
+      </Show>
+      {/* Named, so a screen reader hears the state that the check shows. */}
+      <Show when={props.item.selected}>
+        <Icon icon={check} size="sm" label={labels().stateSelected} />
+      </Show>
+      <Show when={props.item.items}>
+        <Icon icon={chevronRight} size="sm" class="acme-menu__item-icon acme-menu__chevron" />
+      </Show>
+    </div>
+  );
+}
+
+type SubmenuProps = {
+  id: string;
+  item: Extract<MenuItem, { items: readonly MenuItem[] }>;
+  itemProps: Accessor<RowItemProps>;
+  parent: menu.Service;
+};
+
+/**
+ * The row of an item that has `items`, and the menu it opens beside itself: when the pointer rests
+ * on the row, at a press, and with the arrow key that points there, Enter or Space.
+ */
+function Submenu(props: SubmenuProps) {
+  const service = createSubmenu({
+    get id() {
+      return props.id;
+    },
+    get label() {
+      return props.item.label;
+    },
+    get parent() {
+      return props.parent;
+    },
+    onSelect: ({ value }) => chooseMenuItem(props.item.items, value),
+  });
+  const api = createMemo(() => menu.connect(service, normalizeProps));
+  let surface: HTMLDivElement | undefined;
+  let list: HTMLDivElement | undefined;
+  const present = createPresence(
+    () => api().open,
+    () => [surface],
+  );
+  const itemProps = createItemProps(() =>
+    mergeProps(props.itemProps(), api().getTriggerProps(), {
+      onClick: (event: MouseEvent) => clickSubmenuRow(event, service),
+    }),
+  );
+  const content = mergeProps(() => api().getContentProps(), {
+    // This handler runs before Zag's.
+    onKeyDown: (event: KeyboardEvent) =>
+      keepListKeys(event, list, ROWS, (value) => api().setHighlightedValue(value)),
+  });
+  return (
+    <>
+      <MenuRow item={props.item} itemProps={itemProps} />
+      <Show when={present()}>
+        <Portal>
+          <div {...api().getPositionerProps()} class="acme-menu__positioner">
+            {/* Shown until its exit animation ends, as the menu itself is. */}
+            <div
+              {...content}
+              ref={(element) => (surface = element)}
+              hidden={false}
+              class="acme-menu"
+            >
+              <div
+                {...api().getListProps()}
+                ref={(element) => (list = element)}
+                class="acme-menu__list"
+              >
+                <MenuRows id={props.id} items={props.item.items} service={service} api={api} />
+              </div>
+            </div>
+          </div>
         </Portal>
       </Show>
     </>

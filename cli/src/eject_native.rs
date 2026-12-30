@@ -1593,6 +1593,7 @@ const GPUI_STRIP_TYPES: &[&str] = &[
     "StatusDotSize",
     "StatusDotTone",
     "StepsLayout",
+    "Submenu",
     "TableRow",
     "TableRows",
     "TagInputSize",
@@ -1604,8 +1605,9 @@ const GPUI_STRIP_TYPES: &[&str] = &[
 ];
 
 /// GPUI base-module types declared in a component file that must stay in `xds_ui::base` so
-/// ejected callers pass the same type identity to `xds_ui::base` APIs (e.g. `Choosing::Range`).
-const GPUI_STRIP_BASE_TYPES: &[&str] = &["RangeChoosing"];
+/// ejected callers pass the same type identity to `xds_ui::base` APIs (e.g. `Choosing::Range`), or
+/// hold them in a type that stays (a `Submenu` its entries).
+const GPUI_STRIP_BASE_TYPES: &[&str] = &["MenuEntry", "RangeChoosing"];
 
 struct GpuiIndex {
     /// Map from root-exported symbol name in `lib.rs` to the module stem that defines it.

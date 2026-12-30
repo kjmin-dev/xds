@@ -42,7 +42,7 @@ pub(super) enum Beside {
 }
 
 /// Gives the keyboard focus to the control in `slot`, or to the next one where it takes none.
-pub(super) fn focus_in(slot: ElementRef) {
+pub(crate) fn focus_in(slot: ElementRef) {
     slot.focus_past(None, true);
 }
 

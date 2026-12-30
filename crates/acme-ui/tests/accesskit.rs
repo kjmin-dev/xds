@@ -54,6 +54,8 @@ mod feedback;
 mod fields;
 #[path = "accesskit/layout.rs"]
 mod layout;
+#[path = "accesskit/submenus.rs"]
+mod submenus;
 #[path = "accesskit/table.rs"]
 mod table;
 
@@ -3235,6 +3237,7 @@ const PARTS: &[Part] = &[
     ("feedback", feedback::check),
     ("fields", fields::check),
     ("layout", layout::check),
+    ("submenus", submenus::check),
     ("table", table::check),
 ];
 

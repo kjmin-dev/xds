@@ -1,10 +1,11 @@
-import { check } from "@acme/tokens/icons";
+import { check, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   cloneElement,
   Fragment,
   memo,
   type ReactElement,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useRef,
@@ -12,6 +13,9 @@ import {
 } from "react";
 import {
   type AccessibilityActionEvent,
+  AccessibilityInfo,
+  type HostInstance,
+  I18nManager,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -22,6 +26,7 @@ import {
 import { FlatList, ScrollView } from "react-native-gesture-handler";
 import { DepartingSheet, useSheetList } from "./BottomSheet.tsx";
 import { Icon, type IconGlyph } from "./Icon.tsx";
+import { useLabels } from "./labels.ts";
 import { type MenuRowKind, menuRowOffsets } from "./menuRows.ts";
 import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menuTrigger.ts";
 import { useLatest } from "./motion.ts";
@@ -51,6 +56,24 @@ export type MenuItem =
       disabled?: boolean;
       /** The current choice among the items: a check mark is drawn at its end. */
       selected?: boolean;
+      items?: undefined;
+    }
+  | {
+      type?: never;
+      label: string;
+      /** An icon before the label. */
+      icon?: IconGlyph;
+      /**
+       * More items, which the sheet shows in place of these, with a way back to them. It has these
+       * in place of an `onSelect`, and any of them may have `items` again.
+       */
+      items: readonly MenuItem[];
+      /** Shown, and does nothing. */
+      disabled?: boolean;
+      onSelect?: undefined;
+      shortcut?: undefined;
+      danger?: undefined;
+      selected?: undefined;
     };
 
 export type MenuProps = {
@@ -82,7 +105,8 @@ export type MenuProps = {
 /**
  * A list of actions that opens from a control. On a touch screen the items are rows of a
  * bottom sheet: choosing one closes the sheet and then calls its `onSelect`; a tap outside, a
- * drag down or the back button closes it without choosing.
+ * drag down or the back button closes it without choosing. An item with `items` shows them in the
+ * sheet in place of the others, where the back button goes back first.
  */
 export function Menu({
   trigger,
@@ -94,7 +118,16 @@ export function Menu({
 }: MenuProps) {
   const styles = useStyles();
   const colors = useColors();
+  const labels = useLabels();
   const [open, setOpen] = useState(defaultOpen);
+  // The items whose own items are shown, each by its place among those before it.
+  const [steps, setSteps] = useState<readonly number[]>([]);
+  const level = menuLevel(items, steps);
+  // The row that the last step back came from, which is then in sight, and has the screen
+  // reader's focus.
+  const [left, setLeft] = useState<number>();
+  const titleRef = useRef<HostInstance>(null);
+  const leftRef = useRef<HostInstance>(null);
   const pressKey = triggerMode === "context" ? "onLongPress" : "onPress";
   // The item that was chosen, until the sheet is gone.
   const chosen = useRef<{ onSelect: () => void } | null>(null);
@@ -117,21 +150,45 @@ export function Menu({
   }, [open, handOver]);
   const activate = () => {
     trigger.props[pressKey]?.();
+    setSteps([]);
+    setLeft(undefined);
     setOpen(true);
   };
+  // The screen reader follows: to the title as the items of a row come, and to that row as they go.
+  const depth = level.path.length;
+  const shownDepth = useRef(depth);
+  useEffect(() => {
+    const before = shownDepth.current;
+    shownDepth.current = depth;
+    if (!open || depth === before) return;
+    const target = depth > before ? titleRef.current : leftRef.current;
+    if (target) AccessibilityInfo.sendAccessibilityEvent(target, "focus");
+  }, [open, depth]);
   // One function for every row and every render, so that a row is drawn again only when what
   // it shows changes.
-  const latestRef = useLatest(items);
+  const latestRef = useLatest(level);
   const select = useCallback(
     (index: number) => {
-      const item = latestRef.current[index];
+      const { items, path } = latestRef.current;
+      const item = items[index];
       // The rows can still be pressed while the sheet is on its way out.
       if (!item || item.type === "separator" || chosen.current) return;
+      if (item.items) {
+        setLeft(undefined);
+        setSteps([...path, index]);
+        return;
+      }
       chosen.current = item;
       setOpen(false);
     },
     [latestRef],
   );
+  const back = useCallback(() => {
+    const { path } = latestRef.current;
+    if (chosen.current) return;
+    setLeft(path.at(-1));
+    setSteps(path.slice(0, -1));
+  }, [latestRef]);
   return (
     <>
       <MenuOpen value={open}>
@@ -159,35 +216,72 @@ export function Menu({
       <DepartingSheet
         open={open}
         onClose={() => setOpen(false)}
+        onBack={depth > 0 && open ? back : undefined}
         onGone={handOver}
-        title={label}
+        title={level.label ?? label}
+        titleRef={titleRef}
         style={style}
       >
-        <MenuList
-          role="menu"
-          label={label}
-          rows={items}
-          rowKind={itemKind}
-          renderRow={(item, index) =>
-            item.type === "separator" ? (
-              <View style={[styles.separator, { backgroundColor: colors.menuBorder }]} />
-            ) : (
+        <View>
+          {depth > 0 && (
+            <View style={styles.back}>
               <MenuRow
-                role="menuitem"
-                label={item.label}
-                icon={item.icon}
-                danger={item.danger === true}
-                disabled={item.disabled === true}
-                selected={item.selected === true}
-                index={index}
-                onPress={select}
+                role="button"
+                label={labels.back}
+                icon={I18nManager.isRTL ? chevronRight : chevronLeft}
+                index={0}
+                onPress={back}
               />
-            )
-          }
-        />
+              <View style={[styles.separator, { backgroundColor: colors.menuBorder }]} />
+            </View>
+          )}
+          <MenuList
+            // Another list, which starts at its own top.
+            key={level.path.join()}
+            role="menu"
+            label={level.label ?? label}
+            rows={level.items}
+            rowKind={itemKind}
+            startAt={left}
+            renderRow={(item, index) =>
+              item.type === "separator" ? (
+                <View style={[styles.separator, { backgroundColor: colors.menuBorder }]} />
+              ) : (
+                <MenuRow
+                  role="menuitem"
+                  label={item.label}
+                  icon={item.icon}
+                  danger={item.danger === true}
+                  disabled={item.disabled === true}
+                  selected={item.selected === true}
+                  opensMore={item.items !== undefined}
+                  index={index}
+                  onPress={select}
+                  {...(index === left && { ref: leftRef })}
+                />
+              )
+            }
+          />
+        </View>
       </DepartingSheet>
     </>
   );
+}
+
+type MenuLevel = { path: readonly number[]; items: readonly MenuItem[]; label?: string };
+
+/**
+ * The items shown after the steps of `path` into the items of items, with the label of the last. It
+ * goes as far as the items still do: the app may take one away while its own are shown.
+ */
+function menuLevel(items: readonly MenuItem[], path: readonly number[]): MenuLevel {
+  let level: MenuLevel = { path: [], items };
+  for (const index of path) {
+    const item = level.items[index];
+    if (!item || item.type === "separator" || !item.items) break;
+    level = { path: [...level.path, index], items: item.items, label: item.label };
+  }
+  return level;
 }
 
 /**
@@ -326,6 +420,8 @@ export type MenuRowProps = {
   disabled?: boolean;
   /** The current choice: a check mark is drawn at its end. */
   selected?: boolean;
+  /** It has more items, which a press shows: a chevron is drawn at its end. */
+  opensMore?: boolean;
   /**
    * `menuitem` in a Menu. Select's options are buttons that say whether they are selected, or,
    * in a select of several, check boxes that say whether they are checked.
@@ -335,6 +431,7 @@ export type MenuRowProps = {
   index: number;
   /** The same function for every row, so that a row whose props are the same is not drawn again. */
   onPress: (index: number) => void;
+  ref?: Ref<HostInstance>;
 };
 
 /** One row of a MenuList. */
@@ -346,9 +443,11 @@ export const MenuRow = memo(
     danger = false,
     disabled = false,
     selected = false,
+    opensMore = false,
     role,
     index,
     onPress,
+    ref,
   }: MenuRowProps) => {
     const styles = useStyles();
     const colors = useColors();
@@ -360,9 +459,12 @@ export const MenuRow = memo(
     const iconColor = disabled || danger ? text : colors.menuIcon;
     return (
       <Pressable
+        ref={ref}
         role={role}
         aria-disabled={disabled}
         {...(role === "checkbox" ? { "aria-checked": selected } : { "aria-selected": selected })}
+        // Its items take the place of the rows, so where it is drawn they are not shown.
+        {...(opensMore && { "aria-expanded": false })}
         disabled={disabled}
         onPress={() => onPress(index)}
         style={({ pressed }) => [
@@ -391,6 +493,7 @@ export const MenuRow = memo(
         </View>
         {/* A mark, so the current choice does not depend on color. */}
         {selected && <Icon icon={check} size="md" color={text} />}
+        {opensMore && <Icon icon={chevronRight} size="sm" color={iconColor} directional />}
       </Pressable>
     );
   },
@@ -404,6 +507,10 @@ const useStyles = themed(({ border, radius, space, size }) => {
     items: {
       // A scroll view grows into its parent's room by default; this one is as tall as its rows.
       flexGrow: 0,
+      marginHorizontal: -space[3],
+    },
+    // Over the list, which scrolls under it, and as far out as its rows.
+    back: {
       marginHorizontal: -space[3],
     },
     item: {

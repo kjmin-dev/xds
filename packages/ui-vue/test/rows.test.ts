@@ -5,7 +5,7 @@
 import { type Scenario, SCREENS } from "@acme/ui-core/test/scenarios";
 import { afterEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { type App, createApp, h } from "vue";
+import { type App, createApp, h, isVNode } from "vue";
 import { Preview } from "../src/preview.ts";
 import "../src/styles/index.css";
 
@@ -23,8 +23,11 @@ function mount(scenario: Scenario) {
 }
 
 const drawnFrom = (element: Element): unknown => {
-  if (!("__vnode" in element)) throw new Error("Vue keeps no node on its elements");
-  return element.__vnode;
+  const node = "__vnode" in element ? element.__vnode : undefined;
+  if (!isVNode(node)) throw new Error("Vue keeps no node on its elements");
+  // Where a component's rows are its own root, Vue leaves each the node of the row's component,
+  // which is a new one whether the row was drawn or not. That one knows what it last drew.
+  return node.component?.subTree ?? node;
 };
 
 /** The words of the elements of `selector` that are drawn again while `act` runs. */

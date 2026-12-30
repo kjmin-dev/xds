@@ -62,6 +62,27 @@ test("a component hears the app and the app hears it", async () => {
   expect(app.texts()).toContain("Chose rename");
 });
 
+test("a menu's item with items opens them, and reports the value of the one chosen", async () => {
+  const desktop = await preview(DESKTOP);
+  await desktop.press("Menu");
+  await desktop.press("Share");
+  await desktop.press("Send to");
+  await desktop.press("Everyone");
+  expect(desktop.texts()).toContain("Chose everyone");
+
+  const phone = await preview(PHONE);
+  await phone.press("Menu");
+  await phone.press("Share");
+  // The sheet shows them in place of its own rows.
+  expect(phone.texts()).toContain("Copy the link");
+  expect(phone.texts()).not.toContain("Duplicate");
+  await phone.press("role:dialog >> Back");
+  expect(phone.texts()).toContain("Duplicate");
+  await phone.press("Share");
+  await phone.press("Copy the link");
+  expect(phone.texts()).toContain("Chose copy-link");
+});
+
 test("a field keeps what is typed while the app hands each key back", async () => {
   const app = await preview(DESKTOP);
   // Three keys are said before the first comes back: none of them makes the field again.

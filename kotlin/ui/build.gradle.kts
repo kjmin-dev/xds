@@ -61,6 +61,9 @@ kotlin {
             implementation(compose.desktop.currentOs)
             // Compose UI test APIs (runComposeUiTest, SemanticsMatcher) for desktop accessibility checks.
             implementation(libs.compose.ui.test)
+            // Sends Back to a sheet as the platform does. Compose UI brings the library itself, and
+            // only leaves it out of what compiles against it.
+            implementation(libs.navigationevent.compose)
             // Reads the component contract, design/components.json, which the tests hold the
             // components to.
             implementation(libs.kotlinx.serialization.json)

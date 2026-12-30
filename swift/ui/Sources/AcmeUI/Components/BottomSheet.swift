@@ -70,6 +70,7 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
     private let title: String?
     private let surface: Surface
     private let closeLabel: String?
+    private let onBack: (() -> Void)?
     private let onDismiss: () -> Void
     private let content: () -> SheetContent
 
@@ -77,16 +78,20 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
     @Environment(\.acmeLabels) private var labels
     @Environment(\.acmeGlassSheetCoordinator) private var sheetCoordinator
 
+    /// - Parameter onBack: What the escape gesture of VoiceOver does in place of closing a sheet that
+    ///   shows more than one screen, as an `AcmeMenuSheet` does.
     public init(
         title: String? = nil,
         surface: Surface = .solid,
         closeLabel: String? = nil,
+        onBack: (() -> Void)? = nil,
         onDismiss: @escaping () -> Void,
         @ViewBuilder content: @escaping () -> SheetContent
     ) {
         self.title = title
         self.surface = surface
         self.closeLabel = closeLabel
+        self.onBack = onBack
         self.onDismiss = onDismiss
         self.content = content
     }
@@ -118,7 +123,7 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
         // With the scrim in it: what is beside a modal element is out of reach.
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape, onDismiss)
+        .accessibilityAction(.escape, onBack ?? onDismiss)
         .onAppear { sheetCoordinator?.sheetAppeared() }
         .onDisappear { sheetCoordinator?.sheetDisappeared() }
     }

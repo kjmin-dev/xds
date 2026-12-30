@@ -523,6 +523,7 @@ export {
   mediaCardThumbnailClass,
 } from "./media-card.ts";
 export {
+  chooseMenuItem,
   contextMenuKey,
   contextRegionPress,
   firstMenuValue,
@@ -530,16 +531,20 @@ export {
   type MenuBaseProps,
   type MenuItem,
   menuItemClass,
+  menuItemValue,
   opensOnPress,
 } from "./menu.ts";
 export {
   clickMenubarName,
   enterMenubarName,
+  highlightedSubmenuRow,
   MENUBAR_PARTS,
   type MenubarBaseProps,
   type MenubarItem,
   type MenubarMenu,
   menubarItemClass,
+  menubarItemValue,
+  menubarMenuId,
   menubarTabStop,
   moveMenubarMenu,
   moveMenubarName,
@@ -584,7 +589,7 @@ export {
   type OverlayContainerTarget,
   pageBody,
 } from "./overlay-container.ts";
-export { keepListKeys, pageTarget } from "./page-keys.ts";
+export { isOwnKey, keepListKeys, pageTarget } from "./page-keys.ts";
 export {
   clampPage,
   PAGINATION_PARTS,
@@ -781,6 +786,15 @@ export {
   type StepsLayout,
   validateSteps,
 } from "./steps.ts";
+export {
+  CLOSED_SUBMENU,
+  clickSubmenuRow,
+  menuDirection,
+  submenuId,
+  submenuMachine,
+  submenuProps,
+  submenuRowId,
+} from "./submenu.ts";
 export {
   PEER_FOCUS,
   type SwitchBaseProps,

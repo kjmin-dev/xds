@@ -7,12 +7,10 @@ use nsh_core::prelude::*;
 use super::layer::focus_in;
 use super::{Menubar, MenubarItem};
 use crate::a11y::apply_style;
-use crate::components::typography::{Kbd, divider};
+use crate::components::cascade::{Cascade, surface};
+use crate::components::overlays::{MenuEntry, MenuItem, Submenu};
 use crate::direction;
-use crate::theme::{TypographyExt as _, sizes, theme, token_color};
-
-/// The narrowest a menu is.
-const MENU_WIDTH: f32 = 180.0;
+use crate::theme::{TypographyExt as _, theme, token_color};
 
 /// What the names of a bar share.
 #[derive(Clone, Copy)]
@@ -23,26 +21,42 @@ struct Bar {
     stop: Signal<usize>,
     /// A name has the keyboard focus.
     focused: Signal<bool>,
-    /// The keyboard opened the menu that is about to show, on its first item.
-    first: Stored<bool>,
+    /// The rows of the menu that is open, and their submenus.
+    cascade: Cascade,
 }
 
 impl Bar {
-    /// The arrows along the bar: between the names, and from an open menu to its neighbor's.
+    /// Opens a menu, or closes the one that is open, with the submenus of the last one gone.
+    fn show(self, index: Option<usize>) {
+        self.cascade.reset();
+        self.open.set(index);
+    }
+
+    /// The arrows along the bar: between the names, and from an open menu to its neighbor's where
+    /// they do not go into a submenu or out of one.
     fn bind_keys(self, names: &Rc<[ElementRef]>) {
+        let last = names.len().saturating_sub(1);
+        Cascade::bind_keys(
+            move || self.open.get().is_some(),
+            move |onward| {
+                let Some(from) = self.open.get_untracked() else {
+                    return;
+                };
+                if !self.cascade.turn(onward) {
+                    let to = beside(from, onward, last);
+                    self.stop.set(to);
+                    self.show(Some(to));
+                    self.cascade.enter_first();
+                }
+            },
+        );
         let names = Rc::clone(names);
         effect(move || {
-            let shown = self.open.get();
-            if names.is_empty() || (shown.is_none() && !self.focused.get()) {
+            if self.open.get().is_some() || !self.focused.get() {
                 return;
             }
-            let last = names.len() - 1;
             let rtl = direction().is_rtl();
             for key in ["left", "right", "home", "end"] {
-                // Inside a menu these two are the menu's own.
-                if shown.is_some() && matches!(key, "home" | "end") {
-                    continue;
-                }
                 let names = Rc::clone(&names);
                 on_key_with(
                     key,
@@ -52,26 +66,60 @@ impl Bar {
                         ..KeyOptions::default()
                     },
                     move |_| {
-                        let from = shown.unwrap_or_else(|| self.stop.get_untracked());
                         let to = match key {
                             "home" => 0,
                             "end" => last,
-                            _ if (key == "right") == rtl => from.checked_sub(1).unwrap_or(last),
-                            _ if from == last => 0,
-                            _ => from + 1,
+                            _ => beside(self.stop.get_untracked(), (key == "right") != rtl, last),
                         };
                         self.stop.set(to);
-                        if shown.is_some() {
-                            self.first.replace(true);
-                            self.open.set(Some(to));
-                        } else {
-                            focus_in(names[to]);
-                        }
+                        focus_in(names[to]);
                     },
                 );
             }
         });
     }
+}
+
+/// The menu beside the one at `from`, round the ends of the bar.
+const fn beside(from: usize, onward: bool, last: usize) -> usize {
+    match (onward, from) {
+        (true, from) if from == last => 0,
+        (true, from) => from + 1,
+        (false, 0) => last,
+        (false, from) => from - 1,
+    }
+}
+
+/// The rows of a menu of the bar and of its submenus. Choosing one tells its `id`.
+fn entries(items: &[MenubarItem], on_select: Option<&Rc<dyn Fn(SharedString)>>) -> Vec<MenuEntry> {
+    items
+        .iter()
+        .map(|item| {
+            if item.separator {
+                return MenuEntry::Separator;
+            }
+            if !item.items.is_empty() {
+                let submenu = Submenu::new(item.label.clone()).disabled(item.disabled);
+                return entries(&item.items, on_select)
+                    .into_iter()
+                    .fold(submenu, Submenu::item)
+                    .into();
+            }
+            let (id, on_select) = (item.id.clone(), on_select.cloned());
+            MenuItem {
+                shortcut: item.shortcut.clone(),
+                ..MenuItem::new(item.label.clone())
+                    .disabled(item.disabled)
+                    .danger(item.danger)
+                    .on_select(move || {
+                        if let Some(on_select) = &on_select {
+                            on_select(id.clone());
+                        }
+                    })
+            }
+            .into()
+        })
+        .collect()
 }
 
 impl IntoElement for Menubar {
@@ -81,7 +129,7 @@ impl IntoElement for Menubar {
             open: signal(None),
             stop: signal(0),
             focused: signal(false),
-            first: stored(false),
+            cascade: Cascade::new(),
         };
         let names: Rc<[ElementRef]> = self.menus.iter().map(|_| element_ref()).collect();
         bar.bind_keys(&names);
@@ -101,8 +149,7 @@ impl IntoElement for Menubar {
             .border_color(token_color(|c| c.border_default));
         for (index, menu) in self.menus.into_iter().enumerate() {
             let shown = move || bar.open.get() == Some(index);
-            let items: Rc<[MenubarItem]> = menu.items.into();
-            let on_select = self.on_select.clone();
+            let rows: Rc<[MenuEntry]> = entries(&menu.items, self.on_select.as_ref()).into();
             let name = view()
                 .role(AccessibilityRole::Menuitem)
                 .label(menu.label.clone())
@@ -116,7 +163,7 @@ impl IntoElement for Menubar {
                 .on_mouse_enter(move |_: &MouseEvent| {
                     if bar.open.get_untracked().is_some_and(|open| open != index) {
                         bar.stop.set(index);
-                        bar.open.set(Some(index));
+                        bar.show(Some(index));
                     }
                 })
                 .px(px(t.space.s2))
@@ -140,86 +187,19 @@ impl IntoElement for Menubar {
                             if let nsh_base::MenuEvent::OpenChange(next, _) = *event {
                                 if next {
                                     bar.stop.set(index);
-                                    bar.open.set(Some(index));
+                                    bar.show(Some(index));
                                 } else if bar.open.get_untracked() == Some(index) {
-                                    bar.open.set(None);
+                                    bar.show(None);
                                 }
                             }
                         })
                         .offset(px(t.space.s1))
-                        .popup_style(move |st| {
-                            st.min_w(px(MENU_WIDTH))
-                                .p(px(t.space.s1))
-                                .rounded(px(t.radius.md))
-                                .bg(token_color(|c| c.menu_background))
-                                .border_1()
-                                .border_color(token_color(|c| c.menu_border))
-                                .shadow([crate::theme::box_shadow(t.shadow.overlay)])
-                        })
+                        .popup_style(surface)
                         .trigger(name)
-                        .child(dynamic(move || {
-                            let list = element_ref();
-                            let mut rows = view()
-                                .element_ref(&list)
-                                .on_layout(move |_: &Bounds<Points>| {
-                                    if bar.first.replace(false) {
-                                        focus_in(list);
-                                    }
-                                })
-                                .flex_col()
-                                .gap(px(t.space.s0_5));
-                            for item in items.iter() {
-                                rows = rows.child(entry(item, on_select.clone()));
-                            }
-                            rows
-                        })),
+                        .child(dynamic(move || bar.cascade.rows(None, &rows))),
                 ),
             );
         }
         apply_style(row, self.style).into_element()
     }
-}
-
-fn entry(item: &MenubarItem, on_select: Option<Rc<dyn Fn(SharedString)>>) -> AnyElement {
-    let t = theme();
-    if item.separator {
-        return divider().my(px(t.space.s1)).into_element();
-    }
-    let color = if item.disabled {
-        token_color(|c| c.menu_text_disabled)
-    } else if item.danger {
-        token_color(|c| c.menu_danger_text)
-    } else {
-        token_color(|c| c.menu_text)
-    };
-    let lit = if item.danger {
-        token_color(|c| c.menu_danger_background_hover)
-    } else {
-        token_color(|c| c.menu_item_background_hover)
-    };
-    let id = item.id.clone();
-    nsh_base::menu_item()
-        .disabled(item.disabled)
-        .destructive(item.danger)
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .gap(px(t.space.s4))
-        .min_h(px(sizes().control_sm))
-        .px(px(t.space.s2))
-        .rounded(px(t.radius.sm))
-        .hover(move |st| st.bg(lit))
-        .focus(move |st| st.bg(lit))
-        .on_select(move || {
-            if let Some(cb) = &on_select {
-                cb(id.clone());
-            }
-        })
-        .child(
-            text(item.label.clone())
-                .typography(t.typography.body)
-                .text_color(color),
-        )
-        .children(item.shortcut.clone().map(Kbd::new))
-        .into_element()
 }

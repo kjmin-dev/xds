@@ -55,8 +55,8 @@ pub use crate::disclosure::{Heading, OpenChangeHandler, Opening, disclosure_row,
 pub use crate::hover_card::{ahead, seek};
 pub use crate::modal::{ModalLayer, modal_focus};
 pub use crate::overlays::{
-    CloseHandler, MenuEntry, OptionList, ShortMenu, entrance, fading_shadow, field_width,
-    short_menu,
+    CloseHandler, DrawnMenu, MenuEntry, MenuLevel, OptionList, draw_submenus, entrance,
+    fading_shadow, field_width, short_menu,
 };
 pub use crate::pagination::{Entry, clamp_page, entries};
 pub use crate::pinned::{PinEdge, Pinned, pinned};
@@ -65,6 +65,7 @@ pub use crate::scroll_area::{edge_scroll, scroll_keys, scrolling};
 pub use crate::selectable_text::SelectableText;
 pub use crate::srgb::{Hsv, normalized};
 pub use crate::step_count::{step_count, step_progress};
+pub use crate::submenus::Submenus;
 pub use crate::table::{longest_word, word_width};
 pub use crate::table_data::KeptRows;
 pub use crate::theme::{gpui_weight, mono_family};
@@ -291,6 +292,7 @@ pub trait MenuItemBaseExt: Sized {
     fn is_disabled(&self) -> bool;
     fn is_selected(&self) -> bool;
     fn place_value(&self) -> Option<(usize, usize)>;
+    fn submenu_open_value(&self) -> Option<bool>;
 }
 
 /// Internal field accessors for [`SelectOption`](crate::SelectOption).

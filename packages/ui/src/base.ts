@@ -59,6 +59,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -77,12 +79,14 @@ export {
   initials,
   isCompositionKey,
   isControlled,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -104,6 +108,8 @@ export {
   type SelectOption,
   selectOptionIds,
   sortableEdgeScroll,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
@@ -144,5 +150,6 @@ export type { RootProps } from "./root.ts";
 export { TooltipBeside } from "./Tooltip.tsx";
 export { useDirection } from "./direction.ts";
 export { useMergedProps } from "./merged-props.ts";
+export { useSubmenu } from "./submenu.ts";
 export { TriggerContext, type TriggerProps, useProvideTrigger, useTrigger } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";

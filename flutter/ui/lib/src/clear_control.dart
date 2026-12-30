@@ -6,7 +6,6 @@ import 'labels.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
-import 'tokens/types.dart';
 
 /// The control in a field that takes its choice away. Not exported.
 class ClearControl extends StatelessWidget {
@@ -37,20 +36,6 @@ class ClearControl extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Has the control of the fields under it take the place of their icon on touch, where it is as
-/// large as a field is high: how a DateTimePicker keeps room for the day in a field that shares its
-/// row with another.
-class ClearOverIcon extends InheritedWidget {
-  const ClearOverIcon({super.key, required super.child});
-
-  static bool of(BuildContext context) =>
-      AcmeTheme.of(context).input == Input.touch &&
-      context.dependOnInheritedWidgetOfExactType<ClearOverIcon>() != null;
-
-  @override
-  bool updateShouldNotify(ClearOverIcon oldWidget) => false;
 }
 
 /// Gives the focus, and a screen reader's place, to the field a [ClearControl] was in: the control

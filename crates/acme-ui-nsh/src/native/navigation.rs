@@ -28,7 +28,7 @@ pub enum NavigationRailEvent {
     Change(SharedString),
 }
 
-/// Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between `TabBar` on phones and Sidebar on pointer clients. Touch clients only.
+/// Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between `TabBar` on phones and `Sidebar` where there is more room. Touch clients only.
 #[component]
 pub fn NavigationRail(
     props: NavigationRailProps,

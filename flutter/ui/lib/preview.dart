@@ -70,6 +70,7 @@ const previewSections = <(String, String, List<String>)>[
       'TopBar',
       'TabBar',
       'NavigationRail',
+      'Sidebar',
       'Breadcrumb',
       'Pagination',
       'BottomSheet',

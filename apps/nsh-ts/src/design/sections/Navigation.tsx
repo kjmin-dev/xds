@@ -43,7 +43,7 @@ export function Navigation() {
       description={
         pointer()
           ? "Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, virtualized Table, and TreeView."
-          : "Tabs, Breadcrumb, Pagination, Steps, and virtualized Table."
+          : "Tabs, Breadcrumb, Pagination, Steps, Sidebar, and virtualized Table."
       }
     >
       <Tabs
@@ -73,21 +73,19 @@ export function Navigation() {
         value={step()}
         onChange={(event) => step.set(event.value)}
       />
-      {pointer() ? (
-        <Sidebar
-          label="Places"
-          sections={[
-            {
-              items: [
-                { value: "home", label: "Home", icon: "bookmark" },
-                { value: "design", label: "Design", icon: "palette" },
-              ],
-            },
-          ]}
-          value={place()}
-          onChange={(event) => place.set(event.value)}
-        />
-      ) : null}
+      <Sidebar
+        label="Places"
+        sections={[
+          {
+            items: [
+              { value: "home", label: "Home", icon: "bookmark" },
+              { value: "design", label: "Design", icon: "palette" },
+            ],
+          },
+        ]}
+        value={place()}
+        onChange={(event) => place.set(event.value)}
+      />
       {pointer() ? (
         <View style={{ height: 100 }}>
           <Splitter

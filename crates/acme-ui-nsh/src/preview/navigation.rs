@@ -1,5 +1,5 @@
-//! Navigation & Data preview section: Tabs, Breadcrumb, Pagination, Steps, Table, and for a
-//! pointer Sidebar, Splitter and `TreeView`.
+//! Navigation & Data preview section: Tabs, Breadcrumb, Pagination, Steps, Sidebar, Table, and
+//! for a pointer Splitter and `TreeView`.
 
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
@@ -139,10 +139,11 @@ pub(super) fn render() -> AnyElement {
         .child(tabs)
         .child(breadcrumb)
         .child(pagination)
-        .child(steps);
+        .child(steps)
+        .child(sidebar);
     // The parts of a desktop's window, which the contract keeps for the pointer clients.
     if pointer {
-        body = body.child(sidebar).child(splitter);
+        body = body.child(splitter);
     }
     body = body.child(table).child(wide).child(services);
     if pointer {
@@ -153,7 +154,7 @@ pub(super) fn render() -> AnyElement {
         if pointer {
             "Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, virtualized Table, and TreeView."
         } else {
-            "Tabs, Breadcrumb, Pagination, Steps, and virtualized Table."
+            "Tabs, Breadcrumb, Pagination, Steps, Sidebar, and virtualized Table."
         },
         body,
     )

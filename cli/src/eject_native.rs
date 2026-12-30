@@ -434,8 +434,8 @@ fn extract_template_source(channel: NativeChannel, template_path: &str) -> Resul
 
 /// Internal `SwiftUI` support files copied alongside ejected components that reference them.
 /// Files holding `@Entry` `EnvironmentValues` (`OverlayHost.swift`, `FeedArrival.swift`,
-/// `Glass.swift`) are never copied because duplicating `@Entry` creates a distinct key from the
-/// library's; their APIs are public in `XdsUI`.
+/// `Glass.swift`, `ShellSlot.swift`) are never copied because duplicating `@Entry` creates a
+/// distinct key from the library's; their APIs are public in `XdsUI`.
 const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
     (
         "XdsActionButtonStyle",
@@ -2378,6 +2378,132 @@ mod tests {
             }
         }
         assert_eq!(used, Vec::<(String, String)>::new());
+    }
+
+    /// What of the shell slot is wrong in the copies of an `AppShell` and of a `Sidebar`.
+    ///
+    /// The two fit each other through it: the shell says that it is its drawer, and the sidebar
+    /// that it is collapsed. An app may eject one and take the other from the library, so both
+    /// have to use the library's. A copy with a slot of its own compiles, and hears nothing.
+    ///
+    /// `slot` are the names the library declares, of which both use the first, and `declared` the
+    /// names a file does.
+    fn faults_of_the_shell_slot(
+        channel: NativeChannel,
+        library: &str,
+        slot: &[&str],
+        declared: impl Fn(&str) -> BTreeSet<String>,
+    ) -> Vec<String> {
+        let has_slot = |text: &str| declared(text).iter().any(|name| slot.contains(&&**name));
+        let catalog = NativeCatalog::load(channel).expect("the catalog");
+        let mut faults = Vec::new();
+
+        let homes: Vec<&String> = template::template()
+            .files
+            .keys()
+            .filter(|path| path.starts_with(library))
+            .filter(|path| has_slot(&extract_template_source(channel, path).expect("a source")))
+            .collect();
+        assert_eq!(homes.len(), 1, "the slot is in {homes:?}");
+        if catalog
+            .groups
+            .iter()
+            .any(|group| group.template_path == *homes[0])
+        {
+            faults.push(format!("{} is copied with its component", homes[0]));
+        }
+
+        for ejected in [&["Sidebar"][..], &["AppShell"], &["AppShell", "Sidebar"]] {
+            let names = ejected.iter().map(|&name| name.to_owned()).collect();
+            let copies = catalog
+                .render_ejected(&names, "xds.app")
+                .expect("the copies");
+            assert_eq!(copies.component_files.len(), ejected.len());
+            for (file, text) in &copies.component_files {
+                if !words(text).contains(slot[0]) {
+                    faults.push(format!("{ejected:?}: {file} uses no slot"));
+                }
+            }
+            for (file, text) in copies.component_files.iter().chain(&copies.support_files) {
+                if has_slot(text) {
+                    faults.push(format!("{ejected:?}: {file} has a slot of its own"));
+                }
+            }
+        }
+        faults
+    }
+
+    /// The keys a Swift file adds to the environment, and whether an app sees them.
+    fn swift_environment_keys(text: &str) -> BTreeMap<String, bool> {
+        let mut public = false;
+        let mut keys = BTreeMap::new();
+        for line in text.lines() {
+            if line.starts_with(char::is_alphabetic) {
+                public = line.starts_with("public extension EnvironmentValues");
+            }
+            if let Some((_, key)) = line
+                .split_once("@Entry ")
+                .and_then(|(_, declaration)| declaration.split_once("var "))
+            {
+                let name = key.split(':').next().unwrap_or(key).to_owned();
+                keys.insert(name, public && !line.contains("@Entry internal "));
+            }
+        }
+        keys
+    }
+
+    #[test]
+    fn a_swift_copy_takes_the_shell_slot_from_the_library() {
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Swift,
+                "swift/ui/Sources/AcmeUI/",
+                &["xdsInShellDrawer"],
+                |text| swift_environment_keys(text).into_keys().collect(),
+            ),
+            Vec::<String>::new()
+        );
+        let public = template::template()
+            .files
+            .keys()
+            .filter(|path| path.starts_with("swift/ui/Sources/AcmeUI/"))
+            .any(|path| {
+                let text = extract_template_source(NativeChannel::Swift, path).expect("a source");
+                swift_environment_keys(&text).get("xdsInShellDrawer") == Some(&true)
+            });
+        assert!(public, "the library keeps the slot to itself");
+    }
+
+    #[test]
+    fn a_flutter_copy_takes_the_shell_slot_from_the_library() {
+        // A file the library does not export is copied beside the component that imports it.
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Flutter,
+                "flutter/ui/lib/",
+                &["ShellSlot"],
+                dart_public_declarations,
+            ),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_compose_copy_takes_the_shell_slot_from_the_library() {
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Compose,
+                "kotlin/ui/src/commonMain/kotlin/",
+                &["LocalShellSlot", "ShellSlot"],
+                |text| {
+                    text.lines()
+                        .filter_map(kotlin_declaration)
+                        .map(|(name, _)| name.to_owned())
+                        .collect()
+                },
+            ),
+            Vec::<String>::new()
+        );
     }
 
     /// The same of a GPUI copy: what it takes from the library is at its root, or in `base`.

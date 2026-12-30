@@ -5,7 +5,7 @@ export const NavigationRailPage: Component = {
   slug: "navigation-rail",
   summary: "Vertical top-level navigation for touch tablets and unfolded foldables.",
   guidance: [
-    "Use NavigationRail on wide touch screens (tablets and unfolded foldables) where a bottom TabBar stretches too far across the screen. On pointer clients, use Sidebar instead.",
+    "Use NavigationRail on wide touch screens (tablets and unfolded foldables) where a bottom TabBar stretches too far across the screen. Where the content has more room beside it, and on pointer clients, use Sidebar instead.",
     "Keep three to seven top-level destinations with concise labels and clear icons. Place an optional primary action in header and secondary utility actions in footer.",
     'Use surface="glass" when content scrolls beneath the rail; the rail falls back to its opaque surface when reduced transparency or high contrast is enabled.',
   ],

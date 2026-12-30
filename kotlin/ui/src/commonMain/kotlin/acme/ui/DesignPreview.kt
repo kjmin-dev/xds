@@ -186,6 +186,7 @@ fun DesignPreviewScreen(
                     "empty" to { EmptyStateSection() },
                     "navigation" to { NavigationSection(colors, sheetOpen = open == PreviewOverlay.Sheet) },
                     "navigation-rail" to { NavigationRailSection(colors) },
+                    "sidebar" to { SidebarPlacesSection(colors) },
                     "menu" to { MenuSection(open = open == PreviewOverlay.Menu, popoverOpen = open == PreviewOverlay.Popover) },
                     "dialog" to { DialogSection(open = open == PreviewOverlay.Dialog) },
                     "toast" to { ToastSection(open = open == PreviewOverlay.Toast) },

@@ -70,6 +70,7 @@ import { reasoning } from "./scenarios/reasoning.ts";
 import { scrollArea } from "./scenarios/scroll-area.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
+import { sidebar } from "./scenarios/sidebar.ts";
 import { slider } from "./scenarios/slider.ts";
 import { sortableList, sortableListDialog } from "./scenarios/sortable-list.ts";
 import { sources } from "./scenarios/sources.ts";
@@ -172,6 +173,7 @@ export const SCREENS = {
   "scroll-area": scrollArea(),
   select: select(),
   selection: selection(),
+  sidebar: sidebar(),
   slider: slider(),
   "sortable-list": sortableList(),
   "sortable-list-dialog": sortableListDialog(),

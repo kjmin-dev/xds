@@ -53,6 +53,9 @@ mod options;
 /// How far something is, and how it went.
 #[path = "headless/progress.rs"]
 mod progress;
+/// The places of an app beside its content.
+#[path = "headless/sidebar.rs"]
+mod sidebar;
 
 type BuilderFn = Arc<dyn Fn() -> AnyElement + Send + Sync>;
 

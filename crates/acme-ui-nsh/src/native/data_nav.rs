@@ -125,7 +125,7 @@ pub enum SidebarEvent {
     Change(SharedString),
 }
 
-/// The top-level places of an app where a pointer is used, the counterpart of `TabBar` on touch. Pointer clients only. Collapsed, it shows icons only.
+/// The top-level places of an app beside its content, where a window, a tablet or an unfolded screen has the room. A phone has a `TabBar` instead, or the sidebar in the drawer of its `AppShell`. Collapsed, it shows icons only.
 #[component]
 pub fn Sidebar(props: SidebarProps, cx: Scope<SidebarEvent>) -> impl IntoElement {
     let held_value = controlled(props.value);

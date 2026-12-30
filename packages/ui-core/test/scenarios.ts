@@ -79,7 +79,7 @@ import { spoiler } from "./scenarios/spoiler.ts";
 import { statCard } from "./scenarios/stat-card.ts";
 import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
-import { table, tableEdits, tableRows, tableSticky } from "./scenarios/table.ts";
+import { table, tableCells, tableEdits, tableRows, tableSticky } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
@@ -182,6 +182,7 @@ export const SCREENS = {
   "status-dot": statusDot(),
   steps: steps(),
   table: table(),
+  "table-cells": tableCells(),
   "table-edits": tableEdits(),
   "table-rows": tableRows(),
   "table-sticky": tableSticky(),

@@ -4,7 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use acme_ui::{Direction, Table, TableColumn, TableData, TableFilter, TableRow};
+use acme_ui::{Badge, Direction, Table, TableColumn, TableData, TableFilter, TableRow, button};
 use gpui_kit::accesskit::{Role, Toggled};
 use gpui_kit::{
     AnyWindowHandle, InteractiveElement as _, Modifiers, ParentElement as _, PlatformInput,
@@ -739,6 +739,151 @@ fn check_edits(harness: &mut Harness) {
     harness.close(window);
 }
 
+fn services() -> [TableColumn; 3] {
+    [
+        TableColumn::new("name", "Service"),
+        TableColumn::new("state", "State").custom().filterable(true),
+        TableColumn::new("action", "Action")
+            .custom()
+            .min_width(160.0),
+    ]
+}
+
+fn check_custom_cells(harness: &mut Harness) {
+    // behavior: Table.drawsCustomCells
+    let filters = Rc::new(RefCell::new(Vec::<TableFilter>::new()));
+    let window = {
+        let filters = filters.clone();
+        stage(harness, move |_, _| {
+            div().w(px(330.0)).child(
+                Table::new("services", "Services", services())
+                    .rows([
+                        TableRow::new("api", ["Gateway", "Running", ""]),
+                        TableRow::new("mail", ["Mail", "Stopped", ""]),
+                    ])
+                    .editable(true)
+                    .filters(filters.borrow().clone())
+                    .render_cell(|cell, _, _| {
+                        let id = SharedString::from(format!("{}-{}", cell.column, cell.row_id));
+                        let says = format!("{} {} {}", cell.row_id, cell.column, cell.value);
+                        div().w_full().child(button(id, says))
+                    }),
+            )
+        })
+    };
+    let drawn_cells = |harness: &Harness| labels_of(harness, window, Role::Button);
+    assert_eq!(
+        drawn_cells(harness),
+        [
+            "api state Running",
+            "api action ",
+            "mail state Stopped",
+            "mail action "
+        ]
+    );
+    // The table edits its own cells, and not those the app draws.
+    let field = "Edit cell: Name";
+    press(harness, window, Role::Cell, "Mail");
+    assert_eq!(field_count(harness, window, "Edit cell: Service"), 1);
+    harness.dispatch_key(window, "escape");
+    assert_eq!(field_count(harness, window, field), 0);
+    // The column is as wide as it says, where its texts are short.
+    let action = header(harness, window, "Action");
+    assert_eq!(action.right - action.left, 160.0);
+    filters.borrow_mut().push(TableFilter::new("state", "runn"));
+    harness.settle(window, 2);
+    assert_eq!(
+        drawn_cells(harness),
+        ["api state Running", "api action "],
+        "the text of a cell is what a filter reads"
+    );
+    harness.close(window);
+}
+
+fn check_row_press(harness: &mut Harness) {
+    // behavior: Table.pressesRows
+    // Drawn whole, and only in view.
+    for count in [2, 300] {
+        let pressed = Rc::new(RefCell::new(Vec::<String>::new()));
+        let window = {
+            let pressed = pressed.clone();
+            stage(harness, move |_, _| {
+                let (rows, stops, boxes, opens) = (
+                    pressed.clone(),
+                    pressed.clone(),
+                    pressed.clone(),
+                    pressed.clone(),
+                );
+                Table::new("services", "Services", services())
+                    .rows((0..count).map(|index| {
+                        TableRow::new(
+                            index.to_string(),
+                            [format!("Service{index}"), "Running".into()],
+                        )
+                        .details("Two regions.")
+                    }))
+                    .selectable(true)
+                    .expandable(true)
+                    .expand_row_label("Open")
+                    .on_selected_rows_change(move |_, _, _| boxes.borrow_mut().push("box".into()))
+                    .on_expanded_rows_change(move |_, _, _| opens.borrow_mut().push("open".into()))
+                    .on_row_press(move |id, _, _| rows.borrow_mut().push(format!("row {id}")))
+                    .render_cell(move |cell, _, _| {
+                        let stops = stops.clone();
+                        let row = cell.row_id.clone();
+                        if cell.column == "state" {
+                            div().child(Badge::new(cell.value.clone()))
+                        } else {
+                            let id = SharedString::from(format!("stop-{row}"));
+                            div().child(button(id, format!("Stop {row}")).on_click(
+                                move |_, _, _| {
+                                    stops.borrow_mut().push(format!("stop {row}"));
+                                },
+                            ))
+                        }
+                    })
+                    .h(px(400.0))
+            })
+        };
+        let said = || std::mem::take(&mut *pressed.borrow_mut());
+        let name = drawn(harness, window, Role::Button, "Service1");
+        // Beside the name, where the row holds nothing.
+        harness.click(window, point(px(name.right as f32 + 12.0), middle(name)), 1);
+        harness.settle(window, 2);
+        assert_eq!(said(), ["row 1"], "{count} rows");
+        press(harness, window, Role::Button, "Service0");
+        assert_eq!(
+            said(),
+            ["row 0"],
+            "once, by the button in the row: {count} rows"
+        );
+        press(harness, window, Role::Button, "Stop 1");
+        assert_eq!(said(), ["stop 1"], "{count} rows");
+        press(harness, window, Role::CheckBox, "Select row Service1");
+        assert_eq!(said(), ["box"], "{count} rows");
+        press(harness, window, Role::Button, "Open");
+        assert_eq!(said(), ["open"], "{count} rows");
+        // The keyboard goes to the button of a row.
+        press(harness, window, Role::Button, "Service0");
+        said();
+        for _ in 0..12 {
+            if focused(harness, window) == "Service1" {
+                break;
+            }
+            walk(harness, window, &["tab"]);
+        }
+        assert_eq!(focused(harness, window), "Service1", "{count} rows");
+        harness.dispatch_key_press(window, "enter");
+        harness.settle(window, 2);
+        assert_eq!(said(), ["row 1"], "{count} rows");
+        harness.close(window);
+    }
+}
+
+const fn middle(part: Rect) -> gpui_kit::Pixels {
+    px(f64::midpoint(part.top, part.bottom) as f32)
+}
+
 /// How many text fields have a name.
 fn field_count(harness: &Harness, window: AnyWindowHandle, label: &str) -> usize {
     let fields = labels_of(harness, window, Role::TextInput);
@@ -747,6 +892,8 @@ fn field_count(harness: &Harness, window: AnyWindowHandle, label: &str) -> usize
 
 pub fn check(harness: &mut Harness) {
     check_columns_decide(harness);
+    check_custom_cells(harness);
+    check_row_press(harness);
     check_edits(harness);
     check_selection(harness);
     check_groups_and_details(harness);

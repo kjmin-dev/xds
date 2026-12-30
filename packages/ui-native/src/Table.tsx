@@ -25,11 +25,14 @@ import { useLabels } from "./labels.ts";
 import { scrollerOf, useAnimated, useLatest } from "./motion.ts";
 import { Pagination } from "./Pagination.tsx";
 import {
+  editsColumn,
   filterTableRows,
   groupTableRows,
   type IndexedColumn,
+  pressColumn,
   selectionState,
   type TableCellEditSpec,
+  type TableCellSpec,
   type TableColumnSpec,
   type TableFilterSpec,
   type TableRowGroup,
@@ -69,6 +72,9 @@ export type TableRow = TableRowSpec;
 
 /** A per-column filter query. */
 export type TableFilter = TableFilterSpec;
+
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+export type TableCell = TableCellSpec;
 
 /** Emitted when an inline cell edit is committed. */
 export type TableCellEdit = TableCellEditSpec;
@@ -169,6 +175,13 @@ export type TableProps = {
   onCellEdit?: (edit: TableCellEdit) => void;
   /** Accessible name prefix for editable cells: `editCell` of `Labels` unless set. */
   editCellLabel?: string;
+  /**
+   * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+   * not press the row.
+   */
+  renderCell?: (cell: TableCell) => ReactNode;
+  /** Makes each row one to press, with a button named by its first text, and gets its id. */
+  onRowPress?: (id: string) => void;
   /**
    * Put on the component's root view, after its own style. With a height of its own (`height`,
    * `maxHeight` or `flex`) the table scrolls its rows in it.
@@ -276,6 +289,8 @@ export function Table({
   editable = false,
   onCellEdit,
   editCellLabel,
+  renderCell,
+  onRowPress,
   style,
 }: TableProps) {
   const styles = useStyles();
@@ -298,6 +313,7 @@ export function Table({
     () => visibleTableColumns(columns, activeHiddenColumns),
     [columns, activeHiddenColumns],
   );
+  const pressedBy = onRowPress ? pressColumn(visibleColumns, editable) : undefined;
   const filteredRows = useMemo(
     () => (totalRows === undefined ? filterTableRows(columns, rows, activeFilters) : rows),
     [columns, rows, activeFilters, totalRows],
@@ -343,6 +359,7 @@ export function Table({
     onExpandedRowsChange,
   });
   const onCellEditRef = useLatest(onCellEdit);
+  const onRowPressRef = useLatest(onRowPress);
   // The open edit as the last event left it. Return is followed by the blur of the field, and the
   // blur of one cell can come after the next is open, before the table has drawn either.
   const openEditRef = useRef<EditingCell | null>(null);
@@ -355,6 +372,8 @@ export function Table({
     const { selectedRows: cur, onSelectedRowsChange: emit } = selectionRef.current;
     emit?.(toggleStringItem(cur, id));
   };
+
+  const pressRow = (id: string) => onRowPressRef.current?.(id);
 
   const toggleExpand = (id: string) => {
     const {
@@ -498,6 +517,9 @@ export function Table({
         onDraftChange={handleDraftChange}
         onCommitEdit={handleCommitEdit}
         onCancelEdit={handleCancelEdit}
+        renderCell={renderCell}
+        pressedBy={pressedBy}
+        onPressRow={pressRow}
       />
     );
   };
@@ -873,7 +895,11 @@ function Ruler({
       <View collapsable={false} style={styles.start} />
       <View collapsable={false} style={styles.texts}>
         {columns.map(({ column }, index) => (
-          <View key={column.key} onLayout={measure} style={styles.text}>
+          <View
+            key={column.key}
+            onLayout={measure}
+            style={[styles.text, column.minWidth !== undefined && { minWidth: column.minWidth }]}
+          >
             <View style={column.sortable && styles.sortable}>
               <Text variant="label" numberOfLines={1}>
                 {column.label}
@@ -1124,7 +1150,65 @@ type RowProps = {
   onDraftChange: (rowId: string, column: string, draft: string) => void;
   onCommitEdit: (rowId: string, column: string) => void;
   onCancelEdit: (rowId: string, column: string) => void;
+  renderCell: TableProps["renderCell"];
+  /** The column whose cell is the row's button, in a table whose rows can be pressed. */
+  pressedBy: string | undefined;
+  onPressRow: (id: string) => void;
 };
+
+/** The cells of a row beside each other, on the fill that says it is selected or pressed. */
+function PressedRow({
+  onPress,
+  selected,
+  pin,
+  leading,
+  children,
+}: {
+  onPress: (() => void) | undefined;
+  selected: boolean;
+  pin: Pin | undefined;
+  /** The cells that stay in place where the others scroll sideways. */
+  leading: ReactNode;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const style = (filled: boolean) => [
+    styles.row,
+    styles.divided,
+    { borderColor: colors.tableBorder },
+    filled && { backgroundColor: colors.tableHeaderBackground },
+  ];
+  const cells = (filled: boolean) => (
+    <>
+      <Leading
+        pin={pin}
+        background={filled ? colors.tableHeaderBackground : colors.tableBackground}
+      >
+        {leading}
+      </Leading>
+      {children}
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View role="row" style={style(selected)}>
+        {cells(selected)}
+      </View>
+    );
+  }
+  return (
+    // Its cells stay apart for a screen reader, as those of any row: one of them is its button.
+    <Pressable
+      role="row"
+      accessible={false}
+      onPress={onPress}
+      style={({ pressed }) => style(selected || pressed)}
+    >
+      {({ pressed }) => cells(selected || pressed)}
+    </Pressable>
+  );
+}
 
 /** A row: drawn again only when its own cells, state, or the columns change. */
 const Row = memo(
@@ -1150,15 +1234,29 @@ const Row = memo(
     onDraftChange,
     onCommitEdit,
     onCancelEdit,
+    renderCell,
+    pressedBy,
+    onPressRow,
   }: RowProps) => {
     const styles = useStyles();
     const colors = useColors();
     const hasDetails = row.details !== undefined && row.details.length > 0;
     const rowTitle = row.cells[0] ?? row.id;
 
+    // What a screen reader presses the row by. A finger presses the row itself, which is around
+    // this and shows it.
+    const asRowButton = (column: string, content: ReactNode) =>
+      column === pressedBy ? (
+        <View accessible role="button" onAccessibilityTap={() => onPressRow(row.id)}>
+          {content}
+        </View>
+      ) : (
+        content
+      );
+
     const rowCells = columns.map(({ column, index }, visibleIndex) => {
       const cellValue = row.cells[index] ?? "";
-      const isEditable = column.editable ?? editable;
+      const isEditable = editsColumn(column, editable);
       const isEditing = isEditable && editingColumn === column.key;
       const end = column.align === "end";
       const cancelOnEscape = ({ nativeEvent }: { nativeEvent: { key: string } }) => {
@@ -1201,9 +1299,18 @@ const Row = memo(
               </Text>
             </Pressable>
           ) : (
-            <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
-              {cellValue}
-            </Text>
+            asRowButton(
+              column.key,
+              column.custom && renderCell ? (
+                <View style={end ? styles.customEnd : styles.custom}>
+                  {renderCell({ rowId: row.id, column: column.key, value: cellValue })}
+                </View>
+              ) : (
+                <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
+                  {cellValue}
+                </Text>
+              ),
+            )
           )}
         </View>
       );
@@ -1211,51 +1318,46 @@ const Row = memo(
 
     return (
       <View>
-        <View
-          role="row"
-          style={[
-            styles.row,
-            styles.divided,
-            { borderColor: colors.tableBorder },
-            selected && { backgroundColor: colors.tableHeaderBackground },
-          ]}
+        <PressedRow
+          onPress={pressedBy === undefined ? undefined : () => onPressRow(row.id)}
+          selected={selected}
+          pin={pin}
+          leading={
+            <>
+              {expandable ? (
+                <View role="cell" style={styles.expandCell}>
+                  {hasDetails ? (
+                    <Pressable
+                      role="button"
+                      aria-expanded={expanded}
+                      aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
+                      onPress={() => onToggleExpand(row.id)}
+                      style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
+                    >
+                      <Icon
+                        icon={expanded ? chevronDown : chevronRight}
+                        size="xs"
+                        color={colors.tableHeaderText}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              {selectable ? (
+                <View role="cell" style={styles.selectCell}>
+                  <Checkbox
+                    accessibilityLabel={`${selectRowLabel} ${rowTitle}`}
+                    checked={selected}
+                    onChange={() => onToggle(row.id)}
+                  />
+                </View>
+              ) : null}
+              {rowCells[0]}
+            </>
+          }
         >
-          <Leading
-            pin={pin}
-            background={selected ? colors.tableHeaderBackground : colors.tableBackground}
-          >
-            {expandable ? (
-              <View role="cell" style={styles.expandCell}>
-                {hasDetails ? (
-                  <Pressable
-                    role="button"
-                    aria-expanded={expanded}
-                    aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
-                    onPress={() => onToggleExpand(row.id)}
-                    style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
-                  >
-                    <Icon
-                      icon={expanded ? chevronDown : chevronRight}
-                      size="xs"
-                      color={colors.tableHeaderText}
-                    />
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            {selectable ? (
-              <View role="cell" style={styles.selectCell}>
-                <Checkbox
-                  accessibilityLabel={`${selectRowLabel} ${rowTitle}`}
-                  checked={selected}
-                  onChange={() => onToggle(row.id)}
-                />
-              </View>
-            ) : null}
-            {rowCells[0]}
-          </Leading>
           {rowCells.slice(1)}
-        </View>
+        </PressedRow>
         {expandable && expanded && hasDetails ? (
           <View
             role="row"
@@ -1389,6 +1491,13 @@ const useStyles = themed(({ border, font, radius, size, space }) =>
     // The arrow before the text, so the text lines up with the numbers under it.
     sortableEnd: { flexDirection: "row-reverse" },
     end: { textAlign: "right", fontVariant: ["tabular-nums"] },
+    // As wide as what the app draws, and where the column's texts are.
+    custom: {
+      alignItems: "flex-start",
+    },
+    customEnd: {
+      alignItems: "flex-end",
+    },
     empty: { flex: 1, textAlign: "center", padding: space[3] },
     footer: {
       borderTopWidth: border.width.thin,

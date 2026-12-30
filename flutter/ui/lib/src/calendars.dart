@@ -11,6 +11,7 @@ import 'icon.dart';
 import 'labels.dart';
 import 'menus.dart';
 import 'modals.dart';
+import 'picker_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -131,17 +132,6 @@ String shortTime(BuildContext context, int minutes) {
   return (clock24 ? names.time24 : names.time).format(
     DateTime.utc(2000, 1, 1, minutes ~/ 60, minutes % 60),
   );
-}
-
-/// Shows the times of the pickers under it on a 24-hour clock where [on], whatever clock the
-/// locale has: how a DateTimePicker hands `use24Hour` to the TimePicker it is made of.
-class Clock24 extends InheritedWidget {
-  const Clock24({super.key, required this.on, required super.child});
-
-  final bool on;
-
-  @override
-  bool updateShouldNotify(Clock24 oldWidget) => on != oldWidget.on;
 }
 
 class DatePicker extends StatefulWidget {

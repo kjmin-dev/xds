@@ -21,10 +21,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -481,5 +484,90 @@ class TableBehaviorTest {
         }
         onNodeWithText("— (3)").assertExists()
         onNodeWithText("— (117)").assertExists()
+    }
+
+    private val services = listOf(
+        TableRow("api", listOf("Gateway", "Running", ""), details = "Two regions."),
+        TableRow("mail", listOf("Mail", "Stopped", "")),
+    )
+    private val drawn = listOf(
+        TableColumn("name", "Service"),
+        TableColumn("state", "State", filterable = true, custom = true),
+        TableColumn("action", "Action", custom = true, minWidth = 160.dp),
+    )
+
+    // behavior: Table.drawsCustomCells
+    @Test
+    fun theAppDrawsTheCellsOfACustomColumn() = runComposeUiTest {
+        show {
+            Table(
+                "Services", drawn, services, Modifier.width(900.dp), editable = true,
+                renderCell = { Badge(if (it.column == "state") "${it.rowId} is ${it.value}" else "Stop ${it.rowId}") },
+            )
+        }
+        onNodeWithText("api is Running").assertExists()
+        onNodeWithText("Stop mail").assertExists()
+        // Only the column of text is the table's to edit.
+        onAllNodes(hasContentDescription("Edit cell", substring = true)).assertCountEquals(2)
+        onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText)).performTextReplacement("runn")
+        waitForIdle()
+        onNodeWithText("mail is Stopped").assertDoesNotExist()
+        onNodeWithText("api is Running").assertExists()
+    }
+
+    @Test
+    fun aColumnIsNoNarrowerThanItSays() = runComposeUiTest {
+        show {
+            Table(
+                "Services", drawn, services, Modifier.width(300.dp),
+                renderCell = { Spacer(Modifier.height(10.dp).width(136.dp).semantics { contentDescription = "${it.column} of ${it.rowId}" }) },
+            )
+        }
+        // 160 less the padding of the cell, though the table has less room than its columns ask for.
+        assertEquals(136f, onNodeWithContentDescription("action of api").place().width, 1f)
+        assertTrue(onNodeWithContentDescription("state of api").place().width < 136f)
+    }
+
+    // behavior: Table.pressesRows
+    @Test
+    fun aRowIsPressedAnywhereButOnWhatItsCellsHold() = runComposeUiTest {
+        val pressed = mutableListOf<String>()
+        val stopped = mutableListOf<String>()
+        val selected = mutableListOf<List<String>>()
+        show {
+            Table(
+                "Services", drawn, services, Modifier.width(900.dp), selectable = true, expandable = true,
+                onSelectedRowsChange = { selected += it },
+                renderCell = {
+                    if (it.column == "state") Badge(it.value) else Button("Stop ${it.rowId}", { stopped += it.rowId })
+                },
+                onRowPress = { pressed += it },
+            )
+        }
+        onNodeWithText("Running", useUnmergedTree = true).performClick()
+        assertEquals(listOf("api"), pressed)
+        onNodeWithText("Stop api").performClick()
+        onNodeWithContentDescription("Select row Gateway").performClick()
+        onNodeWithContentDescription("Expand row").performClick()
+        onNodeWithText("Two regions.").performClick()
+        assertEquals(listOf("api"), stopped)
+        assertEquals(listOf(listOf("api")), selected)
+        assertEquals(listOf("api"), pressed)
+        // The row is one button to a screen reader and to the keyboard, with what it holds beside it.
+        onNode(hasText("Mail") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("api", "mail"), pressed)
+    }
+
+    @Test
+    fun aRowWhoseEveryCellIsEditedIsNoButton() = runComposeUiTest {
+        show {
+            Table(
+                "Services", listOf(TableColumn("name", "Service")), services, Modifier.width(900.dp),
+                editable = true, onRowPress = { error("nowhere to press $it") },
+            )
+        }
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).assertCountEquals(2)
+        onAllNodes(hasContentDescription("Edit cell", substring = true)).assertCountEquals(2)
     }
 }

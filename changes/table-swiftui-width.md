@@ -1,0 +1,1 @@
+- **Table** — In SwiftUI the header's fill and the lines between the rows go across the whole table where its columns are narrower than it. They ended with the last column.

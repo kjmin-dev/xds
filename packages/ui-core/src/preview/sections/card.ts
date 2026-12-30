@@ -58,6 +58,7 @@ export const card = (_open?: Overlay, extraVariants: readonly CustomCardVariant[
     row(
       "progress",
       el("div", { class: "max-w-xs flex-1" }, ui.ProgressBar({ value: 0.6, label: "Upload" })),
+      el("div", { class: "max-w-xs flex-1" }, ui.ProgressBar({ label: "Search" })),
     ),
   ),
   el(

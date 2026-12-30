@@ -52,6 +52,7 @@ final class ComponentLabels {
     this.jumpToLatest,
     this.model,
     this.moreActions,
+    this.moveColumn,
     this.moveDown,
     this.moveUp,
     this.navigation,
@@ -155,6 +156,7 @@ final class ComponentLabels {
     jumpToLatest: preset.jumpToLatest,
     model: preset.model,
     moreActions: preset.moreActions,
+    moveColumn: preset.moveColumn,
     moveDown: preset.moveDown,
     moveUp: preset.moveUp,
     navigation: preset.navigation,
@@ -268,6 +270,7 @@ final class ComponentLabels {
   final String? jumpToLatest;
   final String? model;
   final String? moreActions;
+  final String? moveColumn;
   final String? moveDown;
   final String? moveUp;
   final String? navigation;
@@ -369,6 +372,7 @@ final class ComponentLabels {
     jumpToLatest,
     model,
     moreActions,
+    moveColumn,
     moveDown,
     moveUp,
     navigation,
@@ -471,6 +475,7 @@ final class ComponentLabels {
     String? jumpToLatest,
     String? model,
     String? moreActions,
+    String? moveColumn,
     String? moveDown,
     String? moveUp,
     String? navigation,
@@ -571,6 +576,7 @@ final class ComponentLabels {
     jumpToLatest: jumpToLatest ?? this.jumpToLatest,
     model: model ?? this.model,
     moreActions: moreActions ?? this.moreActions,
+    moveColumn: moveColumn ?? this.moveColumn,
     moveDown: moveDown ?? this.moveDown,
     moveUp: moveUp ?? this.moveUp,
     navigation: navigation ?? this.navigation,
@@ -693,6 +699,7 @@ final class BuiltInLabels {
     required this.jumpToLatest,
     required this.model,
     required this.moreActions,
+    required this.moveColumn,
     required this.moveDown,
     required this.moveUp,
     required this.navigation,
@@ -795,6 +802,7 @@ final class BuiltInLabels {
     jumpToLatest: 'Jump to latest',
     model: 'Model',
     moreActions: 'More actions',
+    moveColumn: 'Move column',
     moveDown: 'Move down',
     moveUp: 'Move up',
     navigation: 'Navigation',
@@ -896,6 +904,7 @@ final class BuiltInLabels {
   final String jumpToLatest;
   final String model;
   final String moreActions;
+  final String moveColumn;
   final String moveDown;
   final String moveUp;
   final String navigation;
@@ -1008,6 +1017,7 @@ final class BuiltInLabels {
     'jumpToLatest': jumpToLatest,
     'model': model,
     'moreActions': moreActions,
+    'moveColumn': moveColumn,
     'moveDown': moveDown,
     'moveUp': moveUp,
     'navigation': navigation,
@@ -1110,6 +1120,7 @@ final class BuiltInLabels {
     String? jumpToLatest,
     String? model,
     String? moreActions,
+    String? moveColumn,
     String? moveDown,
     String? moveUp,
     String? navigation,
@@ -1211,6 +1222,7 @@ final class BuiltInLabels {
       jumpToLatest: jumpToLatest,
       model: model,
       moreActions: moreActions,
+      moveColumn: moveColumn,
       moveDown: moveDown,
       moveUp: moveUp,
       navigation: navigation,
@@ -1315,6 +1327,7 @@ final class BuiltInLabels {
     jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
     model: inner.model ?? model,
     moreActions: inner.moreActions ?? moreActions,
+    moveColumn: inner.moveColumn ?? moveColumn,
     moveDown: inner.moveDown ?? moveDown,
     moveUp: inner.moveUp ?? moveUp,
     navigation: inner.navigation ?? navigation,
@@ -1418,6 +1431,7 @@ final class BuiltInLabels {
     jumpToLatest: preset.jumpToLatest,
     model: preset.model,
     moreActions: preset.moreActions,
+    moveColumn: preset.moveColumn,
     moveDown: preset.moveDown,
     moveUp: preset.moveUp,
     navigation: preset.navigation,

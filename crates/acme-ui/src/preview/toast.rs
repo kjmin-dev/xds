@@ -10,6 +10,7 @@ use crate::QueuedToast;
 use crate::TextVariant;
 use crate::Toast;
 use crate::ToastQueue;
+use crate::ToastTone;
 use crate::button;
 use crate::color;
 use crate::queue_toast;
@@ -24,10 +25,18 @@ use super::section;
 /// The reports the Toast section's queue archives at once, one toast each.
 const REPORTS: [&str; 3] = ["weekly", "monthly", "yearly"];
 
+const TONES: [(&str, ToastTone); 4] = [
+    ("info", ToastTone::Info),
+    ("success", ToastTone::Success),
+    ("warning", ToastTone::Warning),
+    ("danger", ToastTone::Danger),
+];
+
 /// Whether the toast is open and what its action undid, and the queue's toasts.
 pub(super) struct State {
     /// Open from the start for a script that asks for the toast.
     pub(super) open: bool,
+    tone: ToastTone,
     draft_deleted: bool,
     /// The toasts the queue shows in turn, and how many reports have been archived.
     queued: Vec<QueuedToast>,
@@ -38,6 +47,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             open: false,
+            tone: ToastTone::Neutral,
             draft_deleted: true,
             queued: Vec::new(),
             archived: 0,
@@ -52,6 +62,7 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
     let state = &preview.toast;
     let toast = Toast::new("draft-toast", "The draft was deleted.")
         .open(state.open)
+        .tone(state.tone)
         .on_close(cx.listener(|this, (): &(), _, cx| {
             this.toast.open = false;
             cx.notify();
@@ -79,10 +90,20 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                         .control_size(ControlSize::Md)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.toast.draft_deleted = true;
+                            this.toast.tone = ToastTone::Neutral;
                             this.toast.open = true;
                             cx.notify();
                         })),
                 )
+                .children(TONES.map(|(label, tone)| {
+                    button(label, label)
+                        .control_size(ControlSize::Sm)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toast.tone = tone;
+                            this.toast.open = true;
+                            cx.notify();
+                        }))
+                }))
                 .child(
                     text(if state.draft_deleted {
                         "The draft is deleted."
@@ -105,7 +126,8 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                                 let toast = QueuedToast::new(
                                     state.archived,
                                     format!("The {report} report is archived."),
-                                );
+                                )
+                                .tone(ToastTone::Success);
                                 queue_toast(&mut state.queued, toast);
                                 state.archived += 1;
                             }

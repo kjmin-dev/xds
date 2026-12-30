@@ -5,6 +5,17 @@ public enum BannerTone: String, Sendable, Hashable, CaseIterable {
     case success
     case warning
     case danger
+
+    /// The mark of the tone, in a Banner and in a Toast: each has its own, so the tone does not
+    /// depend on color.
+    public var icon: IconName {
+        switch self {
+        case .info: .info
+        case .success: .circleCheck
+        case .warning: .triangleAlert
+        case .danger: .circleAlert
+        }
+    }
 }
 
 public struct BannerAction {
@@ -82,21 +93,12 @@ public struct AcmeBanner: View {
         tone ?? defaults.banner.resolvedTone() ?? .builtIn(.info)
     }
 
-    private func iconName(for base: BannerTone) -> IconName {
-        switch base {
-        case .info: .info
-        case .success: .circleCheck
-        case .warning: .triangleAlert
-        case .danger: .circleAlert
-        }
-    }
-
     public var body: some View {
         let look = resolveBannerAppearance(resolvedTone, theme: theme)
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 
         HStack(alignment: .top, spacing: theme.space.s3) {
-            AcmeIcon(iconName(for: look.base), size: .md, color: look.accent)
+            AcmeIcon(look.base.icon, size: .md, color: look.accent)
                 .padding(.top, theme.space.s0_5)
 
             VStack(alignment: .leading, spacing: theme.space.s1) {

@@ -630,9 +630,21 @@ w.Widget _editMenu(
   if (w.SystemContextMenu.isSupportedByField(state)) {
     return w.SystemContextMenu.editableText(editableTextState: state);
   }
+  return _selectionMenu(
+    context,
+    state.contextMenuAnchors,
+    state.contextMenuButtonItems,
+    theme,
+  );
+}
+
+w.Widget _selectionMenu(
+  w.BuildContext context,
+  w.TextSelectionToolbarAnchors anchors,
+  List<w.ContextMenuButtonItem> items,
+  AcmeThemeData theme,
+) {
   final labels = w.WidgetsLocalizations.of(context);
-  final anchors = state.contextMenuAnchors;
-  final items = state.contextMenuButtonItems;
   return w.CustomSingleChildLayout(
     delegate: w.TextSelectionToolbarLayoutDelegate(
       anchorAbove: anchors.primaryAnchor,
@@ -681,4 +693,31 @@ w.Widget _editMenu(
       ),
     ),
   );
+}
+
+/// What is in it can be selected and copied: with the pointer, or with a long press and the handles
+/// a field has.
+///
+/// The handles and the menu are drawn above the page, so without an [w.Overlay] around it the
+/// texts stay as they are.
+class SelectableContent extends w.StatelessWidget {
+  const SelectableContent({super.key, required this.child});
+
+  final w.Widget child;
+
+  @override
+  w.Widget build(w.BuildContext context) {
+    if (w.Overlay.maybeOf(context) == null) return child;
+    final theme = AcmeTheme.of(context);
+    return w.SelectableRegion(
+      selectionControls: _handlesFor(theme.space),
+      contextMenuBuilder: (context, state) => _selectionMenu(
+        context,
+        state.contextMenuAnchors,
+        state.contextMenuButtonItems,
+        theme,
+      ),
+      child: child,
+    );
+  }
 }

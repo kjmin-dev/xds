@@ -47,6 +47,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var jumpToLatest: String?
     public var model: String?
     public var moreActions: String?
+    public var moveColumn: String?
     public var moveDown: String?
     public var moveUp: String?
     public var navigation: String?
@@ -148,6 +149,7 @@ public struct ComponentLabels: Sendable, Equatable {
         jumpToLatest: String? = nil,
         model: String? = nil,
         moreActions: String? = nil,
+        moveColumn: String? = nil,
         moveDown: String? = nil,
         moveUp: String? = nil,
         navigation: String? = nil,
@@ -232,6 +234,7 @@ public struct ComponentLabels: Sendable, Equatable {
         self.jumpToLatest = jumpToLatest
         self.model = model
         self.moreActions = moreActions
+        self.moveColumn = moveColumn
         self.moveDown = moveDown
         self.moveUp = moveUp
         self.navigation = navigation
@@ -350,6 +353,7 @@ public struct ComponentLabels: Sendable, Equatable {
             jumpToLatest: preset.jumpToLatest,
             model: preset.model,
             moreActions: preset.moreActions,
+            moveColumn: preset.moveColumn,
             moveDown: preset.moveDown,
             moveUp: preset.moveUp,
             navigation: preset.navigation,
@@ -470,6 +474,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let jumpToLatest: String
     public let model: String
     public let moreActions: String
+    public let moveColumn: String
     public let moveDown: String
     public let moveUp: String
     public let navigation: String
@@ -571,6 +576,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         jumpToLatest: String,
         model: String,
         moreActions: String,
+        moveColumn: String,
         moveDown: String,
         moveUp: String,
         navigation: String,
@@ -655,6 +661,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.jumpToLatest = jumpToLatest
         self.model = model
         self.moreActions = moreActions
+        self.moveColumn = moveColumn
         self.moveDown = moveDown
         self.moveUp = moveUp
         self.navigation = navigation
@@ -771,6 +778,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         jumpToLatest: "Jump to latest",
         model: "Model",
         moreActions: "More actions",
+        moveColumn: "Move column",
         moveDown: "Move down",
         moveUp: "Move up",
         navigation: "Navigation",
@@ -875,6 +883,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             jumpToLatest: preset.jumpToLatest,
             model: preset.model,
             moreActions: preset.moreActions,
+            moveColumn: preset.moveColumn,
             moveDown: preset.moveDown,
             moveUp: preset.moveUp,
             navigation: preset.navigation,
@@ -1012,6 +1021,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "jumpToLatest": jumpToLatest,
             "model": model,
             "moreActions": moreActions,
+            "moveColumn": moveColumn,
             "moveDown": moveDown,
             "moveUp": moveUp,
             "navigation": navigation,
@@ -1116,6 +1126,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             jumpToLatest: inner.jumpToLatest ?? jumpToLatest,
             model: inner.model ?? model,
             moreActions: inner.moreActions ?? moreActions,
+            moveColumn: inner.moveColumn ?? moveColumn,
             moveDown: inner.moveDown ?? moveDown,
             moveUp: inner.moveUp ?? moveUp,
             navigation: inner.navigation ?? navigation,

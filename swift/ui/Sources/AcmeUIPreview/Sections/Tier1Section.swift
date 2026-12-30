@@ -111,9 +111,16 @@ struct Tier1Section: View {
                 AcmeCalendar(
                     label: "Release calendar",
                     value: $selectedDate,
+                    isDateUnavailable: isWeekend,
                     today: previewReferenceDate
                 )
             }
         }
     }
+}
+
+/// Whether `day` is a Saturday or a Sunday.
+private func isWeekend(_ day: CalendarDate) -> Bool {
+    let first = CalendarDate.firstWeekdayOffset(year: day.year, month: day.month)
+    return [0, 6].contains((first + day.day - 1) % 7)
 }

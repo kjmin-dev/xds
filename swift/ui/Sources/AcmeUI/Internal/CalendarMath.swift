@@ -60,6 +60,14 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
         return CalendarDate(year: newYear, month: newMonth, day: 1)
     }
 
+    /// The day after this one.
+    public func addingDay() -> CalendarDate {
+        if day < Self.daysInMonth(year: year, month: month) {
+            return CalendarDate(year: year, month: month, day: day + 1)
+        }
+        return addingMonths(1)
+    }
+
     public func days(until other: CalendarDate) -> Int {
         guard
             let a = Self.gregorian.date(from: DateComponents(year: year, month: month, day: day)),

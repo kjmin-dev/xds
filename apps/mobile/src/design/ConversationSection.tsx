@@ -18,6 +18,24 @@ const ANSWER =
     " ",
   );
 
+const FINDINGS = `## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. \`Table\` has a new row
+2. \`Badge\` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+\`\`\`sh
+pnpm test -- --update
+\`\`\`
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |`;
+
 /** A short feed, whose messages are all drawn. It follows an answer as its words come in. */
 export function ConversationSection() {
   const layout = useLayout();
@@ -118,6 +136,7 @@ export function ConversationSection() {
           </Message>
         )}
       </Conversation>
+      <Message role="assistant" author="Assistant" timestamp="10:43" markdown content={FINDINGS} />
       <Text variant="footnote" tone="secondary">
         {selected ? `Chosen source: ${selected}` : "Hold a source to preview it"}
       </Text>

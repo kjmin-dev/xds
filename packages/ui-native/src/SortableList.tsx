@@ -15,6 +15,7 @@ import {
   usePanGesture,
 } from "react-native-gesture-handler";
 import { useSheetPan } from "./BottomSheet.tsx";
+import { edgeScroll, scrollStep } from "./edgeScroll.ts";
 import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
@@ -29,13 +30,11 @@ import {
 } from "./motion.ts";
 import {
   dropIndex,
-  edgeScroll,
   movedIds,
   movedOrder,
   nextPlace,
   type RowPlace,
   rowTops,
-  scrollStep,
 } from "./sortableDrag.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";

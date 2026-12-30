@@ -5,6 +5,7 @@ export const view: View<"Message"> = ({ props, buildChild }) => (
   <Message
     role={props.role ?? "assistant"}
     content={props.content ?? ""}
+    markdown={props.markdown}
     author={props.author}
     timestamp={props.timestamp}
     streaming={props.streaming}

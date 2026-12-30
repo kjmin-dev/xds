@@ -117,7 +117,7 @@ Triage codes for recording findings:
 | `Accordion` | Trigger expanded/collapsed, closed panel hidden from screen reader | `AX-PASS` | `AX-PASS` | `AX-PASS` | `AX-PASS` | Verified in live design preview trees and automated behavior/AccessKit/Compose suites. |
 | `Steps` | Current/completed/error/disabled step states announced | `AX-PASS` | `AX-PASS` | `AX-PASS` | `AX-PASS` | GPUI: `AXList("Checkout", "Vertical checkout", "Completed flow")`; Compose: errored step folded into AWT `accessibleName`; Electron/Tauri: verified. |
 | `Pagination` | Current page marked, ellipsis hidden, disabled prev/next at ends | `AX-PASS` | `AX-PASS` | `AX-PASS` | `AX-PASS` | Verified in live design preview trees (0 unnamed buttons) and automated tests. |
-| `Sidebar` *(pointer)* | Current item marked, collapsed rail tooltips do not duplicate labels | `AX-PASS` | N/A | `AX-PASS` | `AX-PASS` | Verified in live design preview trees and AccessKit/web behavior suites. |
+| `Sidebar` | Current item marked, collapsed rail tooltips do not duplicate labels | `AX-PASS` | Not yet audited | `AX-PASS` | `AX-PASS` | Verified in live design preview trees and AccessKit/web behavior suites. Compose has it since after the audit: `SidebarTest`. |
 | `NavigationRail` *(Compose)* | Vertical arrow navigation, tab role & selection | N/A | `AX-PASS` | N/A | N/A | Verified in live Compose design preview tree and `AccessibilitySemanticsTest`. |
 
 ### Tier 3 — Form Fields, States & Static Elements

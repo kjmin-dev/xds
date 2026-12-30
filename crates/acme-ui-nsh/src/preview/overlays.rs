@@ -7,10 +7,10 @@ use nsh_core::prelude::*;
 
 use super::{for_pointer, section_card};
 use crate::components::buttons::{ButtonVariant, button};
-use crate::components::feedback::{QueuedToast, Toast, ToastQueue};
+use crate::components::feedback::{QueuedToast, Toast, ToastQueue, ToastTone};
 use crate::components::overlays::{
     AlertDialog, AlertDialogTone, CommandPalette, CommandPaletteItem, Dialog, Drawer, HoverCard,
-    Menu, MenuItem, Popover, tooltip,
+    Menu, MenuItem, Popover, Submenu, tooltip,
 };
 use crate::components::typography::text as acme_text;
 use crate::theme::theme;
@@ -66,6 +66,23 @@ pub(super) fn render() -> AnyElement {
         Menu::new(button("Menu").variant(ButtonVariant::Secondary))
             .label("Actions")
             .item(MenuItem::new("Rename").icon(tokens::Icon::Pencil))
+            .item(MenuItem::new("Duplicate").icon(tokens::Icon::Copy))
+            .item(
+                MenuItem::new("Archive")
+                    .icon(tokens::Icon::Folder)
+                    .disabled(true),
+            )
+            .item(
+                Submenu::new("Share")
+                    .icon(tokens::Icon::Share2)
+                    .item(MenuItem::new("Copy the link"))
+                    .separator()
+                    .item(
+                        Submenu::new("Send to")
+                            .item(MenuItem::new("The team"))
+                            .item(MenuItem::new("Everyone")),
+                    ),
+            )
             .separator()
             .item(
                 MenuItem::new("Delete")
@@ -82,7 +99,16 @@ pub(super) fn render() -> AnyElement {
 
     // Kept, to be looked at: a toast leaves by itself.
     let toast_sample = Toast::new("Changes saved").duration(0);
-    let toast_queue = ToastQueue::new(vec![QueuedToast::new("t1", "Build finished")]);
+    let toned = [
+        ("The report is on its way", ToastTone::Info),
+        ("The report was sent", ToastTone::Success),
+        ("The report has no title", ToastTone::Warning),
+        ("The report was not sent", ToastTone::Danger),
+    ]
+    .map(|(message, tone)| Toast::new(message).tone(tone).duration(0));
+    let toast_queue = ToastQueue::new(vec![
+        QueuedToast::new("t1", "Build finished").tone(ToastTone::Success),
+    ]);
 
     let modals = view()
         .child(when(
@@ -152,6 +178,7 @@ pub(super) fn render() -> AnyElement {
             .gap(px(tok.space.s3))
             .child(triggers)
             .child(toast_sample)
+            .children(toned)
             .child(toast_queue)
             .child(modals),
     )

@@ -16,6 +16,8 @@ use crate::components::ControlSize;
 use crate::components::field_label;
 use crate::components::field_note;
 use crate::date_picker::DatePicker;
+use crate::date_picker::DayRule;
+use crate::date_picker::clamp;
 use crate::defaults::defaults;
 use crate::direction::DirectionalExt as _;
 use crate::direction::direction;
@@ -63,6 +65,25 @@ fn held(moment: Moment, min: Option<Moment>, max: Option<Moment>) -> SharedStrin
     format!("{}T{}", day.format("%Y-%m-%d"), iso_time(time)).into()
 }
 
+/// The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the first
+/// after it that can be chosen. None where there is none within a year, or up to `max`.
+fn first_day(
+    today: NaiveDate,
+    min: Option<Moment>,
+    max: Option<Moment>,
+    is_unavailable: Option<&DayRule>,
+) -> Option<NaiveDate> {
+    let last = max.map(|(day, _)| day);
+    let from = clamp(today, min.map(|(day, _)| day), last);
+    let Some(is_unavailable) = is_unavailable.filter(|is| is(from)) else {
+        return Some(today);
+    };
+    from.iter_days()
+        .take(367)
+        .take_while(|day| last.is_none_or(|last| *day <= last))
+        .find(|day| !is_unavailable(*day))
+}
+
 /// The times that `day` ends at, where it is the first or the last day of the range. On the days
 /// between, and without a day, any time is in it.
 fn time_ends(
@@ -79,7 +100,8 @@ fn time_ends(
 
 /// A day and a time of it, in a field each: a [`DatePicker`]'s calendar and a [`TimePicker`]'s
 /// times `step` minutes apart. Choosing either reports both as `YYYY-MM-DDTHH:mm`, held inside
-/// `min`..`max`: a day chosen first takes nine in the morning, and a time chosen first today.
+/// `min`..`max`: a day chosen first takes nine in the morning, and a time chosen first today, or the
+/// first day after it that can be chosen.
 ///
 /// It keeps what is chosen by itself, from `default_value`, unless it is given a `value`.
 #[derive(IntoElement)]
@@ -90,6 +112,7 @@ pub struct DateTimePicker {
     default_value: Option<SharedString>,
     min: Option<SharedString>,
     max: Option<SharedString>,
+    is_date_unavailable: Option<DayRule>,
     step: u32,
     use_24_hour: bool,
     placeholder: Option<SharedString>,
@@ -112,6 +135,7 @@ impl DateTimePicker {
             default_value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             step: 30,
             use_24_hour: false,
             placeholder: None,
@@ -148,6 +172,13 @@ impl DateTimePicker {
 
     pub fn max(mut self, max: impl Into<SharedString>) -> Self {
         self.max = Some(max.into());
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys move over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -287,11 +318,15 @@ impl RenderOnce for DateTimePicker {
         if let Some((day, _)) = max {
             date = date.max(day);
         }
+        if let Some(rule) = self.is_date_unavailable.clone() {
+            date = date.is_date_unavailable(move |day| rule(day));
+        }
         if let Some(placeholder) = self.placeholder {
             date = date.placeholder(placeholder);
         }
 
         let (first, last) = time_ends(day, min, max);
+        let is_unavailable = self.is_date_unavailable;
         let mut clock = TimePicker::new(
             (self.id.clone(), "time"),
             lbl.time_field.replace("{name}", &self.label),
@@ -300,8 +335,9 @@ impl RenderOnce for DateTimePicker {
         .step(self.step)
         .disabled(self.disabled)
         .on_change(move |time, window, cx| {
-            if let Some(time) = parse_time(time) {
-                let day = day.unwrap_or_else(|| Local::now().date_naive());
+            let today = || Local::now().date_naive();
+            let day = day.or_else(|| first_day(today(), min, max, is_unavailable.as_ref()));
+            if let (Some(day), Some(time)) = (day, parse_time(time)) {
                 choose((day, time), window, cx);
             }
         });
@@ -413,5 +449,35 @@ mod tests {
             bound(Some(&"2026-03-12".into()), 24 * 60 - 1).map(|(_, time)| time),
             Some(1439)
         );
+    }
+
+    // behavior: DateTimePicker.keepsUnavailableDays
+    #[test]
+    fn a_time_chosen_first_is_of_the_first_day_that_can_be_chosen() {
+        let day = |text: &str| parts(text).0.unwrap();
+        let booked: DayRule =
+            Rc::new(move |date| [day("2026-03-18"), day("2026-03-19")].contains(&date));
+        let first = |today: &str, min: Option<&str>, max: Option<&str>| {
+            first_day(day(today), min.map(moment), max.map(moment), Some(&booked))
+        };
+        assert_eq!(
+            first_day(day("2026-03-18"), None, None, None),
+            Some(day("2026-03-18"))
+        );
+        assert_eq!(first("2026-03-17", None, None), Some(day("2026-03-17")));
+        assert_eq!(first("2026-03-18", None, None), Some(day("2026-03-20")));
+        // From the first day that min allows, and never past max.
+        assert_eq!(
+            first("2026-03-01", Some("2026-03-18T10:00"), None),
+            Some(day("2026-03-20"))
+        );
+        assert_eq!(first("2026-03-18", None, Some("2026-03-19T10:00")), None);
+        // Today outside of them is held to the closest moment, as without a day that is booked.
+        assert_eq!(
+            first("2026-05-01", None, Some("2026-03-12T10:00")),
+            Some(day("2026-05-01"))
+        );
+        let never: DayRule = Rc::new(|_| true);
+        assert_eq!(first_day(day("2026-03-18"), None, None, Some(&never)), None);
     }
 }

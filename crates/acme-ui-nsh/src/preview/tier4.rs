@@ -183,6 +183,10 @@ pub(super) fn render() -> AnyElement {
                     [
                         MenubarItem::new("new", "New").shortcut("Cmd+N"),
                         MenubarItem::new("open", "Open").shortcut("Cmd+O"),
+                        MenubarItem::new("recent", "Open recent").items([
+                            MenubarItem::new("report", "Weekly report"),
+                            MenubarItem::new("roadmap", "Roadmap"),
+                        ]),
                         MenubarItem::new("line", "").separator(true),
                         MenubarItem::new("revert", "Revert").disabled(true),
                         MenubarItem::new("delete", "Delete").danger(true),

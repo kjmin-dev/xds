@@ -116,6 +116,9 @@ import kotlinx.datetime.yearMonth
  * @param previousLabel Names the button that shows the month before, for a screen reader:
  *   `previousMonth` of [Labels] unless set, as the other labels take theirs.
  * @param nextLabel Names the button that shows the month after.
+ * @param isDateUnavailable Whether a day cannot be chosen, though it is between `min` and `max`: one
+ *   that is booked, or a day of the weekend. It is shown as the days outside them are, and the keys
+ *   move over it.
  * @param clearable Shows a control in the field that takes the day away, while there is one.
  * @param onClear Called when that control is pressed. The app is the one that takes it away.
  */
@@ -133,12 +136,13 @@ fun DatePicker(
     enabled: Boolean = true,
     previousLabel: String = LocalLabels.current.previousMonth,
     nextLabel: String = LocalLabels.current.nextMonth,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
 ) {
     DatePickerField(
         label, value, onValueChange, modifier, min, max, placeholder, description, error, enabled,
-        previousLabel, nextLabel, clearable = clearable, onClear = onClear,
+        previousLabel, nextLabel, isDateUnavailable = isDateUnavailable, clearable = clearable, onClear = onClear,
     )
 }
 
@@ -161,6 +165,7 @@ fun DatePickerField(
     previousLabel: String,
     nextLabel: String,
     initiallyOpen: Boolean = false,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
     clearOverIcon: Boolean = false,
@@ -180,6 +185,7 @@ fun DatePickerField(
                 nextLabel = nextLabel,
                 byKeyboard = byKeyboard,
                 marks = { DayMarks.chosen(it == value) },
+                choosable = { isDateUnavailable?.invoke(it) != true },
                 onChoose = { day, _ ->
                     onValueChange(day)
                     close()
@@ -436,6 +442,7 @@ fun CalendarMonthGrid(
     }
 
     fun choose(day: LocalDate, byKey: Boolean) {
+        if (!choosable(day)) return
         val next = onChoose(day, byKey) ?: return
         moveTo(next)
         focusRequests++
@@ -670,8 +677,8 @@ private fun DayCell(
  *
  * @param name The day in full, for a screen reader.
  * @param reachable False for a day outside the range, which is shown and cannot be chosen.
- * @param choosable False also for a day a range's length does not allow as its end, over which
- *   the keys still move.
+ * @param choosable False also for a day the app says is unavailable, and one a range does not
+ *   allow as its end, over which the keys still move.
  * @param tabStop Whether the focus may rest here: on one day only, the one the keys move.
  * @param showFocus Whether a focused day shows it, which it does once the keyboard is in use.
  */

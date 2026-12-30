@@ -91,7 +91,7 @@ import type { StatCardBaseProps } from "../stat-card.ts";
 import type { StatusDotBaseProps } from "../status-dot.ts";
 import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
-import type { TableBaseProps, TableCellEdit, TableFilter, TableSort } from "../table.ts";
+import type { TableBaseProps, TableCell, TableCellEdit, TableFilter, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
 import type { TagInputBaseProps } from "../tag-input.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
@@ -121,8 +121,10 @@ export type Controlled = "value" | "checked" | "expanded";
 
 /** A prop that draws a node for a place in a long list, where the framework takes a function. */
 type RenderAt<N> = (index: number) => N;
+/** A prop that draws a node for a cell of a table. */
+type RenderCell<N> = (cell: TableCell) => N;
 
-interface Own<N, At> {
+interface Own<N, At, AtCell> {
   // keep-sorted start block=yes
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
@@ -244,6 +246,7 @@ interface Own<N, At> {
   Message: MessageBaseProps & {
     children?: N;
     onBranchChange?: (index: number) => void;
+    onLinkPress?: (href: string) => void;
     onCopy?: () => void;
     onRegenerate?: () => void;
     onFeedback?: (value: MessageFeedback) => void;
@@ -311,12 +314,15 @@ interface Own<N, At> {
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Table: TableBaseProps & {
+    renderCell?: AtCell;
+    onRowPress?: (id: string) => void;
     onSortChange?: (sort: TableSort) => void;
     onSelectedRowsChange?: (ids: string[]) => void;
     onPageChange?: (page: number) => void;
     onExpandedRowsChange?: (ids: string[]) => void;
     onFiltersChange?: (filters: TableFilter[]) => void;
     onHiddenColumnsChange?: (keys: string[]) => void;
+    onColumnOrderChange?: (keys: string[]) => void;
     onCellEdit?: (edit: TableCellEdit) => void;
   };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
@@ -372,9 +378,10 @@ type Root = { class?: string } & RootAttributes;
 /**
  * `At` is what a prop that draws a node for a place takes, such as `renderItem`, in a framework
  * where that is no function that returns a node: a scoped slot in Vue, a snippet in Svelte.
+ * `AtCell` is the same for `renderCell`, which takes a cell.
  */
-export type Components<N, At = RenderAt<N>> = {
-  [K in keyof Own<N, At>]: Own<N, At>[K] & Root;
+export type Components<N, At = RenderAt<N>, AtCell = RenderCell<N>> = {
+  [K in keyof Own<N, At, AtCell>]: Own<N, At, AtCell>[K] & Root;
 } & {
   /** What the components inside take for an option the screen leaves out. */
   Defaults: { value: ComponentDefaults; children: N };

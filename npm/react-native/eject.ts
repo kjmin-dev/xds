@@ -37,6 +37,7 @@ const SHARED_MODULES = new Set([
   "button-variants.ts",
   "clear-control.tsx",
   "defaults.ts",
+  "edgeScroll.ts",
   "entry-field.tsx",
   "extent.ts",
   "foldText.ts",
@@ -53,8 +54,10 @@ const SHARED_MODULES = new Set([
   "option-list.tsx",
   "optionRows.ts",
   "scheme.ts",
+  "shellSlot.ts",
   "theme.ts",
   "toast-queue.ts",
+  "tone-mark.tsx",
   "windows.ts",
 ]);
 

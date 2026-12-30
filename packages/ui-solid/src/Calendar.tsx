@@ -11,6 +11,7 @@ import {
   type IsoDate,
   rootPart,
   showCalendarValue,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -122,11 +123,11 @@ export function Calendar(props: CalendarProps) {
                 <For each={week()} keyed={false}>
                   {(date) => (
                     <td
-                      {...api().getDayTableCellProps({ value: date() })}
+                      {...api().getDayTableCellProps(dayCell(date(), props))}
                       class="acme-date-picker__cell"
                     >
                       <button
-                        {...api().getDayTableCellTriggerProps({ value: date() })}
+                        {...api().getDayTableCellTriggerProps(dayCell(date(), props))}
                         type="button"
                         class={CALENDAR_PARTS.day}
                       >

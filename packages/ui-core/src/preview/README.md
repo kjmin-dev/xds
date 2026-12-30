@@ -19,7 +19,7 @@ Change the sections here, and every web app shows the change. `ui.Button({ varia
 
 A section is a file of `sections/`, which `design.ts` puts in `SECTIONS`; a component's examples go in the file of the section that shows them. A slot of the state is one line in `DesignState` (`kit.ts`) and one in the state `designPreview` starts from (`design.ts`). Both lists keep one slot to a line, in alphabetical order between `keep-sorted` comments, which [keep-sorted](https://github.com/google/keep-sorted) checks, so that two changes that add slots do not touch the same lines.
 
-A function the component calls while it draws, with a place in a long list, takes the state before that place: `renderItem: (state, index) => ui.Message(…)` gives a node and `itemKey: (state, index) => …` a string. A prop is one of these by its name, `render` and a capital or `itemKey` (`model.ts`).
+A function the component calls while it draws, with a place in a long list, takes the state before that place: `renderItem: (state, index) => ui.Message(…)` gives a node, `itemKey: (state, index) => …` a string and `isDateUnavailable: (state, day) => …` whether it is so. A prop is one of these by its name, `render` or `is` and a capital, or `itemKey` (`model.ts`).
 
 A node goes only where a component takes one, as a prop of its own (`leading`, `actions`, `trigger`) or as a child, never inside a list item or an object such as a menu item or an accordion item: the types refuse it, since Svelte can hand a component a node only as a snippet prop.
 

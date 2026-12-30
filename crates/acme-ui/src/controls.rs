@@ -39,8 +39,10 @@ use crate::base::described;
 use crate::button_variants::resolve_chip_appearance;
 use crate::components::{ControlSize, field_label, shadow};
 use crate::defaults::defaults;
+use crate::direction::Direction;
 use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
 use crate::labels::labels;
+use crate::theme::reduced_motion;
 use crate::theme::{TypographyExt as _, color, contrast, mode, palette, theme};
 
 /// Turns a setting on or off, and takes effect at once. The result is a GPUI Component switch:
@@ -1778,27 +1780,30 @@ impl RenderOnce for Spinner {
 
 // ---------------------------------------------------------------- progress bar
 
-/// How far along something is, from 0 to 1. For work of unknown length use a spinner.
+/// How far along something is, from 0 to 1. Without a value the work is of unknown length: a part
+/// of the bar goes across it, or, under reduced motion, the whole bar has a paler fill.
 #[derive(IntoElement)]
 pub struct ProgressBar {
     style: StyleRefinement,
-    value: f32,
+    value: Option<f32>,
     label: Option<SharedString>,
     caller: &'static Location<'static>,
 }
 
 impl ProgressBar {
+    /// A bar `value` of the way along, or one of unknown length for `None`.
     #[track_caller]
-    pub fn new(value: f32) -> Self {
+    pub fn new(value: impl Into<Option<f32>>) -> Self {
         Self {
             style: StyleRefinement::default(),
-            value,
+            value: value.into(),
             label: None,
             caller: Location::caller(),
         }
     }
 
-    /// Says what is progressing. Assistive technology reads it with the percentage.
+    /// Says what is progressing. Assistive technology reads it with the percentage, or without one
+    /// where there is no value.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
@@ -1814,33 +1819,69 @@ const fn progress(value: f32) -> f32 {
     }
 }
 
+/// How much of the bar the part is that goes across one of unknown length.
+const PASSING_PART: f32 = 2.0 / 5.0;
+
+/// Where the part of a bar of unknown length starts, `phase` of the way through its beat: it comes
+/// in at the start of the bar and leaves at its end, or the other way from right to left. In widths
+/// of the bar, from its left edge.
+fn passing(phase: f32, rtl: bool) -> f32 {
+    let along = phase * (1.0 + PASSING_PART) - PASSING_PART;
+    if rtl {
+        1.0 - PASSING_PART - along
+    } else {
+        along
+    }
+}
+
 impl ProgressBar {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
-        let value = progress(self.value);
+        let value = self.value.map(progress);
         let label = self.label;
+        let id = caller_id(self.caller, window, cx);
+        let part = div().h_full().rounded_full().bg(color(c.progress_fill));
+        let fill = match value {
+            Some(value) => part.w(relative(value)).into_any_element(),
+            None if cx.reduce_motion() || reduced_motion(cx) => {
+                part.w_full().opacity(0.5).into_any_element()
+            }
+            None => {
+                let rtl = direction(cx) == Direction::Rtl;
+                let [x1, y1, x2, y2] = t.motion.easing_standard;
+                part.absolute()
+                    .top_0()
+                    .w(relative(PASSING_PART))
+                    .with_animation(
+                        (id.clone(), "passing"),
+                        Animation::new(t.motion.duration_pulse)
+                            .repeat()
+                            .with_easing(cubic_bezier(x1, y1, x2, y2)),
+                        move |part, phase| part.left(relative(passing(phase, rtl))),
+                    )
+                    .into_any_element()
+            }
+        };
         // GPUI reports an element to assistive technology only when it has an id.
         div()
-            .id(caller_id(self.caller, window, cx))
+            .id(id)
             .role(Role::ProgressIndicator)
             .when_some(label, |bar, label| bar.aria_label(label))
-            .aria_min_numeric_value(0.0)
-            .aria_max_numeric_value(100.0)
-            .aria_numeric_value(f64::from((value * 100.0).round()))
+            // One of unknown length says no number: that is what tells assistive technology so.
+            .when_some(value, |bar, value| {
+                bar.aria_min_numeric_value(0.0)
+                    .aria_max_numeric_value(100.0)
+                    .aria_numeric_value(f64::from((value * 100.0).round()))
+            })
+            .relative()
             .flex_none()
             .w_full()
             .h(px(t.pointer.progress))
             .rounded_full()
             .overflow_hidden()
             .bg(color(c.progress_track))
-            .child(
-                div()
-                    .h_full()
-                    .w(relative(value))
-                    .rounded_full()
-                    .bg(color(c.progress_fill)),
-            )
+            .child(fill)
     }
 }
 

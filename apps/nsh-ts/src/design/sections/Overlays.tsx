@@ -7,6 +7,7 @@ import {
   HoverCard,
   Menu,
   Popover,
+  type QueuedToast,
   Text,
   Toast,
   ToastQueue,
@@ -24,7 +25,9 @@ export function Overlays() {
   const popover = signal(false);
   const toast = signal(true);
   const chosen = signal("Nothing chosen yet");
-  const queue = signal([{ id: "build", message: "Build finished" }]);
+  const queue = signal<QueuedToast[]>([
+    { id: "build", message: "Build finished", tone: "success" },
+  ]);
   // A drawer, a command palette, a hover card and a tooltip are a window's, which the
   // contract keeps for the pointer clients.
   const pointer = () => input() === "pointer";
@@ -72,6 +75,23 @@ export function Overlays() {
           trigger={<Button variant="secondary">Menu</Button>}
           items={[
             { value: "rename", label: "Rename", icon: "pencil" },
+            { value: "duplicate", label: "Duplicate", icon: "copy" },
+            { value: "archive", label: "Archive", icon: "folder", disabled: true },
+            {
+              label: "Share",
+              icon: "share-2",
+              items: [
+                { value: "copy-link", label: "Copy the link" },
+                { separator: true },
+                {
+                  label: "Send to",
+                  items: [
+                    { value: "team", label: "The team" },
+                    { value: "everyone", label: "Everyone" },
+                  ],
+                },
+              ],
+            },
             { separator: true },
             { value: "delete", label: "Delete", icon: "trash", danger: true },
           ]}
@@ -87,6 +107,10 @@ export function Overlays() {
         {chosen()}
       </Text>
       <Toast open={toast()} duration={0} message="Changes saved" onClose={() => toast.set(false)} />
+      <Toast duration={0} tone="info" message="The report is on its way" />
+      <Toast duration={0} tone="success" message="The report was sent" />
+      <Toast duration={0} tone="warning" message="The report has no title" />
+      <Toast duration={0} tone="danger" message="The report was not sent" />
       <ToastQueue
         toasts={queue()}
         onClose={(event) => queue.set(queue().filter((item) => item.id !== event.value))}

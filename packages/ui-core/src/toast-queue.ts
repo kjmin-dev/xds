@@ -1,10 +1,12 @@
-import type { ToastAction } from "./toast.ts";
+import type { ToastAction, ToastTone } from "./toast.ts";
 
 /** A toast in a ToastQueue: what Toast shows, with the id the queue reports it by. */
 export type QueuedToast = {
   /** Names the toast to the app, in `onClose`. */
   id: string | number;
   message: string;
+  /** What it reports, as Toast's `tone`. */
+  tone?: ToastTone;
   /** One thing the person can do about the message, such as undoing it. */
   action?: ToastAction;
   /** How long it stays once it shows, in milliseconds. 0 keeps it until the app removes it. */

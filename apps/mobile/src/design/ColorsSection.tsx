@@ -27,6 +27,7 @@ const COMPONENT_COLORS = [
   "carousel",
   "checkbox",
   "chip",
+  "code-block",
   "color",
   "datePicker",
   "dialog",

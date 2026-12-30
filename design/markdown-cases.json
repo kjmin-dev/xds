@@ -1,0 +1,786 @@
+{
+  "$description": "Markdown, and the blocks that Message draws of it. Every client's reader is tested with these.",
+  "cases": [
+    {
+      "name": "emphasis in emphasis, and marks that are none",
+      "markdown": "**Bold**, *italic*, ***both***, ~~gone~~ and `code`.\nSnake_case_name, 2 * 3 * 4, __strong__ and _soft_.",
+      "text": "Bold, italic, both, gone and code.\nSnake_case_name, 2 * 3 * 4, strong and soft.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Bold",
+              "bold": true
+            },
+            {
+              "text": ", "
+            },
+            {
+              "text": "italic",
+              "italic": true
+            },
+            {
+              "text": ", "
+            },
+            {
+              "text": "both",
+              "bold": true,
+              "italic": true
+            },
+            {
+              "text": ", "
+            },
+            {
+              "text": "gone",
+              "strike": true
+            },
+            {
+              "text": " and "
+            },
+            {
+              "text": "code",
+              "code": true
+            },
+            {
+              "text": ".\nSnake_case_name, 2 * 3 * 4, "
+            },
+            {
+              "text": "strong",
+              "bold": true
+            },
+            {
+              "text": " and "
+            },
+            {
+              "text": "soft",
+              "italic": true
+            },
+            {
+              "text": "."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "one inside the other, at the same end",
+      "markdown": "**a *b*** and *c **d***",
+      "text": "a b and c d",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "a ",
+              "bold": true
+            },
+            {
+              "text": "b",
+              "bold": true,
+              "italic": true
+            },
+            {
+              "text": " and "
+            },
+            {
+              "text": "c ",
+              "italic": true
+            },
+            {
+              "text": "d",
+              "italic": true,
+              "bold": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escapes, and marks in code",
+      "markdown": "\\*not\\* `**raw** \\*` and ``a ` b``",
+      "text": "*not* **raw** \\* and a ` b",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "*not* "
+            },
+            {
+              "text": "**raw** \\*",
+              "code": true
+            },
+            {
+              "text": " and "
+            },
+            {
+              "text": "a ` b",
+              "code": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "what is not closed yet",
+      "markdown": "It is **not yet and `neither",
+      "text": "It is **not yet and `neither",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "It is **not yet and `neither"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "links that are safe and one that is not",
+      "markdown": "[docs](https://xds.dev/a_(b) \"Title\"), [mail](mailto:a@b.co), [bad](javascript:alert(1)) and <https://x.co>.",
+      "text": "docs, mail, bad and https://x.co.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "docs",
+              "href": "https://xds.dev/a_(b)"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "text": "mail",
+              "href": "mailto:a@b.co"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "text": "bad"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "text": "https://x.co",
+              "href": "https://x.co"
+            },
+            {
+              "text": "."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an address in the text",
+      "markdown": "See https://xds.dev/docs_v1/. Or (http://a.b/c).",
+      "text": "See https://xds.dev/docs_v1/. Or (http://a.b/c).",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "See "
+            },
+            {
+              "text": "https://xds.dev/docs_v1/",
+              "href": "https://xds.dev/docs_v1/"
+            },
+            {
+              "text": ". Or ("
+            },
+            {
+              "text": "http://a.b/c",
+              "href": "http://a.b/c"
+            },
+            {
+              "text": ")."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a picture is a link, which is not loaded",
+      "markdown": "![A chart](https://x.co/c.png)",
+      "text": "A chart",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "A chart",
+              "href": "https://x.co/c.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a link in bold, with code in it",
+      "markdown": "**see [the `cli`](https://x.co)**",
+      "text": "see the cli",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "see ",
+              "bold": true
+            },
+            {
+              "text": "the ",
+              "bold": true,
+              "href": "https://x.co"
+            },
+            {
+              "text": "cli",
+              "bold": true,
+              "href": "https://x.co",
+              "code": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "headings, a rule and a paragraph of two lines",
+      "markdown": "# Title #\n\nOne\ntwo\n\n---\n###### Small\n#hashtag",
+      "text": "Title\nOne\ntwo\nSmall\n#hashtag",
+      "blocks": [
+        {
+          "type": "heading",
+          "level": 1,
+          "runs": [
+            {
+              "text": "Title"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "One\ntwo"
+            }
+          ]
+        },
+        {
+          "type": "rule"
+        },
+        {
+          "type": "heading",
+          "level": 6,
+          "runs": [
+            {
+              "text": "Small"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "#hashtag"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "code with its language, and a shorter fence in it",
+      "markdown": "Run:\n````sh\n```\necho *hi*\n````\nDone",
+      "text": "Run:\n```\necho *hi*\nDone",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Run:"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "language": "sh",
+          "text": "```\necho *hi*"
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "code that is still coming",
+      "markdown": "```ts\nconst a = 1;\n\nlet b",
+      "text": "const a = 1;\n\nlet b",
+      "blocks": [
+        {
+          "type": "code",
+          "language": "ts",
+          "text": "const a = 1;\n\nlet b"
+        }
+      ]
+    },
+    {
+      "name": "lists in lists",
+      "markdown": "- one\n- two\n  - deep\n    more\n  1. first\n\n- three\n* other",
+      "text": "one\ntwo\ndeep\nmore\nfirst\nthree\nother",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "one"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "two"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  [
+                    {
+                      "type": "paragraph",
+                      "runs": [
+                        {
+                          "text": "deep\nmore"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "list",
+                "start": 1,
+                "items": [
+                  [
+                    {
+                      "type": "paragraph",
+                      "runs": [
+                        {
+                          "text": "first"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "three"
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "other"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a numbered list that starts at three",
+      "markdown": "3. three\n4. four\n   \n   again\n\nAfter",
+      "text": "three\nfour\nagain\nAfter",
+      "blocks": [
+        {
+          "type": "list",
+          "start": 3,
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "three"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "four"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "again"
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "After"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a year is not a list, a list ends a paragraph",
+      "markdown": "It was\n1998. A good year\n- yes",
+      "text": "It was\n1998. A good year\nyes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "It was\n1998. A good year"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "yes"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an item with code",
+      "markdown": "1. Install:\n   ```sh\n   pnpm add x\n   ```\n2. Run",
+      "text": "Install:\npnpm add x\nRun",
+      "blocks": [
+        {
+          "type": "list",
+          "start": 1,
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "Install:"
+                  }
+                ]
+              },
+              {
+                "type": "code",
+                "language": "sh",
+                "text": "pnpm add x"
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "Run"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a quote with a list in it",
+      "markdown": "> **Note**\n> - a\n>\n> b\nafter",
+      "text": "Note\na\nb\nafter",
+      "blocks": [
+        {
+          "type": "quote",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "runs": [
+                {
+                  "text": "Note",
+                  "bold": true
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "items": [
+                [
+                  {
+                    "type": "paragraph",
+                    "runs": [
+                      {
+                        "text": "a"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": "paragraph",
+              "runs": [
+                {
+                  "text": "b"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a table",
+      "markdown": "| Name | Moons |\n| :-- | --: |\n| *Earth* | 1 |\n| a \\| b |\n\nEnd",
+      "text": "Name Moons\nEarth 1\na | b \nEnd",
+      "blocks": [
+        {
+          "type": "table",
+          "align": [
+            "start",
+            "end"
+          ],
+          "header": [
+            "Name",
+            "Moons"
+          ],
+          "rows": [
+            [
+              "Earth",
+              "1"
+            ],
+            [
+              "a | b",
+              ""
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "End"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "not a table",
+      "markdown": "a | b\nc | d",
+      "text": "a | b\nc | d",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "a | b\nc | d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HTML is text",
+      "markdown": "<b>hi</b> & <br>",
+      "text": "<b>hi</b> & <br>",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "<b>hi</b> & <br>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Windows line ends, and Korean",
+      "markdown": "**안녕**하세요\r\n\r\n- 하나\r\n- 둘",
+      "text": "안녕하세요\n하나\n둘",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "안녕",
+              "bold": true
+            },
+            {
+              "text": "하세요"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "하나"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "둘"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "deeper than anyone writes",
+      "markdown": ">>>>>>>>>>>> deep",
+      "text": ">>>> deep",
+      "blocks": [
+        {
+          "type": "quote",
+          "blocks": [
+            {
+              "type": "quote",
+              "blocks": [
+                {
+                  "type": "quote",
+                  "blocks": [
+                    {
+                      "type": "quote",
+                      "blocks": [
+                        {
+                          "type": "quote",
+                          "blocks": [
+                            {
+                              "type": "quote",
+                              "blocks": [
+                                {
+                                  "type": "quote",
+                                  "blocks": [
+                                    {
+                                      "type": "quote",
+                                      "blocks": [
+                                        {
+                                          "type": "paragraph",
+                                          "runs": [
+                                            {
+                                              "text": ">>>> deep"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "marks with nothing in them",
+      "markdown": "** ** and **** and [](https://x.co) and [text]",
+      "text": "** ** and **** and https://x.co and [text]",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "** ** and **** and "
+            },
+            {
+              "text": "https://x.co",
+              "href": "https://x.co"
+            },
+            {
+              "text": " and [text]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nothing",
+      "markdown": "",
+      "text": "",
+      "blocks": []
+    }
+  ]
+}

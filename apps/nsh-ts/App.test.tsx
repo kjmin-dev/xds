@@ -62,6 +62,27 @@ test("a component hears the app and the app hears it", async () => {
   expect(app.texts()).toContain("Chose rename");
 });
 
+test("a menu's item with items opens them, and reports the value of the one chosen", async () => {
+  const desktop = await preview(DESKTOP);
+  await desktop.press("Menu");
+  await desktop.press("Share");
+  await desktop.press("Send to");
+  await desktop.press("Everyone");
+  expect(desktop.texts()).toContain("Chose everyone");
+
+  const phone = await preview(PHONE);
+  await phone.press("Menu");
+  await phone.press("Share");
+  // The sheet shows them in place of its own rows.
+  expect(phone.texts()).toContain("Copy the link");
+  expect(phone.texts()).not.toContain("Duplicate");
+  await phone.press("role:dialog >> Back");
+  expect(phone.texts()).toContain("Duplicate");
+  await phone.press("Share");
+  await phone.press("Copy the link");
+  expect(phone.texts()).toContain("Chose copy-link");
+});
+
 test("a field keeps what is typed while the app hands each key back", async () => {
   const app = await preview(DESKTOP);
   // Three keys are said before the first comes back: none of them makes the field again.
@@ -293,6 +314,29 @@ test("a cell's edit reaches the app while the next cell is open already", async 
   expect(app.value("text:Adax")).toBe("Adax");
 });
 
+test("a column that is moved stays there, whether the app keeps the order or the table", async () => {
+  for (const device of [DESKTOP, PHONE]) {
+    const app = await open("./test/Columns.tsx", device);
+    expect(app.texts()).toContain("Given kind");
+    // `kind` is first where the app says so.
+    await app.drag("label:Given: Kind", { x: 1000, y: 0 });
+    expect(app.texts()).toContain("Given name moons kind");
+    await app.drag("label:Own: Name", { x: 1000, y: 0 });
+    expect(app.texts()).toContain("Own kind moons name");
+    await app.drag("label:Own: Moons", { x: -1000, y: 0 });
+    expect(app.texts()).toContain("Own moons kind name");
+  }
+
+  const app = await open("./test/Columns.tsx", DESKTOP);
+  await app.keyboard.press("Tab");
+  await app.keyboard.press("ArrowRight");
+  expect(app.texts()).toContain("Given name kind moons");
+  // The grip has the focus still.
+  await app.keyboard.press("End");
+  expect(app.texts()).toContain("Given name moons kind");
+  expect(app.accessibility("label:Given: Kind")?.value).toBe("3 / 3");
+});
+
 test("a message and a prompt show only the actions asked for", async () => {
   const app = await open("./test/Parts.tsx", DESKTOP);
   expect(app.shows("Nobody listens")).toBe(true);
@@ -327,4 +371,25 @@ test("a code and a number are typed straight through while the app hands each ke
   await app.keyboard.press("Tab");
   expect(app.value("label:Age")).toBe("99");
   expect(app.shows("Age 99")).toBe(true);
+});
+
+test("a file's row says how far it is, and keeps the focus as it goes on", async () => {
+  const app = await open("./test/Uploads.tsx", { ...DESKTOP, clock: {} });
+  // The steps wait for the test.
+  await app.clock?.pause();
+  // The picker's button, and then the control of the first row.
+  await app.keyboard.press("Tab");
+  await app.keyboard.press("Tab");
+  const bar = "role:progressbar[notes.txt]";
+  expect(app.count(bar)).toBe(0);
+  await app.clock?.runFor(1000);
+  expect(app.count(bar)).toBe(1);
+  await app.clock?.runFor(1000);
+  expect(app.count(bar)).toBe(0);
+  expect(app.shows("The connection was lost.")).toBe(true);
+  await app.clock?.runFor(1000);
+  expect(app.shows("The connection was lost.")).toBe(false);
+  expect(app.count("label:Success")).toBe(1);
+  await app.keyboard.press("Enter");
+  expect(app.shows("Left photo.png")).toBe(true);
 });

@@ -279,7 +279,7 @@ export function MonthGrid({
   min: IsoDate | undefined;
   max: IsoDate | undefined;
   marks: (day: IsoDate) => DayMarks;
-  choosable?: (day: IsoDate) => boolean;
+  choosable?: ((day: IsoDate) => boolean) | undefined;
   dayName?: (marks: DayMarks, name: string) => string;
   onPress: (day: IsoDate) => void;
 }) {
@@ -360,7 +360,8 @@ function sameDay(before: DayProps, after: DayProps): boolean {
  * a range's band.
  *
  * @param reachable False for a day outside `min` and `max`, which is shown and cannot be chosen.
- * @param choosable False also for a day a range's length does not allow as its end.
+ * @param choosable False also for a day the app says is unavailable, and one a range does not
+ *   allow as its end.
  */
 const Day = memo(({ day, name, width, marks, today, reachable, choosable, onPress }: DayProps) => {
   const styles = useStyles();
@@ -539,6 +540,11 @@ export type CalendarProps = {
   value?: IsoDate | undefined;
   min?: IsoDate | undefined;
   max?: IsoDate | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It is shown as the days outside them are.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   disabled?: boolean;
   previousLabel?: string;
   nextLabel?: string;
@@ -552,6 +558,7 @@ export function Calendar({
   value,
   min,
   max,
+  isDateUnavailable,
   disabled = false,
   previousLabel,
   nextLabel,
@@ -628,6 +635,7 @@ export function Calendar({
         min={min}
         max={max}
         marks={marks}
+        choosable={isDateUnavailable && ((day) => !isDateUnavailable(day))}
         onPress={handlePress}
       />
     </View>

@@ -367,6 +367,44 @@ pub struct MenuItem {
     /// A line between two groups of rows, in place of a row: nothing else of it is read.
     #[prop(default)]
     pub separator: bool,
+    /// Rows that open from this one, each of which may have rows again: beside it under a pointer, in
+    /// its place in the sheet under a finger. It is not chosen itself then, and of the rest only its
+    /// `label`, `icon` and `disabled` are read.
+    #[prop(default)]
+    pub items: Vec<Self>,
+}
+
+impl MenuItem {
+    /// The row a builder takes, which tells `cx` its `value` when it is chosen.
+    fn entry(self, cx: Scope<MenuEvent>) -> c::MenuEntry {
+        if self.separator {
+            return c::MenuEntry::Separator;
+        }
+        if !self.items.is_empty() {
+            let mut submenu = c::Submenu::new(self.label).disabled(self.disabled);
+            if let Some(icon) = self.icon {
+                submenu = submenu.icon(icon.0);
+            }
+            return self
+                .items
+                .into_iter()
+                .fold(submenu, |submenu, item| submenu.item(item.entry(cx)))
+                .into();
+        }
+        let value = self.value;
+        let mut row = c::MenuItem::new(self.label)
+            .danger(self.danger)
+            .disabled(self.disabled)
+            .selected(self.selected)
+            .on_select(move || cx.emit(MenuEvent::Select(value.clone())));
+        if let Some(icon) = self.icon {
+            row = row.icon(icon.0);
+        }
+        if let Some(shortcut) = self.shortcut {
+            row = row.shortcut(shortcut);
+        }
+        row.into()
+    }
 }
 
 /// The props of [`Menu`].
@@ -400,23 +438,7 @@ pub fn Menu(props: MenuProps, cx: Scope<MenuEvent>) -> impl IntoElement {
     dynamic(move || {
         let mut it = c::Menu::new(slot(props.trigger));
         for item in props.items.get() {
-            if item.separator {
-                it = it.separator();
-                continue;
-            }
-            let value = item.value;
-            let mut row = c::MenuItem::new(item.label)
-                .danger(item.danger)
-                .disabled(item.disabled)
-                .selected(item.selected)
-                .on_select(move || cx.emit(MenuEvent::Select(value.clone())));
-            if let Some(icon) = item.icon {
-                row = row.icon(icon.0);
-            }
-            if let Some(shortcut) = item.shortcut {
-                row = row.shortcut(shortcut);
-            }
-            it = it.item(row);
+            it = it.item(item.entry(cx));
         }
         if let Some(value) = props.label.get() {
             it = it.label(value);

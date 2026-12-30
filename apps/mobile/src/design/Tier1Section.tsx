@@ -21,8 +21,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "center" },
 });
 
+/** Saturday or Sunday. */
+const isWeekend = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() % 6 === 0;
+
 export function Tier1Section() {
-  const [date, setDate] = useState("2026-03-15");
+  const [date, setDate] = useState("2026-03-10");
   const [host, setHost] = useState("design");
 
   return (
@@ -49,7 +52,12 @@ export function Tier1Section() {
           <TextField label="Subdomain" value={host} onChange={setHost} />
         </InputGroup>
 
-        <Calendar label="Schedule date" value={date} onChange={setDate} />
+        <Calendar
+          label="Schedule date"
+          value={date}
+          isDateUnavailable={isWeekend}
+          onChange={setDate}
+        />
 
         <StatCard
           label="Monthly active users"

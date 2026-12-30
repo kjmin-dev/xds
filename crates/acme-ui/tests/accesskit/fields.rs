@@ -5,15 +5,18 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use acme_ui::{
-    Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DatePicker,
-    DateTimePicker, Dialog, Labels, NativeSelect, NativeSelectOption, SearchField, Select,
-    SelectOption, StatCard, TagInput, Tracker, TrackerSegment, TrackerTone, button, set_labels,
-    text,
+    Calendar, Collapsible, Combobox, CommandPalette, CommandPaletteItem, CopyButton, DatePicker,
+    DateTimePicker, Dialog, Labels, NaiveDate, NativeSelect, NativeSelectOption, SearchField,
+    Select, SelectOption, StatCard, TagInput, Tracker, TrackerSegment, TrackerTone, button,
+    set_labels, text,
 };
 use gpui_kit::accesskit::Role;
 use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{AnyWindowHandle, ParentElement as _, SharedString, Styled as _, div, px};
+use gpui_kit::{
+    AnyWindowHandle, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window,
+    div, px,
+};
 
 use super::layout::{drawn, enter, focused, rect, stage, walk};
 use super::{Harness, all_nodes, middle_of};
@@ -197,6 +200,66 @@ fn check_date_time_picker(harness: &mut Harness) {
     });
     assert_eq!(open_times(harness, window), Vec::<String>::new());
     harness.close(window);
+}
+
+/// Whether assistive technology hears that a day of March 2026 is disabled.
+fn is_day_disabled(harness: &Harness, window: AnyWindowHandle, number: &str) -> bool {
+    let (role, label) = day_of(harness, window, number);
+    let tree = harness.tree(window);
+    all_nodes(&tree).into_iter().any(|node| {
+        node.role() == role && node.label() == Some(label.clone()) && node.is_disabled()
+    })
+}
+
+fn check_unavailable_days(harness: &mut Harness) {
+    // behavior: Calendar.keepsUnavailableDays
+    // behavior: DatePicker.keepsUnavailableDays
+    let march = |day: u32| NaiveDate::from_ymd_opt(2026, 3, day).expect("a day");
+    for in_field in [false, true] {
+        let chosen = Log::<NaiveDate>::default();
+        let window = {
+            let chosen = chosen.clone();
+            stage(harness, move |_, _| {
+                let chosen = chosen.clone();
+                let choose = move |day: &NaiveDate, _: &mut Window, _: &mut App| {
+                    chosen.borrow_mut().push(*day);
+                };
+                let booked = move |day: NaiveDate| day == march(18);
+                div().w(px(360.0)).child(if in_field {
+                    DatePicker::new("due", "Publish date")
+                        .value(march(17))
+                        .is_date_unavailable(booked)
+                        .on_change(choose)
+                        .into_any_element()
+                } else {
+                    Calendar::new("due", "Due")
+                        .value(Some(march(17)))
+                        .is_date_unavailable(booked)
+                        .on_change(choose)
+                        .into_any_element()
+                })
+            })
+        };
+        if in_field {
+            open_days(harness, window);
+        }
+        let (role, day) = day_of(harness, window, "18");
+        press(harness, window, role, &day);
+        assert_eq!(*chosen.borrow(), [], "in a field: {in_field}");
+        if in_field {
+            // The keys go over it, and choose nothing on it.
+            assert!(is_day_disabled(harness, window, "18"));
+            assert!(!is_day_disabled(harness, window, "19"));
+            walk(harness, window, &["right", "enter"]);
+            assert_eq!(*chosen.borrow(), []);
+            walk(harness, window, &["right", "enter"]);
+        } else {
+            let (role, day) = day_of(harness, window, "19");
+            press(harness, window, role, &day);
+        }
+        assert_eq!(*chosen.borrow(), [march(19)], "in a field: {in_field}");
+        harness.close(window);
+    }
 }
 
 fn check_clearing_a_date_time_picker(harness: &mut Harness) {
@@ -840,6 +903,7 @@ pub fn check(harness: &mut Harness) {
     check_copy_button(harness);
     check_collapsible(harness);
     check_date_time_picker(harness);
+    check_unavailable_days(harness);
     check_clearing_a_date_time_picker(harness);
     check_tag_input(harness);
     check_dialog_escape(harness);

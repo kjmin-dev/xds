@@ -26,9 +26,11 @@ export { createPanel } from "./panel.svelte.ts";
 export { createPicture } from "./picture.svelte.ts";
 export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
+export { createSubmenu } from "./submenu.svelte.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -81,6 +83,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -94,12 +98,14 @@ export {
   foldText,
   type IconSize,
   initials,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -120,7 +126,10 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   rootAttributes,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
@@ -140,5 +149,16 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

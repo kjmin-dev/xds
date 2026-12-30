@@ -33,6 +33,7 @@ mod wheel;
 mod wizard;
 // keep-sorted end
 
+pub(crate) use layer::focus_in;
 pub use tour::tour_target;
 
 // ---------------------------------------------------------------------------
@@ -785,6 +786,10 @@ pub struct MenubarItem {
     /// A line between groups of items rather than an item: nothing else of it shows.
     #[prop(default)]
     pub separator: bool,
+    /// Items that open beside this one, each of which may have items again. It is not chosen itself
+    /// then, and has no shortcut and no danger color.
+    #[prop(default)]
+    pub items: Vec<Self>,
 }
 
 impl MenubarItem {
@@ -796,6 +801,7 @@ impl MenubarItem {
             disabled: false,
             danger: false,
             separator: false,
+            items: Vec::new(),
         }
     }
 
@@ -817,6 +823,12 @@ impl MenubarItem {
     /// Makes it the line between two groups of items.
     pub const fn separator(mut self, separator: bool) -> Self {
         self.separator = separator;
+        self
+    }
+
+    /// Items that open beside this one, in place of choosing it.
+    pub fn items(mut self, items: impl IntoIterator<Item = Self>) -> Self {
+        self.items = items.into_iter().collect();
         self
     }
 }

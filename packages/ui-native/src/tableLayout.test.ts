@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { layoutColumns, pinnedRange, stuckBy, tableScroll, widestWords } from "./tableLayout.ts";
+import {
+  headerSpans,
+  layoutColumns,
+  pinnedRange,
+  stuckBy,
+  tableDropPlace,
+  tableScroll,
+  widestWords,
+} from "./tableLayout.ts";
 
 const COLUMNS = [
   { column: { key: "name", label: "Name" }, index: 0 },
@@ -125,4 +133,25 @@ test("in a page the header stays at the top from where it is reached to the last
     assert.equal(stuckBy(at, 500, 900, numbers), by);
   }
   assert.equal(stuckBy(700, 500, 0, numbers), 0, "a table without rows has nowhere to go");
+});
+
+test("a column is let go after those whose middle the finger is past", () => {
+  const headers = headerSpans([100, 40, 200], { leading: 0, scrolled: 0, pinned: false });
+  const from = (index: number, at: number) => tableDropPlace(headers, index, at);
+  assert.deepEqual(
+    [10, 119, 121, 239, 241, 999].map((at) => from(0, at)),
+    [0, 0, 1, 1, 2, 2],
+  );
+  assert.deepEqual(
+    [-5, 49, 51, 119, 300].map((at) => from(2, at)),
+    [0, 0, 1, 1, 2],
+  );
+});
+
+test("the headers go with the scroll, but for a first column that stays", () => {
+  const starts = (scrolled: number, pinned: boolean) =>
+    headerSpans([100, 40, 200], { leading: 32, scrolled, pinned }).map(({ start }) => start);
+  assert.deepEqual(starts(0, false), [32, 132, 172]);
+  assert.deepEqual(starts(50, false), [-18, 82, 122]);
+  assert.deepEqual(starts(50, true), [32, 82, 122]);
 });

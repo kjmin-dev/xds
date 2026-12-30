@@ -1,6 +1,6 @@
 //! Tier 1 universal components preview section.
 
-use chrono::NaiveDate;
+use chrono::{Datelike as _, NaiveDate};
 use nsh_core::prelude::*;
 
 use super::section_card;
@@ -115,7 +115,9 @@ pub(super) fn render() -> AnyElement {
             .tone(TimelineTone::Accent),
     ]);
 
-    let calendar = Calendar::new("Release date").value(sample_date);
+    let calendar = Calendar::new("Release date")
+        .value(sample_date)
+        .is_date_unavailable(|day| day.weekday().number_from_monday() > 5);
 
     section_card(
         "Tier 1 Components",

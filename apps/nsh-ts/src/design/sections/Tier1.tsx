@@ -16,6 +16,11 @@ import { signal, View } from "nsh";
 import { space } from "../../theme.ts";
 import { Row, SectionCard } from "../SectionCard.tsx";
 
+/** The Saturdays and Sundays of the month it shows. */
+const WEEKENDS = [1, 7, 8, 14, 15, 21, 22, 28, 29].map(
+  (day) => `2026-03-${String(day).padStart(2, "0")}`,
+);
+
 export function Tier1() {
   const date = signal("2026-03-10");
   return (
@@ -100,7 +105,12 @@ export function Tier1() {
           },
         ]}
       />
-      <Calendar label="Release date" value={date()} onChange={(event) => date.set(event.value)} />
+      <Calendar
+        label="Release date"
+        value={date()}
+        unavailableDates={WEEKENDS}
+        onChange={(event) => date.set(event.value)}
+      />
     </SectionCard>
   );
 }

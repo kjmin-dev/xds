@@ -12,6 +12,7 @@
 // @endif
 
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -58,6 +59,8 @@ export {
   afterAnimations,
   buttonClass,
   captureFocusOrigin,
+  clickSubmenuRow,
+  CLOSED_SUBMENU,
   type ComponentLabels,
   type CompositionKey,
   type ControlSize,
@@ -76,12 +79,14 @@ export {
   initials,
   isCompositionKey,
   isControlled,
+  isOwnKey,
   type IsoDate,
   type IsoTime,
   keepListKeys,
   keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
+  menuDirection,
   moveRovingFocus,
   nameLabel,
   onFormReset,
@@ -104,6 +109,9 @@ export {
   sameRowProps,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
+  submenuId,
+  submenuRowId,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
@@ -121,6 +129,17 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";
@@ -136,5 +155,6 @@ export type { RootProps } from "./root.ts";
 export { TooltipBeside } from "./Tooltip.tsx";
 export { useDirection } from "./direction.ts";
 export { useMergedProps } from "./merged-props.ts";
+export { useSubmenu } from "./submenu.ts";
 export { TriggerContext, type TriggerProps, useProvideTrigger, useTrigger } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";

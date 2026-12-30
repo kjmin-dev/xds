@@ -6,6 +6,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { type ReactElement, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import {
+  Calendar,
   Combobox,
   DatePicker,
   type DateRange,
@@ -253,6 +254,72 @@ const CLEARABLE: Record<string, (disabled: boolean, onClear: () => void) => Reac
     </Kept>
   ),
 };
+
+describe("a day that is unavailable", () => {
+  const isBooked = (day: string) => day === "2026-03-18";
+  const day = (number: number) =>
+    screen.getByRole("button", { name: new RegExp(`March ${number}, 2026`) });
+  const disabled = (number: number) => day(number).props.accessibilityState.disabled;
+
+  // behavior: Calendar.keepsUnavailableDays
+  test("a calendar shows it disabled, and a press does not choose it", async () => {
+    const onChange = jest.fn();
+    await draw(
+      <Calendar
+        label="Visit"
+        value="2026-03-17"
+        isDateUnavailable={isBooked}
+        onChange={onChange}
+      />,
+    );
+    expect([17, 18, 19].map(disabled)).toEqual([false, true, false]);
+    await fireEvent.press(day(18));
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(day(19));
+    expect(onChange).toHaveBeenCalledWith("2026-03-19");
+  });
+
+  // behavior: DatePicker.keepsUnavailableDays
+  test("so does the calendar of a field", async () => {
+    const onChange = jest.fn();
+    await draw(
+      <DatePicker
+        label="Due"
+        value="2026-03-17"
+        isDateUnavailable={isBooked}
+        onChange={onChange}
+        defaultOpen
+      />,
+    );
+    expect([17, 18, 19].map(disabled)).toEqual([false, true, false]);
+    await fireEvent.press(day(18));
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(day(19));
+    expect(onChange).toHaveBeenCalledWith("2026-03-19");
+  });
+
+  // behavior: DateRangePicker.keepsUnavailableDays
+  test("no range holds it", async () => {
+    const onChange = jest.fn();
+    await draw(
+      <DateRangePicker
+        label="Stay"
+        min="2026-03-01"
+        max="2026-03-31"
+        isDateUnavailable={isBooked}
+        onChange={onChange}
+        defaultOpen
+      />,
+    );
+    expect([16, 17, 18, 19].map(disabled)).toEqual([false, false, true, false]);
+    await fireEvent.press(day(16));
+    expect([12, 17, 18, 19, 31].map(disabled)).toEqual([false, false, true, true, true]);
+    await fireEvent.press(day(20));
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(day(17));
+    expect(onChange).toHaveBeenCalledWith({ start: "2026-03-16", end: "2026-03-17" });
+  });
+});
 
 describe("the control that takes a day and its time away", () => {
   // behavior: DateTimePicker.clears

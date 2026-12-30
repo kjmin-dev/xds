@@ -3,7 +3,10 @@
  *
  * Parts: `.acme-table` (the root, the frame), `__table`, `__header` (a `<th>`, with `aria-sort`
  * on the one the rows are sorted by), `__sort` (the button of a sortable header), `__row`,
- * `__cell`, `__cell--end` (a cell of a column aligned to the end) and `__empty`.
+ * `__row--pressable` and `__row-btn` (a row that can be pressed, and the button in one of its
+ * cells that says so), `__grip` (what moves a column; while it is dragged its header is
+ * `[data-dragging]`, and the one it would go beside `[data-drop]`), `__cell`, `__cell--end` (a cell of a column aligned to the end) and
+ * `__empty`.
  */
 @layer components {
   .acme-table {
@@ -116,6 +119,72 @@
     }
   }
 
+  /* As large as the smallest pressable size, though the grip in it is small, and out to the edge
+     of the cell. The finger drags the column and not the table. */
+  .acme-table__grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    margin-inline-start: calc(-1 * var(--acme-space-1));
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    background: none;
+    color: inherit;
+    vertical-align: middle;
+    outline: none;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .acme-table__header[data-dragging] .acme-table__grip {
+    cursor: grabbing;
+  }
+
+  @media (hover: hover) {
+    .acme-table__grip:hover {
+      color: var(--acme-color-table-header-text-hover);
+    }
+  }
+
+  .acme-table__grip:focus-visible {
+    box-shadow: inset 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-table__header[data-dragging] {
+    color: var(--acme-color-table-header-text-hover);
+    background-color: var(--acme-color-table-background);
+  }
+
+  /* Where the column goes when it is let go. */
+  .acme-table__header[data-drop]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: var(--acme-border-width-thick) solid var(--acme-color-border-focus);
+    pointer-events: none;
+  }
+
+  .acme-table__header[data-drop="after"]::before {
+    inset-inline: auto 0;
+  }
+
+  @media (forced-colors: active) {
+    .acme-table__grip:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+    }
+
+    .acme-table__header[data-drop]::before {
+      border-color: Highlight;
+    }
+  }
+
   .acme-table__empty {
     color: var(--acme-color-text-secondary);
     text-align: center;
@@ -192,6 +261,53 @@
 
   .acme-table__row--selected {
     background-color: var(--acme-color-table-header-background);
+  }
+
+  .acme-table__row--pressable {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) {
+    .acme-table__row--pressable:hover {
+      background-color: var(--acme-color-table-header-background);
+    }
+  }
+
+  .acme-table__row--pressable:active {
+    background-color: var(--acme-color-table-header-background);
+  }
+
+  /* The cells that stay while the others scroll under them are in the color of their row. */
+  @media (hover: hover) {
+    .acme-table--sticky-first-column .acme-table__row--pressable:hover {
+      --acme-table-row: var(--acme-color-table-header-background);
+    }
+  }
+
+  .acme-table--sticky-first-column .acme-table__row--pressable:active {
+    --acme-table-row: var(--acme-color-table-header-background);
+  }
+
+  /* It looks as the cell without it does: the row shows that it can be pressed. */
+  .acme-table__row-btn {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    outline: none;
+    cursor: inherit;
+  }
+
+  .acme-table__row-btn:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-table-background),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
   }
 
   .acme-table__resize {
@@ -395,6 +511,7 @@
 
     .acme-table__column-toggle:focus-visible,
     .acme-table__expand-btn:focus-visible,
+    .acme-table__row-btn:focus-visible,
     .acme-table__cell-btn:focus-visible {
       outline: var(--acme-focus-width) solid Highlight;
       outline-offset: var(--acme-focus-offset);

@@ -10,6 +10,7 @@ import {
   rangeDayName,
   rangeSummary,
   shownRange,
+  unavailableDays,
 } from "./dateRange.ts";
 
 // The tables every client that draws its own range calendar tests with, so that none of them
@@ -52,6 +53,50 @@ test("a press starts, ends or does nothing as the table says", () => {
       choice,
       `${draft.join()} ${day}`,
     );
+});
+
+// The same with a day that is booked, 2026-03-18:
+//
+// | Draft | Day | Choice |
+// | --- | --- | --- |
+// | none | 2026-03-18 | none |
+// | none | 2026-03-19 | start |
+// | 2026-03-16 | 2026-03-17 | end |
+// | 2026-03-16 | 2026-03-18 | none |
+// | 2026-03-16 | 2026-03-19 | none (the range would hold it) |
+// | 2026-03-20 | 2026-03-18 | none (before the start) |
+// | 2026-03-20 | 2026-03-17 | start |
+// | 2026-03-20 | 2026-03-21 | end |
+// behavior: DateRangePicker.keepsUnavailableDays
+test("no range holds a day that is unavailable", () => {
+  const asked: string[] = [];
+  const isBooked = (day: string) => {
+    asked.push(day);
+    return day === "2026-03-18";
+  };
+  const rows: [RangeDraft, string, string][] = [
+    [[], "2026-03-18", "none"],
+    [[], "2026-03-19", "start"],
+    [["2026-03-16"], "2026-03-17", "end"],
+    [["2026-03-16"], "2026-03-18", "none"],
+    [["2026-03-16"], "2026-03-19", "none"],
+    [["2026-03-20"], "2026-03-18", "none"],
+    [["2026-03-20"], "2026-03-17", "start"],
+    [["2026-03-20"], "2026-03-21", "end"],
+  ];
+  for (const [draft, day, choice] of rows)
+    assert.equal(
+      rangeDayChoice(draft, day, 0, undefined, unavailableDays(draft, "2026-04-30", isBooked)),
+      choice,
+      `${draft.join()} ${day}`,
+    );
+  // It is asked for no day after the last one shown, nor after the first one that is booked.
+  asked.length = 0;
+  unavailableDays(["2026-03-16"], "2026-04-30", isBooked);
+  assert.deepEqual(asked, ["2026-03-17", "2026-03-18"]);
+  asked.length = 0;
+  unavailableDays(["2026-04-28"], "2026-04-30", isBooked);
+  assert.deepEqual(asked, ["2026-04-29", "2026-04-30"]);
 });
 
 // And the marks table (band shape, first weekday Sunday):

@@ -1,6 +1,7 @@
 //! Styled scrollable viewport with token scrollbar and content that can fade at its edges.
 
 use std::cell::Cell;
+use std::ops::Range;
 use std::panic::Location;
 use std::rc::Rc;
 
@@ -177,6 +178,24 @@ pub fn scrolling(
         handle: handle.clone(),
         from_right,
         viewport: viewport.into_any_element(),
+    }
+}
+
+/// How far a part that scrolls is scrolled in a frame while something is dragged in it, with the
+/// pointer at `at` of what it shows: faster the nearer it is to an end, within `edge` of it.
+pub fn edge_scroll(at: Pixels, view: Range<Pixels>, edge: Pixels, fastest: Pixels) -> Pixels {
+    // Two edges closer together than that leave a middle where nothing scrolls.
+    let edge = edge.min((view.end - view.start) / 3.0);
+    if edge <= px(0.0) {
+        return px(0.0);
+    }
+    let speed = |past: Pixels| fastest * (past / edge).min(1.0);
+    if at < view.start + edge {
+        -speed(view.start + edge - at)
+    } else if at > view.end - edge {
+        speed(at - view.end + edge)
+    } else {
+        px(0.0)
     }
 }
 
@@ -394,5 +413,21 @@ impl RenderOnce for ScrollArea {
                 ScrollOrientation::Both => ScrollbarAxis::Both,
             },
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::px;
+
+    use super::edge_scroll;
+
+    #[test]
+    fn an_area_scrolls_only_near_its_edges() {
+        let by = |at: f32| edge_scroll(px(at), px(100.0)..px(400.0), px(48.0), px(12.0));
+        assert_eq!(by(250.0), px(0.0));
+        assert_eq!(by(100.0), px(-12.0));
+        assert_eq!(by(376.0), px(6.0));
+        assert_eq!(by(900.0), px(12.0));
     }
 }

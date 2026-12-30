@@ -331,7 +331,7 @@ impl IntoElement for TabBar {
 }
 
 /// The main places of an app down the leading edge of a tablet or an unfolded screen, between
-/// [`TabBar`] on a phone and [`Sidebar`](crate::Sidebar) where a pointer is used.
+/// [`TabBar`] on a phone and [`Sidebar`](crate::Sidebar) where there is more room.
 pub struct NavigationRail {
     items: Vec<NavigationRailItem>,
     value: SharedString,

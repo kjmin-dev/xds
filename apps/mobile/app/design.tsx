@@ -11,6 +11,7 @@ import {
   themed,
   Toast,
   ToastQueue,
+  type ToastTone,
   useColors,
   useTheme,
   // keep-sorted end
@@ -67,6 +68,7 @@ import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
 import { PullToRefreshSection } from "../src/design/PullToRefreshSection.tsx";
 import { RatingSection } from "../src/design/RatingSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
+import { SidebarSection } from "../src/design/SidebarSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
 import { SortableListSection } from "../src/design/SortableListSection.tsx";
@@ -132,6 +134,7 @@ function Design() {
   const [sheet, setSheet] = useState(params.section !== "glass" && params.sheet === "1");
   const [dialog, setDialog] = useState(params.dialog === "1");
   const [toast, setToast] = useState(params.toast === "1");
+  const [toastTone, setToastTone] = useState<ToastTone>("neutral");
   const [queued, setQueued] = useState<readonly QueuedToast[]>([]);
 
   const sections = [
@@ -176,6 +179,7 @@ function Design() {
     />,
     <NavigationSection key="navigation" onOpenSheet={() => setSheet(true)} />,
     <NavigationRailSection key="navigation-rail" />,
+    <SidebarSection key="sidebar" />,
     <MenuSection key="menu" openMenu={params.menu === "1"} openPopover={params.popover === "1"} />,
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
     <NewComponentsSection key="extended-components" />,
@@ -195,7 +199,10 @@ function Design() {
     <TourSection key="tour" />,
     <ToastSection
       key="toast"
-      onOpenToast={() => setToast(true)}
+      onOpenToast={(tone) => {
+        setToastTone(tone);
+        setToast(true);
+      }}
       queued={queued}
       setQueued={setQueued}
     />,
@@ -263,6 +270,7 @@ function Design() {
         open={toast}
         onClose={() => setToast(false)}
         message="The report was archived."
+        tone={toastTone}
         action={{ label: "Undo", onPress: () => {} }}
         // Opened by a script, it stays until the picture is taken.
         duration={params.toast === "1" ? 0 : motion.duration.toast}

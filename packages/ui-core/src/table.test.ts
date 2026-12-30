@@ -6,11 +6,13 @@ import {
   expandIcon,
   filterTableRows,
   groupTableRows,
+  moveTableColumn,
   nextSort,
   setTableFilter,
   sortIcon,
   type TableColumn,
   type TableRow,
+  tableDropPlace,
   tableFilterValue,
   toggleExpandedRow,
   toggleHiddenColumn,
@@ -139,4 +141,39 @@ test("toggleExpandedRow, toggleHiddenColumn, and setTableFilter update state imm
 
   const f4 = setTableFilter(f3, "name", "");
   assert.deepEqual(f4, [{ column: "kind", value: "rock" }]);
+});
+
+test("the columns are in the order given, those it does not name after the rest", () => {
+  const keys = (order?: string[], hidden?: string[]) =>
+    visibleTableColumns(COLUMNS, hidden, order).map(
+      ({ column, index }) => `${column.key} ${index}`,
+    );
+  assert.deepEqual(keys(), ["name 0", "kind 1", "moons 2"]);
+  assert.deepEqual(keys(["moons"]), ["moons 2", "name 0", "kind 1"]);
+  assert.deepEqual(keys(["moons", "gone", "kind"]), ["moons 2", "kind 1", "name 0"]);
+  assert.deepEqual(keys(["moons", "kind", "name"], ["kind"]), ["moons 2", "name 0"]);
+});
+
+test("a column moves among the visible ones, and a hidden one keeps its place", () => {
+  assert.deepEqual(moveTableColumn(COLUMNS, undefined, undefined, 0, 2), ["kind", "moons", "name"]);
+  assert.deepEqual(moveTableColumn(COLUMNS, undefined, ["moons"], 0, 1), ["name", "moons", "kind"]);
+  assert.deepEqual(moveTableColumn(COLUMNS, ["kind"], undefined, 0, 1), ["moons", "kind", "name"]);
+  assert.deepEqual(moveTableColumn(COLUMNS, [], [], 1, 1), ["name", "kind", "moons"]);
+});
+
+test("a column is let go after those whose middle the pointer is past", () => {
+  const headers = [
+    { start: 0, size: 100 },
+    { start: 100, size: 40 },
+    { start: 140, size: 200 },
+  ];
+  const from = (index: number, at: number) => tableDropPlace(headers, index, at);
+  assert.deepEqual(
+    [10, 119, 121, 239, 241, 999].map((at) => from(0, at)),
+    [0, 0, 1, 1, 2, 2],
+  );
+  assert.deepEqual(
+    [-5, 49, 51, 119, 300].map((at) => from(2, at)),
+    [0, 0, 1, 1, 2],
+  );
 });

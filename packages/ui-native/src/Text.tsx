@@ -1,5 +1,11 @@
-import { type ReactNode, useContext } from "react";
-import { Text as NativeText, Platform, type StyleProp, type TextStyle } from "react-native";
+import { type ReactNode, type Ref, useContext } from "react";
+import {
+  type HostInstance,
+  Text as NativeText,
+  Platform,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
 import {
   type CustomTextVariant,
   defineTextVariant,
@@ -110,6 +116,10 @@ export function Text(props: TextProps) {
   return <PartText {...props} variant={variant} tone={tone} />;
 }
 
+/** The font of code, which each platform has under a name of its own. */
+export const monoFamily = () =>
+  Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
+
 /**
  * Text as the library's components draw their own parts: with what they pass and nothing from a
  * `Defaults`, so an app's defaults for its text never restyle a card's title or a menu's rows.
@@ -121,14 +131,21 @@ export function PartText({
   heading = false,
   numberOfLines,
   allowFontScaling,
+  mono = false,
+  selectable = false,
   style,
   children,
-}: TextProps & { allowFontScaling?: boolean }) {
+  ref,
+}: TextProps & {
+  allowFontScaling?: boolean;
+  mono?: boolean;
+  ref?: Ref<HostInstance> | undefined;
+  selectable?: boolean;
+}) {
   const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
-  const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
   const custom = isCustomTextVariant(variant)
-    ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily)
+    ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily())
     : undefined;
   const resolvedStyle = custom
     ? custom.style
@@ -136,12 +153,19 @@ export function PartText({
   const color = tone ? toneColor(colors, tone) : (custom?.color ?? inherited ?? colors.textPrimary);
   return (
     <NativeText
+      {...(ref && { ref })}
       {...(heading ? { role: "heading" as const } : {})}
       {...(numberOfLines ? { numberOfLines } : {})}
       {...(allowFontScaling === undefined ? {} : { allowFontScaling })}
+      {...(selectable ? { selectable } : {})}
       // Android has no equivalent yet.
       lineBreakStrategyIOS="hangul-word"
-      style={[resolvedStyle, color ? { color } : null, style]}
+      style={[
+        resolvedStyle,
+        mono ? { fontFamily: monoFamily() } : null,
+        color ? { color } : null,
+        style,
+      ]}
     >
       <InText value>{children}</InText>
     </NativeText>

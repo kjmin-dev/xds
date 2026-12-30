@@ -1,4 +1,12 @@
-import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  Text as NativeText,
+  ScrollView,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { type CodeTokenKind, codeTokens } from "./codeTokens.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors } from "./theme.ts";
@@ -38,14 +46,12 @@ const useStyles = themed(({ border, radius, space }) =>
       flexShrink: 1,
     },
     body: {
-      padding: space[3],
-    },
-    line: {
       flexDirection: "row",
       gap: space[3],
+      padding: space[3],
     },
-    lineNumber: {
-      minWidth: 20,
+    lineNumbers: {
+      minWidth: space[6],
       textAlign: "right",
     },
   }),
@@ -65,7 +71,13 @@ export function CodeBlock(props: CodeBlockProps) {
     onCopy,
     style,
   } = props;
-  const lines = code.replace(/\r\n?/g, "\n").split("\n");
+  const text = code.replace(/\r\n?/g, "\n");
+  const partColors: Record<CodeTokenKind, string> = {
+    comment: colors.codeBlockComment,
+    keyword: colors.codeBlockKeyword,
+    number: colors.codeBlockNumber,
+    string: colors.codeBlockString,
+  };
   const showHeader = Boolean(title || language || copyable);
 
   return (
@@ -89,7 +101,7 @@ export function CodeBlock(props: CodeBlockProps) {
           <View style={styles.meta}>
             {title ? <Text variant="label">{title}</Text> : null}
             {language ? (
-              <Text variant="footnote" tone="secondary">
+              <Text variant="footnote" tone="secondary" mono>
                 {language.toUpperCase()}
               </Text>
             ) : null}
@@ -107,20 +119,27 @@ export function CodeBlock(props: CodeBlockProps) {
         </View>
       )}
       <ScrollView horizontal contentContainerStyle={styles.body}>
-        <View>
-          {showLineNumbers ? (
-            lines.map((line, index) => (
-              <View key={index} style={styles.line}>
-                <Text variant="detail" tone="secondary" style={styles.lineNumber}>
-                  {String(index + 1)}
-                </Text>
-                <Text variant="detail">{line || " "}</Text>
-              </View>
-            ))
-          ) : (
-            <Text variant="detail">{code}</Text>
+        {/* The numbers are a text of their own beside the code, which is selected without them.
+            No line wraps, so each stays beside its own. */}
+        {showLineNumbers ? (
+          <Text variant="detail" tone="secondary" mono style={styles.lineNumbers}>
+            {text
+              .split("\n")
+              .map((_, index) => index + 1)
+              .join("\n")}
+          </Text>
+        ) : null}
+        <Text variant="detail" mono selectable>
+          {codeTokens(text, language).map((token, index) =>
+            token.kind ? (
+              <NativeText key={index} style={{ color: partColors[token.kind] }}>
+                {token.text}
+              </NativeText>
+            ) : (
+              token.text
+            ),
           )}
-        </View>
+        </Text>
       </ScrollView>
     </View>
   );

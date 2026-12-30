@@ -78,6 +78,7 @@ test("built @xds/react-native keeps react-native-gesture-handler external and in
       "Menu.js",
       "SortableList.js",
       "SwipeableRow.js",
+      "Table.js",
       "WheelPicker.js",
     ]);
   } finally {

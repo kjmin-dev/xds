@@ -18,7 +18,28 @@ class MenuSpecimen extends StatelessWidget {
         items: [
           MenuItem(label: 'Rename', icon: IconName.pencil, onSelected: () {}),
           MenuItem(label: 'Duplicate', icon: IconName.copy, onSelected: () {}),
-          MenuItem.separator(),
+          MenuItem(
+            label: 'Archive',
+            icon: IconName.folder,
+            disabled: true,
+            onSelected: () {},
+          ),
+          MenuItem.submenu(
+            label: 'Share',
+            icon: IconName.share2,
+            items: [
+              MenuItem(label: 'Copy the link', onSelected: () {}),
+              const MenuItem.separator(),
+              MenuItem.submenu(
+                label: 'Send to',
+                items: [
+                  MenuItem(label: 'The team', onSelected: () {}),
+                  MenuItem(label: 'Everyone', onSelected: () {}),
+                ],
+              ),
+            ],
+          ),
+          const MenuItem.separator(),
           MenuItem(label: 'Delete', danger: true, onSelected: () {}),
         ],
       ),

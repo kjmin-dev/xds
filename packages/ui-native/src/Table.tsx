@@ -4,12 +4,15 @@ import {
   arrowUpDown,
   chevronDown,
   chevronRight,
+  gripVertical,
   slidersHorizontal,
 } from "@acme/tokens/icons";
 import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   type HostInstance,
+  I18nManager,
   Platform,
   Pressable,
   ScrollView,
@@ -19,17 +22,28 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  usePanGesture,
+} from "react-native-gesture-handler";
+import { useSheetPan } from "./BottomSheet.tsx";
 import { Checkbox } from "./Checkbox.tsx";
+import { edgeScroll, scrollStep } from "./edgeScroll.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
-import { scrollerOf, useAnimated, useLatest } from "./motion.ts";
+import { type Scroller, scrollerOf, triggerHaptic, useAnimated, useLatest } from "./motion.ts";
 import { Pagination } from "./Pagination.tsx";
 import {
+  editsColumn,
   filterTableRows,
   groupTableRows,
   type IndexedColumn,
+  moveTableColumn,
+  pressColumn,
   selectionState,
   type TableCellEditSpec,
+  type TableCellSpec,
   type TableColumnSpec,
   type TableFilterSpec,
   type TableRowGroup,
@@ -41,11 +55,13 @@ import {
   visibleTableColumns,
 } from "./tableHelpers.ts";
 import {
+  headerSpans,
   layoutColumns,
   pinnedRange,
   sameRoom,
   stuckBy,
   type TableColumnsLayout,
+  tableDropPlace,
   type TableRoom,
   tableScroll,
   widestWords,
@@ -69,6 +85,9 @@ export type TableRow = TableRowSpec;
 
 /** A per-column filter query. */
 export type TableFilter = TableFilterSpec;
+
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+export type TableCell = TableCellSpec;
 
 /** Emitted when an inline cell edit is committed. */
 export type TableCellEdit = TableCellEditSpec;
@@ -155,6 +174,17 @@ export type TableProps = {
   onHiddenColumnsChange?: (keys: string[]) => void;
   /** Label for the column visibility toggle: `columns` of `Labels` unless set. */
   columnsLabel?: string;
+  /** Puts a grip in each header that a finger drags to move the column among the others. */
+  reorderableColumns?: boolean;
+  /**
+   * The columns by key, in the order they are shown. One that it does not name comes after those
+   * it does. The cells of a row stay in the order of `columns`.
+   */
+  columnOrder?: readonly string[];
+  /** Called with the keys of all columns in their new order, once for each move. */
+  onColumnOrderChange?: (keys: string[]) => void;
+  /** Accessible name prefix for the grips: `moveColumn` of `Labels` unless set. */
+  moveColumnLabel?: string;
   /** Column key used to group visible rows under labeled group headers. */
   groupBy?: string;
   /**
@@ -169,6 +199,13 @@ export type TableProps = {
   onCellEdit?: (edit: TableCellEdit) => void;
   /** Accessible name prefix for editable cells: `editCell` of `Labels` unless set. */
   editCellLabel?: string;
+  /**
+   * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+   * not press the row.
+   */
+  renderCell?: (cell: TableCell) => ReactNode;
+  /** Makes each row one to press, with a button named by its first text, and gets its id. */
+  onRowPress?: (id: string) => void;
   /**
    * Put on the component's root view, after its own style. With a height of its own (`height`,
    * `maxHeight` or `flex`) the table scrolls its rows in it.
@@ -234,7 +271,8 @@ type EditingCell = {
  * do not fit side by side, the table scrolls sideways. The header of a sortable column is a
  * button that asks for the rows sorted by it, ascending first and then the other way; the header
  * they are sorted by shows an arrow, and a screen reader hears the order after its name. The rows
- * are shown in the order given.
+ * are shown in the order given. With `reorderableColumns` a person puts the columns in order by the
+ * grips in their headers.
  *
  * A table of very many rows (`WINDOWED_ROWS_FROM`) draws only those near the view of the scroll
  * view it is in, or of its own, and keeps the room of the others.
@@ -272,10 +310,16 @@ export function Table({
   hiddenColumns,
   onHiddenColumnsChange,
   columnsLabel,
+  reorderableColumns = false,
+  columnOrder,
+  onColumnOrderChange,
+  moveColumnLabel,
   groupBy,
   editable = false,
   onCellEdit,
   editCellLabel,
+  renderCell,
+  onRowPress,
   style,
 }: TableProps) {
   const styles = useStyles();
@@ -287,17 +331,20 @@ export function Table({
   const [internalExpandedRows, setInternalExpandedRows] = useState<string[]>([]);
   const [internalFilters, setInternalFilters] = useState<TableFilter[]>([]);
   const [internalHiddenColumns, setInternalHiddenColumns] = useState<string[]>([]);
+  const [internalColumnOrder, setInternalColumnOrder] = useState<readonly string[]>([]);
   const [columnMenuOpen, setColumnMenuOpen] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
 
   const activeExpandedRows = expandedRows ?? internalExpandedRows;
   const activeFilters = filters ?? internalFilters;
   const activeHiddenColumns = hiddenColumns ?? internalHiddenColumns;
+  const activeColumnOrder = columnOrder ?? internalColumnOrder;
 
   const visibleColumns = useMemo(
-    () => visibleTableColumns(columns, activeHiddenColumns),
-    [columns, activeHiddenColumns],
+    () => visibleTableColumns(columns, activeHiddenColumns, activeColumnOrder),
+    [columns, activeHiddenColumns, activeColumnOrder],
   );
+  const pressedBy = onRowPress ? pressColumn(visibleColumns, editable) : undefined;
   const filteredRows = useMemo(
     () => (totalRows === undefined ? filterTableRows(columns, rows, activeFilters) : rows),
     [columns, rows, activeFilters, totalRows],
@@ -334,6 +381,7 @@ export function Table({
   const resolvedCollapseRow = collapseRowLabel ?? labels.collapseRow;
   const resolvedFilterColumn = filterColumnLabel ?? labels.filterColumn;
   const resolvedColumns = columnsLabel ?? labels.columns;
+  const resolvedMoveColumn = moveColumnLabel ?? labels.moveColumn;
   const resolvedEditCell = editCellLabel ?? labels.editCell;
 
   const selectionRef = useLatest({ selectedRows, onSelectedRowsChange });
@@ -343,6 +391,7 @@ export function Table({
     onExpandedRowsChange,
   });
   const onCellEditRef = useLatest(onCellEdit);
+  const onRowPressRef = useLatest(onRowPress);
   // The open edit as the last event left it. Return is followed by the blur of the field, and the
   // blur of one cell can come after the next is open, before the table has drawn either.
   const openEditRef = useRef<EditingCell | null>(null);
@@ -355,6 +404,8 @@ export function Table({
     const { selectedRows: cur, onSelectedRowsChange: emit } = selectionRef.current;
     emit?.(toggleStringItem(cur, id));
   };
+
+  const pressRow = (id: string) => onRowPressRef.current?.(id);
 
   const toggleExpand = (id: string) => {
     const {
@@ -378,6 +429,12 @@ export function Table({
     const next = toggleStringItem(activeHiddenColumns, columnKey);
     if (hiddenColumns === undefined) setInternalHiddenColumns(next);
     onHiddenColumnsChange?.(next);
+  };
+
+  const handleMoveColumn = (from: number, to: number) => {
+    const next = moveTableColumn(columns, activeHiddenColumns, activeColumnOrder, from, to);
+    if (columnOrder === undefined) setInternalColumnOrder(next);
+    onColumnOrderChange?.(next);
   };
 
   const changeEdit = (next: EditingCell | null) => {
@@ -421,7 +478,8 @@ export function Table({
   const weights = useMemo(
     () =>
       visibleColumns.map(({ column, index }) => {
-        let max = column.label.length + (column.sortable ? 2 : 0);
+        // A grip is about as wide as three characters more.
+        let max = column.label.length + (column.sortable ? 2 : 0) + (reorderableColumns ? 3 : 0);
         for (let r = 0; r < visibleRows.length; r++) {
           const cell = visibleRows[r]?.cells[index];
           if (cell) {
@@ -431,7 +489,7 @@ export function Table({
         }
         return max + 4;
       }),
-    [visibleColumns, visibleRows],
+    [visibleColumns, visibleRows, reorderableColumns],
   );
 
   const words = useMemo(
@@ -456,6 +514,15 @@ export function Table({
     stickyHeader,
   );
   const { frameRef, bodyRef, place, translateY } = usePageStick(stickyHeader);
+  const { held, onGrip, onHeader, onLift, onDrag, onDrop, onAdjust } = useColumnDrag({
+    enabled: reorderableColumns,
+    keys: visibleColumns.map(({ column }) => column.key),
+    leading,
+    layout,
+    rtl: room?.rtl ?? I18nManager.isRTL,
+    bodyRef,
+    onMove: handleMoveColumn,
+  });
   const lines = useMemo(() => tableLines(visibleRows, groupedRows), [visibleRows, groupedRows]);
   const windowed = visibleRows.length >= WINDOWED_ROWS_FROM;
   const { rowsRef, runs, followRows } = useRowsNear({
@@ -498,6 +565,9 @@ export function Table({
         onDraftChange={handleDraftChange}
         onCommitEdit={handleCommitEdit}
         onCancelEdit={handleCancelEdit}
+        renderCell={renderCell}
+        pressedBy={pressedBy}
+        onPressRow={pressRow}
       />
     );
   };
@@ -527,15 +597,54 @@ export function Table({
   const headerCells = visibleColumns.map(({ column }, visibleIndex) => {
     const flex = layout.cells[visibleIndex];
     const direction = sort?.column === column.key ? sort.direction : undefined;
-    const color = direction ? colors.tableHeaderTextHover : colors.tableHeaderText;
+    const isHeld = held?.from === visibleIndex;
+    const color = direction || isHeld ? colors.tableHeaderTextHover : colors.tableHeaderText;
     const end = column.align === "end";
     const title = (
       <Text variant="label" style={[styles.header, end && styles.end, { color }]} numberOfLines={1}>
         {column.label}
       </Text>
     );
+    const withGrip = (header: ReactNode) => (
+      <View
+        key={column.key}
+        role="columnheader"
+        onLayout={({ nativeEvent }) => onHeader(column.key, nativeEvent.layout.width)}
+        style={[
+          styles.movable,
+          end && styles.movableEnd,
+          flex,
+          isHeld && { backgroundColor: colors.tableBackground },
+        ]}
+      >
+        <ColumnGrip
+          column={column.key}
+          label={`${resolvedMoveColumn}: ${column.label}`}
+          color={color}
+          at={visibleIndex}
+          count={visibleColumns.length}
+          onGrip={onGrip}
+          onLift={onLift}
+          onDrag={onDrag}
+          onDrop={onDrop}
+          onAdjust={onAdjust}
+        />
+        {header}
+        {held && held.to === visibleIndex && held.to !== held.from ? (
+          <View
+            style={[
+              styles.dropLine,
+              held.to < held.from ? styles.dropBefore : styles.dropAfter,
+              { backgroundColor: colors.borderFocus },
+            ]}
+          />
+        ) : null}
+      </View>
+    );
     if (!column.sortable) {
-      return (
+      return reorderableColumns ? (
+        withGrip(<View style={[styles.afterGrip, end && styles.afterGripEnd]}>{title}</View>)
+      ) : (
         <View key={column.key} role="columnheader" style={[styles.cell, flex]}>
           {title}
         </View>
@@ -547,15 +656,16 @@ export function Table({
         : direction === "descending"
           ? (descendingLabel ?? labels.sortedDescending)
           : undefined;
-    return (
+    const sorts = (
       <Pressable
         key={column.key}
         role="button"
         aria-label={order ? `${column.label}, ${order}` : column.label}
         onPress={() => onSortChange?.(nextSort(sort, column.key))}
         style={({ pressed }) => [
-          styles.cell,
-          flex,
+          ...(reorderableColumns
+            ? [styles.afterGrip, end && styles.afterGripEnd]
+            : [styles.cell, flex]),
           styles.sortable,
           end && styles.sortableEnd,
           pressed && { opacity: 0.6 },
@@ -575,6 +685,7 @@ export function Table({
         />
       </Pressable>
     );
+    return reorderableColumns ? withGrip(sorts) : sorts;
   });
 
   const hasFilters = visibleColumns.some(({ column }) => column.filterable ?? filterable);
@@ -600,29 +711,38 @@ export function Table({
     </View>
   ));
 
+  const headerRow = (
+    <View role="row" style={[styles.row, { backgroundColor: colors.tableHeaderBackground }]}>
+      <Leading pin={pin} background={colors.tableHeaderBackground}>
+        {expandable ? <View role="columnheader" style={styles.expandCell} /> : null}
+        {selectable ? (
+          <View role="columnheader" style={styles.selectCell}>
+            <Checkbox
+              accessibilityLabel={resolvedSelectAll}
+              checked={allChecked}
+              indeterminate={someChecked}
+              onChange={toggleAll}
+            />
+          </View>
+        ) : null}
+        {headerCells[0]}
+      </Leading>
+      {headerCells.slice(1)}
+    </View>
+  );
+
   // Over the rows, which go under it where it stays.
   const header = (
     <Animated.View
       onLayout={(event) => place(event.nativeEvent.layout.height)}
       style={[styles.over, translateY && { transform: [{ translateY }] }]}
     >
-      <View role="row" style={[styles.row, { backgroundColor: colors.tableHeaderBackground }]}>
-        <Leading pin={pin} background={colors.tableHeaderBackground}>
-          {expandable ? <View role="columnheader" style={styles.expandCell} /> : null}
-          {selectable ? (
-            <View role="columnheader" style={styles.selectCell}>
-              <Checkbox
-                accessibilityLabel={resolvedSelectAll}
-                checked={allChecked}
-                indeterminate={someChecked}
-                onChange={toggleAll}
-              />
-            </View>
-          ) : null}
-          {headerCells[0]}
-        </Leading>
-        {headerCells.slice(1)}
-      </View>
+      {reorderableColumns ? (
+        // Its own root, so that an app needs none around the table. Inside another it does nothing.
+        <GestureHandlerRootView style={styles.whole}>{headerRow}</GestureHandlerRootView>
+      ) : (
+        headerRow
+      )}
 
       {hasFilters ? (
         <View
@@ -768,7 +888,7 @@ export function Table({
         </View>
       ) : null}
 
-      <Ruler columns={visibleColumns} words={words} onRoom={setRoom} />
+      <Ruler columns={visibleColumns} words={words} grips={reorderableColumns} onRoom={setRoom} />
 
       {layout.across === undefined ? (
         body
@@ -838,10 +958,13 @@ function Leading({
 function Ruler({
   columns,
   words,
+  grips,
   onRoom,
 }: {
   columns: readonly IndexedColumn<TableColumn>[];
   words: readonly (readonly string[])[];
+  /** Whether each header starts with one. */
+  grips: boolean;
   onRoom: (change: (room: TableRoom | undefined) => TableRoom) => void;
 }) {
   const styles = useStyles();
@@ -873,8 +996,12 @@ function Ruler({
       <View collapsable={false} style={styles.start} />
       <View collapsable={false} style={styles.texts}>
         {columns.map(({ column }, index) => (
-          <View key={column.key} onLayout={measure} style={styles.text}>
-            <View style={column.sortable && styles.sortable}>
+          <View
+            key={column.key}
+            onLayout={measure}
+            style={[styles.text, column.minWidth !== undefined && { minWidth: column.minWidth }]}
+          >
+            <View style={[column.sortable && styles.sortable, grips && styles.besideGrip]}>
               <Text variant="label" numberOfLines={1}>
                 {column.label}
               </Text>
@@ -889,6 +1016,225 @@ function Ruler({
         ))}
       </View>
     </View>
+  );
+}
+
+/** A column in the hand. Lengths are counted from the leading edge of what the table shows. */
+type ColumnDrag = {
+  keys: readonly string[];
+  from: number;
+  to: number;
+  /** Where the finger is, once it has moved. */
+  at: number | undefined;
+  /** Where on the screen the table's leading edge is, and how much of its width it shows. */
+  edge: number;
+  width: number;
+  scroller: Scroller | undefined;
+  /** How far the table is scrolled from its leading edge, and how far it can be. */
+  scrolled: number;
+  furthest: number;
+};
+
+/** What the grips of a table's columns do, and the column that one of them holds. */
+function useColumnDrag({
+  enabled,
+  keys,
+  leading,
+  layout,
+  rtl,
+  bodyRef,
+  onMove,
+}: {
+  enabled: boolean;
+  /** The columns shown, in their order. */
+  keys: readonly string[];
+  /** The width of the cells before the first column. */
+  leading: number;
+  layout: TableColumnsLayout;
+  rtl: boolean;
+  bodyRef: { readonly current: HostInstance | null };
+  onMove: (from: number, to: number) => void;
+}) {
+  const widths = useRef(new Map<string, number>());
+  const grips = useRef(new Map<string, HostInstance>());
+  const drag = useRef<ColumnDrag | undefined>(undefined);
+  // A column that a screen reader moved, whose grip keeps its focus.
+  const adjusted = useRef<string | undefined>(undefined);
+  const [held, setHeld] = useState<{ from: number; to: number }>();
+  const scrolls = layout.across !== undefined;
+  const pinned = layout.pinned !== undefined;
+
+  const follow = (now: ColumnDrag) => {
+    if (now.at === undefined) return;
+    const spans = headerSpans(
+      now.keys.map((key) => widths.current.get(key) ?? 0),
+      { leading, scrolled: now.scrolled, pinned },
+    );
+    const to = tableDropPlace(spans, now.from, now.at);
+    if (to === now.to) return;
+    now.to = to;
+    triggerHaptic("selection");
+    setHeld({ from: now.from, to });
+  };
+
+  const onLift = (key: string) => {
+    const from = keys.indexOf(key);
+    const body = bodyRef.current?.getBoundingClientRect();
+    if (from === -1 || !body) return;
+    const scroller = scrolls ? scrollerOf(bodyRef.current) : undefined;
+    const view = scroller?.getBoundingClientRect() ?? body;
+    drag.current = {
+      keys,
+      from,
+      to: from,
+      at: undefined,
+      edge: rtl ? view.x + view.width : view.x,
+      width: view.width,
+      scroller,
+      scrolled: rtl ? body.x + body.width - view.x - view.width : view.x - body.x,
+      furthest: Math.max(0, body.width - view.width),
+    };
+    setHeld({ from, to: from });
+    triggerHaptic("impactLight");
+  };
+
+  const onDrag = (x: number) => {
+    const now = drag.current;
+    if (!now) return;
+    now.at = rtl ? now.edge - x : x - now.edge;
+    follow(now);
+  };
+
+  const onDrop = (canceled: boolean) => {
+    const now = drag.current;
+    if (!now) return;
+    drag.current = undefined;
+    setHeld(undefined);
+    if (!canceled && now.to !== now.from) onMove(now.from, now.to);
+  };
+
+  const onAdjust = (key: string, by: -1 | 1) => {
+    const from = keys.indexOf(key);
+    const to = from + by;
+    if (from === -1 || to < 0 || to >= keys.length) return;
+    adjusted.current = key;
+    onMove(from, to);
+  };
+
+  const onHeader = (key: string, width: number) => {
+    widths.current.set(key, width);
+  };
+
+  const onGrip = (key: string, view: HostInstance) => {
+    grips.current.set(key, view);
+    return () => {
+      if (grips.current.get(key) === view) grips.current.delete(key);
+    };
+  };
+
+  const order = enabled ? keys.join("\n") : undefined;
+  useLayoutEffect(() => {
+    // The app changed the columns under the finger, and the places it knows are of other columns.
+    if (!drag.current || drag.current.keys.join("\n") === order) return;
+    drag.current = undefined;
+    setHeld(undefined);
+  }, [order]);
+
+  useEffect(() => {
+    const grip = adjusted.current === undefined ? undefined : grips.current.get(adjusted.current);
+    adjusted.current = undefined;
+    if (grip) AccessibilityInfo.sendAccessibilityEvent(grip, "focus");
+  }, [order]);
+
+  const followRef = useLatest(follow);
+  const dragging = held !== undefined;
+  // Android counts the scroll from the left, and iOS from the leading edge.
+  const fromEnd = rtl && Platform.OS === "android";
+  useEffect(() => {
+    if (!dragging) return;
+    let frame = 0;
+    const tick = () => {
+      const now = drag.current;
+      if (now?.scroller && now.at !== undefined) {
+        const to = scrollStep(now.scrolled, edgeScroll(now.at, 0, now.width), now.furthest);
+        if (to !== now.scrolled) {
+          now.scrolled = to;
+          now.scroller.scrollTo({ x: fromEnd ? now.furthest - to : to, animated: false });
+          followRef.current(now);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [dragging, fromEnd, followRef]);
+
+  return { held, onGrip, onHeader, onLift, onDrag, onDrop, onAdjust };
+}
+
+const ADJUSTS = [{ name: "increment" }, { name: "decrement" }];
+
+/** What a finger drags a column by. A screen reader has it as a slider over the columns' places. */
+function ColumnGrip({
+  column,
+  label,
+  color,
+  at,
+  count,
+  onGrip,
+  onLift,
+  onDrag,
+  onDrop,
+  onAdjust,
+}: {
+  column: string;
+  label: string;
+  color: string;
+  /** The place of the column among the `count` that are shown. */
+  at: number;
+  count: number;
+  onGrip: (column: string, view: HostInstance) => () => void;
+  onLift: (column: string) => void;
+  onDrag: (x: number) => void;
+  onDrop: (canceled: boolean) => void;
+  onAdjust: (column: string, by: -1 | 1) => void;
+}) {
+  const styles = useStyles();
+  const pan = usePanGesture({
+    // In a sheet, a drag on the grip moves the column and not the sheet.
+    block: useSheetPan(),
+    // From the touch on, so that nothing the table is in takes the drag for a scroll.
+    minDistance: 0,
+    disableReanimated: true,
+    onActivate: () => onLift(column),
+    onUpdate: (event) => onDrag(event.absoluteX),
+    onFinalize: (event) => onDrop(event.canceled),
+  });
+  return (
+    <GestureDetector gesture={pan}>
+      <View
+        ref={(view) => (view ? onGrip(column, view) : undefined)}
+        collapsable={false}
+        accessible
+        // Not `role="slider"`, for the reasons Slider has.
+        accessibilityRole="adjustable"
+        aria-label={label}
+        accessibilityValue={{
+          min: 1,
+          max: count,
+          now: at + 1,
+          // iOS reads a value without text as a percentage. Android reads the numbers as they are.
+          ...(Platform.OS === "ios" ? { text: `${at + 1} / ${count}` } : {}),
+        }}
+        accessibilityActions={ADJUSTS}
+        onAccessibilityAction={({ nativeEvent }) =>
+          onAdjust(column, nativeEvent.actionName === "increment" ? 1 : -1)
+        }
+        style={styles.grip}
+      >
+        <Icon icon={gripVertical} size="xs" color={color} />
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -1124,7 +1470,65 @@ type RowProps = {
   onDraftChange: (rowId: string, column: string, draft: string) => void;
   onCommitEdit: (rowId: string, column: string) => void;
   onCancelEdit: (rowId: string, column: string) => void;
+  renderCell: TableProps["renderCell"];
+  /** The column whose cell is the row's button, in a table whose rows can be pressed. */
+  pressedBy: string | undefined;
+  onPressRow: (id: string) => void;
 };
+
+/** The cells of a row beside each other, on the fill that says it is selected or pressed. */
+function PressedRow({
+  onPress,
+  selected,
+  pin,
+  leading,
+  children,
+}: {
+  onPress: (() => void) | undefined;
+  selected: boolean;
+  pin: Pin | undefined;
+  /** The cells that stay in place where the others scroll sideways. */
+  leading: ReactNode;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const style = (filled: boolean) => [
+    styles.row,
+    styles.divided,
+    { borderColor: colors.tableBorder },
+    filled && { backgroundColor: colors.tableHeaderBackground },
+  ];
+  const cells = (filled: boolean) => (
+    <>
+      <Leading
+        pin={pin}
+        background={filled ? colors.tableHeaderBackground : colors.tableBackground}
+      >
+        {leading}
+      </Leading>
+      {children}
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View role="row" style={style(selected)}>
+        {cells(selected)}
+      </View>
+    );
+  }
+  return (
+    // Its cells stay apart for a screen reader, as those of any row: one of them is its button.
+    <Pressable
+      role="row"
+      accessible={false}
+      onPress={onPress}
+      style={({ pressed }) => style(selected || pressed)}
+    >
+      {({ pressed }) => cells(selected || pressed)}
+    </Pressable>
+  );
+}
 
 /** A row: drawn again only when its own cells, state, or the columns change. */
 const Row = memo(
@@ -1150,15 +1554,29 @@ const Row = memo(
     onDraftChange,
     onCommitEdit,
     onCancelEdit,
+    renderCell,
+    pressedBy,
+    onPressRow,
   }: RowProps) => {
     const styles = useStyles();
     const colors = useColors();
     const hasDetails = row.details !== undefined && row.details.length > 0;
     const rowTitle = row.cells[0] ?? row.id;
 
+    // What a screen reader presses the row by. A finger presses the row itself, which is around
+    // this and shows it.
+    const asRowButton = (column: string, content: ReactNode) =>
+      column === pressedBy ? (
+        <View accessible role="button" onAccessibilityTap={() => onPressRow(row.id)}>
+          {content}
+        </View>
+      ) : (
+        content
+      );
+
     const rowCells = columns.map(({ column, index }, visibleIndex) => {
       const cellValue = row.cells[index] ?? "";
-      const isEditable = column.editable ?? editable;
+      const isEditable = editsColumn(column, editable);
       const isEditing = isEditable && editingColumn === column.key;
       const end = column.align === "end";
       const cancelOnEscape = ({ nativeEvent }: { nativeEvent: { key: string } }) => {
@@ -1201,9 +1619,18 @@ const Row = memo(
               </Text>
             </Pressable>
           ) : (
-            <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
-              {cellValue}
-            </Text>
+            asRowButton(
+              column.key,
+              column.custom && renderCell ? (
+                <View style={end ? styles.customEnd : styles.custom}>
+                  {renderCell({ rowId: row.id, column: column.key, value: cellValue })}
+                </View>
+              ) : (
+                <Text tone="inherit" style={[end && styles.end, { color: colors.tableText }]}>
+                  {cellValue}
+                </Text>
+              ),
+            )
           )}
         </View>
       );
@@ -1211,51 +1638,46 @@ const Row = memo(
 
     return (
       <View>
-        <View
-          role="row"
-          style={[
-            styles.row,
-            styles.divided,
-            { borderColor: colors.tableBorder },
-            selected && { backgroundColor: colors.tableHeaderBackground },
-          ]}
+        <PressedRow
+          onPress={pressedBy === undefined ? undefined : () => onPressRow(row.id)}
+          selected={selected}
+          pin={pin}
+          leading={
+            <>
+              {expandable ? (
+                <View role="cell" style={styles.expandCell}>
+                  {hasDetails ? (
+                    <Pressable
+                      role="button"
+                      aria-expanded={expanded}
+                      aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
+                      onPress={() => onToggleExpand(row.id)}
+                      style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
+                    >
+                      <Icon
+                        icon={expanded ? chevronDown : chevronRight}
+                        size="xs"
+                        color={colors.tableHeaderText}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              {selectable ? (
+                <View role="cell" style={styles.selectCell}>
+                  <Checkbox
+                    accessibilityLabel={`${selectRowLabel} ${rowTitle}`}
+                    checked={selected}
+                    onChange={() => onToggle(row.id)}
+                  />
+                </View>
+              ) : null}
+              {rowCells[0]}
+            </>
+          }
         >
-          <Leading
-            pin={pin}
-            background={selected ? colors.tableHeaderBackground : colors.tableBackground}
-          >
-            {expandable ? (
-              <View role="cell" style={styles.expandCell}>
-                {hasDetails ? (
-                  <Pressable
-                    role="button"
-                    aria-expanded={expanded}
-                    aria-label={`${expanded ? collapseRowLabel : expandRowLabel} ${rowTitle}`}
-                    onPress={() => onToggleExpand(row.id)}
-                    style={({ pressed }) => [styles.expandButton, pressed && { opacity: 0.6 }]}
-                  >
-                    <Icon
-                      icon={expanded ? chevronDown : chevronRight}
-                      size="xs"
-                      color={colors.tableHeaderText}
-                    />
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            {selectable ? (
-              <View role="cell" style={styles.selectCell}>
-                <Checkbox
-                  accessibilityLabel={`${selectRowLabel} ${rowTitle}`}
-                  checked={selected}
-                  onChange={() => onToggle(row.id)}
-                />
-              </View>
-            ) : null}
-            {rowCells[0]}
-          </Leading>
           {rowCells.slice(1)}
-        </View>
+        </PressedRow>
         {expandable && expanded && hasDetails ? (
           <View
             role="row"
@@ -1379,6 +1801,41 @@ const useStyles = themed(({ border, font, radius, size, space }) =>
       paddingVertical: space[2],
     },
     header: { flexShrink: 1 },
+    // A header with a grip, which takes the place of its padding at the start and is as high as
+    // the row.
+    movable: {
+      flex: 1,
+      flexBasis: 0,
+      flexDirection: "row",
+      alignItems: "stretch",
+    },
+    movableEnd: { justifyContent: "flex-end" },
+    grip: {
+      width: space[8],
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    afterGrip: {
+      flexGrow: 1,
+      flexShrink: 1,
+      justifyContent: "center",
+      paddingEnd: space[3],
+      paddingVertical: space[2],
+    },
+    afterGripEnd: { flexGrow: 0 },
+    // For the measuring of a header, whose text the grip moves on by what it is wider than the
+    // padding it replaces.
+    besideGrip: { marginStart: space[8] - space[3] },
+    // Where the column goes once it is let go.
+    dropLine: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      width: border.width.thick,
+      pointerEvents: "none",
+    },
+    dropBefore: { start: 0 },
+    dropAfter: { end: 0 },
     // Over the start of its column, as the header of a column that does not sort is.
     sortable: {
       flexDirection: "row",
@@ -1389,6 +1846,13 @@ const useStyles = themed(({ border, font, radius, size, space }) =>
     // The arrow before the text, so the text lines up with the numbers under it.
     sortableEnd: { flexDirection: "row-reverse" },
     end: { textAlign: "right", fontVariant: ["tabular-nums"] },
+    // As wide as what the app draws, and where the column's texts are.
+    custom: {
+      alignItems: "flex-start",
+    },
+    customEnd: {
+      alignItems: "flex-end",
+    },
     empty: { flex: 1, textAlign: "center", padding: space[3] },
     footer: {
       borderTopWidth: border.width.thin,

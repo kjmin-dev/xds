@@ -27,6 +27,10 @@ use crate::theme::{TypographyExt as _, box_shadow, sizes, theme, token_color};
 pub(crate) struct SheetOptions {
     /// Shown at its top, and what a screen reader calls the sheet.
     pub title: Option<SharedString>,
+    /// Shown in place of the title, for one that changes while the sheet is open.
+    pub heading: Option<AnyElement>,
+    /// Hears Back and Escape before they close the sheet, and says whether it went back in it.
+    pub back: Option<Rc<dyn Fn() -> bool>>,
     /// Names the action that closes it: `close` of the labels unless set.
     pub close_label: Option<SharedString>,
     pub surface: Surface,
@@ -74,6 +78,14 @@ pub(crate) fn opener(
     }
 }
 
+/// The title of a sheet.
+pub(crate) fn heading(title: SharedString, surface: Surface) -> Text {
+    text(title)
+        .role(AccessibilityRole::Header)
+        .typography(theme().typography.heading)
+        .text_color(surface.foreground(token_color(|c| c.text_primary)))
+}
+
 /// One row of a sheet's list.
 pub(crate) struct Row {
     pub label: SharedString,
@@ -82,6 +94,10 @@ pub(crate) struct Row {
     pub icon: Option<tokens::Icon>,
     pub danger: bool,
     pub disabled: bool,
+    /// It shows more rows, which a chevron at its end says.
+    pub opens: bool,
+    /// Names the row, for one that is shown again.
+    pub place: Option<ElementRef>,
 }
 
 impl Row {
@@ -92,6 +108,8 @@ impl Row {
             icon: None,
             danger: false,
             disabled: false,
+            opens: false,
+            place: None,
         }
     }
 }
@@ -123,6 +141,11 @@ pub(crate) fn row(
     } else {
         token_color(|c| c.menu_item_background_pressed)
     };
+    let icon_color = if disabled || row.danger {
+        text_color
+    } else {
+        token_color(|c| c.menu_icon)
+    };
     let mut button = nsh_base::button()
         .disabled(disabled)
         .flex_row()
@@ -144,13 +167,13 @@ pub(crate) fn row(
         button = button.selected(move || chosen());
     }
     if let Some(leading) = row.icon {
-        button = button.child(icon(leading).icon_size(IconSize::Md).text_color(
-            if disabled || row.danger {
-                text_color
-            } else {
-                token_color(|c| c.menu_icon)
-            },
-        ));
+        button = button.child(
+            icon(leading)
+                .icon_size(IconSize::Md)
+                // For the chevron of a way back.
+                .directional(leading == tokens::Icon::ChevronLeft)
+                .text_color(icon_color),
+        );
     }
     let mut words = view().flex_col().flex_1().child(
         text(row.label)
@@ -169,6 +192,17 @@ pub(crate) fn row(
         );
     }
     button = button.child(words);
+    if let Some(place) = &row.place {
+        button = button.element_ref(place);
+    }
+    if row.opens {
+        button = button.expanded(Some(false)).has_popup(true).child(
+            icon(tokens::Icon::ChevronRight)
+                .icon_size(IconSize::Sm)
+                .directional(true)
+                .text_color(icon_color),
+        );
+    }
     if let Some(chosen) = chosen {
         button = button.child(when(
             move || chosen(),
@@ -195,6 +229,7 @@ pub(crate) fn sheet(
     let surface = options.surface;
     let close_label = options.close_label.unwrap_or_else(|| labels().close);
     let closed = close.clone();
+    let back = options.back;
 
     // The handle says the sheet can be dragged, and is the one control a screen reader finds
     // for closing it: the backdrop a tap closes it on has no name of its own.
@@ -220,13 +255,10 @@ pub(crate) fn sheet(
     if options.tall {
         column = column.flex_1();
     }
-    if let Some(title) = options.title.clone() {
-        column = column.child(
-            text(title)
-                .role(AccessibilityRole::Header)
-                .typography(t.typography.heading)
-                .text_color(surface.foreground(token_color(|c| c.text_primary))),
-        );
+    if let Some(shown) = options.heading {
+        column = column.child(shown);
+    } else if let Some(title) = options.title.clone() {
+        column = column.child(heading(title, surface));
     }
     column = column.child(content);
 
@@ -241,8 +273,12 @@ pub(crate) fn sheet(
                 .surface(surface, token_color(|c| c.sheet_background), true)
         })
         .on_open_change(move |event: &nsh_base::SheetEvent| {
-            if let nsh_base::SheetEvent::OpenChange(false, _) = *event {
-                closed();
+            if let nsh_base::SheetEvent::OpenChange(false, reason) = *event {
+                let went = reason == nsh_base::OpenChangeReason::Cancel
+                    && back.as_ref().is_some_and(|back| back());
+                if !went {
+                    closed();
+                }
             }
         });
     if options.tall {
@@ -338,7 +374,7 @@ impl IntoElement for BottomSheet {
                 title: self.title,
                 close_label: self.close_label,
                 surface: self.surface,
-                tall: false,
+                ..SheetOptions::default()
             },
             apply_style(
                 view()

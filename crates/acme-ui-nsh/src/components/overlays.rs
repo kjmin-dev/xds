@@ -12,9 +12,13 @@ use nsh_core::prelude::*;
 
 use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
+use crate::components::cascade::{Cascade, surface};
+use crate::components::glass::Surface;
 use crate::components::media::{IconSize, icon};
 use crate::components::pickers::fold_search;
-use crate::components::sheet::{LIST_SHARE, Row, SheetOptions, opener, row, sheet, trigger};
+use crate::components::sheet::{
+    LIST_SHARE, Row, SheetOptions, heading, opener, row, sheet, trigger,
+};
 use crate::components::typography::{Kbd, divider};
 use crate::defaults::defaults;
 use crate::labels::labels;
@@ -821,6 +825,7 @@ pub enum MenuTriggerMode {
 }
 
 /// One action item inside a [`Menu`].
+#[derive(Clone)]
 pub struct MenuItem {
     pub label: SharedString,
     pub icon: Option<tokens::Icon>,
@@ -877,13 +882,70 @@ impl MenuItem {
     }
 }
 
-enum MenuEntry {
+/// More items of a [`Menu`] under one name. Under a pointer they open in a menu of their own beside
+/// its row; where a finger presses it, the sheet shows them in place of its own, with a way back.
+/// Any of them may be a submenu again.
+#[derive(Clone)]
+pub struct Submenu {
+    pub label: SharedString,
+    pub icon: Option<tokens::Icon>,
+    pub disabled: bool,
+    pub(crate) entries: Vec<MenuEntry>,
+}
+
+impl Submenu {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            disabled: false,
+            entries: Vec::new(),
+        }
+    }
+
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<MenuEntry>) -> Self {
+        self.entries.push(item.into());
+        self
+    }
+
+    pub fn separator(mut self) -> Self {
+        self.entries.push(MenuEntry::Separator);
+        self
+    }
+}
+
+/// What a [`Menu`] and a [`Submenu`] take as an item, and the lines between them.
+#[derive(Clone)]
+pub enum MenuEntry {
     Item(MenuItem),
+    Submenu(Submenu),
     Separator,
 }
 
+impl From<MenuItem> for MenuEntry {
+    fn from(item: MenuItem) -> Self {
+        Self::Item(item)
+    }
+}
+
+impl From<Submenu> for MenuEntry {
+    fn from(submenu: Submenu) -> Self {
+        Self::Submenu(submenu)
+    }
+}
+
 /// A list of actions that opens from its trigger: a popup of compact rows lined up with it,
-/// built over `nsh_base::popover`, and where a finger presses it a
+/// built over `nsh_base::menu`, and where a finger presses it a
 /// [`BottomSheet`](crate::BottomSheet) titled with `label`, its items full list rows, which
 /// `align` does not move. A context menu opens on a secondary click or Shift and F10, and
 /// there on a long press.
@@ -910,8 +972,9 @@ impl Menu {
         }
     }
 
-    pub fn item(mut self, item: MenuItem) -> Self {
-        self.entries.push(MenuEntry::Item(item));
+    /// A [`MenuItem`], or a [`Submenu`] of more of them.
+    pub fn item(mut self, item: impl Into<MenuEntry>) -> Self {
+        self.entries.push(item.into());
         self
     }
 
@@ -944,67 +1007,184 @@ impl Menu {
 styled_root!(Menu);
 
 impl Menu {
-    /// The menu as a sheet, for a finger. Shortcuts are a keyboard's, so its rows show none.
+    /// The menu as a sheet, for a finger. Shortcuts are a keyboard's, so its rows show none. The
+    /// items of a submenu take the place of its own, under that one's label.
     fn into_sheet(self) -> AnyElement {
-        let t = theme();
         let open = signal(self.default_open);
-        let entries: Rc<[MenuEntry]> = Rc::from(self.entries);
-        let label = self.label;
-        let menu_label = label.clone();
+        let levels = Levels {
+            label: self.label.clone(),
+            entries: self.entries.into(),
+            path: signal(Vec::new()),
+            left: stored(None),
+        };
+        let started = levels.clone();
         let trigger = opener(
             self.trigger,
             self.trigger_mode == MenuTriggerMode::Context,
             move || open.get(),
-            move || open.set(true),
-        );
-        let content = when(
-            move || open.get(),
             move || {
-                let mut rows = view().flex_col().w_full().gap(px(t.space.s0_5));
-                if let Some(label) = menu_label.clone() {
-                    rows = rows.role(AccessibilityRole::Menu).label(label);
-                }
-                for entry in entries.iter() {
-                    rows = match entry {
-                        MenuEntry::Separator => rows.child(divider().my(px(t.space.s1))),
-                        MenuEntry::Item(item) => {
-                            let on_select = item.on_select.clone();
-                            rows.child(row(
-                                Row {
-                                    icon: item.icon,
-                                    danger: item.danger,
-                                    disabled: item.disabled,
-                                    ..Row::new(item.label.clone())
-                                },
-                                item.selected
-                                    .then(|| -> Rc<dyn Fn() -> bool> { Rc::new(|| true) }),
-                                move || {
-                                    open.set(false);
-                                    if let Some(on_select) = &on_select {
-                                        on_select();
-                                    }
-                                },
-                            ))
-                        }
-                    };
-                }
-                // A long menu scrolls inside the sheet, which keeps the page showing above it.
-                scroll()
-                    .w_full()
-                    .max_h(px(window().height.0 * LIST_SHARE))
-                    .child(rows)
+                started.path.set(Vec::new());
+                started.left.replace(None);
+                open.set(true);
             },
         );
+        let (heading, back) = (levels.clone(), levels.clone());
         let panel = sheet(
             move || open.get(),
             Rc::new(move || open.set(false)),
             SheetOptions {
-                title: label,
+                title: self.label,
+                heading: Some(dynamic(move || heading.heading())),
+                back: Some(Rc::new(move || back.go_back())),
                 ..SheetOptions::default()
             },
-            content,
+            when(
+                move || open.get(),
+                move || {
+                    let levels = levels.clone();
+                    dynamic(move || levels.rows(open))
+                },
+            ),
         );
         apply_style(view().child(trigger).child(panel), self.style).into_element()
+    }
+}
+
+/// What the sheet of a [`Menu`] shows of its items and those of its submenus.
+#[derive(Clone)]
+struct Levels {
+    label: Option<SharedString>,
+    entries: Rc<[MenuEntry]>,
+    /// The submenus it has gone into, each the place of its row among those before it.
+    path: Signal<Vec<usize>>,
+    /// The row that the last step back came from.
+    left: Stored<Option<usize>>,
+}
+
+impl Levels {
+    /// The items that show, and what they are called.
+    fn shown(&self) -> (Option<SharedString>, Rc<[MenuEntry]>) {
+        let mut shown = (self.label.clone(), Rc::clone(&self.entries));
+        for index in self.path.get() {
+            let Some(MenuEntry::Submenu(submenu)) = shown.1.get(index) else {
+                break;
+            };
+            shown = (
+                Some(submenu.label.clone()),
+                submenu.entries.as_slice().into(),
+            );
+        }
+        shown
+    }
+
+    /// Goes back to the items before, if there are any.
+    fn go_back(&self) -> bool {
+        let mut path = self.path.get_untracked();
+        let Some(last) = path.pop() else {
+            return false;
+        };
+        self.left.replace(Some(last));
+        self.path.set(path);
+        true
+    }
+
+    fn heading(&self) -> AnyElement {
+        let Some(label) = self.shown().0 else {
+            return view().into_element();
+        };
+        let title = element_ref();
+        if !self.path.get_untracked().is_empty() && self.left.get().is_none() {
+            // A screen reader goes on from the name of what came.
+            nsh_core::element::after_render(move || title.set_accessibility_focus());
+        }
+        heading(label, Surface::Solid)
+            .element_ref(&title)
+            .into_element()
+    }
+
+    fn rows(&self, open: Signal<bool>) -> AnyElement {
+        let t = theme();
+        let (label, entries) = self.shown();
+        let left = self.left.get();
+        let mut rows = view().flex_col().w_full().gap(px(t.space.s0_5));
+        if let Some(label) = label {
+            rows = rows.role(AccessibilityRole::Menu).label(label);
+        }
+        for (index, entry) in entries.iter().enumerate() {
+            let place = element_ref();
+            if left == Some(index) {
+                // Back at the row it went in from, in sight.
+                nsh_core::element::after_render(move || {
+                    place.reveal(RevealOptions::default());
+                    place.set_accessibility_focus();
+                });
+            }
+            rows = rows.child(match entry {
+                MenuEntry::Separator => divider().my(px(t.space.s1)).into_element(),
+                MenuEntry::Item(item) => {
+                    let on_select = item.on_select.clone();
+                    row(
+                        Row {
+                            icon: item.icon,
+                            danger: item.danger,
+                            disabled: item.disabled,
+                            ..Row::new(item.label.clone())
+                        },
+                        item.selected
+                            .then(|| -> Rc<dyn Fn() -> bool> { Rc::new(|| true) }),
+                        move || {
+                            open.set(false);
+                            if let Some(on_select) = &on_select {
+                                on_select();
+                            }
+                        },
+                    )
+                }
+                MenuEntry::Submenu(submenu) => {
+                    let levels = self.clone();
+                    row(
+                        Row {
+                            icon: submenu.icon,
+                            disabled: submenu.disabled,
+                            opens: true,
+                            place: Some(place),
+                            ..Row::new(submenu.label.clone())
+                        },
+                        None,
+                        move || {
+                            levels.left.replace(None);
+                            levels.path.update(|path| path.push(index));
+                        },
+                    )
+                }
+            });
+        }
+        // A long menu scrolls inside the sheet, which keeps the page showing above it.
+        let list = scroll()
+            .w_full()
+            .max_h(px(window().height.0 * LIST_SHARE))
+            .child(rows);
+        if self.path.get().is_empty() {
+            return list.into_element();
+        }
+        let levels = self.clone();
+        view()
+            .flex_col()
+            .w_full()
+            // Over the rows, however far they are scrolled.
+            .child(row(
+                Row {
+                    icon: Some(tokens::Icon::ChevronLeft),
+                    ..Row::new(labels().back)
+                },
+                None,
+                move || {
+                    levels.go_back();
+                },
+            ))
+            .child(divider().my(px(t.space.s1)))
+            .child(list)
+            .into_element()
     }
 }
 
@@ -1014,104 +1194,40 @@ impl IntoElement for Menu {
             return self.into_sheet();
         }
         let t = theme();
-        let s = sizes();
         let open = signal(self.default_open);
         let align = match self.align {
             MenuAlign::Start => Align::Start,
             MenuAlign::End => Align::End,
         };
         let context = self.trigger_mode == MenuTriggerMode::Context;
-        let entries: Rc<[MenuEntry]> = Rc::from(self.entries);
-        let label = self.label;
-
-        let list_col = when(
+        let cascade = Cascade::new();
+        Cascade::bind_keys(
             move || open.get(),
-            move || {
-                let mut list_col = view().flex_col().min_w(px(180.0)).gap(px(2.0));
-                if let Some(lbl) = label.clone() {
-                    list_col = list_col.role(AccessibilityRole::Menu).label(lbl);
-                }
-                for entry in entries.iter() {
-                    match entry {
-                        MenuEntry::Separator => {
-                            list_col = list_col.child(divider().my(px(t.space.s1)));
-                        }
-                        MenuEntry::Item(item) => {
-                            let fg = if item.disabled {
-                                token_color(|c| c.text_disabled)
-                            } else if item.danger {
-                                token_color(|c| c.status_danger)
-                            } else {
-                                token_color(|c| c.text_primary)
-                            };
-                            let mut row = nsh_base::button()
-                                .disabled(item.disabled)
-                                .selected(item.selected)
-                                .role(Some(AccessibilityRole::Menuitem))
-                                .flex_row()
-                                .items_center()
-                                .justify_between()
-                                .gap(px(t.space.s3))
-                                .w_full()
-                                .h(px(s.control_sm))
-                                .px(px(t.space.s2))
-                                .rounded(px(t.radius.sm))
-                                .hover(|st| st.bg(token_color(|c| c.control_hover)));
-
-                            let mut left = view().flex_row().items_center().gap(px(t.space.s2));
-                            if let Some(ic) = item.icon {
-                                left = left.child(icon(ic).icon_size(IconSize::Sm).text_color(fg));
-                            }
-                            left = left.child(
-                                text(item.label.clone())
-                                    .typography(t.typography.body)
-                                    .text_color(fg),
-                            );
-                            row = row.child(left);
-                            if let Some(sc) = item.shortcut.clone() {
-                                row = row.child(Kbd::new(sc));
-                            }
-                            if item.selected {
-                                row = row.child(
-                                    icon(tokens::Icon::Check)
-                                        .icon_size(IconSize::Sm)
-                                        .text_color(fg),
-                                );
-                            }
-                            if let Some(cb) = item.on_select.clone() {
-                                let disabled = item.disabled;
-                                row = row.on_press(move |(): &()| {
-                                    if !disabled {
-                                        open.set(false);
-                                        cb();
-                                    }
-                                });
-                            }
-                            list_col = list_col.child(row);
-                        }
-                    }
-                }
-                list_col
+            move |onward| {
+                cascade.turn(onward);
             },
         );
-
-        let pop = nsh_base::popover()
+        let change = move |next: bool| {
+            cascade.reset();
+            open.set(next);
+        };
+        let label = self.label;
+        let entries: Rc<[MenuEntry]> = self.entries.into();
+        let menu = nsh_base::menu()
             .open(move || Some(open.get()))
-            .on_open_change(move |ev: &nsh_base::PopoverEvent| {
-                if let nsh_base::PopoverEvent::OpenChange(next, _) = *ev {
-                    open.set(next);
+            .on_open_change(move |event: &nsh_base::MenuEvent| {
+                if let nsh_base::MenuEvent::OpenChange(next, _) = *event {
+                    // A context menu opens on its own request: the region keeps its presses.
+                    if !(next && context) {
+                        change(next);
+                    }
                 }
             })
-            .placement(Placement::Bottom)
+            .presentation(nsh_base::MenuPresentation::Popover)
             .align(align)
-            .offset(px(4.0))
-            .popup_style(move |st| {
-                st.p(px(t.space.s1))
-                    .rounded(px(t.radius.md))
-                    .bg(token_color(|c| c.background_raised))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_default))
-            });
+            .offset(px(t.space.s1))
+            .popup_style(surface)
+            .child(dynamic(move || cascade.rows(label.clone(), &entries)));
         let host = if context {
             // The region keeps its own presses and those of what it holds, so it is what the
             // popup is placed against and not its trigger, which would take them.
@@ -1128,23 +1244,26 @@ impl IntoElement for Menu {
                             for_focus: true,
                             ..KeyOptions::default()
                         },
-                        move |_| open.set(true),
+                        move |_| {
+                            cascade.enter_first();
+                            change(true);
+                        },
                     );
                 }
             });
-            view()
-                .child(
+            menu.trigger(
+                view().focusable(false).child(
                     view()
                         .element_ref(&region)
-                        .on_context_menu(move |_: &ContextMenuEvent| open.set(true))
+                        .on_context_menu(move |_: &ContextMenuEvent| change(true))
                         .child(self.trigger),
-                )
-                .child(pop.anchor(region).child(list_col))
+                ),
+            )
         } else {
-            view().child(pop.trigger(trigger(self.trigger)).child(list_col))
+            menu.trigger(trigger(self.trigger))
         };
 
-        apply_style(host, self.style).into_element()
+        apply_style(view().child(host), self.style).into_element()
     }
 }
 

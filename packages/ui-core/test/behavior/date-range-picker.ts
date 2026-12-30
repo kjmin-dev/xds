@@ -316,5 +316,38 @@ export function describeDateRangePicker(mount: Mount) {
         });
       });
     });
+
+    // behavior: DateRangePicker.keepsUnavailableDays
+    test("no range holds a day that is unavailable, at an end or between them", async () => {
+      await onDay(new Date(2026, 2, 10, 12), async () => {
+        await mount("unavailable-days");
+        const stay = dateField("Stay");
+        const field = stay.element();
+        const disabled = (names: string[]) =>
+          names.map((name) => rangeInDialog(name).element().getAttribute("aria-disabled"));
+        const rangeInDialog = (name: string) =>
+          page.getByRole("dialog").getByRole("gridcell", { name, exact: false });
+        await stay.click();
+        await expect.element(rangeInDialog("March 18, 2026")).toBeVisible();
+        expect(disabled(["March 17, 2026", "March 18, 2026", "March 19, 2026"])).toEqual([
+          null,
+          "true",
+          null,
+        ]);
+        await rangeDay("March 16, 2026").click();
+        await expect.element(page.getByText("End: –")).toBeVisible();
+        // The range ends before the day that is booked, and starts again from a day before it.
+        await expect
+          .poll(() =>
+            disabled(["March 12, 2026", "March 17, 2026", "March 18, 2026", "March 19, 2026"]),
+          )
+          .toEqual([null, null, "true", "true"]);
+        await rangeDay("March 20, 2026").click({ force: true });
+        await expect.element(page.getByRole("dialog")).toBeVisible();
+        expect(field.textContent).toContain("No days");
+        await rangeDay("March 17, 2026").click();
+        await expect.element(stay).toHaveTextContent("Mar 16 – 17, 2026");
+      });
+    });
   });
 }

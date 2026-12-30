@@ -7,6 +7,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use acme_tokens as tokens;
+use acme_tokens::{markdown_blocks, markdown_text};
 use nsh_core::AccessibilityActionDef;
 use nsh_core::element::StyleRefinement;
 use nsh_core::geometry::Axis;
@@ -16,6 +17,7 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, format_pin_digit_label, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::feedback::{SpinnerSize, spinner};
+use crate::components::markdown::{OpenLink, message_blocks};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{SheetOptions, sheet};
 use crate::defaults::defaults;
@@ -1155,6 +1157,7 @@ pub enum MessageFeedback {
 pub struct Message {
     role: MessageRole,
     content: Reactive<SharedString>,
+    markdown: bool,
     author: Option<SharedString>,
     timestamp: Option<SharedString>,
     streaming: Reactive<bool>,
@@ -1163,6 +1166,7 @@ pub struct Message {
     feedback: Option<MessageFeedback>,
     children: Vec<AnyElement>,
     on_branch_change: Option<Rc<dyn Fn(usize)>>,
+    on_link_press: Option<OpenLink>,
     on_copy: Option<Rc<dyn Fn()>>,
     on_regenerate: Option<Rc<dyn Fn()>>,
     on_feedback: Option<Rc<dyn Fn(MessageFeedback)>>,
@@ -1176,6 +1180,7 @@ impl Message {
         Self {
             role,
             content: content.into_reactive(),
+            markdown: false,
             author: None,
             timestamp: None,
             streaming: Reactive::Static(false),
@@ -1184,11 +1189,20 @@ impl Message {
             feedback: None,
             children: Vec::new(),
             on_branch_change: None,
+            on_link_press: None,
             on_copy: None,
             on_regenerate: None,
             on_feedback: None,
             style: StyleRefinement::default(),
         }
+    }
+
+    /// Draws the content as Markdown: headings, lists, quotes, code, tables, links and emphasis.
+    /// HTML in it stays text, a picture is a link to it, and only `http`, `https` and `mailto`
+    /// addresses open.
+    pub const fn markdown(mut self, markdown: bool) -> Self {
+        self.markdown = markdown;
+        self
     }
 
     pub fn author(mut self, author: impl Into<SharedString>) -> Self {
@@ -1232,6 +1246,13 @@ impl Message {
         self
     }
 
+    /// Opens a link of a message in Markdown. Without it the system does, as with a
+    /// [`Link`](crate::Link).
+    pub fn on_link_press(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_link_press = Some(Rc::new(handler));
+        self
+    }
+
     pub fn on_copy(mut self, handler: impl Fn() + 'static) -> Self {
         self.on_copy = Some(Rc::new(handler));
         self
@@ -1250,7 +1271,7 @@ impl Message {
 
 /// The mark at the end of a message that is still arriving. It pulses, and stays still where the
 /// user asked for less motion.
-fn streaming_cursor(color: AdaptiveColor) -> AnyElement {
+pub(crate) fn streaming_cursor(color: AdaptiveColor) -> AnyElement {
     let t = theme();
     dynamic(move || {
         let cursor = view()
@@ -1297,6 +1318,7 @@ impl IntoElement for Message {
 
         let author = self.author.unwrap_or(default_author);
         let content = self.content;
+        let markdown = self.markdown;
         let streaming = {
             let streaming = self.streaming;
             computed(move || streaming.get())
@@ -1306,7 +1328,11 @@ impl IntoElement for Message {
             let (name, content) = (author.clone(), content.clone());
             effect(move || {
                 if !streaming.get() && voice.newest.as_ref().is_none_or(|newest| newest()) {
-                    voice.say(&format!("{name}. {}", content.get()));
+                    let mut said = content.get();
+                    if markdown {
+                        said = markdown_text(&markdown_blocks(&said)).into();
+                    }
+                    voice.say(&format!("{name}. {said}"));
                 }
             });
         }
@@ -1356,20 +1382,28 @@ impl IntoElement for Message {
             .border_1()
             .border_color(token_color(|c| c.border_default))
             .child(header)
-            .child(
+            .child(if markdown {
+                let open = self.on_link_press.unwrap_or_else(|| {
+                    // Whether it opened is the platform's to show.
+                    Rc::new(|href: SharedString| drop(open_url(href.to_string())))
+                });
+                message_blocks(content, streaming, fg, open)
+            } else {
                 view()
                     .flex_row()
                     .items_end()
                     .gap(px(t.space.s0_5))
                     .child(
                         text(move || content.get())
+                            .select_text()
                             .flex_shrink(1.0)
                             .min_w(px(0.0))
                             .typography(t.typography.body)
                             .text_color(fg),
                     )
-                    .child(when(move || streaming.get(), move || streaming_cursor(fg))),
-            );
+                    .child(when(move || streaming.get(), move || streaming_cursor(fg)))
+                    .into_element()
+            });
 
         if !self.children.is_empty() {
             bubble = bubble.child(

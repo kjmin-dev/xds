@@ -1,5 +1,7 @@
 import {
+  Badge,
   Breadcrumb,
+  Button,
   Pagination,
   Sidebar,
   Splitter,
@@ -19,6 +21,11 @@ const PANELS: Record<string, string> = {
   perf: "One Rust implementation under both front ends",
 };
 
+const SERVICE_TONES: Record<string, "success" | "danger" | "neutral"> = {
+  Running: "success",
+  Failing: "danger",
+};
+
 export function Navigation() {
   const tab = signal("overview");
   const page = signal(2);
@@ -36,7 +43,7 @@ export function Navigation() {
       description={
         pointer()
           ? "Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, virtualized Table, and TreeView."
-          : "Tabs, Breadcrumb, Pagination, Steps, and virtualized Table."
+          : "Tabs, Breadcrumb, Pagination, Steps, Sidebar, and virtualized Table."
       }
     >
       <Tabs
@@ -66,21 +73,19 @@ export function Navigation() {
         value={step()}
         onChange={(event) => step.set(event.value)}
       />
-      {pointer() ? (
-        <Sidebar
-          label="Places"
-          sections={[
-            {
-              items: [
-                { value: "home", label: "Home", icon: "bookmark" },
-                { value: "design", label: "Design", icon: "palette" },
-              ],
-            },
-          ]}
-          value={place()}
-          onChange={(event) => place.set(event.value)}
-        />
-      ) : null}
+      <Sidebar
+        label="Places"
+        sections={[
+          {
+            items: [
+              { value: "home", label: "Home", icon: "bookmark" },
+              { value: "design", label: "Design", icon: "palette" },
+            ],
+          },
+        ]}
+        value={place()}
+        onChange={(event) => place.set(event.value)}
+      />
       {pointer() ? (
         <View style={{ height: 100 }}>
           <Splitter
@@ -120,6 +125,30 @@ export function Navigation() {
           ["Flutter", "Dart", "Touch", "pub.dev"],
           ["Native Shell", "Rust", "Pointer and touch", "crates.io"],
         ].map((cells) => ({ id: cells[0] ?? "", cells }))}
+      />
+      <Table
+        label="Services"
+        reorderableColumns
+        pressableRows
+        columns={[
+          { id: "name", label: "Service" },
+          { id: "state", label: "State", custom: true },
+          { id: "action", label: "Action", custom: true, minWidth: 120 },
+        ]}
+        rows={[
+          ["Gateway", "Running", ""],
+          ["Mail", "Stopped", ""],
+          ["Search", "Failing", ""],
+        ].map((cells) => ({ id: cells[0] ?? "", cells }))}
+        renderCell={(cell) =>
+          cell.column === "state" ? (
+            <Badge tone={SERVICE_TONES[cell.value] ?? "neutral"} dot>
+              {cell.value}
+            </Badge>
+          ) : (
+            <Button size="sm">Restart</Button>
+          )
+        }
       />
       {pointer() ? (
         <TreeView

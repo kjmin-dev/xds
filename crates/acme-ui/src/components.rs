@@ -1566,11 +1566,9 @@ impl Banner {
             crate::mode(cx),
             crate::contrast(cx),
         );
-        let (mark, role, live) = match appearance.base {
-            BannerTone::Info => ("i", Role::Status, accesskit::Live::Polite),
-            BannerTone::Success => ("✓", Role::Status, accesskit::Live::Polite),
-            BannerTone::Warning => ("!", Role::Alert, accesskit::Live::Assertive),
-            BannerTone::Danger => ("×", Role::Alert, accesskit::Live::Assertive),
+        let (role, live) = match appearance.base {
+            BannerTone::Info | BannerTone::Success => (Role::Status, accesskit::Live::Polite),
+            BannerTone::Warning | BannerTone::Danger => (Role::Alert, accesskit::Live::Assertive),
         };
         let accessible_name: SharedString = match &self.title {
             Some(title) => format!("{title}: {}", self.message).into(),
@@ -1615,19 +1613,12 @@ impl Banner {
                         .border(px(appearance.border_width))
                         .border_color(border)
                 })
-                .child(
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .size(px(t.pointer.icon_md))
-                        .rounded_full()
-                        .bg(appearance.accent)
-                        .text_color(appearance.background)
-                        .typography(t.typography.footnote)
-                        .child(mark),
-                )
+                .child(tone_mark(
+                    appearance.base,
+                    appearance.accent,
+                    appearance.background,
+                    t,
+                ))
                 .child(
                     div()
                         .flex_1()
@@ -1645,6 +1636,28 @@ impl Banner {
             live,
         )
     }
+}
+
+/// What a `Banner` and a `Toast` put before their message for its tone: `on` is the color of the
+/// surface it is on, which its sign lets through. Each tone has its own mark, so the tone does not
+/// depend on color. Assistive technology does not find it: the message says what happened.
+pub fn tone_mark(tone: BannerTone, fill: Hsla, on: Hsla, t: &tokens::Theme) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(t.pointer.icon_md))
+        .rounded_full()
+        .bg(fill)
+        .text_color(on)
+        .typography(t.typography.footnote)
+        .child(match tone {
+            BannerTone::Info => "i",
+            BannerTone::Success => "✓",
+            BannerTone::Warning => "!",
+            BannerTone::Danger => "×",
+        })
 }
 
 impl Styled for Banner {

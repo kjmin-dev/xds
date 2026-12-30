@@ -7,7 +7,7 @@
   import type { FileUploadBaseProps, UploadFile } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
 
-  export type { UploadFile } from "@acme/ui-core";
+  export type { UploadFile, UploadStatus } from "@acme/ui-core";
 
   export type FileUploadProps = FileUploadBaseProps &
     RootProps & {
@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-  import { fileText, upload, x } from "@acme/tokens/icons";
+  import { check, fileText, upload, x } from "@acme/tokens/icons";
   import {
     addedUploadFiles,
     classes,
@@ -36,6 +36,7 @@
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import ProgressBar from "./ProgressBar.svelte";
 
   // `files` stays in the rest, where whether it is given at all can be asked.
   let {
@@ -141,12 +142,30 @@
   {#if files.length > 0}
     <ul class={PARTS.list}>
       {#each files as file, index (`${file.name}-${file.size ?? "na"}-${index}`)}
-        <li class={PARTS.item}>
+        <li class={PARTS.item} data-status={file.status}>
           <Icon icon={fileText} size="sm" class={PARTS.itemIcon} />
-          <div class={PARTS.itemInfo}>
-            <span class={PARTS.itemName}>{file.name}</span>
-            {#if file.size !== undefined}
-              <span class={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+          <div class={PARTS.itemBody}>
+            <div class={PARTS.itemInfo}>
+              <span class={PARTS.itemName}>{file.name}</span>
+              {#if file.size !== undefined}
+                <span class={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+              {/if}
+              {#if file.status === "uploaded"}
+                <Icon
+                  icon={check}
+                  size="sm"
+                  label={labels().statusSuccess}
+                  class={PARTS.itemDone}
+                />
+              {/if}
+            </div>
+            {#if file.status === "uploading"}
+              <ProgressBar label={file.name} value={file.progress} />
+            {/if}
+            {#if file.status !== undefined}
+              <span class={PARTS.itemError} aria-live="polite"
+                >{file.status === "failed" ? (file.error ?? labels().statusError) : ""}</span
+              >
             {/if}
           </div>
           <button

@@ -26,7 +26,22 @@ internal fun MenuSection(open: Boolean, popoverOpen: Boolean) {
                     MenuItem.Action("Duplicate", onSelect = {}, icon = IconName.Copy),
                     MenuItem.Action("Pinned", onSelect = { pinned = !pinned }, icon = IconName.Pin, selected = pinned),
                     MenuItem.Separator,
-                    MenuItem.Action("Share", onSelect = {}, icon = IconName.Share2, enabled = false),
+                    MenuItem.Submenu(
+                        "Share",
+                        icon = IconName.Share2,
+                        items = listOf(
+                            MenuItem.Action("Copy the link", onSelect = {}),
+                            MenuItem.Separator,
+                            MenuItem.Submenu(
+                                "Send to",
+                                items = listOf(
+                                    MenuItem.Action("The team", onSelect = {}),
+                                    MenuItem.Action("Everyone", onSelect = {}),
+                                ),
+                            ),
+                        ),
+                    ),
+                    MenuItem.Action("Archive", onSelect = {}, icon = IconName.Folder, enabled = false),
                     MenuItem.Action("Delete", onSelect = {}, icon = IconName.Trash, danger = true),
                 ),
                 modifier = Modifier,

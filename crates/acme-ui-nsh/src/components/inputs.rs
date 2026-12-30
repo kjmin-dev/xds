@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::LiveRegion;
 use nsh_core::element::StyleRefinement;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::keymap::When;
@@ -13,12 +14,13 @@ use nsh_core::prelude::*;
 
 use crate::a11y::{Said, apply_style, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
+use crate::components::feedback::ProgressBar;
 use crate::components::media::{IconSize, icon};
 use crate::components::pickers::fold_search;
+use crate::components::tier3::Items;
 use crate::defaults::defaults;
 use crate::formats::{locale_tag, number, parse_number};
 use crate::labels::labels;
-use crate::rows::rows_of;
 use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
 /// Validation state for [`TextField`] and [`SearchField`].
@@ -1633,11 +1635,27 @@ impl IntoElement for Fieldset {
     }
 }
 
+/// Where the upload of an [`UploadFile`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PropEnum)]
+pub enum UploadStatus {
+    Uploading,
+    Uploaded,
+    Failed,
+}
+
 /// File metadata displayed in [`FileUpload`].
-#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct UploadFile {
     pub name: SharedString,
     pub size: u64,
+    /// Where its upload is, which the app says as it sends the file: a bar shows under the name
+    /// while it goes on, a check once it is there, and `error` where it failed. Without one the
+    /// file is only chosen.
+    pub status: Option<UploadStatus>,
+    /// How far its upload is, from 0 to 1. Without it the bar is one of unknown length.
+    pub progress: Option<f32>,
+    /// What went wrong with it, in place of the word for an error, while `status` is `failed`.
+    pub error: Option<SharedString>,
 }
 
 impl UploadFile {
@@ -1645,7 +1663,25 @@ impl UploadFile {
         Self {
             name: name.into(),
             size,
+            status: None,
+            progress: None,
+            error: None,
         }
+    }
+
+    pub const fn status(mut self, status: UploadStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+
+    pub const fn progress(mut self, progress: f32) -> Self {
+        self.progress = Some(progress);
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
     }
 }
 
@@ -1668,9 +1704,12 @@ pub fn format_file_size(bytes: u64) -> String {
 }
 
 /// File drop zone and file list with browse trigger and per-file remove button.
+///
+/// Give the files as a signal or a closure while they are being sent: made again for each step of
+/// an upload, the list would lose the focus that is in it.
 pub struct FileUpload {
     label: Option<SharedString>,
-    files: Vec<UploadFile>,
+    files: Items<UploadFile>,
     accept: Option<SharedString>,
     multiple: bool,
     max_files: Option<usize>,
@@ -1732,7 +1771,7 @@ impl FileUpload {
     pub fn new() -> Self {
         Self {
             label: None,
-            files: Vec::new(),
+            files: Items::from([]),
             accept: None,
             multiple: false,
             max_files: None,
@@ -1754,8 +1793,8 @@ impl FileUpload {
         self
     }
 
-    pub fn files(mut self, files: impl IntoIterator<Item = UploadFile>) -> Self {
-        self.files = files.into_iter().collect();
+    pub fn files(mut self, files: impl Into<Items<UploadFile>>) -> Self {
+        self.files = files.into();
         self
     }
 
@@ -1823,6 +1862,121 @@ impl FileUpload {
     }
 }
 
+/// The row of the file at `at`. It stays as its file goes on: what it says follows the file, and
+/// the control that removes it is made once, with the focus it may have.
+fn file_row(
+    files: Signal<Vec<UploadFile>>,
+    at: Position,
+    disabled: bool,
+    remove_label: SharedString,
+    remove: impl Fn() + 'static,
+) -> View {
+    let t = theme();
+    let l = labels();
+    let file = computed(move || files.with(|files| files.get(at.index()).cloned()));
+    let status = computed(move || file.with(|file| file.as_ref()?.status));
+    let name = computed(move || {
+        file.with(|file| file.as_ref().map(|file| file.name.clone()))
+            .unwrap_or_default()
+    });
+    let info = view()
+        .flex_row()
+        .items_center()
+        .gap(px(t.space.s2))
+        .child(
+            text(move || name.get())
+                .typography(t.typography.body)
+                .text_color(token_color(|c| c.text_primary)),
+        )
+        .child(
+            text(move || {
+                SharedString::from(format_file_size(
+                    file.with(|file| file.as_ref().map_or(0, |file| file.size)),
+                ))
+            })
+            .typography(t.typography.detail)
+            .text_color(token_color(|c| c.text_tertiary)),
+        )
+        .child(dynamic(move || {
+            (status.get() == Some(UploadStatus::Uploaded)).then(|| {
+                icon(tokens::Icon::Check)
+                    .icon_size(IconSize::Sm)
+                    .label(l.status_success.clone())
+                    .text_color(token_color(|c| c.status_success))
+            })
+        }));
+    let progress = computed(move || file.with(|file| file.as_ref()?.progress));
+    let failure = computed(move || file.with(|file| file.as_ref()?.error.clone()));
+    let under = dynamic(move || match status.get() {
+        Some(UploadStatus::Uploading) => Some(
+            ProgressBar::new(progress.get())
+                .label(name.get())
+                .into_element(),
+        ),
+        Some(UploadStatus::Failed) => Some(
+            text(failure.get().unwrap_or_else(|| l.status_error.clone()))
+                .typography(t.typography.detail)
+                .text_color(token_color(|c| c.status_danger))
+                .accessibility_live_region(|| LiveRegion::Polite)
+                .into_element(),
+        ),
+        Some(UploadStatus::Uploaded) | None => None,
+    });
+    view()
+        .flex_row()
+        .items_center()
+        .gap(px(t.space.s2))
+        .w_full()
+        .px(px(t.space.s3))
+        .py(px(t.space.s2))
+        .rounded(px(t.radius.sm))
+        .bg(token_color(|c| c.background_surface))
+        .border_1()
+        .border_color(token_color(|c| c.border_default))
+        .child(
+            icon(tokens::Icon::FileText)
+                .icon_size(IconSize::Sm)
+                .text_color(move || {
+                    if status.get() == Some(UploadStatus::Failed) {
+                        token_color(|c| c.status_danger)
+                    } else {
+                        token_color(|c| c.text_secondary)
+                    }
+                }),
+        )
+        .child(
+            view()
+                .flex_col()
+                .flex_1()
+                .gap(px(t.space.s1))
+                .child(info)
+                .child(under),
+        )
+        .child(
+            nsh_base::button()
+                .disabled(disabled)
+                .accessibility_label(move || {
+                    Some(SharedString::from(format_remove_label(
+                        remove_label.as_str(),
+                        name.get().as_str(),
+                    )))
+                })
+                // The mark stays small; the area a finger reaches is the target.
+                .hit_slop(EdgeInsets::all(px((sizes().target_min - sizes().icon_lg)
+                    .max(0.0)
+                    / 2.0)))
+                .size(px(sizes().icon_lg))
+                .items_center()
+                .justify_center()
+                .on_press(move |(): &()| remove())
+                .child(
+                    icon(tokens::Icon::X)
+                        .icon_size(IconSize::Sm)
+                        .text_color(token_color(|c| c.text_secondary)),
+                ),
+        )
+}
+
 impl Default for FileUpload {
     fn default() -> Self {
         Self::new()
@@ -1836,7 +1990,18 @@ impl IntoElement for FileUpload {
         let t = theme();
         let s = sizes();
         let l = labels();
-        let files = signal(self.files);
+        // What the app gives, and then what a pick or a removal makes of it.
+        let given = self.files;
+        let given = computed(move || given.get());
+        let files = signal(given.get_untracked());
+        effect(move || {
+            let given = given.get();
+            untracked(|| {
+                if files.with(|files| *files != given) {
+                    files.set(given);
+                }
+            });
+        });
         let on_change = self.on_files_change;
         let disabled = self.disabled;
         let browse = self.browse_label.unwrap_or(l.browse_files);
@@ -1951,87 +2116,40 @@ impl IntoElement for FileUpload {
         };
 
         let row_h = s.list_row;
-        let file_rows = rows_of(
+        // How high the rows are together, once they are drawn: one whose file is being sent, or was
+        // not, has a line more.
+        let tall = signal(None::<f32>);
+        let file_rows = list(
             move || files.with(Vec::len),
-            move |pos: Position| {
-                let Some(file_val) = files.with(|cur| cur.get(pos.index()).cloned()) else {
-                    return view().into_element();
+            move |at: Position| {
+                let on_removed = on_change.clone();
+                let remove = move || {
+                    if disabled {
+                        return;
+                    }
+                    let mut left = files.get_untracked();
+                    let removed = untracked(|| at.index());
+                    if removed < left.len() {
+                        left.remove(removed);
+                    }
+                    files.set(left.clone());
+                    if let Some(on_change) = &on_removed {
+                        on_change(left);
+                    }
                 };
-                let rm_name = file_val.name.clone();
-                let on_rm = on_change.clone();
-                let rm_lbl = format_remove_label(remove_tpl.as_str(), file_val.name.as_str());
-                view()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .w_full()
-                    .h(px(row_h))
-                    .px(px(t.space.s3))
-                    .py(px(t.space.s2))
-                    .rounded(px(t.radius.sm))
-                    .bg(token_color(|c| c.background_surface))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_default))
-                    .child(
-                        view()
-                            .flex_row()
-                            .items_center()
-                            .gap(px(t.space.s2))
-                            .child(
-                                icon(tokens::Icon::FileText)
-                                    .icon_size(IconSize::Sm)
-                                    .text_color(token_color(|c| c.text_secondary)),
-                            )
-                            .child(
-                                text(file_val.name)
-                                    .typography(t.typography.body)
-                                    .text_color(token_color(|c| c.text_primary)),
-                            )
-                            .child(
-                                text(SharedString::from(format_file_size(file_val.size)))
-                                    .typography(t.typography.detail)
-                                    .text_color(token_color(|c| c.text_tertiary)),
-                            ),
-                    )
-                    .child(
-                        nsh_base::button()
-                            .disabled(disabled)
-                            .accessibility_label(Some(SharedString::from(rm_lbl)))
-                            // The mark stays small; the area a finger reaches is the target.
-                            .hit_slop(EdgeInsets::all(px((sizes().target_min - sizes().icon_lg)
-                                .max(0.0)
-                                / 2.0)))
-                            .size(px(sizes().icon_lg))
-                            .items_center()
-                            .justify_center()
-                            .on_press(move |(): &()| {
-                                if !disabled {
-                                    let updated = files.with_untracked(|cur| {
-                                        cur.iter()
-                                            .filter(|f| f.name != rm_name)
-                                            .cloned()
-                                            .collect::<Vec<_>>()
-                                    });
-                                    files.set(updated.clone());
-                                    if let Some(cb) = &on_rm {
-                                        cb(updated);
-                                    }
-                                }
-                            })
-                            .child(
-                                icon(tokens::Icon::X)
-                                    .icon_size(IconSize::Sm)
-                                    .text_color(token_color(|c| c.text_secondary)),
-                            ),
-                    )
+                file_row(files, at, disabled, remove_tpl.clone(), remove)
+                    .min_h(px(row_h))
                     .into_element()
             },
         )
         .estimated_item_size(px(row_h))
+        .on_content_size_change(move |size: &Size<Points>| tall.set(Some(size.height.0)))
         .w_full()
         .h(move || {
-            let count = files.with(Vec::len);
-            px(((count as f32) * row_h).min(360.0))
+            let rows = tall
+                .get()
+                .unwrap_or_else(|| files.with(Vec::len) as f32 * row_h);
+            px(rows.min(360.0))
         })
         .style_when(move || files.with(Vec::is_empty), |st| st.hidden());
 

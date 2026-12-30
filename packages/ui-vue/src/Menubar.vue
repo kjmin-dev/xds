@@ -1,18 +1,18 @@
 <script setup lang="ts">
 // The menus of an application, side by side. The bar is one stop of the Tab key; the arrow keys
 // move across the names and, in an open menu, to the neighboring one. While a menu is open the
-// pointer opens the one whose name it is over.
+// pointer opens the one whose name it is over. An item with `items` opens them in a menu beside its
+// row.
 import { space } from "@acme/tokens";
 import {
-  createItemPropsCache,
   clickMenubarName,
   enterMenubarName,
+  highlightedSubmenuRow,
   leaveEscapeToFields,
   MENUBAR_PARTS,
   type MenubarBaseProps,
-  type MenubarItem,
   type MenubarMenu,
-  menubarItemClass,
+  menubarMenuId,
   menubarTabStop,
   moveMenubarMenu,
   moveMenubarName,
@@ -24,6 +24,8 @@ import {
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, ref, useId, useTemplateRef } from "vue";
+import { useDirection } from "./direction.ts";
+import MenubarRows from "./MenubarRows.vue";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { TriggerScope } from "./trigger.ts";
@@ -38,10 +40,13 @@ const emit = defineEmits<{
 }>();
 
 const id = useId();
+const root = useTemplateRef<HTMLDivElement>("root");
+const dir = useDirection(root);
 const service = useMachine(
   menu.machine,
   computed((): menu.Props => ({
     id,
+    dir: dir.value,
     positioning: {
       placement: "bottom-start",
       gutter: readCssPx(null, "--acme-space-1", space[1]),
@@ -80,17 +85,16 @@ const nameProps = (each: MenubarMenu) => {
 };
 const content = computed(() =>
   mergeProps(api.value.getContentProps(), {
+    "aria-activedescendant": highlightedSubmenuRow(id, opened.value, api.value.highlightedValue),
     // This handler runs before Zag's.
-    onKeydown: (event: KeyboardEvent) => moveMenubarMenu(event, api.value, menus),
+    onKeydown: (event: KeyboardEvent) => moveMenubarMenu(event, api.value, menus, id),
   }),
 );
-const keep = createItemPropsCache();
-const itemProps = (of: MenubarMenu, item: MenubarItem) =>
-  keep(`${of.id}:${item.id}`, api.value.getItemProps({ value: item.id, disabled: item.disabled }));
+const bar = computed(() => ({ id, menus, service }));
 </script>
 
 <template>
-  <div role="menubar" :aria-label="label" :class="rootPart('Menubar')">
+  <div ref="root" role="menubar" :aria-label="label" :class="rootPart('Menubar')">
     <button
       v-for="each in menus"
       :key="each.id"
@@ -109,19 +113,14 @@ const itemProps = (of: MenubarMenu, item: MenubarItem) =>
           <!-- Shown through its exit animation; Zag would hide it as it closes. -->
           <div v-bind="content" ref="popup" :hidden="false" :class="MENUBAR_PARTS.popup">
             <div v-bind="api.getListProps()" :class="MENUBAR_PARTS.list">
-              <template v-for="item in opened.items" :key="`${opened.id}:${item.id}`">
-                <div
-                  v-if="item.separator"
-                  v-bind="api.getSeparatorProps()"
-                  :class="MENUBAR_PARTS.separator"
-                />
-                <div v-else v-bind="itemProps(opened, item)" :class="menubarItemClass(item.danger)">
-                  <span :class="MENUBAR_PARTS.itemLabel">{{ item.label }}</span>
-                  <kbd v-if="item.shortcut" :class="MENUBAR_PARTS.shortcut">{{
-                    item.shortcut
-                  }}</kbd>
-                </div>
-              </template>
+              <!-- The rows of another menu are others, whatever their ids. -->
+              <MenubarRows
+                :id="menubarMenuId(id, opened)"
+                :key="opened.id"
+                :items="opened.items"
+                :service="service"
+                :bar="bar"
+              />
             </div>
           </div>
         </div>

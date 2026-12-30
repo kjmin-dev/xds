@@ -24,6 +24,7 @@ class _ToastQueueSpecimenState extends State<ToastQueueSpecimen> {
             QueuedToast(
               id: archived++,
               message: 'The $report report is archived.',
+              tone: ToastTone.success,
             ),
           );
         }

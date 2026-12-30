@@ -1,0 +1,1 @@
+- **Toast and ToastQueue** — `tone` says what a toast reports: `info`, `success`, `warning` and `danger` each put a mark of their own before the message, in the shapes of a Banner's. Without one a toast looks as before. An app can set the tone of the toasts that name none, as it does for a Banner; a ToastQueue's are `neutral`.

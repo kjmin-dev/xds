@@ -8,6 +8,14 @@ const MENUS: readonly MenubarMenu[] = [
     items: [
       { id: "new", label: "New project", shortcut: "⌘N" },
       { id: "open", label: "Open…", shortcut: "⌘O" },
+      {
+        id: "recent",
+        label: "Open recent",
+        items: [
+          { id: "weekly-report", label: "Weekly report" },
+          { id: "roadmap", label: "Roadmap" },
+        ],
+      },
       { id: "export", label: "Export", disabled: true },
       { id: "file-rule", label: "", separator: true },
       { id: "delete", label: "Delete", danger: true },

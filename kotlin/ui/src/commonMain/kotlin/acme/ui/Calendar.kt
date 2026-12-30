@@ -27,6 +27,9 @@ import kotlinx.datetime.LocalDate
  * @param enabled False shows the calendar and prevents navigation or selection.
  * @param previousLabel Names the previous-month button for assistive technology.
  * @param nextLabel Names the next-month button for assistive technology.
+ * @param isDateUnavailable Whether a day cannot be chosen, though it is between `min` and `max`: one
+ *   that is booked, or a day of the weekend. It is shown as the days outside them are, and the keys
+ *   move over it.
  */
 @Composable
 fun Calendar(
@@ -39,6 +42,7 @@ fun Calendar(
     enabled: Boolean = true,
     previousLabel: String = LocalLabels.current.previousMonth,
     nextLabel: String = LocalLabels.current.nextMonth,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
 ) {
     val colors = LocalColors.current
     val locale = remember { calendarLocale() }
@@ -63,6 +67,7 @@ fun Calendar(
             nextLabel = nextLabel,
             byKeyboard = false,
             marks = { DayMarks.chosen(it == value) },
+            choosable = { isDateUnavailable?.invoke(it) != true },
             onChoose = { day, _ ->
                 if (enabled) onValueChange(day)
                 null

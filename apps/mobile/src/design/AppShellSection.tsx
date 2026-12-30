@@ -3,9 +3,9 @@ import {
   AppShell,
   Button,
   Icon,
-  ListRow,
   NavigationRail,
   SegmentedControl,
+  Sidebar,
   Stack,
   TabBar,
   Text,
@@ -41,6 +41,16 @@ const PLACES = [
   },
 ];
 
+const SECTIONS = [
+  {
+    items: [
+      { value: "home", label: "Home", icon: house },
+      { value: "search", label: "Search", icon: search },
+      { value: "settings", label: "Settings", icon: settings },
+    ],
+  },
+];
+
 /** A shell whose navigation changes with its size class. What is typed in it stays. */
 export function AppShellSection() {
   const [size, setSize] = useState<Size>("auto");
@@ -67,18 +77,7 @@ export function AppShellSection() {
         navigationRail={
           <NavigationRail label="Places" items={PLACES} value={place} onChange={setPlace} />
         }
-        sidebar={
-          <Stack layout="vertical" gap="xs">
-            {PLACES.map(({ key, label }) => (
-              <ListRow
-                key={key}
-                title={label}
-                selected={key === place}
-                onPress={() => setPlace(key)}
-              />
-            ))}
-          </Stack>
-        }
+        sidebar={<Sidebar label="Places" sections={SECTIONS} value={place} onChange={setPlace} />}
         drawerOpen={open}
         onDrawerOpenChange={setOpen}
         drawer={

@@ -4,7 +4,7 @@ import { foldText } from "./foldText.ts";
 // can exercise filtering, grouping, column visibility, and row expansion directly.
 
 export type TableColumnSpec = {
-  /** Names the column, for `sort`, `filters`, `hiddenColumns`, `groupBy`, and `onCellEdit`. */
+  /** Names the column, for `sort`, `filters`, `hiddenColumns`, `columnOrder`, `groupBy`, and `onCellEdit`. */
   key: string;
   /** The column's header. */
   label: string;
@@ -18,6 +18,14 @@ export type TableColumnSpec = {
   editable?: boolean;
   /** `false` for a column that cannot be hidden through `columnToggle`. */
   hideable?: boolean;
+  /**
+   * The app draws its cells, through the table's `renderCell`. The rows still give their text,
+   * which the table filters, names a row by and sizes the column for. The table does not edit
+   * such a cell.
+   */
+  custom?: boolean;
+  /** The least the column takes, where its texts say too little of what `renderCell` draws. */
+  minWidth?: number;
 };
 
 /** A row of a Table: its values, one for each column, in the columns' order. */
@@ -30,6 +38,9 @@ export type TableRowSpec = {
 
 /** A per-column filter query. */
 export type TableFilterSpec = { column: string; value: string };
+
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+export type TableCellSpec = { rowId: string; column: string; value: string };
 
 /** Emitted when an inline cell edit is committed. */
 export type TableCellEditSpec = { rowId: string; column: string; value: string };
@@ -44,24 +55,73 @@ export type TableRowGroup<R extends TableRowSpec = TableRowSpec> = {
   rows: R[];
 };
 
-/** Returns the columns not hidden by `hiddenColumns`, preserving their original index. */
+/** Whether the table edits the cells of a column: never those the app draws. */
+export function editsColumn(column: TableColumnSpec, table: boolean): boolean {
+  return !column.custom && (column.editable ?? table);
+}
+
+/**
+ * The column whose cells are the button of a row that can be pressed: the first the table does
+ * not edit, and one of text before one the app draws, which may hold a control of its own.
+ * Without such a column a row cannot be pressed.
+ */
+export function pressColumn(
+  columns: readonly IndexedColumn[],
+  editable: boolean,
+): string | undefined {
+  const free = columns.filter(({ column }) => !editsColumn(column, editable));
+  return (free.find(({ column }) => !column.custom) ?? free[0])?.column.key;
+}
+
+/** The columns in the order a person gave them, those that `order` does not name after the rest. */
+function orderedTableColumns<T extends TableColumnSpec>(
+  columns: readonly T[],
+  order: readonly string[] | undefined,
+): IndexedColumn<T>[] {
+  const all = columns.map((column, index) => ({ column, index }));
+  if (!order || order.length === 0) return all;
+  const places = new Map(order.map((key, place) => [key, place]));
+  const place = ({ column }: IndexedColumn<T>) => places.get(column.key) ?? order.length;
+  // A sort keeps those of one place, which are the columns without one, as they were.
+  return all.sort((a, b) => place(a) - place(b));
+}
+
+/**
+ * Returns the columns not hidden by `hiddenColumns`, in the order of `columnOrder`, each with its
+ * index in `columns`, which is that of its cell in a row.
+ */
 export function visibleTableColumns<T extends TableColumnSpec>(
   columns: readonly T[],
   hiddenColumns: readonly string[] | undefined,
+  columnOrder?: readonly string[],
 ): IndexedColumn<T>[] {
-  if (!hiddenColumns || hiddenColumns.length === 0) {
-    return columns.map((column, index) => ({ column, index }));
-  }
+  const ordered = orderedTableColumns(columns, columnOrder);
+  if (!hiddenColumns || hiddenColumns.length === 0) return ordered;
   const hidden = new Set(hiddenColumns);
-  const result: IndexedColumn<T>[] = [];
-  for (let index = 0; index < columns.length; index++) {
-    const column = columns[index];
-    if (!column) continue;
-    if (!hidden.has(column.key)) {
-      result.push({ column, index });
-    }
-  }
-  return result;
+  return ordered.filter(({ column }) => !hidden.has(column.key));
+}
+
+/**
+ * The keys of all columns once the visible one at the place `from` has moved to the place `to`
+ * among the visible ones. A hidden column keeps its place.
+ */
+export function moveTableColumn(
+  columns: readonly TableColumnSpec[],
+  hiddenColumns: readonly string[] | undefined,
+  columnOrder: readonly string[] | undefined,
+  from: number,
+  to: number,
+): string[] {
+  const keys = visibleTableColumns(columns, hiddenColumns, columnOrder).map(
+    ({ column }) => column.key,
+  );
+  const visible = new Set(keys);
+  const [moved] = keys.splice(from, 1);
+  if (moved !== undefined) keys.splice(to, 0, moved);
+  let next = 0;
+  return orderedTableColumns(columns, columnOrder).map(({ column }) =>
+    visible.has(column.key) ? (keys[next++] ?? column.key) : column.key,
+  );
 }
 
 /** The rows whose cells hold what is typed over their columns, compared as a Combobox's options are. */

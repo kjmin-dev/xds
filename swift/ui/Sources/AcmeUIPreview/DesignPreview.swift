@@ -22,6 +22,7 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case pinInput = "pin-input"
     case progressRing = "progress-ring"
     case rating
+    case sidebar
     case sizes
     case steps = "steps"
     case tier1
@@ -170,6 +171,7 @@ public struct DesignPreview: View {
                 ContainersSection()
                 NavigationSection()
                 NavigationRailSection()
+                SidebarSection()
                 OverlaysSection()
                 ExtendedComponentsSection()
                 Tier1Section()
@@ -207,6 +209,7 @@ public struct DesignPreview: View {
         case .containers: ContainersSection()
         case .navigation: NavigationSection()
         case .navigationRail: NavigationRailSection()
+        case .sidebar: SidebarSection()
         case .overlays: OverlaysSection()
         case .extended: ExtendedComponentsSection()
         case .tier1: Tier1Section()
@@ -250,16 +253,7 @@ public struct DesignPreview: View {
             )
             .environment(\.acmeInlineOverlays, true)
         case .menu:
-            AcmeBottomSheetOverlay(title: "Actions", onDismiss: {}) {
-                AcmeMenuList(
-                    items: [
-                        MenuItem(label: "Edit", icon: .pencil) {},
-                        MenuItem(label: "Duplicate", icon: .copy) {},
-                        MenuItem(label: "Delete", icon: .trash, role: .danger) {},
-                    ],
-                    onSelect: {}
-                )
-            }
+            AcmeMenuSheet(label: "Actions", items: OverlaysSection.menuItems, onClose: {})
         case .popover:
             AcmeBottomSheetOverlay(title: "Details", onDismiss: {}) {
                 AcmeText(

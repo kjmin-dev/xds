@@ -60,6 +60,7 @@ export function CardSection() {
           <AvatarStack people={PEOPLE} max={2} size="lg" label="Six people are editing" />
         </View>
         <ProgressBar value={0.6} label="Upload" />
+        <ProgressBar label="Search" />
       </Card>
       <Card
         title="With a picture"

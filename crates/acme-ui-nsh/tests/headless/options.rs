@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use acme_ui_nsh::{
-    AppShell, AppShellSizeClass, CommandPalette, CommandPaletteItem, CommandPaletteShortcut,
+    AppShell, AppShellSizeClass, Badge, CommandPalette, CommandPaletteItem, CommandPaletteShortcut,
     CopyButton, DateTimePickerSize, Menubar, NumberField, QueuedToast, ScrollArea, SizeClass,
-    Slider, Splitter, SplitterPanel, Spoiler, Steps, SwipeableRow, TagInput, ToastQueue, Toolbar,
-    ToolbarOrientation,
+    Slider, Splitter, SplitterPanel, Spoiler, Steps, SwipeableRow, TableFilter, TagInput,
+    ToastQueue, Toolbar, ToolbarOrientation,
 };
 use nsh_core::Command;
 use nsh_core::geometry::Axis;
@@ -664,7 +664,7 @@ fn scroller(app: &Headless, horizontal: bool) -> Option<String> {
 }
 
 /// The view that scrolls sideways.
-fn across(app: &Headless) -> Option<String> {
+pub(super) fn across(app: &Headless) -> Option<String> {
     scroller(app, true)
 }
 
@@ -1208,6 +1208,136 @@ fn a_rebuilt_table_keeps_the_next_open_cell_and_focus() {
     assert_eq!(named(&app, "Edit cell: Name"), (1, 1));
     assert_eq!(app.screen().input_text("text:Alpha"), Ok(Some("Alpha")));
     assert!(app.screen().shows("Beta"));
+}
+
+/// Services whose state and action the app draws, and what was pressed in them.
+fn services(
+    device: Device,
+    expandable: bool,
+    columns: fn() -> Vec<TableColumn>,
+) -> (Headless, Arc<Mutex<Vec<String>>>) {
+    let said = Arc::new(Mutex::new(Vec::new()));
+    let told = said.clone();
+    let app = mount_on(device, move || {
+        let tell = |told: &Arc<Mutex<Vec<String>>>| {
+            let told = told.clone();
+            move |what: String| told.lock().expect("said").push(what)
+        };
+        let (row, stop, select) = (tell(&told), tell(&told), tell(&told));
+        let stop = std::rc::Rc::new(stop);
+        Table::new(
+            columns(),
+            [
+                TableRow::new("api", ["Gateway", "Running", ""]).details("Two regions."),
+                TableRow::new("mail", ["Mail", "Stopped", ""]),
+            ],
+        )
+        .label("Services")
+        .selectable(true)
+        .expandable(expandable)
+        .on_selected_rows_change(move |ids| select(format!("select {}", ids.join(" "))))
+        .on_row_press(move |id| row(format!("row {id}")))
+        .render_cell(move |cell| {
+            let stop = stop.clone();
+            if cell.column == "state" {
+                Badge::new(format!("{} is {}", cell.row_id, cell.value)).into_element()
+            } else {
+                button(format!("Stop {}", cell.row_id))
+                    .on_press(move || stop(format!("stop {}", cell.row_id)))
+                    .into_element()
+            }
+        })
+        .into_element()
+    });
+    (app, said)
+}
+
+fn service_columns() -> Vec<TableColumn> {
+    vec![
+        TableColumn::new("name", "Service"),
+        TableColumn::new("state", "State").custom(true),
+        TableColumn::new("action", "Action")
+            .custom(true)
+            .min_width(180.0),
+    ]
+}
+
+#[test]
+fn the_app_draws_the_cells_of_a_custom_column() {
+    // behavior: Table.drawsCustomCells
+    let _guard = serial();
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let app = mount_on(device, || {
+            Table::new(
+                service_columns(),
+                [
+                    TableRow::new("api", ["Gateway", "Running", ""]),
+                    TableRow::new("mail", ["Mail", "Stopped", ""]),
+                ],
+            )
+            .editable(true)
+            .filters([TableFilter {
+                column: "state".into(),
+                value: "runn".into(),
+            }])
+            .render_cell(|cell| Badge::new(format!("{} of {}", cell.column, cell.row_id)))
+            .into_element()
+        });
+        let shown = |text: &str| app.screen().count(&format!("text:{text}")).expect(text) > 0;
+        assert!(
+            shown("state of api") && shown("action of api"),
+            "{device:?}"
+        );
+        assert!(!shown("Running"), "the app draws it: {device:?}");
+        assert!(
+            !shown("state of mail"),
+            "the text of a cell is what a filter reads: {device:?}"
+        );
+        // Only the column of text is the table's to edit.
+        assert_eq!(named(&app, "Edit cell: Service"), (0, 1), "{device:?}");
+        assert_eq!(named(&app, "Edit cell: State"), (0, 0), "{device:?}");
+    }
+}
+
+#[test]
+fn a_row_is_pressed_anywhere_but_on_what_its_cells_hold() {
+    // behavior: Table.pressesRows
+    let _guard = serial();
+    // The rows of a table that expands are drawn whole, and those of one that does not in a list.
+    for (device, expandable) in [Device::Desktop, PHONES[0], PHONES[1]]
+        .into_iter()
+        .flat_map(|device| [(device, true), (device, false)])
+    {
+        let (mut app, told) = services(device, expandable, service_columns);
+        let said = || std::mem::take(&mut *told.lock().expect("said"));
+        let context = format!("{device:?}, expandable({expandable})");
+        app.press("text:api is Running").expect("press the row");
+        assert_eq!(said(), ["row api"], "{context}");
+        app.press("label:Mail")
+            .expect("press the button of the row");
+        assert_eq!(said(), ["row mail"], "{context}");
+        app.press("text:Stop api")
+            .expect("press what the app draws");
+        assert_eq!(said(), ["stop api"], "{context}");
+        app.press("label:Select row Mail").expect("choose the row");
+        assert_eq!(said(), ["select mail"], "{context}");
+        if expandable {
+            app.press("label:Expand row").expect("expand the row");
+            assert!(said().is_empty(), "{context}");
+        }
+    }
+}
+
+#[test]
+fn a_row_whose_every_cell_is_edited_cannot_be_pressed() {
+    let _guard = serial();
+    let (mut app, told) = services(Device::Desktop, true, || {
+        vec![TableColumn::new("name", "Service").editable(true)]
+    });
+    app.press("label:Edit cell: Service >> nth=0")
+        .expect("open the cell");
+    assert_eq!(named(&app, "Edit cell: Service").0, 1);
+    assert!(told.lock().expect("said").is_empty());
 }
 
 #[test]

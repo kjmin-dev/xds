@@ -1550,6 +1550,9 @@ impl IntoElement for Combobox {
     }
 }
 
+/// Something that is so of some days: that they can be chosen, or that they cannot.
+type DayRule = Rc<dyn Fn(NaiveDate) -> bool>;
+
 /// `day` held inside `min`..`max`, where they are given.
 fn clamp(day: NaiveDate, min: Option<NaiveDate>, max: Option<NaiveDate>) -> NaiveDate {
     let day = min.map_or(day, |min| day.max(min));
@@ -1669,7 +1672,7 @@ struct MonthCalendar {
     max: Option<NaiveDate>,
     disabled: bool,
     /// Whether a day between `min` and `max` can be chosen. What it reads is followed.
-    allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
+    allows: Option<DayRule>,
     previous_label: SharedString,
     next_label: SharedString,
     in_sheet: bool,
@@ -1937,6 +1940,7 @@ pub struct DatePicker {
     value: Option<NaiveDate>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     placeholder: Option<SharedString>,
     description: Option<SharedString>,
     error: Option<SharedString>,
@@ -1948,7 +1952,7 @@ pub struct DatePicker {
     said: Option<Said>,
     chosen: Option<Signal<Option<NaiveDate>>>,
     opens_on: Option<Signal<Option<NaiveDate>>>,
-    allows: Option<Rc<dyn Fn(NaiveDate) -> bool>>,
+    allows: Option<DayRule>,
     clearable: bool,
     on_clear: Option<Rc<dyn Fn()>>,
     clear: Option<Clear>,
@@ -1962,6 +1966,7 @@ impl DatePicker {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             placeholder: None,
             description: None,
             error: None,
@@ -1998,6 +2003,13 @@ impl DatePicker {
 
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys pass over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -2104,7 +2116,13 @@ impl IntoElement for DatePicker {
         let t = theme();
         let lbls = labels();
         let picked = self.chosen.unwrap_or_else(|| signal(self.value));
-        let allows = self.allows;
+        let allows = {
+            let (allows, is_unavailable) = (self.allows, self.is_date_unavailable);
+            Rc::new(move |day| {
+                allows.as_ref().is_none_or(|allows| allows(day))
+                    && !is_unavailable.as_ref().is_some_and(|is| is(day))
+            }) as DayRule
+        };
         let open = signal(false);
         let placeholder = self
             .placeholder
@@ -2181,7 +2199,7 @@ impl IntoElement for DatePicker {
                 min,
                 max,
                 disabled,
-                allows: allows.clone(),
+                allows: Some(allows.clone()),
                 previous_label: prev_lbl.clone(),
                 next_label: next_lbl.clone(),
                 in_sheet,
@@ -2264,6 +2282,7 @@ pub struct DateRangePicker {
     value: Option<DateRange>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     min_length: Option<u32>,
     max_length: Option<u32>,
     placeholder: Option<SharedString>,
@@ -2334,6 +2353,25 @@ fn is_long_enough(
         && max_length.is_none_or(|most| days <= i64::from(most))
 }
 
+/// How far after its start a range without a length or a last day is looked through for a day that
+/// is unavailable: ten years, which no stay reaches.
+const DAYS_LOOKED_THROUGH: i64 = 3653;
+
+/// The first day after `start` that is unavailable, which a range from there ends before.
+fn barrier(
+    start: NaiveDate,
+    max: Option<NaiveDate>,
+    max_length: Option<u32>,
+    is_unavailable: Option<&DayRule>,
+) -> Option<NaiveDate> {
+    let is_unavailable = is_unavailable?;
+    let days = max_length.map_or(DAYS_LOOKED_THROUGH, i64::from);
+    (1..=days)
+        .map_while(|day| start.checked_add_signed(TimeDelta::days(day)))
+        .take_while(|day| max.is_none_or(|max| *day <= max))
+        .find(|day| is_unavailable(*day))
+}
+
 impl DateRangePicker {
     pub fn new() -> Self {
         Self {
@@ -2341,6 +2379,7 @@ impl DateRangePicker {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             min_length: None,
             max_length: None,
             placeholder: None,
@@ -2376,6 +2415,14 @@ impl DateRangePicker {
 
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and no range
+    /// holds one: with a start chosen, the days after the next such day cannot be its end.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -2486,19 +2533,33 @@ impl DateRangePicker {
         let start_label = self.start_label.unwrap_or(l.start);
         let end_label = self.end_label.unwrap_or(l.end);
 
-        // Whether `date` can be pressed: inside `min..max`, and while an end is being chosen,
-        // an end that makes the range as long as `min_length..max_length` asks.
-        let pressable = move |date: NaiveDate| {
-            if min.is_some_and(|lo| date < lo) || max.is_some_and(|hi| date > hi) {
+        let is_unavailable = self.is_date_unavailable;
+        // Looked for once for a start, and not by every day of every month that is drawn.
+        let barrier = {
+            let is_unavailable = is_unavailable.clone();
+            computed(move || match (start.get(), end.get()) {
+                (Some(from), None) => barrier(from, max, max_length, is_unavailable.as_ref()),
+                _ => None,
+            })
+        };
+        // Whether `date` can be pressed: inside `min..max` and not unavailable, and while an end is
+        // being chosen, an end that makes the range as long as `min_length..max_length` asks, with
+        // no day in it that is unavailable.
+        let pressable: DayRule = Rc::new(move |date| {
+            if min.is_some_and(|lo| date < lo)
+                || max.is_some_and(|hi| date > hi)
+                || is_unavailable.as_ref().is_some_and(|is| is(date))
+            {
                 return false;
             }
             match (start.get(), end.get()) {
                 (Some(from), None) if date >= from => {
                     is_long_enough(from, date, min_length, max_length)
+                        && barrier.get().is_none_or(|barrier| date < barrier)
                 }
                 _ => true,
             }
-        };
+        });
         let press = move |date: NaiveDate| match (start.get_untracked(), end.get_untracked()) {
             // The second press is the end, unless it is before the start: then it starts
             // the range again.
@@ -2531,6 +2592,7 @@ impl DateRangePicker {
         let (day_tag, starts, ends) = (tag.clone(), start_label.clone(), end_label.clone());
         let day = move |date: NaiveDate| {
             let press = press.clone();
+            let [disabled, presses, dimmed] = [(); 3].map(|()| pressable.clone());
             let name = long_date(date, &day_tag);
             let (starts, ends) = (starts.clone(), ends.clone());
             // The two ends say which they are.
@@ -2547,7 +2609,7 @@ impl DateRangePicker {
             let is_end = move || start.get() == Some(date) || end.get() == Some(date);
             let between = move || matches!((start.get(), end.get()), (Some(from), Some(to)) if from < date && date < to);
             nsh_base::button()
-                .disabled(move || !pressable(date))
+                .disabled(move || !disabled(date))
                 .selected(move || is_end() || between())
                 .accessibility_label(said)
                 .size(px(cell))
@@ -2565,7 +2627,7 @@ impl DateRangePicker {
                 })
                 .active(|st| st.bg(token_color(|c| c.date_picker_day_background_pressed)))
                 .on_press(move |(): &()| {
-                    if untracked(|| pressable(date)) {
+                    if untracked(|| presses(date)) {
                         press(date);
                     }
                 })
@@ -2573,7 +2635,7 @@ impl DateRangePicker {
                     text(SharedString::from(date.day().to_string()))
                         .typography(t.typography.body)
                         .text_color(move || {
-                            if !pressable(date) {
+                            if !dimmed(date) {
                                 token_color(|c| c.date_picker_disabled_text)
                             } else if is_end() {
                                 token_color(|c| c.date_picker_selected_text)
@@ -2774,6 +2836,17 @@ impl IntoElement for DateRangePicker {
         let start_label = self.start_label.unwrap_or(l.start);
         let end_label = self.end_label.unwrap_or(l.end);
 
+        let is_unavailable = self.is_date_unavailable;
+        let max = self.max;
+        // The day the end is before, for the start there is.
+        let barrier = {
+            let is_unavailable = is_unavailable.clone();
+            computed(move || {
+                let start = start_val.get()?;
+                barrier(start, max, max_length, is_unavailable.as_ref())
+            })
+        };
+
         let mut start_picker = DatePicker::new()
             .said(end_of(&start_label))
             .label(start_label)
@@ -2784,7 +2857,8 @@ impl IntoElement for DateRangePicker {
                 let (Some(start), Some(end)) = (d, end_val.get_untracked()) else {
                     return;
                 };
-                if start <= end && is_long_enough(start, end, min_length, max_length) {
+                let whole = barrier.get_untracked().is_none_or(|barrier| end < barrier);
+                if start <= end && whole && is_long_enough(start, end, min_length, max_length) {
                     if let Some(cb) = &on_start {
                         cb(Some(DateRange { start, end }));
                     }
@@ -2802,7 +2876,9 @@ impl IntoElement for DateRangePicker {
             .opens_on(start_val)
             .allows(move |end| {
                 start_val.get().is_none_or(|start| {
-                    start <= end && is_long_enough(start, end, min_length, max_length)
+                    start <= end
+                        && is_long_enough(start, end, min_length, max_length)
+                        && barrier.get().is_none_or(|barrier| end < barrier)
                 })
             })
             .disabled(self.disabled)
@@ -2831,6 +2907,11 @@ impl IntoElement for DateRangePicker {
         if let Some(placeholder) = self.placeholder {
             start_picker = start_picker.placeholder(placeholder.clone());
             end_picker = end_picker.placeholder(placeholder);
+        }
+        if let Some(rule) = is_unavailable {
+            let for_end = rule.clone();
+            start_picker = start_picker.is_date_unavailable(move |day| rule(day));
+            end_picker = end_picker.is_date_unavailable(move |day| for_end(day));
         }
         if let Some(min) = self.min {
             start_picker = start_picker.min(min);
@@ -3118,6 +3199,7 @@ pub struct DateTimePicker {
     default_value: Option<SharedString>,
     min: Option<SharedString>,
     max: Option<SharedString>,
+    is_date_unavailable: Option<DayRule>,
     step: u32,
     use24_hour: bool,
     placeholder: Option<SharedString>,
@@ -3139,6 +3221,7 @@ impl DateTimePicker {
             default_value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             step: DEFAULT_STEP,
             use24_hour: false,
             placeholder: None,
@@ -3175,6 +3258,13 @@ impl DateTimePicker {
 
     pub fn max(mut self, max: impl Into<SharedString>) -> Self {
         self.max = Some(max.into());
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys pass over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -3246,6 +3336,24 @@ const TIME_FIELD_WIDTH: f32 = 128.0;
 
 /// The time a day is given that is chosen before any time is: nine in the morning.
 const DEFAULT_TIME: u32 = 9 * 60;
+
+/// The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the first
+/// after it that can be chosen. None where there is none within a year, or up to `max`.
+fn first_day(
+    today: NaiveDate,
+    min: Option<NaiveDate>,
+    max: Option<NaiveDate>,
+    is_unavailable: Option<&DayRule>,
+) -> Option<NaiveDate> {
+    let from = clamp(today, min, max);
+    let Some(is_unavailable) = is_unavailable.filter(|is| is(from)) else {
+        return Some(today);
+    };
+    from.iter_days()
+        .take(367)
+        .take_while(|day| max.is_none_or(|max| *day <= max))
+        .find(|day| !is_unavailable(*day))
+}
 
 /// The day and the minutes after its midnight of `YYYY-MM-DDTHH:MM`.
 fn parse_date_time(value: &str) -> Option<(NaiveDate, u32)> {
@@ -3319,6 +3427,10 @@ impl IntoElement for DateTimePicker {
         if let Some((day, _)) = max {
             dp = dp.max(day);
         }
+        let is_unavailable = self.is_date_unavailable;
+        if let Some(rule) = is_unavailable.clone() {
+            dp = dp.is_date_unavailable(move |day| rule(day));
+        }
         if let Some(placeholder) = self.placeholder {
             dp = dp.placeholder(placeholder);
         }
@@ -3373,12 +3485,14 @@ impl IntoElement for DateTimePicker {
                 tp = tp.value(time);
             }
             let on_time = settle.clone();
+            let is_unavailable = is_unavailable.clone();
             tp.on_change(move |time| {
-                // A time chosen before any day is today's.
-                let day = date_sig
-                    .get_untracked()
-                    .unwrap_or_else(|| chrono::Local::now().date_naive());
-                if let Some(minutes) = parse_time(&time) {
+                let day = date_sig.get_untracked().or_else(|| {
+                    let today = chrono::Local::now().date_naive();
+                    let (min, max) = (min.map(|(day, _)| day), max.map(|(day, _)| day));
+                    first_day(today, min, max, is_unavailable.as_ref())
+                });
+                if let (Some(day), Some(minutes)) = (day, parse_time(&time)) {
                     on_time(day, minutes);
                 }
             })
@@ -3685,6 +3799,7 @@ pub struct Calendar {
     value: Option<NaiveDate>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     disabled: bool,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
@@ -3699,6 +3814,7 @@ impl Calendar {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             disabled: false,
             previous_label: None,
             next_label: None,
@@ -3719,6 +3835,13 @@ impl Calendar {
 
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys pass over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -3757,7 +3880,9 @@ impl IntoElement for Calendar {
             min: self.min,
             max: self.max,
             disabled: self.disabled,
-            allows: None,
+            allows: self
+                .is_date_unavailable
+                .map(|is_unavailable| Rc::new(move |day| !is_unavailable(day)) as DayRule),
             previous_label: self.previous_label.unwrap_or(l.previous_month),
             next_label: self.next_label.unwrap_or(l.next_month),
             in_sheet: false,

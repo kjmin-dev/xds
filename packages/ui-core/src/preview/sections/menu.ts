@@ -2,6 +2,7 @@ import {
   chevronDown,
   copy,
   ellipsis,
+  folder,
   info,
   layoutGrid,
   list,
@@ -25,7 +26,22 @@ export const menu = () => [
         items: [
           { label: "Rename", icon: pencil, onSelect: chooses("Rename") },
           { label: "Duplicate", icon: copy, onSelect: chooses("Duplicate") },
-          { label: "Share", icon: share2, onSelect: keep, disabled: true },
+          { label: "Archive", icon: folder, onSelect: keep, disabled: true },
+          {
+            label: "Share",
+            icon: share2,
+            items: [
+              { label: "Copy the link", onSelect: chooses("Copy the link") },
+              "separator",
+              {
+                label: "Send to",
+                items: [
+                  { label: "The team", onSelect: chooses("The team") },
+                  { label: "Everyone", onSelect: chooses("Everyone") },
+                ],
+              },
+            ],
+          },
           "separator",
           {
             label: "Comfortable",

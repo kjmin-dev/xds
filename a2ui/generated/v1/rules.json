@@ -197,6 +197,7 @@
       "onExpandedRowsChange": "expandedRows",
       "onFiltersChange": "filters",
       "onHiddenColumnsChange": "hiddenColumns",
+      "onColumnOrderChange": "columnOrder",
       "onCellEdit": "cellEdit"
     },
     "ToolCall": {

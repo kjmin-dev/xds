@@ -28,6 +28,7 @@ import {
   emitTypeScriptIconsAll,
 } from "./emit.ts";
 import { loadIcons } from "./icons.ts";
+import { loadLanguages } from "./languages.ts";
 import { loadLocales } from "./locales.ts";
 import { loadModel, type Model, TokenError } from "./model.ts";
 import { readContract, themeContract } from "./theme-contract.ts";
@@ -56,6 +57,9 @@ async function main(): Promise<number> {
   model.icons = await loadIcons(join(root, "design/icons"));
   if (existsSync(join(root, "design/locales.json"))) {
     model.locales = await loadLocales(root);
+  }
+  if (existsSync(join(root, "design/languages.json"))) {
+    model.languages = await loadLanguages(root);
   }
 
   const failures = checkContrast(model);

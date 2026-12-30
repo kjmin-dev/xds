@@ -3,7 +3,7 @@
 // not reach the same props (`createItemPropsCache`), draws only the two it moves between: a
 // `v-memo` on one branch of the list's `v-for` is shared by all of its items, and never holds.
 // Only for Menu: the index does not export it.
-import { check } from "@acme/tokens/icons";
+import { check, chevronRight } from "@acme/tokens/icons";
 import { type MenuItem, menuItemClass } from "@acme/ui-core";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
@@ -20,5 +20,11 @@ const labels = useLabels();
     <kbd v-if="item.shortcut" class="acme-menu__shortcut">{{ item.shortcut }}</kbd>
     <!-- Named, so a screen reader hears the state that the check shows. -->
     <Icon v-if="item.selected" :icon="check" size="sm" :label="labels.stateSelected" />
+    <Icon
+      v-if="item.items"
+      :icon="chevronRight"
+      size="sm"
+      class="acme-menu__item-icon acme-menu__chevron"
+    />
   </div>
 </template>

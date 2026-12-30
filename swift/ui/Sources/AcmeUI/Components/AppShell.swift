@@ -145,7 +145,7 @@ public struct AcmeAppShell<Content: View>: View {
             AppShellDrawer(label: labels.navigation, closeLabel: labels.close, focus: focus) {
                 onDrawerOpenChange?(false)
             } content: {
-                shownDrawer
+                shownDrawer.environment(\.acmeInShellDrawer, true)
             }
         }
         .onChange(of: drawerShown, initial: true) { was, now in

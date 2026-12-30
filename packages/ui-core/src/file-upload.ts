@@ -12,7 +12,19 @@ export type UploadFile = {
   uri?: string;
   /** Browser `File` instance on the web when dropped or picked by the person. */
   file?: File;
+  /**
+   * Where its upload is, which the app says as it sends the file: a bar shows under the name while
+   * it goes on, a check once it is there, and `error` where it failed. Without one the file is only
+   * chosen.
+   */
+  status?: UploadStatus;
+  /** How far its upload is, from 0 to 1. Without it the bar is one of unknown length. */
+  progress?: number;
+  /** What went wrong with it, in place of the word for an error, while `status` is `failed`. */
+  error?: string;
 };
+
+export type UploadStatus = "uploading" | "uploaded" | "failed";
 
 /** FileUpload's props in every framework, short of `onFilesChange`. */
 export type FileUploadBaseProps = {
@@ -54,9 +66,12 @@ export const FILE_UPLOAD_PARTS = {
   list: "acme-file-upload__list",
   item: "acme-file-upload__item",
   itemIcon: "acme-file-upload__item-icon",
+  itemBody: "acme-file-upload__item-body",
   itemInfo: "acme-file-upload__item-info",
   itemName: "acme-file-upload__item-name",
   itemSize: "acme-file-upload__item-size",
+  itemDone: "acme-file-upload__item-done",
+  itemError: "acme-file-upload__item-error",
   remove: "acme-file-upload__remove",
   footer: "acme-file-upload__footer",
   description: "acme-file-upload__description",

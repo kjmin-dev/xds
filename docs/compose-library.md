@@ -46,6 +46,7 @@ fun App() {
 
 - **`AppShell`** goes by its own width, not the window's, so it adapts inside a pane too. A compact shell without a tab bar or a drawer has its sidebar in the drawer.
 - **`Conversation`** scrolls by itself: give it a height. A long feed gives `count` and `renderItem`, which composes only the messages near the view, and `itemKey` when earlier messages are added at its top.
+- **`Sidebar`** scrolls its places by itself: give it a height, or give it to the `sidebar` of an `AppShell`, which takes its width, open or `collapsed`, and has it in the drawer where the shell is compact.
 - **`SortableList`** reports a new order and draws the one in `items`: give the new order back, or the row returns to where it was.
 - **`Tour`** points at an element that has the name of the step's `target` from `Modifier.tourTarget("save")`, wherever it is drawn, and scrolls it into view. Names are shared by the whole app. A step without a target, or whose target is not on the screen, has its card in the middle.
 

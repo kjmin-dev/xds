@@ -64,6 +64,7 @@ export function Display() {
         <Spinner size="md" label="Loading" />
         <ProgressRing value={0.68} showValue />
         <ProgressBar value={0.68} label="Syncing" style={{ width: 180 }} />
+        <ProgressBar label="Search" style={{ width: 180 }} />
       </Row>
       <Banner title="Status" tone="success">
         All systems operational

@@ -5,7 +5,7 @@
 import { describe, expect, jest, test } from "@jest/globals";
 import { act, screen } from "@testing-library/react-native";
 import { type ReactNode, useState } from "react";
-import { Text } from "react-native";
+import { AccessibilityInfo, Text } from "react-native";
 import {
   AcmeTheme,
   AlertDialog,
@@ -206,5 +206,125 @@ describe("an item is chosen once, after the menu is gone", () => {
     await frames();
     expect(windows()).toHaveLength(0);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("an item with items of its own", () => {
+  const onSelect = jest.fn<(name: string) => void>();
+  const choose = (name: string) => ({ label: name, onSelect: () => onSelect(name) });
+  const menu = (
+    <Menu
+      label="Report"
+      trigger={trigger}
+      items={[
+        choose("Rename"),
+        {
+          label: "Share",
+          items: [
+            choose("Copy the link"),
+            { type: "separator" },
+            { label: "Send to", items: [choose("The team"), choose("Everyone")] },
+          ],
+        },
+        { label: "Export", disabled: true, items: [choose("PDF")] },
+      ]}
+    />
+  );
+  const focused = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+  const isTitled = (name: string) => screen.queryByRole("heading", { name }) !== null;
+  const back = () => screen.queryByRole("button", { name: DEFAULT_LABELS.back });
+  /** Android's Back, and Escape on a keyboard, as React Native tells the window of them. */
+  const goBack = async () => {
+    const window = windows().at(-1);
+    await act(async () => {
+      if (window) call(window.host, "onRequestClose");
+    });
+    await frames();
+  };
+  const open = async () => {
+    onSelect.mockClear();
+    await show(menu, DEFAULT_LABELS);
+    focused.mockClear();
+    await press("More");
+    await frames();
+  };
+
+  // behavior: Menu.opensSubmenus
+  test("shows them in the same sheet under its label", async () => {
+    await open();
+    expect(isTitled("Report")).toBe(true);
+    expect(back()).toBeNull();
+    const row = screen.getByRole("menuitem", { name: "Share" });
+    expect(row.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(
+      screen.getByRole("menuitem", { name: "Rename" }).props.accessibilityState,
+    ).not.toHaveProperty("expanded", false);
+    // A disabled one opens nothing.
+    await press("Export");
+    expect(isTitled("Report")).toBe(true);
+    await press("Share");
+    await frames();
+    expect(windows()).toHaveLength(1);
+    expect(isTitled("Share")).toBe(true);
+    expect(isOnScreen("Copy the link")).toBe(true);
+    expect(isOnScreen("Rename")).toBe(false);
+    expect(focused.mock.calls.map(([, event]) => event)).toEqual(["focus"]);
+    await press("Send to");
+    await frames();
+    expect(isTitled("Send to")).toBe(true);
+    expect(isOnScreen("Everyone")).toBe(true);
+    expect(focused).toHaveBeenCalledTimes(2);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  // behavior: Menu.leavesSubmenus
+  test("goes back one level by its row and by Back, which closes the sheet from the first", async () => {
+    await open();
+    for (const way of [goBack, () => press(DEFAULT_LABELS.back)]) {
+      await press("Share");
+      await frames();
+      await press("Send to");
+      await frames();
+      expect(isTitled("Send to")).toBe(true);
+      focused.mockClear();
+      await way();
+      expect(isTitled("Share")).toBe(true);
+      expect(isOnScreen("Copy the link")).toBe(true);
+      await way();
+      expect(isTitled("Report")).toBe(true);
+      expect(back()).toBeNull();
+      // To the row it came from, each time.
+      expect(focused).toHaveBeenCalledTimes(2);
+    }
+    await goBack();
+    expect(windows()).toHaveLength(0);
+    expect(onSelect).not.toHaveBeenCalled();
+    // It opens on its first level again.
+    await press("More");
+    await frames();
+    await press("Share");
+    await frames();
+    await finger().press(screen.getByRole("button", { name: DEFAULT_LABELS.close }));
+    await frames();
+    expect(windows()).toHaveLength(0);
+    await press("More");
+    await frames();
+    expect(isTitled("Report")).toBe(true);
+  });
+
+  // behavior: Menu.choosesInSubmenu
+  test("runs the one that is chosen in them, once the sheet is gone", async () => {
+    await open();
+    await press("Share");
+    await frames();
+    await press("Send to");
+    await frames();
+    await press("Everyone");
+    expect(onSelect).not.toHaveBeenCalled();
+    // Its rows stay while the sheet leaves.
+    expect(isTitled("Send to")).toBe(true);
+    await frames();
+    expect(onSelect.mock.calls).toEqual([["Everyone"]]);
+    expect(windows()).toHaveLength(0);
   });
 });

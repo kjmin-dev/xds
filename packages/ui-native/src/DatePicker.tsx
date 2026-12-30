@@ -46,6 +46,11 @@ export type DatePickerProps = {
   min?: IsoDate | undefined;
   /** The last day that can be chosen. */
   max?: IsoDate | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It is shown as the days outside them are.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   /** Shown in the field while no day is chosen. */
   placeholder?: string;
   /** Help shown under the field. Replaced by `error` while there is one. */
@@ -89,6 +94,7 @@ export function DatePicker({
   onChange,
   min,
   max,
+  isDateUnavailable,
   placeholder,
   description,
   error,
@@ -127,6 +133,7 @@ export function DatePicker({
           value={value}
           min={min}
           max={max}
+          isDateUnavailable={isDateUnavailable}
           today={calendar.today}
           previousLabel={previousLabel}
           nextLabel={nextLabel}
@@ -145,6 +152,7 @@ function Month({
   value,
   min,
   max,
+  isDateUnavailable,
   today,
   previousLabel,
   nextLabel,
@@ -153,6 +161,7 @@ function Month({
   value: IsoDate | undefined;
   min: IsoDate | undefined;
   max: IsoDate | undefined;
+  isDateUnavailable: DatePickerProps["isDateUnavailable"];
   today: IsoDate;
   previousLabel: string;
   nextLabel: string;
@@ -209,6 +218,7 @@ function Month({
             min={min}
             max={max}
             marks={(day) => (day === value ? CHOSEN : UNMARKED)}
+            choosable={isDateUnavailable && ((day) => !isDateUnavailable(day))}
             onPress={onChoose}
           />
         </View>

@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import 'calendars.dart';
-import 'clear_control.dart';
 import 'labels.dart';
 import 'menus.dart';
+import 'picker_scope.dart';
 import 'theme.dart';
 
 enum DateTimePickerSize { sm, md }
@@ -44,6 +44,7 @@ class DateTimePicker extends StatefulWidget {
     this.defaultValue = '',
     this.min,
     this.max,
+    this.isDateUnavailable,
     this.step = 30,
     this.use24Hour = false,
     this.placeholder,
@@ -64,6 +65,10 @@ class DateTimePicker extends StatefulWidget {
   /// limit those of their own days alone. What is picked outside of them moves to the nearest.
   final String? min;
   final String? max;
+
+  /// Whether a day cannot be chosen, though it is between [min] and [max], as in [DatePicker]. A
+  /// time chosen first is then of the first day from today on that can be.
+  final bool Function(DateTime day)? isDateUnavailable;
 
   /// Minutes from one time offered to the next.
   final int step;
@@ -111,6 +116,25 @@ class _DateTimePickerState extends State<DateTimePicker> {
     widget.onValueChanged?.call(next);
   }
 
+  /// The day that a time chosen first is of: today, which [first] and [last] then hold, or the
+  /// first after it that can be chosen. Null where there is none within a year, or up to [last].
+  DateTime? _firstDay(DateTime? first, DateTime? last) {
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    bool canChoose(DateTime day) =>
+        !(widget.isDateUnavailable?.call(day) ?? false);
+    var day = today;
+    if (first != null && day.isBefore(first)) day = first;
+    if (last != null && day.isAfter(last)) day = last;
+    if (canChoose(day)) return today;
+    for (var count = 0; count < 366; count++) {
+      day = day.add(const Duration(days: 1));
+      if (last != null && day.isAfter(last)) return null;
+      if (canChoose(day)) return day;
+    }
+    return null;
+  }
+
   void _clear() {
     // Also while the app keeps the value: one that clears it to null leaves it to the picker,
     // which may still hold what was chosen before the app gave any.
@@ -151,6 +175,7 @@ class _DateTimePickerState extends State<DateTimePicker> {
                   value: _parseIsoDate(datePart),
                   min: firstDate,
                   max: lastDate,
+                  isDateUnavailable: widget.isDateUnavailable,
                   placeholder: widget.placeholder ?? labels.choose,
                   disabled: widget.disabled,
                   clearable: widget.clearable,
@@ -173,12 +198,11 @@ class _DateTimePickerState extends State<DateTimePicker> {
                   max: _timeOn(datePart, widget.max),
                   step: widget.step,
                   disabled: widget.disabled,
-                  onChanged: (nextTime) => _update(
-                    datePart.isEmpty
-                        ? _formatIsoDate(DateTime.now())
-                        : datePart,
-                    nextTime,
-                  ),
+                  onChanged: (nextTime) {
+                    if (datePart.isNotEmpty) return _update(datePart, nextTime);
+                    final day = _firstDay(firstDate, lastDate);
+                    if (day != null) _update(_formatIsoDate(day), nextTime);
+                  },
                 ),
               ),
             ),

@@ -7,6 +7,11 @@ export type MessageFeedback = "up" | "down";
 export type MessageBaseProps = {
   role: MessageRole;
   content: string;
+  /**
+   * Draws `content` as Markdown: headings, lists, quotes, code, tables, links and emphasis. HTML in
+   * it stays text, a picture is a link to it, and only `http`, `https` and `mailto` addresses open.
+   */
+  markdown?: boolean;
   author?: string;
   timestamp?: string;
   streaming?: boolean;
@@ -22,6 +27,14 @@ export const MESSAGE_PARTS = {
   timestamp: "acme-message__timestamp",
   body: "acme-message__body",
   content: "acme-message__content",
+  markdown: "acme-message__markdown",
+  heading: "acme-message__heading",
+  list: "acme-message__list",
+  item: "acme-message__item",
+  quote: "acme-message__quote",
+  rule: "acme-message__rule",
+  inlineCode: "acme-message__inline-code",
+  link: "acme-message__link",
   cursor: "acme-message__cursor",
   extra: "acme-message__extra",
   footer: "acme-message__footer",

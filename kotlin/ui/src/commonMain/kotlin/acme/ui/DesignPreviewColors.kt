@@ -39,6 +39,7 @@ private val ComponentColorGroups = setOf(
     "chart",
     "checkbox",
     "chip",
+    "code",
     "color",
     "date",
     "dialog",

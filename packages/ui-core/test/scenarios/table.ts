@@ -252,3 +252,115 @@ export function tableEdits(): Screen {
     ),
   ]);
 }
+
+type CellsState = { selected: string[]; pressed: string; stopped: string; edits: string };
+
+const SERVICES = [
+  { id: "api", cells: ["Gateway", "Running", "4", ""], details: "Two regions." },
+  { id: "mail", cells: ["Mail", "Stopped", "1", ""], details: "One region." },
+];
+
+/**
+ * A table of rows to press, some of whose cells the app draws: a badge, and a button. One whose
+ * first column is edited, one whose first column the app draws, and one with nowhere to press.
+ */
+export function tableCells(): Screen {
+  const { ui, el, screen } = builder<CellsState>();
+  const onRowPress = ({ pressed }: CellsState, id: string) => ({ pressed: `${pressed} ${id}` });
+  return screen({ selected: [], pressed: "", stopped: "", edits: "" }, [
+    ui.Table({
+      label: "Services",
+      columns: [
+        { key: "name", label: "Service" },
+        { key: "state", label: "State", custom: true, filterable: true },
+        { key: "copies", label: "Copies", align: "end", editable: true },
+        { key: "action", label: "Action", custom: true, minWidth: 240 },
+      ],
+      rows: SERVICES,
+      expandable: true,
+      selectable: true,
+      selectedRows: (state) => state.selected,
+      onSelectedRowsChange: (_, selected) => ({ selected }),
+      renderCell: (_, { rowId, column, value }) =>
+        column === "state"
+          ? ui.Badge({ tone: value === "Running" ? "success" : "neutral" }, value)
+          : ui.Button(
+              {
+                size: "sm",
+                "aria-label": `Stop ${rowId}`,
+                onPress: ({ stopped }) => ({ stopped: `${stopped} ${rowId}` }),
+              },
+              "Stop",
+            ),
+      onRowPress,
+    }),
+    ui.Table({
+      label: "Edited first",
+      columns: [
+        { key: "name", label: "Service", editable: true },
+        { key: "state", label: "State", custom: true },
+        { key: "copies", label: "Copies" },
+      ],
+      rows: SERVICES,
+      renderCell: (_, { value }) => ui.Badge({}, value),
+      onRowPress,
+    }),
+    ui.Table({
+      label: "Drawn alone",
+      columns: [{ key: "name", label: "Service", custom: true }],
+      rows: SERVICES,
+      editable: true,
+      renderCell: (_, { value }) => ui.Badge({}, value),
+      onRowPress,
+    }),
+    ui.Table({
+      label: "All edited",
+      columns: [{ key: "name", label: "Service" }],
+      rows: SERVICES,
+      editable: true,
+      onRowPress,
+    }),
+    el("output", { "aria-label": "Pressed" }, ({ pressed }) => pressed),
+    el("output", { "aria-label": "Stopped" }, ({ stopped }) => stopped),
+  ]);
+}
+
+/**
+ * A table whose columns are put in order, which keeps it itself, with one column that can be
+ * hidden; and one that is wider than its frame, whose order the screen keeps and shows.
+ */
+export function tableColumnOrder(): Screen {
+  const { ui, el, screen } = builder<{ order: string[]; moves: number }>();
+  const columns = [
+    { key: "name", label: "Name", sortable: true },
+    { key: "kind", label: "Kind" },
+    { key: "moons", label: "Moons", align: "end" as const },
+    { key: "year", label: "Year", align: "end" as const },
+  ];
+  const rows = [
+    { id: "jupiter", cells: ["Jupiter", "Gas", "95", "12"] },
+    { id: "earth", cells: ["Earth", "Rocky", "1", "1"] },
+  ];
+  return screen({ order: ["moons", "name"], moves: 0 }, [
+    ui.Table({
+      label: "Planets",
+      columns,
+      rows,
+      reorderableColumns: true,
+      hiddenColumns: ["kind"],
+    }),
+    el(
+      "div",
+      { style: { width: "320px" } },
+      ui.Table({
+        label: "Wide",
+        columns: columns.map((column) => ({ ...column, minWidth: 160 })),
+        rows,
+        reorderableColumns: true,
+        columnOrder: (state) => state.order,
+        onColumnOrderChange: (state, order) => ({ order, moves: state.moves + 1 }),
+      }),
+    ),
+    ui.Text({}, (state) => `Order: ${state.order.join(" ")} (${state.moves})`),
+  ]);
+}

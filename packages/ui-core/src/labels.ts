@@ -61,6 +61,7 @@ export const DEFAULT_LABELS = {
   jumpToLatest: "Jump to latest",
   model: "Model",
   moreActions: "More actions",
+  moveColumn: "Move column",
   moveDown: "Move down",
   moveUp: "Move up",
   navigation: "Navigation",

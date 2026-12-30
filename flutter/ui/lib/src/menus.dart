@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsRole;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/semantics.dart' show FocusSemanticEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 
@@ -14,6 +16,7 @@ import 'icon.dart';
 import 'labels.dart';
 import 'modals.dart';
 import 'overlay_scope.dart';
+import 'picker_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -32,15 +35,30 @@ class MenuItem {
     this.danger = false,
     this.disabled = false,
     this.selected = false,
-  });
+  }) : items = null;
+
+  /// More items under one name, in place of something to do. With a pointer they open in a menu of
+  /// their own beside the row; on touch the sheet shows them in place of the others, with a way
+  /// back. Any of them may be a submenu again.
+  const MenuItem.submenu({
+    required String this.label,
+    required List<MenuItem> this.items,
+    this.icon,
+    this.disabled = false,
+  }) : onSelected = null,
+       shortcut = null,
+       danger = false,
+       selected = false;
   const MenuItem.separator()
     : label = null,
+      items = null,
       onSelected = null,
       icon = null,
       shortcut = null,
       danger = false,
       disabled = true,
       selected = false;
+  final List<MenuItem>? items;
   final String? shortcut;
   final String? label;
   final VoidCallback? onSelected;
@@ -108,22 +126,28 @@ class Menu extends StatelessWidget {
           ? _ContextRegion(show: show, child: trigger(() {}))
           : trigger(show),
     ),
-    entries: [
-      for (final item in items)
-        if (item.label case final name?)
-          _ChoiceEntry(
-            label: name,
-            shortcut: item.shortcut,
-            icon: item.icon,
-            selected: item.selected,
-            danger: item.danger,
-            disabled: item.disabled,
-            onSelected: item.onSelected,
-          )
-        else
-          const _ChoiceEntry.separator(),
-    ],
+    entries: _entriesOf(items),
   );
+
+  static List<_ChoiceEntry> _entriesOf(List<MenuItem> items) => [
+    for (final item in items)
+      if (item.label case final name?)
+        _ChoiceEntry(
+          label: name,
+          entries: switch (item.items) {
+            final items? => _entriesOf(items),
+            null => null,
+          },
+          shortcut: item.shortcut,
+          icon: item.icon,
+          selected: item.selected,
+          danger: item.danger,
+          disabled: item.disabled,
+          onSelected: item.onSelected,
+        )
+      else
+        const _ChoiceEntry.separator(),
+  ];
 }
 
 /// What a menu in context mode opens from: a long press or the secondary button on it, and,
@@ -614,9 +638,11 @@ class _ChoiceEntry {
     this.radio = false,
     this.checkbox = false,
     this.disabled = false,
+    this.entries,
   }) : separator = false;
   const _ChoiceEntry.separator()
     : separator = true,
+      entries = null,
       label = '',
       description = null,
       group = null,
@@ -635,6 +661,11 @@ class _ChoiceEntry {
   final String? description, group, shortcut;
   final IconName? icon;
   final VoidCallback? onSelected;
+
+  /// What it shows in place of being chosen: the entries of a submenu.
+  final List<_ChoiceEntry>? entries;
+
+  bool get opens => entries != null && !disabled;
 }
 
 /// The row at [index] of a list whose rows are in these groups. The first of a group has the
@@ -689,6 +720,8 @@ class _ChoiceRow extends StatelessWidget {
     this.radio = false,
     this.checkbox = false,
     this.highlighted = false,
+    this.button = false,
+    this.expanded,
     this.focusNode,
     required this.onPressed,
   });
@@ -696,9 +729,12 @@ class _ChoiceRow extends StatelessWidget {
   final String? description, shortcut;
   final IconName? icon;
 
+  /// Whether the submenu of the row is open beside it, for one that has a submenu.
+  final bool? expanded;
+
   /// [highlighted] is the row the keys of a field that keeps the focus have reached, as a
-  /// Combobox's rows are.
-  final bool danger, selected, radio, checkbox, highlighted;
+  /// Combobox's rows are. A [button] is no item of a menu.
+  final bool danger, selected, radio, checkbox, highlighted, button;
   final FocusNode? focusNode;
   final VoidCallback? onPressed;
   @override
@@ -721,7 +757,10 @@ class _ChoiceRow extends StatelessWidget {
       label: label,
       hint: description,
       onTap: onPressed,
-      role: checkbox
+      button: button,
+      role: button
+          ? null
+          : checkbox
           ? SemanticsRole.menuItemCheckbox
           : radio
           ? SemanticsRole.menuItemRadio
@@ -729,6 +768,7 @@ class _ChoiceRow extends StatelessWidget {
       checked: radio || checkbox ? selected : null,
       enabled: !disabled,
       selected: !radio && !checkbox && selected ? true : null,
+      expanded: expanded,
       child: Pressable(
         focusNode: focusNode,
         onPressed: onPressed,
@@ -739,7 +779,7 @@ class _ChoiceRow extends StatelessWidget {
             vertical: theme.space.s2,
           ),
           decoration: BoxDecoration(
-            color: pressed || hovered || highlighted
+            color: pressed || hovered || highlighted || (expanded ?? false)
                 ? (danger
                       ? c.menuDangerBackgroundHover
                       : pressed
@@ -787,6 +827,13 @@ class _ChoiceRow extends StatelessWidget {
                   color: disabled ? c.menuTextDisabled : c.menuIcon,
                   size: IconSize.sm,
                 ),
+              if (expanded != null)
+                Icon(
+                  IconName.chevronRight,
+                  color: iconColor,
+                  size: IconSize.sm,
+                  directional: true,
+                ),
             ],
           ),
         ),
@@ -826,6 +873,14 @@ class _ChoicesState extends State<_Choices> {
   final _controller = MenuController();
   final _group = Object();
   bool _sheet = false;
+
+  /// The submenus the sheet has gone into, each the place of its row in the list before it.
+  List<int> _path = const [];
+
+  /// The row the last step back came from.
+  int? _left;
+  final _title = GlobalKey(), _leftRow = GlobalKey();
+  final _leftNode = FocusNode(debugLabel: 'row of the submenu left');
   bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
   @override
   void initState() {
@@ -852,14 +907,75 @@ class _ChoicesState extends State<_Choices> {
     }
   }
 
+  @override
+  void dispose() {
+    _leftNode.dispose();
+    super.dispose();
+  }
+
   void _show() {
     if (widget.disabled) return;
     if (_pointer) {
       // The anchor closes an open list to open it again, which would be heard as both.
       if (!_controller.isOpen) _controller.open();
     } else {
-      setState(() => _sheet = true);
+      setState(() {
+        _sheet = true;
+        _path = const [];
+        _left = null;
+      });
     }
+  }
+
+  /// What the sheet shows, as far along [_path] as the entries still go: the app may take one away
+  /// while its own are shown.
+  ({String label, List<_ChoiceEntry> entries, List<int> path}) get _level {
+    var label = widget.label, entries = widget.entries;
+    final path = <int>[];
+    for (final index in _path) {
+      if (index >= entries.length) break;
+      final entry = entries[index], more = entry.entries;
+      if (more == null) break;
+      label = entry.label;
+      entries = more;
+      path.add(index);
+    }
+    return (label: label, entries: entries, path: path);
+  }
+
+  void _goInto(int index) {
+    setState(() {
+      _path = [..._level.path, index];
+      _left = null;
+    });
+    unawaited(_moveReader(_title));
+  }
+
+  void _goBack() {
+    final path = _level.path;
+    if (path.isEmpty) return;
+    setState(() {
+      _left = path.last;
+      _path = path.sublist(0, path.length - 1);
+    });
+    unawaited(_moveReader(_leftRow));
+  }
+
+  /// Takes the place of a screen reader along as the sheet shows other rows: to the title of a
+  /// submenu, and back to the row it opened from, which the keys go on from too.
+  Future<void> _moveReader(GlobalKey target) async {
+    // The sheet shows what is built here in the frame after.
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_sheet) return;
+    final context = target.currentContext;
+    if (context == null || !context.mounted) return;
+    if (target == _leftRow) {
+      _leftNode.requestFocus();
+      await Scrollable.ensureVisible(context, alignment: 0.5);
+      if (!context.mounted) return;
+    }
+    context.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
   }
 
   void _pressed() {
@@ -875,17 +991,18 @@ class _ChoicesState extends State<_Choices> {
     if (_sheet) setState(() => _sheet = false);
   }
 
-  Widget _buildEntry(AcmeThemeData theme, int i, [List<FocusNode>? nodes]) {
-    final entry = widget.entries[i];
-    if (entry.separator) {
-      return ColoredBox(
-        color: theme.colors.menuBorder,
-        child: SizedBox(height: theme.border.widthThin),
-      );
-    }
+  Widget _buildEntry(
+    List<_ChoiceEntry> entries,
+    int i, {
+    FocusNode? node,
+    bool open = false,
+    required VoidCallback onOpen,
+  }) {
+    final theme = AcmeTheme.of(context), entry = entries[i];
+    if (entry.separator) return _separator(theme);
     return _inGroup(
       theme,
-      (index) => widget.entries[index].group,
+      (index) => entries[index].group,
       i,
       _ChoiceRow(
         label: entry.label,
@@ -896,11 +1013,21 @@ class _ChoicesState extends State<_Choices> {
         danger: entry.danger,
         radio: entry.radio,
         checkbox: entry.checkbox,
-        focusNode: nodes?[i],
-        onPressed: entry.disabled ? null : () => _choose(entry),
+        expanded: entry.entries == null ? null : open,
+        focusNode: node,
+        onPressed: entry.disabled
+            ? null
+            : entry.entries == null
+            ? () => _choose(entry)
+            : onOpen,
       ),
     );
   }
+
+  Widget _separator(AcmeThemeData theme) => ColoredBox(
+    color: theme.colors.menuBorder,
+    child: SizedBox(height: theme.border.widthThin),
+  );
 
   void _choose(_ChoiceEntry entry) {
     // Several are chosen one after another, so the list stays open.
@@ -908,48 +1035,81 @@ class _ChoicesState extends State<_Choices> {
     entry.onSelected?.call();
   }
 
-  Widget _menu(Widget rows) => Semantics(
+  Widget _menu(String label, Widget rows) => Semantics(
     container: true,
     role: SemanticsRole.menu,
-    label: widget.label,
+    label: label,
     explicitChildNodes: true,
     child: rows,
   );
+
+  Widget _sheetRows(
+    AcmeThemeData theme,
+    ({String label, List<_ChoiceEntry> entries, List<int> path}) level,
+  ) {
+    final entries = level.entries;
+    Widget row(int i) {
+      final left = i == _left;
+      final row = _buildEntry(
+        entries,
+        i,
+        node: left ? _leftNode : null,
+        onOpen: () => _goInto(i),
+      );
+      return left ? KeyedSubtree(key: _leftRow, child: row) : row;
+    }
+
+    if (entries.length < lazyRowsFrom) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (var i = 0; i < entries.length; i++) row(i)],
+      );
+    }
+    return _SheetList(
+      count: entries.length,
+      // Near enough to the row it came back from for that one to be built.
+      offset: (_left ?? 0) * theme.sizes.listRowCompact,
+      row: row,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
     if (!_pointer) {
       final isOpen = _sheet && !widget.disabled;
-      final isLarge = widget.entries.length >= lazyRowsFrom;
+      final level = _level;
+      final isLarge = level.entries.length >= lazyRowsFrom;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           widget.trigger(_sheet, _pressed),
-          BottomSheet(
+          SheetPanel(
             open: isOpen,
-            title: widget.label,
+            title: level.label,
+            titleKey: _title,
             tall: isLarge,
             onClose: _close,
+            onBack: level.path.isEmpty ? null : _goBack,
+            // Stays over the rows, however many there are.
+            header: level.path.isEmpty
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _BackRow(onPressed: _goBack),
+                      _separator(theme),
+                    ],
+                  ),
             child: !isOpen
                 ? const SizedBox.shrink()
-                : _menu(
-                    isLarge
-                        ? ListView.builder(
-                            // The sheet keeps clear of the screen's edges itself.
-                            padding: EdgeInsets.zero,
-                            itemCount: widget.entries.length,
-                            itemBuilder: (_, i) => _buildEntry(theme, i),
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < widget.entries.length; i++)
-                                _buildEntry(theme, i),
-                            ],
-                          ),
+                : KeyedSubtree(
+                    // Other rows, which start at their own top.
+                    key: ValueKey(level.path.join('.')),
+                    child: _menu(level.label, _sheetRows(theme, level)),
                   ),
           ),
         ],
@@ -999,10 +1159,11 @@ class _ChoicesState extends State<_Choices> {
             onPressOutside: _close,
             child: _PointerMenuPopup(
               entries: widget.entries,
+              label: widget.label,
               maxHeight: math.max(0, up ? above : below),
               onClose: _close,
               onChoose: _choose,
-              rowBuilder: (nodes, i) => _buildEntry(theme, i, nodes),
+              rowBuilder: _buildEntry,
               frame: _menu,
             ),
           ),
@@ -1012,21 +1173,156 @@ class _ChoicesState extends State<_Choices> {
   }
 }
 
+/// The way back from a submenu in a sheet, which the rest of its rows are under.
+class _BackRow extends StatelessWidget {
+  const _BackRow({required this.onPressed});
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => _ChoiceRow(
+    label: Labels.of(context).back,
+    icon: Directionality.of(context) == TextDirection.rtl
+        ? IconName.chevronRight
+        : IconName.chevronLeft,
+    button: true,
+    onPressed: onPressed,
+  );
+}
+
+/// The rows of a sheet with too many to build at once, from [offset] on.
+class _SheetList extends StatefulWidget {
+  const _SheetList({
+    required this.count,
+    required this.offset,
+    required this.row,
+  });
+  final int count;
+  final double offset;
+  final Widget Function(int index) row;
+  @override
+  State<_SheetList> createState() => _SheetListState();
+}
+
+class _SheetListState extends State<_SheetList> {
+  late final _scroll = ScrollController(initialScrollOffset: widget.offset);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    controller: _scroll,
+    // The sheet keeps clear of the screen's edges itself.
+    padding: EdgeInsets.zero,
+    itemCount: widget.count,
+    itemBuilder: (_, i) => widget.row(i),
+  );
+}
+
+/// How long the pointer rests on a row before its submenu opens, and how long it may rest over
+/// other rows on its way to one that is open before that closes.
+const _hoverDelay = Duration(milliseconds: 200);
+const _restDelay = Duration(milliseconds: 300);
+
+/// Whether [point] is between [from] and the side of [target] that faces it: in the triangle the
+/// pointer crosses on its way there.
+bool _isToward(Offset point, Offset from, Rect target) {
+  if (point == from) return true;
+  final side = from.dx <= target.center.dx ? target.left : target.right;
+  final way = side - from.dx;
+  if (way == 0) return true;
+  // How far along the way it is, by which the triangle has opened.
+  final along = (point.dx - from.dx) / way;
+  return along >= 0 &&
+      along <= 1 &&
+      point.dy >= from.dy + (target.top - from.dy) * along &&
+      point.dy <= from.dy + (target.bottom - from.dy) * along;
+}
+
+/// A submenu beside its [row], its first row at the height of that one: on the end side, or on the
+/// other where it has more room, and on the screen.
+class _BesideRow extends SingleChildLayoutDelegate {
+  const _BesideRow({
+    required this.row,
+    required this.width,
+    required this.inset,
+    required this.direction,
+  });
+  final Rect row;
+  final double width;
+
+  /// From the edge of a list to its rows. A submenu covers that much of the list before it.
+  final double inset;
+  final TextDirection direction;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        minWidth: math.min(width, constraints.maxWidth),
+        maxWidth: math.min(width, constraints.maxWidth),
+        maxHeight: constraints.maxHeight,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final left = row.left - childSize.width;
+    final fitsRight = row.right + childSize.width <= size.width;
+    final fitsLeft = left >= 0;
+    final onRight = fitsRight != fitsLeft
+        ? fitsRight
+        : fitsRight
+        ? direction == TextDirection.ltr
+        : size.width - row.right >= row.left;
+    return Offset(
+      (onRight ? row.right : left).clamp(0.0, size.width - childSize.width),
+      (row.top - inset).clamp(0.0, size.height - childSize.height),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_BesideRow old) =>
+      row != old.row ||
+      width != old.width ||
+      inset != old.inset ||
+      direction != old.direction;
+}
+
 class _PointerMenuPopup extends StatefulWidget {
   const _PointerMenuPopup({
+    super.key,
     required this.entries,
+    required this.label,
     required this.maxHeight,
     required this.onClose,
     required this.onChoose,
     required this.rowBuilder,
     required this.frame,
+    this.nested = false,
+    this.focusFirst = true,
   });
   final List<_ChoiceEntry> entries;
+  final String label;
   final double maxHeight;
+
+  /// Closes this list: the submenu alone where it is [nested].
   final VoidCallback onClose;
   final ValueChanged<_ChoiceEntry> onChoose;
-  final Widget Function(List<FocusNode> nodes, int index) rowBuilder;
-  final Widget Function(Widget rows) frame;
+  final Widget Function(
+    List<_ChoiceEntry> entries,
+    int index, {
+    FocusNode? node,
+    bool open,
+    required VoidCallback onOpen,
+  })
+  rowBuilder;
+  final Widget Function(String label, Widget rows) frame;
+  final bool nested;
+
+  /// Whether a [nested] list opens with the focus on its first row, as the keys open it. The
+  /// pointer lights none.
+  final bool focusFirst;
 
   @override
   State<_PointerMenuPopup> createState() => _PointerMenuPopupState();
@@ -1045,14 +1341,32 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
   int? _current;
   bool _leaving = false;
 
+  /// The anchors of the submenus, by row, and the row whose submenu is open.
+  final _anchors = <int, MenuController>{};
+  int? _open;
+  bool _openOnFirst = false;
+  var _submenu = GlobalKey<_PointerMenuPopupState>();
+
+  /// The row the pointer is over; the one it came to while something else is to happen first, as
+  /// [_resting] runs out; and where it came to that one.
+  int? _over, _restingOn;
+  Offset _cameTo = Offset.zero;
+  Timer? _resting;
+
+  bool get _hasSubmenus => widget.entries.any((entry) => entry.entries != null);
+
   @override
   void initState() {
     super.initState();
     _syncNodes();
-    _initial = math.max(
-      0,
-      widget.entries.indexWhere((entry) => entry.selected && !entry.disabled),
-    );
+    _initial = widget.nested
+        ? 0
+        : math.max(
+            0,
+            widget.entries.indexWhere(
+              (entry) => entry.selected && !entry.disabled,
+            ),
+          );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusInitial();
     });
@@ -1062,6 +1376,15 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
   void didUpdateWidget(_PointerMenuPopup old) {
     super.didUpdateWidget(old);
     if (old.entries.length != widget.entries.length) _syncNodes();
+    if (_open case final open?
+        when open >= widget.entries.length || !widget.entries[open].opens) {
+      // The app took it away, and its anchor went with it or closes here.
+      _open = null;
+      final anchor = _anchors[open];
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open == null) anchor?.close();
+      });
+    }
   }
 
   void _syncNodes() {
@@ -1092,6 +1415,7 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
 
   @override
   void dispose() {
+    _resting?.cancel();
     _fallback.dispose();
     for (final node in _nodes) {
       node.dispose();
@@ -1125,7 +1449,7 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
 
   void _focusInitial() {
     final enabled = _enabledIndices;
-    if (enabled.isEmpty) {
+    if (enabled.isEmpty || !widget.focusFirst) {
       _fallback.requestFocus();
       return;
     }
@@ -1155,9 +1479,198 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
     }
   }
 
+  /// Opens the submenu of a row in place of the one that is open.
+  void _openRow(int index, {required bool focusFirst}) {
+    _stopResting();
+    if (_open == index) {
+      if (focusFirst) _submenu.currentState?._focusEdge(true);
+      return;
+    }
+    _current = index;
+    setState(() {
+      _open = index;
+      _openOnFirst = focusFirst;
+      _submenu = GlobalKey();
+    });
+    _anchors[index]?.open();
+  }
+
+  /// Closes the submenu that is open, and those that opened from it.
+  void _closeSubmenu() {
+    _stopResting();
+    final open = _open;
+    if (open == null) return;
+    _anchors[open]?.close();
+    _focusIndex(open);
+  }
+
+  void _stopResting() {
+    _resting?.cancel();
+    _resting = null;
+    _restingOn = null;
+  }
+
+  void _entered(int index, Offset at) {
+    _stopResting();
+    _over = index;
+    final open = _open;
+    if (open == index || (open == null && !widget.entries[index].opens)) return;
+    _restingOn = index;
+    _cameTo = at;
+    _resting = Timer(open == null ? _hoverDelay : _restDelay, _rested);
+  }
+
+  void _exited(int index) {
+    if (_over == index) _over = null;
+    if (_restingOn == index) _stopResting();
+  }
+
+  /// The pointer crosses the rows between the one it opened a submenu from and that submenu
+  /// without closing it, for as long as it keeps moving there.
+  void _moved(Offset to) {
+    if (_restingOn == null || _open == null) return;
+    final submenu = _submenu.currentContext?.findRenderObject();
+    if (submenu is! RenderBox || !submenu.hasSize) return;
+    final rect = submenu.localToGlobal(Offset.zero) & submenu.size;
+    if (_isToward(to, _cameTo, rect)) {
+      _resting?.cancel();
+      _resting = Timer(_restDelay, _rested);
+    } else {
+      _rested();
+    }
+  }
+
+  void _rested() {
+    final index = _restingOn;
+    _stopResting();
+    if (index == null || index >= widget.entries.length) return;
+    if (widget.entries[index].opens) {
+      _openRow(index, focusFirst: false);
+    } else {
+      _closeSubmenu();
+    }
+  }
+
+  /// The keys that open and leave a submenu. Those of an open one come through here on their way
+  /// up from it, and are not for the row it opened from.
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent ||
+        _open != null ||
+        (!widget.nested && !_hasSubmenus)) {
+      return KeyEventResult.ignored;
+    }
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final key = event.logicalKey, current = _current;
+    final sideways =
+        key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowLeft;
+    if (sideways && (key == LogicalKeyboardKey.arrowRight) != ltr) {
+      if (widget.nested) widget.onClose();
+      return KeyEventResult.handled;
+    }
+    if (current != null &&
+        current < widget.entries.length &&
+        widget.entries[current].opens &&
+        (sideways ||
+            key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter ||
+            key == LogicalKeyboardKey.space)) {
+      _openRow(current, focusFirst: true);
+      return KeyEventResult.handled;
+    }
+    if (!sideways) return KeyEventResult.ignored;
+    // Into a submenu that the pointer opened.
+    if (current == null) _focusEdge(true);
+    return KeyEventResult.handled;
+  }
+
+  Widget _row(int i) {
+    final entry = widget.entries[i];
+    final row = widget.rowBuilder(
+      widget.entries,
+      i,
+      node: _nodes[i],
+      open: _open == i,
+      // A press of the pointer lights no row of the submenu. Without one it is a screen reader's.
+      onOpen: () => _openRow(i, focusFirst: _over != i),
+    );
+    if (!_hasSubmenus || entry.separator) return row;
+    return MouseRegion(
+      onEnter: (event) => _entered(i, event.position),
+      onExit: (_) => _exited(i),
+      child: entry.opens
+          ? Stack(
+              fit: StackFit.passthrough,
+              // Beside the row and not around it: an anchor takes the arrow keys of what is in it.
+              children: [
+                Positioned.fill(child: _anchor(i, entry)),
+                row,
+              ],
+            )
+          : row,
+    );
+  }
+
+  Widget _anchor(int i, _ChoiceEntry entry) => RawMenuAnchor(
+    controller: _anchors[i] ??= MenuController(),
+    onClose: () {
+      if (mounted && _open == i) setState(() => _open = null);
+    },
+    overlayBuilder: (context, info) {
+      final theme = AcmeTheme.of(context);
+      return Positioned.fill(
+        child: CustomSingleChildLayout(
+          delegate: _BesideRow(
+            row: info.anchorRect,
+            width: theme.space.s16 * 3,
+            inset: theme.space.s1 + theme.border.widthThin,
+            direction: Directionality.of(context),
+          ),
+          // A part of every overlay this list is a part of, so that a press in it is outside none.
+          child: OverlayRegion(
+            outer: {...PressGroups.of(context), info.tapRegionGroupId}.toList(),
+            child: _PointerMenuPopup(
+              key: _submenu,
+              entries: entry.entries ?? const [],
+              label: entry.label,
+              maxHeight: info.overlaySize.height,
+              onClose: _closeSubmenu,
+              onChoose: widget.onChoose,
+              rowBuilder: widget.rowBuilder,
+              frame: widget.frame,
+              nested: true,
+              focusFirst: _openOnFirst,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    Widget rows = widget.frame(
+      widget.label,
+      ChoiceRows(
+        key: _rows,
+        itemCount: widget.entries.length,
+        itemBuilder: _row,
+        minExtent: (i) => widget.entries[i].separator
+            ? theme.border.widthThin
+            : theme.sizes.listRowCompact,
+        maxHeight: widget.maxHeight,
+        initial: _initial,
+        onBuilt: _rowBuilt,
+        onGone: _rowGone,
+      ),
+    );
+    if (_hasSubmenus) {
+      rows = MouseRegion(
+        onHover: (event) => _moved(event.position),
+        child: rows,
+      );
+    }
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
@@ -1179,6 +1692,7 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
         child: Focus(
           focusNode: _fallback,
           autofocus: true,
+          onKeyEvent: _key,
           child: Container(
             constraints: BoxConstraints(maxHeight: widget.maxHeight),
             decoration: BoxDecoration(
@@ -1191,20 +1705,7 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
               boxShadow: [theme.shadow.overlay.toBoxShadow()],
             ),
             padding: EdgeInsets.all(theme.space.s1),
-            child: widget.frame(
-              ChoiceRows(
-                key: _rows,
-                itemCount: widget.entries.length,
-                itemBuilder: (i) => widget.rowBuilder(_nodes, i),
-                minExtent: (i) => widget.entries[i].separator
-                    ? theme.border.widthThin
-                    : theme.sizes.listRowCompact,
-                maxHeight: widget.maxHeight,
-                initial: _initial,
-                onBuilt: _rowBuilt,
-                onGone: _rowGone,
-              ),
-            ),
+            child: rows,
           ),
         ),
       ),

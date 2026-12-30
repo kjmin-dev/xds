@@ -225,7 +225,15 @@ export {
   defineChipVariant,
   isCustomChipVariant,
 } from "./chip.ts";
-export { CODE_BLOCK_PARTS, type CodeBlockBaseProps, splitCodeLines } from "./code-block.ts";
+export {
+  CODE_BLOCK_PARTS,
+  type CodeBlockBaseProps,
+  codeLines,
+  type CodeToken,
+  codeTokenClass,
+  type CodeTokenKind,
+  codeTokens,
+} from "./code-block.ts";
 export { COLLAPSIBLE_PARTS, type CollapsibleBaseProps } from "./collapsible.ts";
 export {
   type ColorPickerBaseProps,
@@ -314,6 +322,7 @@ export {
   datePickerMachineProps,
   datePickerTranslations,
   datePickerTriggerAttrs,
+  dayCell,
   focusOpeningDay,
   formatDay,
   type IsoDate,
@@ -335,6 +344,7 @@ export {
   type RangeDraft,
   type RangeMonth,
   rangeDayChoice,
+  rangeBarrier,
   rangeDayCell,
   rangeDayClick,
   rangeGridKeyDown,
@@ -346,6 +356,7 @@ export {
 } from "./date-range-picker.ts";
 export {
   chooseDateTime,
+  firstDayToChoose,
   DATE_TIME_PICKER_PARTS,
   dateTimeLimits,
   type DateTimeParts,
@@ -408,6 +419,7 @@ export {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
+  type UploadStatus,
   uploadFileFromNative,
 } from "./file-upload.ts";
 export {
@@ -494,6 +506,19 @@ export {
   PRESSABLE_ROW,
 } from "./list-row.ts";
 export {
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownBlocks,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownRuns,
+  markdownTable,
+  markdownText,
+  pressMarkdownLink,
+} from "./markdown.ts";
+export {
   MEDIA_CARD_PARTS,
   type MediaCardBaseProps,
   type MediaCardLayout,
@@ -502,6 +527,7 @@ export {
   mediaCardThumbnailClass,
 } from "./media-card.ts";
 export {
+  chooseMenuItem,
   contextMenuKey,
   contextRegionPress,
   firstMenuValue,
@@ -509,16 +535,20 @@ export {
   type MenuBaseProps,
   type MenuItem,
   menuItemClass,
+  menuItemValue,
   opensOnPress,
 } from "./menu.ts";
 export {
   clickMenubarName,
   enterMenubarName,
+  highlightedSubmenuRow,
   MENUBAR_PARTS,
   type MenubarBaseProps,
   type MenubarItem,
   type MenubarMenu,
   menubarItemClass,
+  menubarItemValue,
+  menubarMenuId,
   menubarTabStop,
   moveMenubarMenu,
   moveMenubarName,
@@ -563,7 +593,7 @@ export {
   type OverlayContainerTarget,
   pageBody,
 } from "./overlay-container.ts";
-export { keepListKeys, pageTarget } from "./page-keys.ts";
+export { isOwnKey, keepListKeys, pageTarget } from "./page-keys.ts";
 export {
   clampPage,
   PAGINATION_PARTS,
@@ -590,7 +620,7 @@ export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
   type ProgressBarBaseProps,
   progressBarClass,
-  progressBarFillClass,
+  progressBarState,
   progressPercent,
 } from "./progress-bar.ts";
 export {
@@ -712,6 +742,7 @@ export {
   moveSortableRow,
   nextSortablePlace,
   reorderSortableIds,
+  sortableEdgeScroll,
   SORTABLE_LIST_PARTS,
   type SortableListBaseProps,
   type SortableListItem,
@@ -767,6 +798,15 @@ export {
   validateSteps,
 } from "./steps.ts";
 export {
+  CLOSED_SUBMENU,
+  clickSubmenuRow,
+  menuDirection,
+  submenuId,
+  submenuMachine,
+  submenuProps,
+  submenuRowId,
+} from "./submenu.ts";
+export {
   PEER_FOCUS,
   type SwitchBaseProps,
   switchClass,
@@ -795,6 +835,7 @@ export {
   type TableCellEdit,
   type TableColumn,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   type TableFilter,
   type TableRow,
@@ -808,6 +849,14 @@ export {
   toggleTableRowSelection,
   type VisibleTableColumn,
   visibleTableColumns,
+  dragTableColumn,
+  keepTableGripFocus,
+  moveTableColumn,
+  tableGripAttributes,
+  tableGripKey,
+  pressesTableRow,
+  tablePressColumn,
+  type TableCell,
 } from "./table.ts";
 export {
   measureTabIndicator,
@@ -901,7 +950,13 @@ export {
   type ToastQueueBaseProps,
   toastQueueStep,
 } from "./toast-queue.ts";
-export { TOAST_PARTS, type ToastAction, type ToastBaseProps } from "./toast.ts";
+export {
+  TOAST_PARTS,
+  type ToastAction,
+  type ToastBaseProps,
+  toastMark,
+  type ToastTone,
+} from "./toast.ts";
 export {
   TOGGLE_GROUP_PARTS,
   type ToggleGroupBaseProps,

@@ -87,6 +87,30 @@ test("copies import only their group's extensionless files, base, other copies, 
   }
 });
 
+// An AppShell and the Sidebar in it fit each other through a context. An app may eject one of the
+// two and take the other from the library, so a copy with a context of its own would hear nothing.
+for (const component of ["AppShell", "Sidebar"]) {
+  test(`a copied ${component} takes the slot of the shell from the library`, () => {
+    const group = plan.groups.find(({ components }) => components.includes(component));
+    assert.deepEqual(group?.components, [component]);
+    const files = group?.files ?? [];
+    const users = files.filter(({ text }) => /\bShellSlotContext\b/.test(text));
+    assert.ok(users.length > 0, `${component} has no slot`);
+    for (const { path, text, imports } of files) {
+      const own = /^(?:export )?(?:const|type|interface) ShellSlot/m.test(text);
+      assert.ok(!own, `${path} has a slot of its own`);
+      const beside = imports.find(({ local }) => /\bShellSlot/.test(local));
+      assert.equal(beside, undefined, `${path} takes the slot from another component's file`);
+    }
+    for (const { path, text } of users) {
+      const taken = [...text.matchAll(/^import \{([^}]*)\} from "([^"]+)";$/gm)]
+        .filter(([, names]) => /\bShellSlotContext\b/.test(names ?? ""))
+        .map(([, , from]) => from);
+      assert.deepEqual(taken, [BASE], path);
+    }
+  });
+}
+
 test("every group depends only on the library's required peers", () => {
   for (const group of plan.groups) {
     assert.deepEqual(group.dependencies, [], `${group.components.join(", ")} has extra deps`);

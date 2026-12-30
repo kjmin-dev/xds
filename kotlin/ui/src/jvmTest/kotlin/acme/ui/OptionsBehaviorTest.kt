@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -27,9 +28,12 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import java.util.Locale
 import kotlin.test.AfterTest
@@ -107,6 +111,72 @@ class OptionsBehaviorTest {
         assertEquals("${Clock.System.todayIn(TimeZone.currentSystemDefault())}T01:00", reported.single())
         val day = LocalDate(2026, 3, 12)
         assertEquals("2026-03-12T09:00", dateTimeOf(day, null, today = LocalDate(2026, 1, 1), min = null, max = null))
+    }
+
+    // behavior: Calendar.keepsUnavailableDays
+    // behavior: DatePicker.keepsUnavailableDays
+    @Test
+    fun aDayThatIsUnavailableIsChosenByNeitherAPressNorAKey() {
+        val calendars = listOf<@Composable (LocalDate, (LocalDate) -> Unit, (LocalDate) -> Boolean) -> Unit>(
+            { day, choose, booked -> Calendar("Due", day, choose, isDateUnavailable = booked) },
+            { day, choose, booked ->
+                DatePickerField(
+                    "Due", day, choose, Modifier, min = null, max = null, placeholder = null, description = null,
+                    error = null, enabled = true, previousLabel = "Previous", nextLabel = "Next", initiallyOpen = true,
+                    isDateUnavailable = booked,
+                )
+            },
+        )
+        for (calendar in calendars) {
+            runComposeUiTest {
+                val chosen = mutableListOf<LocalDate>()
+                val day = LocalDate(2026, 3, 17)
+                show { calendar(day, { chosen += it }, { it == LocalDate(2026, 3, 18) }) }
+                waitForIdle()
+                fun day(number: Int) = onNodeWithContentDescription("March $number, 2026", substring = true)
+                day(18).assertIsNotEnabled()
+                day(18).performClick()
+                assertEquals(emptyList(), chosen)
+                // The keys go over it, and choose nothing on it.
+                day(17).requestFocus()
+                day(17).performKeyInput { pressKey(Key.DirectionRight) }
+                waitForIdle()
+                day(18).assertIsFocused()
+                day(18).performKeyInput { pressKey(Key.Enter) }
+                assertEquals(emptyList(), chosen)
+                day(18).performKeyInput { pressKey(Key.DirectionRight) }
+                waitForIdle()
+                day(19).performKeyInput { pressKey(Key.Enter) }
+                assertEquals(listOf(LocalDate(2026, 3, 19)), chosen)
+            }
+        }
+    }
+
+    // behavior: DateTimePicker.keepsUnavailableDays
+    @Test
+    fun aTimeChosenFirstIsOfTheFirstDayThatCanBeChosen() {
+        val booked = listOf(LocalDate(2026, 3, 18), LocalDate(2026, 3, 19))
+        fun first(day: Int, min: String? = null, max: String? = null) =
+            firstDayToChoose(LocalDate(2026, 3, day), min, max) { it in booked }
+        assertEquals(LocalDate(2026, 3, 18), firstDayToChoose(LocalDate(2026, 3, 18), null, null, null))
+        assertEquals(LocalDate(2026, 3, 17), first(17))
+        assertEquals(LocalDate(2026, 3, 20), first(18))
+        // From the first day that min allows, and never past max.
+        assertEquals(LocalDate(2026, 3, 20), first(1, min = "2026-03-18T10:00"))
+        assertNull(first(18, max = "2026-03-19T10:00"))
+        // Today outside of them is held to the closest moment, as without a day that is booked.
+        val past = first(28, max = "2026-03-12T10:00")
+        assertEquals("2026-03-12T10:00", dateTimeOf(past, "20:00", LocalDate(2026, 3, 28), null, "2026-03-12T10:00"))
+        assertNull(firstDayToChoose(LocalDate(2026, 3, 18), null, null) { true })
+
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val reported = mutableListOf<String>()
+        runComposeUiTest {
+            show { DateTimePicker("Publish", step = 60, isDateUnavailable = { it == today }, onValueChange = { reported += it }) }
+            openField("Publish time")
+            onNodeWithText("1:00 AM").performClick()
+        }
+        assertEquals("${today.plus(1, DateTimeUnit.DAY)}T01:00", reported.single())
     }
 
     // behavior: DateTimePicker.staysInRange

@@ -2318,13 +2318,14 @@ const archive = (report: Report) =>
   {
     slug: "sidebar",
     name: "Sidebar",
-    summary: "Top-level navigation rail for pointer-oriented apps.",
+    summary: "The top-level places of an app beside its content, on desktops and tablets.",
     guidance: [
-      "Pointer counterpart to `TabBar` on touch clients.",
+      "Use it where the content has room beside it: a window, a tablet, an unfolded foldable. On a phone, use `TabBar`, or give the sidebar to an `AppShell` without a tab bar, which has it in its drawer.",
       "The active destination is tinted with a bolder label and a filled icon; use closed-shape icons for sidebar items.",
       "`count` displays a muted item count. For unread alerts, place a `CountBadge` where it stays prominent.",
-      "`collapsed` shrinks the sidebar to an icon rail with tooltips. Collapse state is controlled by the app; `header` and `footer` should handle narrow widths.",
-      'Rendered as a `<nav>` landmark named by `label`, with `aria-current="page"` on the active item.',
+      "`collapsed` shrinks the sidebar to an icon rail, with tooltips on the web and GPUI and names for a screen reader everywhere. Collapse state is controlled by the app; `header` and `footer` should handle narrow widths.",
+      "The `sidebar` slot of an `AppShell` takes the width of the sidebar in it, open or collapsed.",
+      'On the web, rendered as a `<nav>` landmark named by `label`, with `aria-current="page"` on the active item.',
     ],
     example: `import { Sidebar } from "@acme/ui";
 

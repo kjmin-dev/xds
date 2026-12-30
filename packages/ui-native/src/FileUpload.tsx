@@ -1,6 +1,13 @@
-import { fileText, upload, x } from "@acme/tokens/icons";
-import { memo, useCallback } from "react";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { check, fileText, upload, x } from "@acme/tokens/icons";
+import { memo, useCallback, useEffect, useRef } from "react";
+import {
+  AccessibilityInfo,
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { Button } from "./Button.tsx";
 import {
   applyUploadedFiles,
@@ -14,12 +21,13 @@ import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
 import { useLatest } from "./motion.ts";
+import { ProgressBar } from "./ProgressBar.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage } from "./TextField.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
 
-export { formatFileSize, type UploadFile } from "./fileUploadHelpers.ts";
+export { formatFileSize, type UploadFile, type UploadStatus } from "./fileUploadHelpers.ts";
 
 type DocumentPickerAsset = {
   name: string;
@@ -84,7 +92,8 @@ export type FileUploadProps = {
 };
 
 /**
- * Lets a person choose one or more files, inspect their names and sizes, and remove them.
+ * Lets a person choose one or more files, inspect their names and sizes, follow their upload, and
+ * remove them.
  * Uses `onPick` when provided, falls back to `expo-document-picker` when installed, and
  * degrades cleanly without crashing when neither is available.
  */
@@ -215,7 +224,21 @@ const FileUploadRow = memo(
     const styles = useStyles();
     const { border } = useTheme();
     const colors = useColors();
-    const iconColor = disabled ? colors.textDisabled : colors.textSecondary;
+    const labels = useLabels();
+    const failure = file.status === "failed" ? (file.error ?? labels.statusError) : undefined;
+    const previousFailure = useRef(failure);
+    useEffect(() => {
+      // Android reads the live region below by itself; iOS has to be told once a file fails.
+      if (failure && failure !== previousFailure.current && Platform.OS === "ios") {
+        AccessibilityInfo.announceForAccessibility(failure);
+      }
+      previousFailure.current = failure;
+    }, [failure]);
+    const iconColor = disabled
+      ? colors.textDisabled
+      : failure === undefined
+        ? colors.textSecondary
+        : colors.statusDanger;
 
     return (
       <View
@@ -239,15 +262,37 @@ const FileUploadRow = memo(
           >
             {file.name}
           </Text>
-          {file.size !== undefined && (
-            <Text
-              variant="detail"
-              tone="inherit"
-              numberOfLines={1}
-              style={{ color: disabled ? colors.textDisabled : colors.textSecondary }}
-            >
-              {formatFileSize(file.size)}
-            </Text>
+          {(file.size !== undefined || file.status === "uploaded") && (
+            <View style={styles.details}>
+              {file.size !== undefined && (
+                <Text
+                  variant="detail"
+                  tone="inherit"
+                  numberOfLines={1}
+                  style={{ color: disabled ? colors.textDisabled : colors.textSecondary }}
+                >
+                  {formatFileSize(file.size)}
+                </Text>
+              )}
+              {file.status === "uploaded" && (
+                <Icon
+                  icon={check}
+                  size="sm"
+                  color={colors.statusSuccess}
+                  label={labels.statusSuccess}
+                />
+              )}
+            </View>
+          )}
+          {file.status === "uploading" && (
+            <ProgressBar label={file.name} value={file.progress} style={styles.progress} />
+          )}
+          {failure !== undefined && (
+            <View aria-live="polite">
+              <Text variant="detail" tone="inherit" style={{ color: colors.statusDanger }}>
+                {failure}
+              </Text>
+            </View>
           )}
         </View>
         <IconButton
@@ -290,6 +335,14 @@ const useStyles = themed(({ radius, size, space }) => {
     fileInfo: {
       flex: 1,
       gap: space["0_5"],
+    },
+    details: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[2],
+    },
+    progress: {
+      marginVertical: space[1],
     },
   });
 });

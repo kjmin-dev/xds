@@ -553,6 +553,12 @@ public struct ThumbnailDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeToast`.
+public struct ToastDefaults: Sendable, Equatable {
+    public var tone: ToastTone?
+    public init(tone: ToastTone? = nil) { self.tone = tone }
+}
+
 /// The defaults of an `AcmeToggleGroup`.
 public struct ToggleGroupDefaults: Sendable, Equatable {
     public var size: ControlSize?
@@ -600,6 +606,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var tagInput: TagInputDefaults
     public var text: TextDefaults
     public var thumbnail: ThumbnailDefaults
+    public var toast: ToastDefaults
     public var toggleGroup: ToggleGroupDefaults
     public var tracker: TrackerDefaults
     // keep-sorted end
@@ -641,6 +648,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         tagInput: TagInputDefaults = TagInputDefaults(),
         text: TextDefaults = TextDefaults(),
         thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
+        toast: ToastDefaults = ToastDefaults(),
         toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
         tracker: TrackerDefaults = TrackerDefaults()
         // keep-sorted end
@@ -680,6 +688,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.tagInput = tagInput
         self.text = text
         self.thumbnail = thumbnail
+        self.toast = toast
         self.toggleGroup = toggleGroup
         self.tracker = tracker
     }
@@ -746,6 +755,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
             text: text.merging(inner.text),
             thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio),
+            toast: ToastDefaults(tone: inner.toast.tone ?? toast.tone),
             toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size),
             tracker: TrackerDefaults(size: inner.tracker.size ?? tracker.size)
         )

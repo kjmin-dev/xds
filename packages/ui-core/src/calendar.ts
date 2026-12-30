@@ -11,6 +11,11 @@ export type CalendarBaseProps = {
   min?: IsoDate | undefined;
   /** The last day that can be chosen. */
   max?: IsoDate | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It is shown as the days outside them are, and the keys move over it.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   disabled?: boolean;
   /** Names the previous-month button; falls back to `labels.previousMonth`. */
   previousLabel?: string;

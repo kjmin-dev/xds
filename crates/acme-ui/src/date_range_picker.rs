@@ -7,6 +7,7 @@
 //! range as the field shows it. Those are plain functions of dates, tested against the same
 //! tables as the other clients.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -21,7 +22,7 @@ use crate::a11y::{NodeFlags, a11y_flags};
 use crate::calendar_locale::CalendarLocale;
 use crate::choices::ClearHandler;
 use crate::components::ControlSize;
-use crate::date_picker::{CalendarField, Choosing};
+use crate::date_picker::{CalendarField, Choosing, DayRule};
 use crate::direction::{Direction, DirectionalExt as _};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color};
@@ -55,20 +56,73 @@ pub enum RangeChoice {
     Start,
     /// The day ends the range that has its start.
     End,
-    /// Nothing: the length does not allow the day as the end.
+    /// Nothing: the day cannot be chosen, or the range cannot end on it.
     None,
+}
+
+/// The days that cannot be chosen while a range is, asked for one by one and once: a calendar
+/// without a last day has no end to look for them to, and each day drawn asks for those before it.
+pub struct Unavailable {
+    is_unavailable: DayRule,
+    asked: Cell<Option<Asked>>,
+}
+
+/// The days after `start` asked for up to `to`, and the first of them that cannot be chosen.
+#[derive(Clone, Copy)]
+struct Asked {
+    start: NaiveDate,
+    to: NaiveDate,
+    barrier: Option<NaiveDate>,
+}
+
+impl From<DayRule> for Unavailable {
+    fn from(is_unavailable: DayRule) -> Self {
+        Self {
+            is_unavailable,
+            asked: Cell::new(None),
+        }
+    }
+}
+
+impl Unavailable {
+    /// Whether a range from `start` to `day` would hold one of them after its start.
+    fn lies_before(&self, day: NaiveDate, start: NaiveDate) -> bool {
+        let mut asked = self
+            .asked
+            .get()
+            .filter(|asked| asked.start == start)
+            .unwrap_or(Asked {
+                start,
+                to: start,
+                barrier: None,
+            });
+        while asked.barrier.is_none() && asked.to < day {
+            let Some(next) = asked.to.succ_opt() else {
+                break;
+            };
+            asked.to = next;
+            asked.barrier = (self.is_unavailable)(next).then_some(next);
+        }
+        self.asked.set(Some(asked));
+        asked.barrier.is_some_and(|barrier| barrier <= day)
+    }
 }
 
 /// What a press on `day` does while the calendar shows `draft`: nothing chosen or a whole range
 /// starts a new one; with a start alone, a day before it starts again from there, a day the
 /// length allows ends the range, and any other day does nothing. The length counts the days
-/// from the start to the end, which are the nights of a stay.
+/// from the start to the end, which are the nights of a stay. No day that is `unavailable` is
+/// chosen, nor held by a range.
 pub fn range_day_choice(
     draft: &[NaiveDate],
     day: NaiveDate,
     min_length: u32,
     max_length: Option<u32>,
+    unavailable: Option<&Unavailable>,
 ) -> RangeChoice {
+    if unavailable.is_some_and(|days| (days.is_unavailable)(day)) {
+        return RangeChoice::None;
+    }
     let [start] = draft else {
         return RangeChoice::Start;
     };
@@ -77,6 +131,7 @@ pub fn range_day_choice(
         RangeChoice::Start
     } else if length < i64::from(min_length)
         || max_length.is_some_and(|max| length > i64::from(max))
+        || unavailable.is_some_and(|days| days.lies_before(day, *start))
     {
         RangeChoice::None
     } else {
@@ -91,11 +146,13 @@ pub fn preview_end(
     day: NaiveDate,
     min_length: u32,
     max_length: Option<u32>,
+    unavailable: Option<&Unavailable>,
 ) -> Option<NaiveDate> {
     let [start] = draft else {
         return None;
     };
-    (day > *start && range_day_choice(draft, day, min_length, max_length) == RangeChoice::End)
+    (day > *start
+        && range_day_choice(draft, day, min_length, max_length, unavailable) == RangeChoice::End)
         .then_some(day)
 }
 
@@ -227,6 +284,7 @@ pub struct RangeChoosing {
     pub value: Option<DateRange>,
     pub min_length: u32,
     pub max_length: Option<u32>,
+    pub unavailable: Option<Unavailable>,
     pub start_label: SharedString,
     pub end_label: SharedString,
     pub on_change: Option<RangeHandler>,
@@ -240,7 +298,13 @@ impl RangeChoosing {
     }
 
     pub fn preview(&self, draft: &[NaiveDate], day: NaiveDate) -> Option<NaiveDate> {
-        preview_end(draft, day, self.min_length, self.max_length)
+        let unavailable = self.unavailable.as_ref();
+        preview_end(draft, day, self.min_length, self.max_length, unavailable)
+    }
+
+    pub fn choice(&self, draft: &[NaiveDate], day: NaiveDate) -> RangeChoice {
+        let unavailable = self.unavailable.as_ref();
+        range_day_choice(draft, day, self.min_length, self.max_length, unavailable)
     }
 
     /// A day's name for assistive technology: its long form, after the name of the end it is.
@@ -321,6 +385,7 @@ pub struct DateRangePicker {
     value: Option<DateRange>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     min_length: u32,
     max_length: Option<u32>,
     placeholder: Option<SharedString>,
@@ -348,6 +413,7 @@ impl DateRangePicker {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             min_length: 0,
             max_length: None,
             placeholder: None,
@@ -380,6 +446,14 @@ impl DateRangePicker {
     /// The last day that can be chosen.
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and no range
+    /// holds one: with a start chosen, the days after the next such day cannot be its end.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -502,6 +576,9 @@ impl DateRangePicker {
                 value: self.value,
                 min_length: self.min_length,
                 max_length: self.max_length,
+                // Not by the type's name: a copy that `xds eject` makes has an `Unavailable` of its
+                // own, and `RangeChoosing` holds the library's.
+                unavailable: self.is_date_unavailable.map(Into::into),
                 start_label: self.start_label.unwrap_or(labels.start),
                 end_label: self.end_label.unwrap_or(labels.end),
                 on_change: self.on_change,
@@ -585,7 +662,7 @@ mod tests {
         ];
         for (draft, day, (min_length, max_length), choice) in rows {
             assert_eq!(
-                range_day_choice(&days(draft), date(day), min_length, max_length),
+                range_day_choice(&days(draft), date(day), min_length, max_length, None),
                 choice,
                 "draft {draft:?}, day {day}"
             );
@@ -735,12 +812,16 @@ mod tests {
     fn only_a_day_that_would_end_the_range_is_previewed() {
         let draft = days(&["2026-03-10"]);
         assert_eq!(
-            preview_end(&draft, date("2026-03-12"), 2, Some(14)),
+            preview_end(&draft, date("2026-03-12"), 2, Some(14), None),
             Some(date("2026-03-12"))
         );
         // One night, fifteen nights, the start itself and a day before it.
         for day in ["2026-03-11", "2026-03-25", "2026-03-10", "2026-03-09"] {
-            assert_eq!(preview_end(&draft, date(day), 2, Some(14)), None, "{day}");
+            assert_eq!(
+                preview_end(&draft, date(day), 2, Some(14), None),
+                None,
+                "{day}"
+            );
         }
         // Nothing previews while a whole range is shown.
         assert_eq!(
@@ -748,10 +829,46 @@ mod tests {
                 &days(&["2026-03-10", "2026-03-14"]),
                 date("2026-03-20"),
                 0,
+                None,
                 None
             ),
             None
         );
+    }
+
+    // behavior: DateRangePicker.keepsUnavailableDays
+    #[test]
+    fn no_range_holds_a_day_that_is_unavailable() {
+        let asked = Rc::new(Cell::new(0));
+        let count = asked.clone();
+        let rule: DayRule = Rc::new(move |day| {
+            count.set(count.get() + 1);
+            day == date("2026-03-18")
+        });
+        let unavailable = Unavailable::from(rule);
+        let choice = |draft: &[&str], day: &str| {
+            range_day_choice(&days(draft), date(day), 0, None, Some(&unavailable))
+        };
+        assert_eq!(choice(&[], "2026-03-18"), RangeChoice::None);
+        assert_eq!(choice(&[], "2026-03-19"), RangeChoice::Start);
+        assert_eq!(choice(&["2026-03-16"], "2026-03-17"), RangeChoice::End);
+        assert_eq!(choice(&["2026-03-16"], "2026-03-18"), RangeChoice::None);
+        // The range would hold it.
+        assert_eq!(choice(&["2026-03-16"], "2026-03-19"), RangeChoice::None);
+        assert_eq!(choice(&["2026-03-20"], "2026-03-18"), RangeChoice::None);
+        assert_eq!(choice(&["2026-03-20"], "2026-03-17"), RangeChoice::Start);
+        assert_eq!(choice(&["2026-03-20"], "2026-03-21"), RangeChoice::End);
+        // Nor does the band run over it under the pointer.
+        let draft = days(&["2026-03-16"]);
+        let preview = |day| preview_end(&draft, date(day), 0, None, Some(&unavailable));
+        assert_eq!(preview("2026-03-17"), Some(date("2026-03-17")));
+        assert_eq!(preview("2026-03-19"), None);
+        // The days between are asked for once, however many days ask what lies before them.
+        asked.set(0);
+        for day in date("2026-03-02").iter_days().take(30) {
+            unavailable.lies_before(day, date("2026-03-01"));
+        }
+        assert_eq!(asked.get(), 17);
     }
 
     #[test]

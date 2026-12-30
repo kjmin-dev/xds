@@ -211,5 +211,31 @@ export function describeDatePicker(mount: Mount) {
           .toHaveAttribute("aria-current", "date");
       });
     });
+
+    // behavior: DatePicker.keepsUnavailableDays
+    test("a day that is unavailable cannot be chosen by a press or a key", async () => {
+      await mount("unavailable-days");
+      const due = dateField("Due");
+      const field = due.element();
+      const calendar = page.getByRole("dialog");
+      const inCalendar = (role: "button" | "gridcell", name: string) =>
+        calendar.getByRole(role, { name, exact: false });
+      await due.click();
+      await expect
+        .element(inCalendar("gridcell", "March 18, 2026"))
+        .toHaveAttribute("aria-disabled", "true");
+      // Forced: without it, the click waits for the day to take presses.
+      await inCalendar("button", "March 18, 2026").click({ force: true });
+      await expect.poll(focusedDay).toMatch(/March 1[78], 2026/);
+      await userEvent.keyboard("{Home}");
+      await expect.poll(focusedDay).toMatch(/March 1, 2026/);
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}{ArrowRight}{ArrowRight}");
+      await expect.poll(focusedDay).toMatch(/March 18, 2026/);
+      await userEvent.keyboard("{Enter}");
+      await expect.element(calendar).toBeVisible();
+      expect(field.textContent).toContain("Mar 17, 2026");
+      await inCalendar("button", "March 19, 2026").click();
+      await expect.element(due).toHaveTextContent("Mar 19, 2026");
+    });
   });
 }

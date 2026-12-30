@@ -48,6 +48,7 @@ watch(
   <Toast
     :open="shown !== undefined"
     :message="shown?.message ?? ''"
+    :tone="shown?.tone ?? 'neutral'"
     :action="shown?.action"
     :duration="shown?.duration"
     @close="shown !== undefined && emit('close', shown.id)"

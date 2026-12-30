@@ -225,7 +225,15 @@ export {
   defineChipVariant,
   isCustomChipVariant,
 } from "./chip.ts";
-export { CODE_BLOCK_PARTS, type CodeBlockBaseProps, splitCodeLines } from "./code-block.ts";
+export {
+  CODE_BLOCK_PARTS,
+  type CodeBlockBaseProps,
+  codeLines,
+  type CodeToken,
+  codeTokenClass,
+  type CodeTokenKind,
+  codeTokens,
+} from "./code-block.ts";
 export { COLLAPSIBLE_PARTS, type CollapsibleBaseProps } from "./collapsible.ts";
 export {
   type ColorPickerBaseProps,
@@ -310,6 +318,7 @@ export {
   datePickerMachineProps,
   datePickerTranslations,
   datePickerTriggerAttrs,
+  dayCell,
   focusOpeningDay,
   formatDay,
   type IsoDate,
@@ -331,6 +340,7 @@ export {
   type RangeDraft,
   type RangeMonth,
   rangeDayChoice,
+  rangeBarrier,
   rangeDayCell,
   rangeDayClick,
   rangeGridKeyDown,
@@ -342,6 +352,7 @@ export {
 } from "./date-range-picker.ts";
 export {
   chooseDateTime,
+  firstDayToChoose,
   DATE_TIME_PICKER_PARTS,
   dateTimeLimits,
   type DateTimeParts,
@@ -404,6 +415,7 @@ export {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
+  type UploadStatus,
   uploadFileFromNative,
 } from "./file-upload.ts";
 export {
@@ -489,6 +501,19 @@ export {
   listRowTitleClass,
   PRESSABLE_ROW,
 } from "./list-row.ts";
+export {
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownBlocks,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownRuns,
+  markdownTable,
+  markdownText,
+  pressMarkdownLink,
+} from "./markdown.ts";
 export {
   MEDIA_CARD_PARTS,
   type MediaCardBaseProps,
@@ -591,7 +616,7 @@ export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
   type ProgressBarBaseProps,
   progressBarClass,
-  progressBarFillClass,
+  progressBarState,
   progressPercent,
 } from "./progress-bar.ts";
 export {
@@ -706,6 +731,7 @@ export {
   moveSortableRow,
   nextSortablePlace,
   reorderSortableIds,
+  sortableEdgeScroll,
   SORTABLE_LIST_PARTS,
   type SortableListBaseProps,
   type SortableListItem,
@@ -798,6 +824,7 @@ export {
   type TableCellEdit,
   type TableColumn,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   type TableFilter,
   type TableRow,
@@ -811,6 +838,14 @@ export {
   toggleTableRowSelection,
   type VisibleTableColumn,
   visibleTableColumns,
+  dragTableColumn,
+  keepTableGripFocus,
+  moveTableColumn,
+  tableGripAttributes,
+  tableGripKey,
+  pressesTableRow,
+  tablePressColumn,
+  type TableCell,
 } from "./table.ts";
 export {
   measureTabIndicator,
@@ -904,7 +939,13 @@ export {
   type ToastQueueBaseProps,
   toastQueueStep,
 } from "./toast-queue.ts";
-export { TOAST_PARTS, type ToastAction, type ToastBaseProps } from "./toast.ts";
+export {
+  TOAST_PARTS,
+  type ToastAction,
+  type ToastBaseProps,
+  toastMark,
+  type ToastTone,
+} from "./toast.ts";
 export {
   TOGGLE_GROUP_PARTS,
   type ToggleGroupBaseProps,

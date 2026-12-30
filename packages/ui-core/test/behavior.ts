@@ -12,6 +12,7 @@ import { describeCarousel } from "./behavior/carousel.ts";
 import { describeChart } from "./behavior/chart.ts";
 import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
 import { describeChoices } from "./behavior/choices.ts";
+import { describeCodeBlock } from "./behavior/code-block.ts";
 import { describeCollapsible } from "./behavior/collapsible.ts";
 import { describeColorPicker } from "./behavior/color-picker.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
@@ -64,6 +65,7 @@ import { describeReasoning } from "./behavior/reasoning.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeScrollArea } from "./behavior/scroll-area.ts";
 import { describeSelect } from "./behavior/select.ts";
+import { describeSidebar } from "./behavior/sidebar.ts";
 import { describeSlider } from "./behavior/slider.ts";
 import { describeSortableList } from "./behavior/sortable-list.ts";
 import { describeSources } from "./behavior/sources.ts";
@@ -117,6 +119,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeChart,
   describeCheckboxGroup,
   describeChoices,
+  describeCodeBlock,
   describeCollapsible,
   describeColorPicker,
   describeCombobox,
@@ -163,6 +166,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeRootParts,
   describeScrollArea,
   describeSelect,
+  describeSidebar,
   describeSlider,
   describeSortableList,
   describeSources,

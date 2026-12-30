@@ -1,6 +1,26 @@
 import AcmeUI
 import SwiftUI
 
+private let findings = """
+    ## What I found
+
+    The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+    1. `Table` has a new row
+    2. `Badge` is ~~two~~ one pixel taller
+
+    > Record them again if both are meant.
+
+    ```sh
+    pnpm test -- --update
+    ```
+
+    | Preview | Pixels |
+    | --- | --: |
+    | Table | 1,204 |
+    | Badge | 36 |
+    """
+
 private let sources = [
     AcmeSourceItem(
         id: "wcag",
@@ -49,6 +69,7 @@ struct Tier3Section: View {
                         onRegenerate: {},
                         onFeedback: { messageFeedback = $0 }
                     )
+                    AcmeMessage(role: .assistant, content: findings, markdown: true, timestamp: "10:15 AM")
                     LongConversationSpecimen()
                 }
 

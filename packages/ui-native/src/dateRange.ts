@@ -2,6 +2,7 @@
 // lists: plain functions, tested with the same tables as the other clients' (dateRange.test.ts).
 
 import {
+  addDays,
   addMonths,
   daysBetween,
   formatDay,
@@ -22,23 +23,53 @@ export type RangeDraft = readonly IsoDate[];
 /** What a press on a day does: start a range, end the one that has its start, or nothing. */
 export type RangeChoice = "start" | "end" | "none";
 
+/** The days that cannot be chosen, while a range that may not hold any of them is. */
+export type Unavailable = {
+  isUnavailable: (day: IsoDate) => boolean;
+  /** The first of them after the start that waits for its end: the range ends before it. */
+  barrier: IsoDate | undefined;
+};
+
+/**
+ * What `isUnavailable` rules out while the calendar shows `draft`. The days are asked for once,
+ * from the start on, and no further than `last`, the last day that is shown.
+ */
+export function unavailableDays(
+  draft: RangeDraft,
+  last: IsoDate,
+  isUnavailable: ((day: IsoDate) => boolean) | undefined,
+): Unavailable | undefined {
+  if (!isUnavailable) return undefined;
+  const start = draft.length === 1 ? draft[0] : undefined;
+  if (start !== undefined) {
+    for (let day = addDays(start, 1); day <= last; day = addDays(day, 1)) {
+      if (isUnavailable(day)) return { isUnavailable, barrier: day };
+    }
+  }
+  return { isUnavailable, barrier: undefined };
+}
+
 /**
  * What a press on `day` does while the calendar shows `draft`: nothing chosen or a whole range
  * starts a new one; with a start alone, a day before it starts again from there, a day the length
  * allows ends the range, and any other day does nothing. The length counts the days from the
- * start to the end, which are the nights of a stay.
+ * start to the end, which are the nights of a stay. No day that is unavailable is chosen, nor
+ * held by a range.
  */
 export function rangeDayChoice(
   draft: RangeDraft,
   day: IsoDate,
   minLength: number,
   maxLength: number | undefined,
+  unavailable?: Unavailable,
 ): RangeChoice {
+  if (unavailable?.isUnavailable(day)) return "none";
   const start = draft.length === 1 ? draft[0] : undefined;
   if (start === undefined) return "start";
   const length = daysBetween(start, day);
   if (length < 0) return "start";
   if (length < minLength || (maxLength !== undefined && length > maxLength)) return "none";
+  if (unavailable?.barrier !== undefined && day > unavailable.barrier) return "none";
   return "end";
 }
 

@@ -19,6 +19,11 @@ export type DatePickerBaseProps = {
   min?: IsoDate | undefined;
   /** The last day that can be chosen. */
   max?: IsoDate | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It is shown as the days outside them are, and the keys move over it.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   /** Shown in the field while no day is chosen. */
   placeholder?: string;
   /** Help shown under the field. Replaced by `error` while there is one. */
@@ -153,6 +158,18 @@ function rereadingToday(machine: datePicker.Machine): datePicker.Machine {
 }
 
 /**
+ * What the props of one day are asked of Zag by: a day the app says is unavailable is drawn as one
+ * outside `min` and `max`. That it is not chosen, by a press or by a key, is the machine's own rule
+ * (`unavailable`).
+ */
+export function dayCell(
+  day: DateValue,
+  props: { isDateUnavailable?: ((day: IsoDate) => boolean) | undefined },
+): { value: DateValue; disabled: boolean } {
+  return { value: day, disabled: props.isDateUnavailable?.(day.toString()) === true };
+}
+
+/**
  * The props of Zag's date-picker machine for a DatePicker. `onChange` gets the chosen day as
  * `YYYY-MM-DD`. One month of days and nothing else: no text input (the field is a button), no
  * month or year views, and no days of the months around it.
@@ -173,6 +190,7 @@ export function datePickerMachineProps(
   const value = parseIsoDate(props.value);
   const min = parseIsoDate(props.min);
   const max = parseIsoDate(props.max);
+  const { isDateUnavailable } = props;
   return {
     id: options.id,
     locale: options.locale,
@@ -180,6 +198,7 @@ export function datePickerMachineProps(
     value: value === undefined ? [] : [value],
     min,
     max,
+    unavailable: isDateUnavailable && ((date) => isDateUnavailable(date.toString())),
     defaultFocusedValue: parseDate(openingDay(props)),
     onValueChange: (details) => {
       const next = details.value[0];

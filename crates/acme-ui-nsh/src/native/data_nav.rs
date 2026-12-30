@@ -2,7 +2,7 @@ use nsh_core::prelude::*;
 
 use super::{
     DescriptionItem, DescriptionListLayout, IconName, SidebarSection, SplitterOrientation,
-    StepItem, StepsLayout, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort,
+    StepItem, StepsLayout, TableCell, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort,
     TimelineItem, TreeNode, controlled, rendered,
 };
 use crate::components::data_nav as c;
@@ -125,7 +125,7 @@ pub enum SidebarEvent {
     Change(SharedString),
 }
 
-/// The top-level places of an app where a pointer is used, the counterpart of `TabBar` on touch. Pointer clients only. Collapsed, it shows icons only.
+/// The top-level places of an app beside its content, where a window, a tablet or an unfolded screen has the room. A phone has a `TabBar` instead, or the sidebar in the drawer of its `AppShell`. Collapsed, it shows icons only.
 #[component]
 pub fn Sidebar(props: SidebarProps, cx: Scope<SidebarEvent>) -> impl IntoElement {
     let held_value = controlled(props.value);
@@ -327,12 +327,26 @@ pub struct TableProps {
     pub hidden_columns: Prop<Option<Vec<SharedString>>>,
     /// Label for the column visibility toggle control.
     pub columns_label: Prop<Option<SharedString>>,
+    /// Puts a grip in each header that moves its column among the others: it is dragged, or moved
+    /// with the arrow keys.
+    pub reorderable_columns: Prop<Option<bool>>,
+    /// The ids of the columns, in the order they are shown. One that it does not name comes after
+    /// those it does. The cells of a row stay in the order of `columns`.
+    pub column_order: Prop<Option<Vec<SharedString>>>,
+    /// What a screen reader calls a column's grip.
+    pub move_column_label: Prop<Option<SharedString>>,
     /// Column key used to group rows under shared group headers.
     pub group_by: Prop<Option<SharedString>>,
     /// Lets a person edit the cells of every column that does not say otherwise itself.
     pub editable: Prop<Option<bool>>,
     /// What a screen reader calls an inline cell editor.
     pub edit_cell_label: Prop<Option<SharedString>>,
+    /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+    /// not press the row.
+    pub render_cell: Prop<Option<Renderer<TableCell>>>,
+    /// Makes each row one to press, which `onRowPress` reports, unless the table edits every
+    /// column.
+    pub pressable_rows: Prop<Option<bool>>,
 }
 
 /// The events of a [`Table`].
@@ -350,8 +364,12 @@ pub enum TableEvent {
     FiltersChange(Vec<TableFilter>),
     /// The user toggled column visibility: the keys of the hidden columns.
     HiddenColumnsChange(Vec<SharedString>),
+    /// The user moved a column: the ids of all columns in their new order.
+    ColumnOrderChange(Vec<SharedString>),
     /// The user committed an inline edit on a cell.
     CellEdit(TableCellEdit),
+    /// The user pressed a row of a table with `pressableRows`: its id.
+    RowPress(SharedString),
 }
 
 /// Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.
@@ -362,11 +380,12 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
     let held_expanded_rows = controlled(props.expanded_rows);
     let held_filters = controlled(props.filters);
     let held_hidden_columns = controlled(props.hidden_columns);
+    let held_column_order = controlled(props.column_order);
     // An edit the app takes changes the rows, while the next cell is open already.
-    let editing = c::CellEditing::new();
+    let kept = c::TableKept::new();
     dynamic(move || {
         let mut it = c::Table::new(props.columns.get(), props.rows.get());
-        it.editing = Some(editing);
+        it.kept = Some(kept);
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -439,6 +458,15 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         if let Some(value) = props.columns_label.get() {
             it = it.columns_label(value);
         }
+        if let Some(value) = props.reorderable_columns.get() {
+            it = it.reorderable_columns(value);
+        }
+        if let Some(value) = held_column_order.get() {
+            it = it.column_order(value);
+        }
+        if let Some(value) = props.move_column_label.get() {
+            it = it.move_column_label(value);
+        }
         if let Some(value) = props.group_by.get() {
             it = it.group_by(value);
         }
@@ -469,7 +497,20 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
             held_hidden_columns.said(Some(value.clone()));
             cx.emit(TableEvent::HiddenColumnsChange(value));
         });
+        it = it.on_column_order_change(move |value| {
+            held_column_order.said(Some(value.clone()));
+            cx.emit(TableEvent::ColumnOrderChange(value));
+        });
         it = it.on_cell_edit(move |value| cx.emit(TableEvent::CellEdit(value)));
+        if props.pressable_rows.get() == Some(true) {
+            it = it.on_row_press(move |id| cx.emit(TableEvent::RowPress(id)));
+        }
+        if props.render_cell.get().is_some() {
+            it = it.render_cell(move |cell| {
+                let key = format!("{}/{}", cell.row_id, cell.column);
+                rendered(props.render_cell.get().as_ref(), key, cell)
+            });
+        }
         it.into_element()
     })
 }

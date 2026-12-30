@@ -4,12 +4,14 @@ import SwiftUI
 /// summary pills at top, and a Done button at bottom; closing drops an incomplete single start.
 /// The months go from `min` to `max`, or from a year before the one it opens on to two years after
 /// it. `minLength` and `maxLength` count the days the end is after the start: 1 for a stay of a
-/// night at least.
+/// night at least. No range holds a day for which `isDateUnavailable` is true: with a start chosen,
+/// the days after the next such day cannot be its end.
 public struct AcmeDateRangePicker: View {
     private let label: String?
     @Binding private var value: CalendarDateRange?
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let minLength: Int?
     private let maxLength: Int?
     private let placeholder: String?
@@ -39,6 +41,7 @@ public struct AcmeDateRangePicker: View {
         value: Binding<CalendarDateRange?>,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         minLength: Int? = nil,
         maxLength: Int? = nil,
         placeholder: String? = nil,
@@ -58,6 +61,7 @@ public struct AcmeDateRangePicker: View {
         self._value = value
         self.minDate = min
         self.maxDate = max
+        self.isDateUnavailable = isDateUnavailable
         self.minLength = minLength
         self.maxLength = maxLength
         self.placeholder = placeholder
@@ -75,7 +79,10 @@ public struct AcmeDateRangePicker: View {
     }
 
     private func handleTap(_ day: CalendarDate) {
-        if let range = draft.press(day, minLength: minLength, maxLength: maxLength) {
+        let unavailable = isDateUnavailable.map { UnavailableDays(after: draft, isUnavailable: $0) }
+        if let range = draft.press(
+            day, minLength: minLength, maxLength: maxLength, unavailable: unavailable)
+        {
             value = range
         }
     }
@@ -101,7 +108,10 @@ public struct AcmeDateRangePicker: View {
             onDone: { isOpen = false }
         )
         content.opening = opening
-        content.refuses = { draft.refuses($0, minLength: minLength, maxLength: maxLength) }
+        let unavailable = isDateUnavailable.map { UnavailableDays(after: draft, isUnavailable: $0) }
+        content.refuses = {
+            draft.refuses($0, minLength: minLength, maxLength: maxLength, unavailable: unavailable)
+        }
         return content
     }
 
@@ -328,6 +338,32 @@ private struct MonthList<Month: View>: View {
 
 private struct MonthSpace: Hashable {}
 
+/// The days that cannot be chosen while a range is, asked for one by one and once: every day of
+/// every month drawn asks whether one lies before it.
+final class UnavailableDays {
+    private let isUnavailable: (CalendarDate) -> Bool
+    /// The last day asked for after the start that waits for its end.
+    private var asked: CalendarDate?
+    private var barrier: CalendarDate?
+
+    init(after draft: DateRangeDraft, isUnavailable: @escaping (CalendarDate) -> Bool) {
+        self.isUnavailable = isUnavailable
+        asked = draft.isOpen ? draft.start : nil
+    }
+
+    func contains(_ day: CalendarDate) -> Bool { isUnavailable(day) }
+
+    /// Whether a range from the start to `day` would hold one of them after its start.
+    func lieBefore(_ day: CalendarDate) -> Bool {
+        while barrier == nil, let last = asked, last < day {
+            let next = last.addingDay()
+            asked = next
+            if isUnavailable(next) { barrier = next }
+        }
+        return barrier.map { $0 <= day } ?? false
+    }
+}
+
 /// The days a DateRangePicker's sheet shows chosen: none, a start until its end is chosen, or both.
 /// A press on a day means the same as on the other clients.
 struct DateRangeDraft: Equatable {
@@ -347,19 +383,25 @@ struct DateRangeDraft: Equatable {
     var isOpen: Bool { start != nil && end == nil }
 
     /// Whether `day` can neither end the range nor start another. The length counts the days from
-    /// the start to the end, which are the nights of a stay.
-    func refuses(_ day: CalendarDate, minLength: Int?, maxLength: Int?) -> Bool {
+    /// the start to the end, which are the nights of a stay. No range holds a day of `unavailable`.
+    func refuses(
+        _ day: CalendarDate, minLength: Int?, maxLength: Int?, unavailable: UnavailableDays? = nil
+    ) -> Bool {
+        if let unavailable, unavailable.contains(day) { return true }
         guard let start, isOpen, day >= start else { return false }
         let length = start.days(until: day)
         return length < minLength ?? 0 || length > maxLength ?? .max
+            || unavailable?.lieBefore(day) ?? false
     }
 
     /// Takes a press on `day`, and returns the range if the day ends it. Over a whole range the day
     /// starts another, and before the start it starts again from there.
     mutating func press(
-        _ day: CalendarDate, minLength: Int?, maxLength: Int?
+        _ day: CalendarDate, minLength: Int?, maxLength: Int?, unavailable: UnavailableDays? = nil
     ) -> CalendarDateRange? {
-        guard !refuses(day, minLength: minLength, maxLength: maxLength) else { return nil }
+        guard
+            !refuses(day, minLength: minLength, maxLength: maxLength, unavailable: unavailable)
+        else { return nil }
         guard let start, isOpen, day >= start else {
             self = DateRangeDraft(startingOn: day)
             return nil

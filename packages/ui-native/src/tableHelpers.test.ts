@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   filterTableRows,
   groupTableRows,
+  moveTableColumn,
   selectionState,
   tablePage,
   toggleAllRows,
@@ -29,6 +30,30 @@ test("the app hides any column, also one that a person cannot", () => {
     visible.map((c) => ({ key: c.column.key, index: c.index })),
     [{ key: "owner", index: 1 }],
   );
+});
+
+const PLANETS = [
+  { key: "name", label: "Name" },
+  { key: "kind", label: "Kind" },
+  { key: "moons", label: "Moons" },
+];
+
+test("the columns are in the order given, those it does not name after the rest", () => {
+  const keys = (order?: string[], hidden?: string[]) =>
+    visibleTableColumns(PLANETS, hidden, order).map(
+      ({ column, index }) => `${column.key} ${index}`,
+    );
+  assert.deepEqual(keys(), ["name 0", "kind 1", "moons 2"]);
+  assert.deepEqual(keys(["moons"]), ["moons 2", "name 0", "kind 1"]);
+  assert.deepEqual(keys(["moons", "gone", "kind"]), ["moons 2", "kind 1", "name 0"]);
+  assert.deepEqual(keys(["moons", "kind", "name"], ["kind"]), ["moons 2", "name 0"]);
+});
+
+test("a column moves among the visible ones, and a hidden one keeps its place", () => {
+  assert.deepEqual(moveTableColumn(PLANETS, undefined, undefined, 0, 2), ["kind", "moons", "name"]);
+  assert.deepEqual(moveTableColumn(PLANETS, undefined, ["moons"], 0, 1), ["name", "moons", "kind"]);
+  assert.deepEqual(moveTableColumn(PLANETS, ["kind"], undefined, 0, 1), ["moons", "kind", "name"]);
+  assert.deepEqual(moveTableColumn(PLANETS, [], [], 1, 1), ["name", "kind", "moons"]);
 });
 
 test("filterTableRows applies case-insensitive substring filters", () => {

@@ -70,6 +70,7 @@ import 'specimens/search_field.dart';
 import 'specimens/section_header.dart';
 import 'specimens/segmented_control.dart';
 import 'specimens/select.dart';
+import 'specimens/sidebar.dart';
 import 'specimens/skeleton.dart';
 import 'specimens/slider.dart';
 import 'specimens/sortable_list.dart';
@@ -186,6 +187,7 @@ class ComponentSpecimen extends StatelessWidget {
     'SectionHeader' => const SectionHeaderSpecimen(),
     'SegmentedControl' => const SegmentedControlSpecimen(),
     'Select' => SelectSpecimen(initiallyOpen: initiallyOpen),
+    'Sidebar' => const SidebarSpecimen(),
     'Skeleton' => const SkeletonSpecimen(),
     'Slider' => const SliderSpecimen(),
     'SortableList' => const SortableListSpecimen(),

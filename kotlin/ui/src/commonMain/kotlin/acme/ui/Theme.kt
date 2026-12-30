@@ -39,9 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -60,8 +62,10 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.offset
 
 /** The color mode in effect. */
@@ -260,6 +264,13 @@ fun Modifier.shadow(token: ShadowToken, shape: Shape): Modifier = dropShadow(
         offset = DpOffset(token.offsetX, token.offsetY),
     ),
 )
+
+/** Draws a line inside the end of a bar beside the content, on the side that faces it. */
+fun Modifier.endEdge(color: Color, width: Dp): Modifier = drawBehind {
+    val stroke = width.toPx()
+    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
+    drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+}
 
 /** A type role ready to draw: in a color, with whole line boxes. */
 fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, lineHeightStyle = FullLines)

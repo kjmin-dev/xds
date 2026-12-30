@@ -85,6 +85,7 @@ void main() {
       String? max,
       int step = 30,
       bool use24Hour = false,
+      bool Function(DateTime day)? isDateUnavailable,
       w.Locale locale = const w.Locale('en', 'US'),
     }) async {
       final picked = <String>[];
@@ -101,6 +102,7 @@ void main() {
               max: max,
               step: step,
               use24Hour: use24Hour,
+              isDateUnavailable: isDateUnavailable,
               onValueChanged: picked.add,
             ),
           ),
@@ -164,6 +166,38 @@ void main() {
       await tester.tap(find.text('01:30'));
       await tester.pumpAndSettle();
       expect(picked, ['2126-05-02T08:00']);
+      picked = await show(tester, use24Hour: true, max: '2020-05-02T01:00');
+      await open(tester, TimePicker);
+      await tester.tap(find.text('01:30'));
+      await tester.pumpAndSettle();
+      expect(picked, ['2020-05-02T01:00']);
+    });
+
+    // behavior: DateTimePicker.keepsUnavailableDays
+    testWidgets('a time alone is of the first day that can be chosen', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final today = DateTime.utc(now.year, now.month, now.day);
+      final last = today.add(const Duration(days: 1));
+      Future<List<String>> choose({String? max}) async {
+        final picked = await show(
+          tester,
+          use24Hour: true,
+          max: max,
+          isDateUnavailable: (day) => !day.isAfter(last),
+        );
+        await open(tester, TimePicker);
+        await tester.tap(find.text('01:30'));
+        await tester.pumpAndSettle();
+        return picked;
+      }
+
+      String text(DateTime day) => day.toIso8601String().substring(0, 10);
+      final first = text(today.add(const Duration(days: 2)));
+      expect(await choose(), ['${first}T01:30']);
+      // There is none up to the last day there is.
+      expect(await choose(max: '${text(last)}T23:00'), isEmpty);
     });
 
     // behavior: DateTimePicker.staysInRange

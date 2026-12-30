@@ -7,18 +7,19 @@ use std::time::Duration;
 
 use acme_ui::tokens::MotionPreference;
 use acme_ui::{
-    AgentApproval, AgentApprovalStatus, Conversation, Message, MessageRole, PromptAttachment,
-    PromptInput, PromptOption, Reasoning, ReasoningStep, ReasoningStepStatus, SourceItem, Sources,
-    SourcesVariant, ToolCall, ToolCallStatus,
+    AgentApproval, AgentApprovalStatus, CodeBlock, Conversation, Message, MessageRole,
+    PromptAttachment, PromptInput, PromptOption, Reasoning, ReasoningStep, ReasoningStepStatus,
+    SourceItem, Sources, SourcesVariant, ToolCall, ToolCallStatus,
 };
 use gpui_kit::accesskit::{Live, Role, Toggled};
+use gpui_kit::base::TextSelection;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     Modifiers, ParentElement as _, PlatformInput, Render, ScrollDelta, ScrollEvent, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, TouchPhase, Window, div, point, px,
 };
 
-use super::{Harness, WIDTH, all_nodes, focused_label, has_button, middle_of};
+use super::{Harness, WIDTH, all_nodes, focused_label, has_button, middle, middle_of};
 
 type Log<T> = Rc<RefCell<Vec<T>>>;
 
@@ -998,7 +999,207 @@ fn check_vote(harness: &mut Harness) {
     harness.close(window);
 }
 
+const MARKDOWN: &str = "## What failed
+
+Two checks **failed** in [the *web* suite](https://xds.dev/runs/1):
+
+3. `build`, on ~~Tuesday~~ today
+4. `test`
+   - in Safari
+
+> Try it again.
+
+```sh
+pnpm test
+```
+
+| Check | Time |
+| --- | --: |
+| build | 12 |
+
+---
+
+<img src=x> ![A chart](https://xds.dev/chart.png) [no](javascript:alert(1))";
+
+/// A message in Markdown, whose links the app opens where it asks for it.
+struct MarkdownView {
+    content: SharedString,
+    streaming: bool,
+    asks: bool,
+    pressed: Log<SharedString>,
+}
+
+impl Render for MarkdownView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let pressed = self.pressed.clone();
+        let mut message = Message::new("answer", MessageRole::Assistant, self.content.clone())
+            .markdown(true)
+            .streaming(self.streaming);
+        if self.asks {
+            message =
+                message.on_link_press(move |href, _, _| pressed.borrow_mut().push(href.clone()));
+        }
+        div().size_full().child(message)
+    }
+}
+
+fn markdown(
+    harness: &mut Harness,
+    content: &'static str,
+    streaming: bool,
+) -> (AnyWindowHandle, Entity<MarkdownView>) {
+    let (window, view) = harness.open(|_, cx| {
+        cx.new(|_| MarkdownView {
+            content: content.into(),
+            streaming,
+            asks: true,
+            pressed: Rc::default(),
+        })
+    });
+    harness.settle(window, 2);
+    (window, view)
+}
+
+/// What the nodes of a role are named, in order.
+fn named(harness: &Harness, window: AnyWindowHandle, role: Role) -> Vec<String> {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .into_iter()
+        .filter(|node| node.role() == role)
+        .map(|node| node.label().unwrap_or_default())
+        .collect()
+}
+
+fn check_markdown(harness: &mut Harness) {
+    let (window, _) = markdown(harness, MARKDOWN, false);
+    // behavior: Message.drawsMarkdown
+    assert_eq!(
+        named(harness, window, Role::Heading),
+        ["Assistant", "What failed"]
+    );
+    for text in [
+        "Two checks failed in the web suite:",
+        "3.",
+        "build, on Tuesday today",
+        "4.",
+        "test",
+        "in Safari",
+        "Try it again.",
+        "<img src=x> A chart no",
+    ] {
+        assert!(
+            named(harness, window, Role::Label).contains(&text.to_owned()),
+            "{text} is read"
+        );
+    }
+    assert_eq!(named(harness, window, Role::List).len(), 2);
+    assert_eq!(named(harness, window, Role::ListItem).len(), 3);
+    assert_eq!(named(harness, window, Role::Blockquote).len(), 1);
+    assert_eq!(named(harness, window, Role::Table), ["Check, Time"]);
+    let labels = harness.cx.update(|cx| acme_ui::labels(cx));
+    assert!(has_button(harness, window, &labels.copy), "the code's own");
+    // What is new of it is said once, as a whole and without its marks.
+    let tree = harness.tree(window);
+    let said: Vec<_> = all_nodes(&tree)
+        .into_iter()
+        .filter(|node| node.role() == Role::Group && node.value().is_some())
+        .map(|node| node.value().unwrap_or_default())
+        .collect();
+    assert_eq!(said.len(), 1);
+    assert!(said[0].starts_with("What failed\nTwo checks failed in the web suite:\nbuild"));
+    drop(tree);
+    harness.close(window);
+
+    // behavior: Message.opensSafeLinks
+    let content = "[no](javascript:alert) in [the *web* suite](https://xds.dev/runs/1)";
+    let (window, view) = markdown(harness, content, false);
+    assert_eq!(named(harness, window, Role::Link), ["the web suite"]);
+    let link = middle_of(harness, window, Role::Link, "the web suite");
+    harness.click(window, link, 1);
+    let pressed = harness.cx.update(|cx| view.read(cx).pressed.clone());
+    assert_eq!(*pressed.borrow(), ["https://xds.dev/runs/1"]);
+    assert_eq!(*harness.opened.borrow(), [""; 0]);
+    // By the keys, and by the system where the app does not ask for it.
+    change(harness, window, &view, |view| view.asks = false);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 1);
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("the web suite")
+    );
+    harness.dispatch_key_press(window, "enter");
+    assert_eq!(*pressed.borrow(), ["https://xds.dev/runs/1"]);
+    assert_eq!(harness.opened.take(), ["https://xds.dev/runs/1"]);
+
+    // The text is one, which is selected across the link, and the drag presses nothing.
+    let y = f32::from(link.y);
+    assert_eq!(
+        dragged(harness, window, (0.0, y), (WIDTH - 1.0, y)),
+        "no in the web suite"
+    );
+    assert_eq!(harness.opened.take(), [""; 0]);
+
+    // A selection goes on over the blocks, without the marks of a list.
+    // behavior: Message.selectsText
+    let content = "# Plan\n\nRead **it**.\n\n1. Then\n2. Done";
+    change(harness, window, &view, |view| view.content = content.into());
+    let from = middle_of(harness, window, Role::Heading, "Plan");
+    let to = middle_of(harness, window, Role::Label, "Done");
+    let (from, to) = ((20.0, f32::from(from.y)), (WIDTH - 1.0, f32::from(to.y)));
+    assert_eq!(
+        dragged(harness, window, from, to),
+        "Plan\nRead it.\nThen\nDone"
+    );
+    // The texts around the selected ones stay out of it.
+    let end = middle_of(harness, window, Role::Label, "Then");
+    assert_eq!(
+        dragged(harness, window, from, (WIDTH - 1.0, f32::from(end.y))),
+        "Plan\nRead it.\nThen"
+    );
+
+    // A link is pressed where its words are, also at the start of a line that wraps.
+    let mut lines = Vec::new();
+    for words in 12..32 {
+        let content = format!("{}[link](https://xds.dev)", "words ".repeat(words));
+        change(harness, window, &view, |view| view.content = content.into());
+        let link = middle_of(harness, window, Role::Link, "link");
+        harness.click(window, link, 1);
+        assert_eq!(harness.opened.take(), ["https://xds.dev"], "{words}");
+        lines.push(f32::from(link.y));
+    }
+    assert!(lines.last() > lines.first(), "it wrapped");
+    harness.close(window);
+}
+
+fn check_markdown_cursor(harness: &mut Harness) {
+    // behavior: Message.drawsMarkdown
+    // The height of a message that streams in, and of one that has come.
+    let height = |harness: &mut Harness, content: &'static str, streaming: bool| {
+        let (window, _) = markdown(harness, content, streaming);
+        let tree = harness.tree(window);
+        let bounds = all_nodes(&tree)
+            .into_iter()
+            .find(|node| node.role() == Role::Article)
+            .and_then(|node| node.bounding_box())
+            .expect("the message is drawn");
+        drop(tree);
+        harness.close(window);
+        bounds.height()
+    };
+    // At the end of a text the cursor takes no line of its own, and after code it does.
+    let text = "# Plan\n\n- Read the **first";
+    assert_eq!(height(harness, text, true), height(harness, text, false));
+    let code = "# Plan\n\n```ts\nconst";
+    assert!(height(harness, code, true) > height(harness, code, false) + 20.0);
+}
+
 pub fn check(harness: &mut Harness) {
+    check_markdown(harness);
+    check_markdown_cursor(harness);
+    code_and_the_text_of_a_message_are_selected(harness);
     check_feed(harness, false);
     check_feed(harness, true);
     check_feed_keys(harness);
@@ -1014,4 +1215,83 @@ pub fn check(harness: &mut Harness) {
     check_composer_height(harness);
     check_composer_controls(harness);
     check_vote(harness);
+}
+
+/// What the messages under the code say. So many that the order they are copied in is not the right
+/// one by chance.
+const SAID: [&str; 6] = [
+    "Two of the checks failed.",
+    "The server was full.",
+    "Try it again.",
+    "It passed.",
+    "Shall I merge it?",
+    "Done.",
+];
+
+/// Code with its lines numbered at the top of the window, over the messages.
+struct Selectable;
+
+impl Render for Selectable {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(
+                CodeBlock::new("code", "let a = 1\r\nlet b = 2")
+                    .copyable(false)
+                    .show_line_numbers(true)
+                    .h(px(200.0)),
+            )
+            .children(SAID.iter().enumerate().map(|(index, &text)| {
+                Message::new(format!("message-{index}"), MessageRole::Assistant, text)
+            }))
+    }
+}
+
+/// What is selected after the pointer is dragged between two points.
+fn dragged(cx: &mut Harness, window: AnyWindowHandle, from: (f32, f32), to: (f32, f32)) -> String {
+    cx.mouse_down(window, point(px(from.0), px(from.1)));
+    let middle = (from.0.midpoint(to.0), from.1.midpoint(to.1));
+    cx.mouse_move(window, point(px(middle.0), px(middle.1)), true);
+    cx.mouse_move(window, point(px(to.0), px(to.1)), true);
+    cx.mouse_up(window, point(px(to.0), px(to.1)));
+    cx.cx
+        .update_window(window, |_, window, cx| {
+            TextSelection::selected_text(window, cx)
+        })
+        .expect("window is open")
+}
+
+fn code_and_the_text_of_a_message_are_selected(cx: &mut Harness) {
+    let (window, _) = cx.open(|_, cx| cx.new(|_| Selectable));
+    let edge = WIDTH - 1.0;
+    // behavior: CodeBlock.selectsText
+    // From the start of the code, past the numbers, down to under its last line.
+    assert_eq!(
+        dragged(cx, window, (50.0, 25.0), (edge, 100.0)),
+        "let a = 1\nlet b = 2"
+    );
+    // behavior: Message.selectsText
+    cx.settle(window, 2);
+    let tree = cx.tree(window);
+    let texts: Vec<_> = all_nodes(&tree)
+        .into_iter()
+        .filter(|node| node.role() == Role::Paragraph)
+        .map(|node| f32::from(middle(cx, window, &node).y))
+        .collect();
+    assert_eq!(texts.len(), SAID.len());
+    assert_eq!(
+        dragged(cx, window, (16.0, texts[0]), (edge, texts[0])),
+        SAID[0]
+    );
+    // On to the next ones, in the order they are read, and without the others of the window.
+    assert_eq!(
+        dragged(cx, window, (20.0, texts[0]), (edge, texts[5])),
+        SAID.join("\n")
+    );
+    assert_eq!(
+        dragged(cx, window, (20.0, texts[1]), (edge, texts[3])),
+        SAID[1..=3].join("\n")
+    );
 }

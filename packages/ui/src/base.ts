@@ -12,6 +12,7 @@
 // @endif
 
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -106,6 +107,7 @@ export {
   sameRowProps,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   submenuId,
   submenuRowId,
   switchClass,
@@ -122,6 +124,17 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";

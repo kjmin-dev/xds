@@ -57,6 +57,100 @@
     word-break: break-word;
   }
 
+  /* A message in Markdown: its blocks one under another. */
+  .acme-message__markdown {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+    min-width: 0;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-message__heading {
+    margin: 0;
+    font-size: var(--acme-typography-body-strong-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-body-strong-line-height);
+    word-break: break-word;
+  }
+
+  .acme-message__heading[data-level="1"] {
+    font-size: var(--acme-typography-heading-size);
+    font-weight: var(--acme-typography-heading-weight);
+    line-height: var(--acme-typography-heading-line-height);
+  }
+
+  .acme-message__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    margin: 0;
+    padding: 0;
+    padding-inline-start: var(--acme-space-6);
+    list-style: disc;
+  }
+
+  ol.acme-message__list {
+    list-style: decimal;
+  }
+
+  .acme-message__item {
+    min-width: 0;
+  }
+
+  .acme-message__item > * + * {
+    margin-top: var(--acme-space-1);
+  }
+
+  .acme-message__quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    margin: 0;
+    padding-inline-start: var(--acme-space-3);
+    border-inline-start: var(--acme-border-width-thick) solid var(--acme-color-border-strong);
+  }
+
+  .acme-message__rule {
+    width: 100%;
+    margin: 0;
+    border: none;
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-border-strong);
+  }
+
+  /* Apart from the text by its font and an edge: the message's own colors carry it. */
+  .acme-message__inline-code {
+    padding: 0 var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-sm);
+    font-family: var(--acme-font-family-mono);
+    font-size: 0.875em;
+  }
+
+  .acme-message__link {
+    border-radius: var(--acme-radius-sm);
+    color: var(--acme-color-link-text);
+    text-decoration-line: underline;
+    text-decoration-thickness: from-font;
+    outline: none;
+  }
+
+  @media (hover: hover) {
+    .acme-message__link:hover {
+      color: var(--acme-color-link-text-hover);
+    }
+  }
+
+  .acme-message__link:active {
+    color: var(--acme-color-link-text-pressed);
+  }
+
+  .acme-message__link:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
   .acme-message__cursor {
     display: inline-block;
     width: 0.45em;

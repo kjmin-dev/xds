@@ -38,6 +38,9 @@ mod charts;
 /// the app makes.
 #[path = "headless/choices.rs"]
 mod choices;
+/// The columns of a table that a person puts in order.
+#[path = "headless/columns.rs"]
+mod columns;
 /// What a person enters in a field of a set form: a code, a number.
 #[path = "headless/entry.rs"]
 mod entry;
@@ -50,6 +53,12 @@ mod names;
 /// What the options of the contract do.
 #[path = "headless/options.rs"]
 mod options;
+/// How far something is, and how it went.
+#[path = "headless/progress.rs"]
+mod progress;
+/// The places of an app beside its content.
+#[path = "headless/sidebar.rs"]
+mod sidebar;
 /// The items a menu opens from its own: beside a row, or in its place in the sheet.
 #[path = "headless/submenus.rs"]
 mod submenus;

@@ -30,6 +30,7 @@ export { createSubmenu } from "./submenu.svelte.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -123,6 +124,7 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   rootAttributes,
   submenuId,
   submenuRowId,
@@ -142,5 +144,16 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

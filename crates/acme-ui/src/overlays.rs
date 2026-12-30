@@ -43,10 +43,13 @@ use crate::choices::{
     ClearHandler, ListLine, ListLines, clear_room, field_clear, group_line, sort_by_group,
     with_clear,
 };
+use crate::components::BannerTone;
+use crate::components::tone_mark;
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
 };
+use crate::defaults::defaults;
 use crate::direction::{Direction, DirectionalExt as _, along_line_key, direction};
 use crate::modal::{ModalLayer, modal_focus};
 use crate::popover::{AnchoredPopover, AnchoredPopoverState};
@@ -2356,6 +2359,17 @@ impl RenderOnce for Dialog {
 
 // ---------------------------------------------------------------- toast
 
+/// What a toast reports: something that went well, that went wrong, or neither.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ToastTone {
+    #[default]
+    Neutral,
+    Info,
+    Success,
+    Warning,
+    Danger,
+}
+
 /// The clock of a toast, kept from frame to frame.
 #[derive(Default)]
 struct ToastTimer {
@@ -2375,6 +2389,7 @@ pub struct Toast {
     id: ElementId,
     message: SharedString,
     open: bool,
+    tone: Option<ToastTone>,
     on_close: Option<CloseHandler>,
     action: Option<(SharedString, ClickHandler)>,
     duration: Option<Duration>,
@@ -2387,10 +2402,19 @@ impl Toast {
             id: id.into(),
             message: message.into(),
             open: false,
+            tone: None,
             on_close: None,
             action: None,
             duration: None,
         }
+    }
+
+    /// What it reports: each tone but `Neutral` puts its own mark before the message. Assistive
+    /// technology reads the message alone, so say there what went wrong. Without one it is the
+    /// registered [`Defaults`](crate::Defaults)', or `Neutral`.
+    pub const fn tone(mut self, tone: ToastTone) -> Self {
+        self.tone = Some(tone);
+        self
     }
 
     pub const fn open(mut self, open: bool) -> Self {
@@ -2487,6 +2511,21 @@ impl Toast {
                 .when(focused, |action| action.focus_ring_style(window, cx))
                 .child(label)
         });
+        let mark = match self
+            .tone
+            .or_else(|| defaults(cx).toast.tone)
+            .unwrap_or_default()
+        {
+            ToastTone::Neutral => None,
+            ToastTone::Info => Some((BannerTone::Info, c.toast_info)),
+            ToastTone::Success => Some((BannerTone::Success, c.toast_success)),
+            ToastTone::Warning => Some((BannerTone::Warning, c.toast_warning)),
+            ToastTone::Danger => Some((BannerTone::Danger, c.toast_danger)),
+        };
+        let mark = mark.map(|(tone, fill)| {
+            // Closer to its message than the action is.
+            tone_mark(tone, color(fill), color(c.toast_background), t).me_in(dir, -px(t.space.s2))
+        });
         let entrance_id: ElementId = (self.id.clone(), "entrance").into();
         let surface = div()
             .id(self.id)
@@ -2506,6 +2545,7 @@ impl Toast {
             .px(px(t.space.s4))
             .rounded(px(t.radius.md))
             .bg(color(c.toast_background))
+            .children(mark)
             .child(
                 div()
                     .flex_1()
@@ -2827,7 +2867,7 @@ impl Tooltip {
 
         let variant = self
             .variant
-            .or_else(|| crate::defaults(cx).tooltip.resolved_variant())
+            .or_else(|| defaults(cx).tooltip.resolved_variant())
             .unwrap_or(crate::TooltipVariantStyle::BuiltIn(
                 crate::TooltipVariant::Standard,
             ));

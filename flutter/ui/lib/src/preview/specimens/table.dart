@@ -54,6 +54,38 @@ class _TableSpecimenState extends State<TableSpecimen> {
         stickyFirstColumn: true,
       ),
     ),
+    // Rows to press, whose state and action the app draws.
+    Table(
+      label: 'Services',
+      columns: const [
+        TableColumn(key: 'name', label: 'Service'),
+        TableColumn(key: 'state', label: 'State', custom: true, minWidth: 120),
+        TableColumn(
+          key: 'action',
+          label: 'Action',
+          custom: true,
+          minWidth: 120,
+        ),
+      ],
+      rows: const [
+        TableRow(id: 'gateway', cells: ['Gateway', 'Running', '']),
+        TableRow(id: 'mail', cells: ['Mail', 'Stopped', '']),
+        TableRow(id: 'search', cells: ['Search', 'Failing', '']),
+      ],
+      reorderableColumns: true,
+      onRowPressed: (_) {},
+      renderCell: (cell) => cell.column == 'state'
+          ? Badge(
+              label: cell.value,
+              dot: true,
+              tone: switch (cell.value) {
+                'Running' => BadgeTone.success,
+                'Failing' => BadgeTone.danger,
+                _ => BadgeTone.neutral,
+              },
+            )
+          : Button(label: 'Restart', size: ControlSize.sm, onPressed: () {}),
+    ),
   ]);
 }
 

@@ -658,6 +658,21 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "code-block": {
+      "comment": {
+        "$value": "{color.text.secondary}",
+        "$description": "Code by its parts. The text says the same without the color."
+      },
+      "keyword": {
+        "$value": "{color.text.accent}"
+      },
+      "number": {
+        "$value": "{color.status.warning}"
+      },
+      "string": {
+        "$value": "{color.status.success}"
+      }
+    },
     "color-picker": {
       "surface": {
         "$value": "{color.background.raised}"
@@ -1193,6 +1208,19 @@
       },
       "action": {
         "$value": "{color.text.accent-on-inverse}"
+      },
+      "danger": {
+        "$value": "{palette.red.700}",
+        "$description": "The marks of a toast's tones, which stand on an inverse surface."
+      },
+      "info": {
+        "$value": "{palette.blue.700}"
+      },
+      "success": {
+        "$value": "{palette.green.700}"
+      },
+      "warning": {
+        "$value": "{palette.amber.700}"
       }
     },
     "tooltip": {

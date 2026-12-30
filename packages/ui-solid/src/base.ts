@@ -32,6 +32,7 @@ export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "
 export { createVirtualRows } from "./virtual-rows.ts";
 export { withStyle } from "./zag-style.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -124,6 +125,7 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   submenuId,
   submenuRowId,
   switchClass,
@@ -140,5 +142,16 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

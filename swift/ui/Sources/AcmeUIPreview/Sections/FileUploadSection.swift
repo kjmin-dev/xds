@@ -48,6 +48,20 @@ public struct FileUploadSection: View {
                 )
 
                 AcmeFileUpload(
+                    label: "Being sent",
+                    files: .constant([
+                        UploadFile(
+                            id: "interview", name: "interview.mp4", size: 84_934_656,
+                            status: .uploading, progress: 0.6),
+                        UploadFile(id: "notes", name: "notes.pdf", size: 184_320, status: .uploaded),
+                        UploadFile(
+                            id: "scan", name: "scan.tiff", size: 52_428_800,
+                            status: .failed, error: "The connection was lost."),
+                    ]),
+                    multiple: true
+                )
+
+                AcmeFileUpload(
                     label: "Locked archive",
                     files: .constant([
                         UploadFile(id: "locked", name: "readonly.pdf", size: 42_000, type: "application/pdf"),

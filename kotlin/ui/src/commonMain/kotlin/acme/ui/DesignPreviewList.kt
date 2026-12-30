@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 
 /** A file of the files table: the text of its cells, beside the values its rows are sorted by. */
 private class SampleFile(
@@ -89,6 +90,31 @@ internal fun ListSection() {
             modifier = Modifier.height(Space.s16 * 4),
             stickyHeader = true,
             stickyFirstColumn = true,
+        )
+        // Rows to press, whose state and action the app draws.
+        Table(
+            label = "Services",
+            columns = listOf(
+                TableColumn("name", "Service"),
+                TableColumn("state", "State", custom = true, minWidth = 120.dp),
+                TableColumn("action", "Action", custom = true, minWidth = 120.dp),
+            ),
+            rows = listOf("Gateway" to "Running", "Mail" to "Stopped", "Search" to "Failing")
+                .map { (name, state) -> TableRow(name, listOf(name, state, "")) },
+            reorderableColumns = true,
+            renderCell = { cell ->
+                if (cell.column == "state") {
+                    val tone = when (cell.value) {
+                        "Running" -> BadgeTone.Success
+                        "Failing" -> BadgeTone.Danger
+                        else -> BadgeTone.Neutral
+                    }
+                    Badge(cell.value, tone = tone, dot = true)
+                } else {
+                    Button("Restart", {}, size = ControlSize.Sm)
+                }
+            },
+            onRowPress = {},
         )
         var notify by remember { mutableStateOf(true) }
         // Flush, so the rows and the dividers run from edge to edge of the card.

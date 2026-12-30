@@ -17,8 +17,18 @@ private val Reports = listOf("weekly", "monthly", "yearly")
 internal fun ToastSection(open: Boolean) {
     Section("Toast") {
         var shown by remember { mutableStateOf(open) }
+        var tone by remember { mutableStateOf(ToastTone.Neutral) }
         Samples {
-            Button("Archive the report", onClick = { shown = true })
+            for (each in ToastTone.entries) {
+                Button(
+                    label = if (each == ToastTone.Neutral) "Archive the report" else each.name,
+                    size = if (each == ToastTone.Neutral) ControlSize.Md else ControlSize.Sm,
+                    onClick = {
+                        tone = each
+                        shown = true
+                    },
+                )
+            }
         }
         Toast(
             open = shown,
@@ -26,6 +36,7 @@ internal fun ToastSection(open: Boolean) {
             message = "The report was archived.",
             action = ToastAction("Undo") {},
             duration = if (open) 0 else Motion.durationToast,
+            tone = tone,
         )
         var queued by remember { mutableStateOf(emptyList<QueuedToast>()) }
         var archived by remember { mutableStateOf(0) }
@@ -35,7 +46,10 @@ internal fun ToastSection(open: Boolean) {
                 variant = ButtonVariant.Secondary,
                 onClick = {
                     queued = Reports.foldIndexed(queued) { index, next, report ->
-                        queueToast(next, QueuedToast(archived + index, "The $report report is archived."))
+                        queueToast(
+                            next,
+                            QueuedToast(archived + index, "The $report report is archived.", tone = ToastTone.Success),
+                        )
                     }
                     archived += Reports.size
                 },

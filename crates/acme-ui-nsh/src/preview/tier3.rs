@@ -15,6 +15,24 @@ use crate::components::tier3::{
 use crate::theme::theme;
 
 /// What the session answers, a word at a time.
+const FINDINGS: &str = "## What I found
+
+The **token validator** passes. Two *previews* differ, as [the run](https://xds.dev) says:
+
+1. `Table` has a new row
+2. `Badge` is ~~two~~ one pixel taller
+
+> Record them again if both are meant.
+
+```sh
+pnpm test -- --update
+```
+
+| Preview | Pixels |
+| --- | --: |
+| Table | 1,204 |
+| Badge | 36 |";
+
 const REPLY: &str = "Done. The token build passes, and every pair meets its contrast in light \
                      and in dark.";
 
@@ -177,6 +195,12 @@ pub(super) fn render() -> AnyElement {
             .child(reasoning)
             .child(tool_call)
             .child(sources),
+        )
+        .child(
+            Message::new(MessageRole::Assistant, FINDINGS)
+                .author("Acme Agent")
+                .timestamp("10:03")
+                .markdown(true),
         );
 
     let diff_view = DiffView::new(

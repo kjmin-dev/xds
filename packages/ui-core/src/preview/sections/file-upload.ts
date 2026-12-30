@@ -1,5 +1,11 @@
 import { el, keep, ui } from "../kit.ts";
 
+const SENT = [
+  { name: "interview.mp4", size: 84_934_656, status: "uploading", progress: 0.6 },
+  { name: "notes.pdf", size: 184_320, status: "uploaded" },
+  { name: "scan.tiff", size: 52_428_800, status: "failed", error: "The connection was lost." },
+] as const;
+
 export const fileUpload = () => [
   el(
     "div",
@@ -19,6 +25,12 @@ export const fileUpload = () => [
       onFilesChange: keep,
       accept: ".pdf",
       error: "Attach a signed PDF to continue.",
+    }),
+    ui.FileUpload({
+      label: "Being sent",
+      files: SENT,
+      onFilesChange: keep,
+      multiple: true,
     }),
     ui.FileUpload({
       label: "Archived files",

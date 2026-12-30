@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
@@ -45,6 +48,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 
 /**
@@ -123,8 +127,9 @@ fun AppShell(
                 }
                 if (showsSidebar) {
                     Row(Modifier.fillMaxHeight().landmark(navigation)) {
-                        Box(Modifier.width(LocalSizes.current.sidebar).fillMaxHeight().background(colors.backgroundSurface)) {
-                            sidebar()
+                        val slot = remember { ShellSlot() }
+                        Box(Modifier.sidebarWidth(slot).fillMaxHeight().background(colors.backgroundSurface)) {
+                            CompositionLocalProvider(LocalShellSlot provides slot, content = sidebar)
                         }
                         Box(Modifier.width(Border.widthThin).fillMaxHeight().background(colors.borderDefault))
                     }
@@ -138,8 +143,22 @@ fun AppShell(
 
         val close = { onDrawerOpenChange?.invoke(false) ?: Unit }
         ModalPanel(drawerOpen && inDrawer != null, onDismiss = close, duration = Motion.durationSlow) { shown, focus ->
-            ShellDrawer(navigation, close, shown, focus) { inDrawer?.invoke() }
+            ShellDrawer(navigation, close, shown, focus) {
+                val slot = remember { ShellSlot(drawer = true) }
+                CompositionLocalProvider(LocalShellSlot provides slot) { inDrawer?.invoke() }
+            }
         }
+    }
+}
+
+/** The width of a sidebar, whatever an app lays out in it, or of the rail a [Sidebar] collapses to. */
+@Composable
+private fun Modifier.sidebarWidth(slot: ShellSlot): Modifier {
+    val sizes = LocalSizes.current
+    return layout { measurable, constraints ->
+        val width = constraints.constrainWidth((if (slot.collapsed) sizes.sidebarRail else sizes.sidebar).roundToPx())
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(width, placeable.height) { placeable.place(0, 0) }
     }
 }
 

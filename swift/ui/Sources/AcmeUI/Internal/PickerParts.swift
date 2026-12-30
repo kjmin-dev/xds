@@ -244,8 +244,8 @@ struct PickerMonthGrid: View {
     let minDate: CalendarDate?
     let maxDate: CalendarDate?
     let showMonthTitle: Bool
-    /// Whether a day between the bounds cannot be chosen either, as the end of a range that would
-    /// be too long.
+    /// Whether a day between the bounds cannot be chosen either: one the app says is unavailable, or
+    /// the end of a range that would be too long.
     var refuses: (CalendarDate) -> Bool = { _ in false }
     let onSelect: (CalendarDate) -> Void
 

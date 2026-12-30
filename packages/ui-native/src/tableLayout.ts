@@ -102,6 +102,34 @@ export function layoutColumns(
   return stays ? { across, cells, pinned } : { across, cells };
 }
 
+/** Where a header lies along its row, from the leading edge of what the table shows. */
+export type HeaderSpan = { start: number; size: number };
+
+/**
+ * Where the headers of these widths lie. `leading` is the width of the cells before them, and
+ * `scrolled` how far the table is scrolled from its leading edge, where a `pinned` first column
+ * stays.
+ */
+export function headerSpans(
+  widths: readonly number[],
+  { leading, scrolled, pinned }: { leading: number; scrolled: number; pinned: boolean },
+): HeaderSpan[] {
+  let next = leading;
+  return widths.map((size, index) => {
+    const start = pinned && index === 0 ? next : next - scrolled;
+    next += size;
+    return { start, size };
+  });
+}
+
+/**
+ * The place a column has once its header is let go with the finger at `at`: after each of the
+ * others whose middle the finger is past.
+ */
+export function tableDropPlace(headers: readonly HeaderSpan[], from: number, at: number): number {
+  return headers.filter(({ start, size }, index) => index !== from && at > start + size / 2).length;
+}
+
 /**
  * How far a part has moved along with a scroll that would take it away: not at all before the
  * scroll reaches `from`, then with it, and no further than `room`, the end of the table. Written

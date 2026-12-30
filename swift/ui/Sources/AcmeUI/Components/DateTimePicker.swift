@@ -65,6 +65,23 @@ struct DateTimeValue: Equatable, Comparable {
         Self(day: parts(raw).day ?? today, time: time).within(min: min, max: max).raw
     }
 
+    /// The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the
+    /// first after it that can be chosen. Nil where there is none within a year, or up to `max`.
+    static func firstDay(
+        today: CalendarDate = .today, min: String?, max: String?,
+        isDateUnavailable: ((CalendarDate) -> Bool)?
+    ) -> CalendarDate? {
+        let last = parts(max).day
+        var day = today.clamped(min: parts(min).day, max: last)
+        guard let isDateUnavailable, isDateUnavailable(day) else { return today }
+        for _ in 1...366 {
+            day = day.addingDay()
+            if let last, day > last { return nil }
+            if !isDateUnavailable(day) { return day }
+        }
+        return nil
+    }
+
     /// The first and the last time to offer on `day`: those of `min` and `max` on their own days
     /// alone, and the whole of any other.
     static func times(on day: CalendarDate?, min: String?, max: String?) -> (first: TimeOfDay, last: TimeOfDay) {
@@ -78,7 +95,8 @@ struct DateTimeValue: Equatable, Comparable {
 
 /// Composes `AcmeDatePicker` and `AcmeTimePicker` to select an ISO `YYYY-MM-DDTHH:MM` value. On
 /// the first and the last day the times end where `min` and `max` do, and what is reported is
-/// never outside them. `use24Hour` shows the times on a 24-hour clock in any locale. `clearable`
+/// never outside them. A day for which `isDateUnavailable` is true cannot be chosen, and a time
+/// chosen first is of the first day from today on that can. `use24Hour` shows the times on a 24-hour clock in any locale. `clearable`
 /// shows a control in the field of the day that takes the day and the time away and calls
 /// `onClear`; a `value` that the app keeps is what the app then gives.
 public struct AcmeDateTimePicker: View {
@@ -87,6 +105,7 @@ public struct AcmeDateTimePicker: View {
     private let defaultValue: String
     private let min: String?
     private let max: String?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let step: Int
     private let use24Hour: Bool
     private let placeholder: String?
@@ -109,6 +128,7 @@ public struct AcmeDateTimePicker: View {
         defaultValue: String = "",
         min: String? = nil,
         max: String? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         step: Int = 30,
         use24Hour: Bool = false,
         placeholder: String? = nil,
@@ -125,6 +145,7 @@ public struct AcmeDateTimePicker: View {
         self.defaultValue = defaultValue
         self.min = min
         self.max = max
+        self.isDateUnavailable = isDateUnavailable
         self.step = step
         self.use24Hour = use24Hour
         self.placeholder = placeholder
@@ -178,8 +199,11 @@ public struct AcmeDateTimePicker: View {
         let timeBinding = Binding<TimeOfDay?>(
             get: { chosen.time },
             set: { next in
-                guard let next else { return }
-                update(DateTimeValue.choosing(time: next, in: current, min: min, max: max))
+                let first = DateTimeValue.firstDay(
+                    min: min, max: max, isDateUnavailable: isDateUnavailable)
+                guard let next, let day = chosen.day ?? first else { return }
+                update(
+                    DateTimeValue.choosing(time: next, in: current, today: day, min: min, max: max))
             }
         )
 
@@ -191,6 +215,7 @@ public struct AcmeDateTimePicker: View {
                     value: dateBinding,
                     min: DateTimeValue.parts(min).day,
                     max: DateTimeValue.parts(max).day,
+                    isDateUnavailable: isDateUnavailable,
                     placeholder: placeholder,
                     disabled: disabled,
                     clearable: clearable,

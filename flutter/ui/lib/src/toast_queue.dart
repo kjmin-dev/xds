@@ -13,6 +13,7 @@ class QueuedToast {
     required this.message,
     this.action,
     this.duration,
+    this.tone = ToastTone.neutral,
   });
 
   /// Names the toast to the app, in the queue's `onClose`.
@@ -23,6 +24,9 @@ class QueuedToast {
   /// How long it stays once it shows. Without one, it is the theme's `motion.duration-toast`;
   /// [Duration.zero] keeps it until the app takes it out.
   final Duration? duration;
+
+  /// What it reports, as [Toast.tone].
+  final ToastTone tone;
 }
 
 /// How many toasts wait behind the one shown. A toast says what just happened, and one that has
@@ -140,6 +144,7 @@ class _ToastQueueState extends State<ToastQueue> {
       message: toast?.message ?? '',
       action: toast?.action,
       duration: toast?.duration,
+      tone: toast?.tone ?? ToastTone.neutral,
       onClose: () {
         if (open) widget.onClose(widget.toasts.first.id);
       },

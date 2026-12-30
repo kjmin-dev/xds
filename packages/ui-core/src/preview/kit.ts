@@ -6,6 +6,7 @@ import type { UploadFile } from "../file-upload.ts";
 import type { MessageFeedback } from "../message.ts";
 import type { TableSort } from "../table.ts";
 import type { QueuedToast } from "../toast-queue.ts";
+import type { ToastTone } from "../toast.ts";
 import { builder, type Child } from "./model.ts";
 
 /** Every value the design preview's controls hold, by slot. */
@@ -100,6 +101,7 @@ export type DesignState = {
   thinking: boolean;
   timeZone: string | undefined;
   toast: boolean;
+  toastTone: ToastTone;
   toolbarWrap: boolean;
   tourOpen: boolean;
   tourStep: number;

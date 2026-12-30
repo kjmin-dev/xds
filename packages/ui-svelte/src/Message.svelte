@@ -9,6 +9,10 @@
     RootProps & {
       children?: Snippet;
       onBranchChange?: (index: number) => void;
+      /**
+       * Opens a link of a message in Markdown. Without it the browser does, in a tab of its own.
+       */
+      onLinkPress?: (href: string) => void;
       onCopy?: () => void;
       onRegenerate?: () => void;
       onFeedback?: (value: MessageFeedback) => void;
@@ -27,6 +31,7 @@
   import {
     MESSAGE_PARTS,
     clampBranchIndex,
+    createMarkdownReader,
     classes,
     messageAuthorLabel,
     messageBranchLabel,
@@ -35,10 +40,12 @@
   } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import MessageMarkdown from "./MessageMarkdown.svelte";
 
   let {
     role,
     content,
+    markdown = false,
     author,
     timestamp,
     streaming = false,
@@ -47,6 +54,7 @@
     feedback,
     children,
     onBranchChange,
+    onLinkPress,
     onCopy,
     onRegenerate,
     onFeedback,
@@ -56,6 +64,8 @@
   }: MessageProps = $props();
 
   const labels = useLabels();
+  const read = createMarkdownReader();
+  const blocks = $derived(markdown ? read(content) : []);
   const resolvedAuthor = $derived(messageAuthorLabel(role, author, labels()));
   const hasBranches = $derived(branchCount !== undefined && branchCount > 1);
   const clampedBranch = $derived(hasBranches ? clampBranchIndex(branchIndex, branchCount ?? 0) : 0);
@@ -79,9 +89,15 @@
     {/if}
   </div>
   <div class={MESSAGE_PARTS.body}>
-    <p class={MESSAGE_PARTS.content}>
-      {content}{#if streaming}<span class={MESSAGE_PARTS.cursor} aria-hidden="true"></span>{/if}
-    </p>
+    {#if markdown}
+      <div class={MESSAGE_PARTS.markdown}>
+        <MessageMarkdown {blocks} {streaming} {onLinkPress} />
+      </div>
+    {:else}
+      <p class={MESSAGE_PARTS.content}>
+        {content}{#if streaming}<span class={MESSAGE_PARTS.cursor} aria-hidden="true"></span>{/if}
+      </p>
+    {/if}
     {#if children}
       <div class={MESSAGE_PARTS.extra}>
         {@render children()}

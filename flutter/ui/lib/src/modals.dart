@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/widgets.dart';
 
+import 'badges.dart' show BannerTone;
 import 'defaults.dart';
 import 'glass.dart';
 import 'labels.dart';
@@ -11,6 +12,7 @@ import 'overlay_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/types.dart';
+import 'tone_mark.dart';
 
 /// How a [ModalPanel] comes in: from the bottom, scaled, from the side reading starts, or only
 /// fading. Not exported.
@@ -839,6 +841,9 @@ class _DialogRoom extends StatelessWidget {
   }
 }
 
+/// What a [Toast] reports: something that went well, that went wrong, or neither.
+enum ToastTone { neutral, info, success, warning, danger }
+
 class ToastAction {
   const ToastAction({required this.label, required this.onPressed});
   final String label;
@@ -853,11 +858,17 @@ class Toast extends StatefulWidget {
     required this.onClose,
     this.action,
     this.duration,
+    this.tone,
   });
   final bool open;
   final String message;
   final VoidCallback onClose;
   final ToastAction? action;
+
+  /// What it reports: each tone but `neutral` puts its own mark before the message. A screen
+  /// reader reads the message alone, so say there what went wrong. Without one, it is the closest
+  /// [Defaults]' or `neutral`.
+  final ToastTone? tone;
 
   /// How long the toast stays. Without one, it is the theme's `motion.duration-toast`.
   final Duration? duration;
@@ -952,6 +963,15 @@ class _ToastState extends State<Toast>
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    final mark = switch (widget.tone ??
+        Defaults.of(context).toast.tone ??
+        ToastTone.neutral) {
+      ToastTone.neutral => null,
+      ToastTone.info => (BannerTone.info, c.toastInfo),
+      ToastTone.success => (BannerTone.success, c.toastSuccess),
+      ToastTone.warning => (BannerTone.warning, c.toastWarning),
+      ToastTone.danger => (BannerTone.danger, c.toastDanger),
+    };
     final body = Semantics(
       liveRegion: true,
       container: true,
@@ -971,9 +991,19 @@ class _ToastState extends State<Toast>
             spacing: theme.space.s3,
             children: [
               Flexible(
-                child: Text(
-                  widget.message,
-                  style: theme.text(theme.typography.detail, c.toastText),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: theme.space.s2,
+                  children: [
+                    if (mark case (final tone, final color))
+                      ToneMark(tone: tone, color: color, on: c.toastBackground),
+                    Flexible(
+                      child: Text(
+                        widget.message,
+                        style: theme.text(theme.typography.detail, c.toastText),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (widget.action case final action?)

@@ -148,6 +148,15 @@ test("a function the component draws with is called with the state and its argum
     (resolve(itemKey, "itemKey", h) as (index: number) => string)(3),
     "ada@example.com-3",
   );
+  const { isDateUnavailable } = props(
+    ui.Calendar({ label: "Visit", isDateUnavailable: (state, day) => state.email === day }),
+  );
+  const isUnavailable = resolve(isDateUnavailable, "isDateUnavailable", h) as (
+    day: string,
+  ) => boolean;
+  assert.equal(isUnavailable("ada@example.com"), true);
+  assert.equal(isUnavailable("2026-03-18"), false);
+  assert.equal(isStatic(isDateUnavailable, "isDateUnavailable"), true);
   // The component calls them as it draws, and they read the state then.
   assert.equal(isStatic(renderItem, "renderItem"), true);
   assert.equal(isStatic(itemKey, "itemKey"), true);

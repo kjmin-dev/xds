@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fileText, upload, x } from "@acme/tokens/icons";
+import { check, fileText, upload, x } from "@acme/tokens/icons";
 // Lets a person drag and drop files or open the system file picker, inspect chosen files with
 // their sizes, and remove them.
 import {
@@ -22,8 +22,9 @@ import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef, watch } fr
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
+import ProgressBar from "./ProgressBar.vue";
 
-export type { UploadFile } from "@acme/ui-core";
+export type { UploadFile, UploadStatus } from "@acme/ui-core";
 export type FileUploadProps = FileUploadBaseProps;
 
 const props = defineProps<FileUploadProps & { id?: string }>();
@@ -149,12 +150,30 @@ const describedBy = computed(() =>
         v-for="(file, index) in files"
         :key="`${file.name}-${file.size ?? 'na'}-${index}`"
         :class="PARTS.item"
+        :data-status="file.status"
       >
         <Icon :icon="fileText" size="sm" :class="PARTS.itemIcon" />
-        <div :class="PARTS.itemInfo">
-          <span :class="PARTS.itemName">{{ file.name }}</span>
-          <span v-if="file.size !== undefined" :class="PARTS.itemSize">{{
-            formatFileSize(file.size)
+        <div :class="PARTS.itemBody">
+          <div :class="PARTS.itemInfo">
+            <span :class="PARTS.itemName">{{ file.name }}</span>
+            <span v-if="file.size !== undefined" :class="PARTS.itemSize">{{
+              formatFileSize(file.size)
+            }}</span>
+            <Icon
+              v-if="file.status === 'uploaded'"
+              :icon="check"
+              size="sm"
+              :label="labels.statusSuccess"
+              :class="PARTS.itemDone"
+            />
+          </div>
+          <ProgressBar
+            v-if="file.status === 'uploading'"
+            :label="file.name"
+            :value="file.progress"
+          />
+          <span v-if="file.status !== undefined" :class="PARTS.itemError" aria-live="polite">{{
+            file.status === "failed" ? (file.error ?? labels.statusError) : ""
           }}</span>
         </div>
         <button

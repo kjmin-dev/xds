@@ -36,6 +36,7 @@ export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./t
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -128,6 +129,7 @@ export {
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  sortableEdgeScroll,
   submenuId,
   submenuRowId,
   switchClass,
@@ -147,5 +149,16 @@ export {
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
+  createMarkdownReader,
+  holdsCursor,
+  type MarkdownBlock,
+  markdownHeading,
+  markdownLinks,
+  type MarkdownRun,
+  markdownTable,
+  pressMarkdownLink,
 } from "@acme/ui-core";
 // keep-sorted end

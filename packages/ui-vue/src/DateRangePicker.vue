@@ -44,6 +44,7 @@ import {
   shownRange,
   underlayLayerStyle,
   focusClearedField,
+  rangeBarrier,
   rangeDayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
@@ -114,6 +115,7 @@ watch(
   },
   { immediate: true, flush: "sync" },
 );
+const barrier = computed(() => rangeBarrier(shown.value, views.value, props.isDateUnavailable));
 const weekDays = shallowRef(api.value.weekDays);
 watch(
   locale,
@@ -154,16 +156,18 @@ const table = (view: RangeMonth) => {
 const cellProps = (view: RangeMonth, date: DateValue) =>
   keep(
     `cell:${view.index}:${date.toString()}`,
-    api.value.getDayTableCellProps(rangeDayCell(date, view, shown.value, props)),
+    api.value.getDayTableCellProps(rangeDayCell(date, view, shown.value, props, barrier.value)),
   );
 const dayProps = (view: RangeMonth, date: DateValue) => {
   const { onClick: _onClick, ...rest } = api.value.getDayTableCellTriggerProps(
-    rangeDayCell(date, view, shown.value, props),
+    rangeDayCell(date, view, shown.value, props, barrier.value),
   );
   return keep(`day:${view.index}:${date.toString()}`, rest);
 };
 const onDayClick = (event: MouseEvent, view: RangeMonth, date: DateValue) => {
-  const zag = api.value.getDayTableCellTriggerProps(rangeDayCell(date, view, shown.value, props));
+  const zag = api.value.getDayTableCellTriggerProps(
+    rangeDayCell(date, view, shown.value, props, barrier.value),
+  );
   rangeDayClick(
     event,
     api.value,

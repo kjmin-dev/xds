@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type HostInstance,
   I18nManager,
@@ -20,6 +20,7 @@ import {
   shellParts,
   sizeClassOf,
 } from "./shellLayout.ts";
+import { type ShellSlot, ShellSlotContext } from "./shellSlot.ts";
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
 import { useWindow } from "./windows.ts";
@@ -55,6 +56,9 @@ export type AppShellProps = {
 };
 
 type Frame = { x: number; y: number; width: number; height: number };
+
+/** The drawer's width is its own, whatever is in it. */
+const DRAWER_SLOT: ShellSlot = { place: "drawer", fit: () => {} };
 
 /**
  * The frame of an app: a bar over its content, and the navigation that suits the shell's own
@@ -123,6 +127,8 @@ export function AppShell({
   const across = { paddingLeft: covered.left, paddingRight: covered.right };
   const drawerContent = parts.drawer === "drawer" ? drawer : parts.drawer && sidebar;
   const closers = drawerClosers(onDrawerOpenChange);
+  const [fitted, setFitted] = useState<number>();
+  const besideSlot = useMemo<ShellSlot>(() => ({ place: "beside", fit: setFitted }), []);
   const drawerWindow = useWindow(drawerOpen && drawerContent != null);
 
   return (
@@ -180,9 +186,12 @@ export function AppShell({
                 { backgroundColor: colors.backgroundSurface },
               ],
               { borderEndColor: colors.borderDefault },
+              fitted !== undefined && { width: fitted, padding: 0 },
             ]}
           >
-            {parts.beside === "sidebar" ? sidebar : navigationRail}
+            <ShellSlotContext value={besideSlot}>
+              {parts.beside === "sidebar" ? sidebar : navigationRail}
+            </ShellSlotContext>
           </View>
         )}
         <View role="main" style={styles.main}>
@@ -238,7 +247,7 @@ export function AppShell({
             ]}
             {...closers.panel}
           >
-            {drawerContent}
+            <ShellSlotContext value={DRAWER_SLOT}>{drawerContent}</ShellSlotContext>
           </View>
         </Modal>
       )}

@@ -174,6 +174,10 @@ fun TextDefaults(style: CustomTextVariant, tone: TextTone? = null): TextDefaults
 @Immutable
 class ThumbnailDefaults(val ratio: ThumbnailRatio? = null)
 
+/** The defaults of a [Toast]. */
+@Immutable
+class ToastDefaults(val tone: ToastTone? = null)
+
 /** The defaults of a [ToggleGroup]. */
 @Immutable
 class ToggleGroupDefaults(val size: ControlSize? = null)
@@ -226,6 +230,7 @@ class ComponentDefaults(
     val thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
     val toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
     val tracker: TrackerDefaults = TrackerDefaults(),
+    val toast: ToastDefaults = ToastDefaults(),
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
     fun with(inner: ComponentDefaults) = ComponentDefaults(
@@ -266,6 +271,7 @@ class ComponentDefaults(
         thumbnail = ThumbnailDefaults(inner.thumbnail.ratio ?: thumbnail.ratio),
         toggleGroup = ToggleGroupDefaults(inner.toggleGroup.size ?: toggleGroup.size),
         tracker = TrackerDefaults(inner.tracker.size ?: tracker.size),
+        toast = ToastDefaults(inner.toast.tone ?: toast.tone),
     )
 }
 

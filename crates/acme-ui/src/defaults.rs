@@ -55,6 +55,7 @@ use crate::TagInputSize;
 use crate::TextTone;
 use crate::TextVariant;
 use crate::ThumbnailRatio;
+use crate::ToastTone;
 use crate::TooltipVariant;
 use crate::TooltipVariantStyle;
 use crate::TrackerSize;
@@ -402,6 +403,12 @@ pub struct ThumbnailDefaults {
     pub ratio: Option<ThumbnailRatio>,
 }
 
+/// The defaults of a [`Toast`](crate::Toast).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ToastDefaults {
+    pub tone: Option<ToastTone>,
+}
+
 /// The defaults of a [`ToggleGroup`](crate::ToggleGroup).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ToggleGroupDefaults {
@@ -541,6 +548,7 @@ pub struct Defaults {
     pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
+    pub toast: ToastDefaults,
     pub toggle_group: ToggleGroupDefaults,
     pub tooltip: TooltipDefaults,
     pub tracker: TrackerDefaults,
@@ -572,7 +580,8 @@ mod tests {
         MediaCardDefaults, MeterDefaults, NativeSelectDefaults, ProgressRingDefaults,
         RatingDefaults, SkeletonDefaults, SourcesDefaults, SparklineDefaults, SpinnerDefaults,
         SplitButtonDefaults, StackDefaults, StatusDotDefaults, StepsDefaults, TagInputDefaults,
-        TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, TrackerDefaults,
+        TextDefaults, ThumbnailDefaults, ToastDefaults, ToggleGroupDefaults, TooltipDefaults,
+        TrackerDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -660,6 +669,7 @@ mod tests {
                     tone: _,
                 },
             thumbnail: ThumbnailDefaults { ratio: _ },
+            toast: ToastDefaults { tone: _ },
             toggle_group: ToggleGroupDefaults { size: _ },
             tooltip:
                 TooltipDefaults {
@@ -703,6 +713,7 @@ mod tests {
             ("TagInput", vec!["size"]),
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
+            ("Toast", vec!["tone"]),
             ("ToggleGroup", vec!["size"]),
             ("Tooltip", vec!["variant"]),
             ("Tracker", vec!["size"]),

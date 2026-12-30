@@ -395,6 +395,11 @@ pub struct Colors {
     pub toast_background: Color,
     pub toast_text: Color,
     pub toast_action: Color,
+    /// The marks of a toast's tones, which stand on an inverse surface.
+    pub toast_danger: Color,
+    pub toast_info: Color,
+    pub toast_success: Color,
+    pub toast_warning: Color,
     pub tooltip_background: Color,
     pub tooltip_text: Color,
     /// The same as the page: the bar has no edge of its own.
@@ -711,6 +716,10 @@ pub enum ColorToken {
     ToastBackground,
     ToastText,
     ToastAction,
+    ToastDanger,
+    ToastInfo,
+    ToastSuccess,
+    ToastWarning,
     TooltipBackground,
     TooltipText,
     TopBarBackground,
@@ -1025,6 +1034,10 @@ impl Colors {
             ColorToken::ToastBackground => self.toast_background,
             ColorToken::ToastText => self.toast_text,
             ColorToken::ToastAction => self.toast_action,
+            ColorToken::ToastDanger => self.toast_danger,
+            ColorToken::ToastInfo => self.toast_info,
+            ColorToken::ToastSuccess => self.toast_success,
+            ColorToken::ToastWarning => self.toast_warning,
             ColorToken::TooltipBackground => self.tooltip_background,
             ColorToken::TooltipText => self.tooltip_text,
             ColorToken::TopBarBackground => self.top_bar_background,
@@ -1049,7 +1062,7 @@ impl Colors {
     }
 
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 308] {
+    pub const fn entries(&self) -> [(&'static str, Color); 312] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -1339,6 +1352,10 @@ impl Colors {
             ("toast-background", self.toast_background),
             ("toast-text", self.toast_text),
             ("toast-action", self.toast_action),
+            ("toast-danger", self.toast_danger),
+            ("toast-info", self.toast_info),
+            ("toast-success", self.toast_success),
+            ("toast-warning", self.toast_warning),
             ("tooltip-background", self.tooltip_background),
             ("tooltip-text", self.tooltip_text),
             ("top-bar-background", self.top_bar_background),
@@ -1900,6 +1917,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         toast_background: Color::rgba(24, 24, 28, 1.0),
         toast_text: Color::rgba(245, 245, 247, 1.0),
         toast_action: Color::rgba(165, 180, 252, 1.0),
+        toast_danger: Color::rgba(249, 112, 102, 1.0),
+        toast_info: Color::rgba(83, 177, 253, 1.0),
+        toast_success: Color::rgba(71, 205, 137, 1.0),
+        toast_warning: Color::rgba(253, 176, 34, 1.0),
         tooltip_background: Color::rgba(24, 24, 28, 1.0),
         tooltip_text: Color::rgba(245, 245, 247, 1.0),
         top_bar_background: Color::rgba(245, 245, 247, 1.0),
@@ -2210,6 +2231,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         toast_background: Color::rgba(245, 245, 247, 1.0),
         toast_text: Color::rgba(24, 24, 28, 1.0),
         toast_action: Color::rgba(79, 70, 229, 1.0),
+        toast_danger: Color::rgba(180, 35, 24, 1.0),
+        toast_info: Color::rgba(23, 92, 211, 1.0),
+        toast_success: Color::rgba(6, 118, 71, 1.0),
+        toast_warning: Color::rgba(181, 71, 8, 1.0),
         tooltip_background: Color::rgba(245, 245, 247, 1.0),
         tooltip_text: Color::rgba(24, 24, 28, 1.0),
         top_bar_background: Color::rgba(14, 14, 17, 1.0),

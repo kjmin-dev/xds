@@ -40,7 +40,7 @@ import { diffView } from "./scenarios/diff-view.ts";
 import { direction } from "./scenarios/direction.ts";
 import { disabledFields } from "./scenarios/disabled-fields.ts";
 import { drawer } from "./scenarios/drawer.ts";
-import { fileUpload } from "./scenarios/file-upload.ts";
+import { fileUpload, uploads } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
 import { formField } from "./scenarios/form-field.ts";
 import { formWizard } from "./scenarios/form-wizard.ts";
@@ -202,6 +202,7 @@ export const SCREENS = {
   tracker: tracker(),
   "tree-view": treeView(),
   uncontrolled: uncontrolled(),
+  uploads: uploads(),
   "virtual-rows": virtualRows(),
   // keep-sorted end
 } satisfies Record<string, Screen>;

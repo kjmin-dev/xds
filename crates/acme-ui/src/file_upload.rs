@@ -1,5 +1,5 @@
 //! Lets a person choose one or more files via drag-and-drop or a system picker, inspect their
-//! names and sizes, and remove them.
+//! names and sizes, follow their upload, and remove them.
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -10,11 +10,12 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, ElementId, ExternalPaths, InteractiveElement as _, IntoElement, ParentElement as _,
     PathPromptOptions, Refineable as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
 };
 
 use crate::a11y::NodeFlags;
 use crate::a11y::a11y_flags;
+use crate::a11y::a11y_live;
 use crate::components::ButtonVariant;
 use crate::components::ControlSize;
 use crate::components::button;
@@ -23,6 +24,7 @@ use crate::components::field_note;
 use crate::components::field_outline;
 use crate::components::icon_button;
 use crate::controls::IconSize;
+use crate::controls::ProgressBar;
 use crate::controls::icon;
 use crate::direction::DirectionalExt as _;
 use crate::direction::direction;
@@ -37,13 +39,30 @@ use crate::virtual_rows::virtual_list;
 
 type FilesHandler = Rc<dyn Fn(&[UploadFile], &mut Window, &mut App)>;
 
+/// Where the upload of an [`UploadFile`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UploadStatus {
+    Uploading,
+    Uploaded,
+    Failed,
+}
+
 /// Portable representation of a chosen file across web, desktop, and touch clients.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UploadFile {
     pub name: SharedString,
     pub size: Option<u64>,
     pub r#type: Option<SharedString>,
     pub uri: Option<SharedString>,
+    /// Where its upload is, which the app says as it sends the file: a bar shows under the name
+    /// while it goes on, a check once it is there, and `error` where it failed. Without one the
+    /// file is only chosen.
+    pub status: Option<UploadStatus>,
+    /// How far its upload is, from 0 to 1. Without it the bar is one of unknown length.
+    pub progress: Option<f32>,
+    /// What went wrong with it, in place of the word for an error, while `status` is
+    /// [`UploadStatus::Failed`].
+    pub error: Option<SharedString>,
 }
 
 impl UploadFile {
@@ -53,6 +72,9 @@ impl UploadFile {
             size: None,
             r#type: None,
             uri: None,
+            status: None,
+            progress: None,
+            error: None,
         }
     }
 
@@ -71,6 +93,24 @@ impl UploadFile {
     /// Local filesystem path or URI.
     pub fn uri(mut self, uri: impl Into<SharedString>) -> Self {
         self.uri = Some(uri.into());
+        self
+    }
+
+    /// Where its upload is.
+    pub const fn status(mut self, status: UploadStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+
+    /// How far its upload is, from 0 to 1.
+    pub const fn progress(mut self, progress: f32) -> Self {
+        self.progress = Some(progress);
+        self
+    }
+
+    /// What went wrong with it.
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
         self
     }
 }
@@ -545,9 +585,12 @@ impl RenderOnce for FileUpload {
                 .child(browse_button)
         };
 
+        let long = files_rc.len() >= VIRTUAL_PARTS_ROWS_FROM;
         let file_list = (!files_rc.is_empty()).then(|| {
             let draw = {
                 let (id, files_rc) = (self.id.clone(), files_rc.clone());
+                let (success_label, error_label) =
+                    (current_labels.status_success, current_labels.status_error);
                 let on_files_change = self.on_files_change.clone();
                 move |index: usize| {
                     let file = &files_rc[index];
@@ -556,6 +599,36 @@ impl RenderOnce for FileUpload {
                     let files_for_remove = files_rc.clone();
                     let on_files_change = on_files_change.clone();
                     let size_text = file.size.map(format_file_size);
+                    let failed = file.status == Some(UploadStatus::Failed);
+                    let failure = failed.then(|| {
+                        let failure = file.error.clone().unwrap_or_else(|| error_label.clone());
+                        let line = div()
+                            .id((id.clone(), format!("failure-{index}")))
+                            .role(Role::Status)
+                            .aria_label(failure.clone())
+                            .aria_value(failure.clone())
+                            // In a long list a row is as high as its lines are said to be.
+                            .when(long, Styled::truncate)
+                            .typography(t.typography.footnote)
+                            .text_color(color(c.status_danger));
+                        a11y_live(line.child(failure), accesskit::Live::Polite)
+                    });
+                    let uploaded = (file.status == Some(UploadStatus::Uploaded)).then(|| {
+                        div()
+                            .id((id.clone(), format!("uploaded-{index}")))
+                            .role(Role::Image)
+                            .aria_label(success_label.clone())
+                            .child(
+                                icon(tokens::Icon::Check)
+                                    .icon_size(IconSize::Sm)
+                                    .text_color(color(c.status_success)),
+                            )
+                    });
+                    let sending = (file.status == Some(UploadStatus::Uploading)).then(|| {
+                        div()
+                            .py(px(t.space.s1))
+                            .child(ProgressBar::new(file.progress).label(file.name.clone()))
+                    });
                     div()
                         .id((id.clone(), format!("file-{index}")))
                         .role(Role::ListItem)
@@ -580,6 +653,8 @@ impl RenderOnce for FileUpload {
                                 .icon_size(IconSize::Sm)
                                 .text_color(color(if disabled {
                                     c.text_disabled
+                                } else if failed {
+                                    c.status_danger
                                 } else {
                                     c.text_secondary
                                 })),
@@ -602,16 +677,25 @@ impl RenderOnce for FileUpload {
                                         }))
                                         .child(file.name.clone()),
                                 )
-                                .children(size_text.map(|size_label| {
-                                    div()
-                                        .typography(t.typography.footnote)
-                                        .text_color(color(if disabled {
-                                            c.text_disabled
-                                        } else {
-                                            c.text_secondary
-                                        }))
-                                        .child(size_label)
-                                })),
+                                .when(size_text.is_some() || uploaded.is_some(), |lines| {
+                                    lines.child(
+                                        div()
+                                            .flex()
+                                            .flex_row_in(dir)
+                                            .items_center()
+                                            .gap(px(t.space.s2))
+                                            .typography(t.typography.footnote)
+                                            .text_color(color(if disabled {
+                                                c.text_disabled
+                                            } else {
+                                                c.text_secondary
+                                            }))
+                                            .children(size_text)
+                                            .children(uploaded),
+                                    )
+                                })
+                                .children(sending)
+                                .children(failure),
                         )
                         .child(
                             icon_button(
@@ -647,20 +731,33 @@ impl RenderOnce for FileUpload {
                 .gap(px(t.space.s2))
                 .w_full();
             // A long list draws the files in view (`virtual_rows`): a file is as high as its
-            // name, and its size under it if it has one.
-            if count >= VIRTUAL_PARTS_ROWS_FROM {
+            // name, and what is said of it under that.
+            if long {
                 let rows = virtual_list((self.id.clone(), "virtual"), window, cx);
                 let named =
                     t.typography.detail.line_height_px() + (t.space.s2 + t.border.width_thin) * 2.0;
-                let sized = named + t.typography.footnote.line_height_px();
+                let line = t.typography.footnote.line_height_px();
+                let bar = t.pointer.progress + t.space.s1 * 2.0;
                 let kinds = files_rc.clone();
                 list.child(
-                    VirtualRows::new(&rows, count, px(sized), move |index, _, _| draw(index))
-                        .kinds(move |index| match kinds[index].size {
-                            None => (0, named),
-                            Some(_) => (1, sized),
-                        })
-                        .gap(px(t.space.s2)),
+                    VirtualRows::new(&rows, count, px(named + line), move |index, _, _| {
+                        draw(index)
+                    })
+                    .kinds(move |index| {
+                        let file = &kinds[index];
+                        let detailed =
+                            file.size.is_some() || file.status == Some(UploadStatus::Uploaded);
+                        let (under, room) = match file.status {
+                            Some(UploadStatus::Uploading) => (1, bar),
+                            Some(UploadStatus::Failed) => (2, line),
+                            Some(UploadStatus::Uploaded) | None => (0, 0.0),
+                        };
+                        (
+                            under * 2 + u32::from(detailed),
+                            named + room + if detailed { line } else { 0.0 },
+                        )
+                    })
+                    .gap(px(t.space.s2)),
                 )
             } else {
                 list.children((0..count).map(draw))

@@ -117,6 +117,9 @@ export {
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
 } from "@acme/ui-core";
 export { useConversationFeed } from "./conversation-feed.ts";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";

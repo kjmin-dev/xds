@@ -9,5 +9,6 @@ class ProgressBarSpecimen extends StatelessWidget {
     ProgressBar(value: 0, label: 'Queued'),
     ProgressBar(value: 0.4, label: 'Uploading'),
     ProgressBar(value: 1, label: 'Complete'),
+    ProgressBar(label: 'Searching'),
   ]);
 }

@@ -5,6 +5,7 @@ use gpui_kit::{Context, Div, ParentElement as _, Styled as _, div, px};
 use crate::DirectionalExt as _;
 use crate::FileUpload;
 use crate::UploadFile;
+use crate::UploadStatus;
 
 use super::DesignPreview;
 use super::Look;
@@ -70,6 +71,25 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                             this.file_upload.contract = files.to_vec();
                             cx.notify();
                         })),
+                ),
+            )
+            .child(
+                div().w(px(300.0)).child(
+                    FileUpload::new("sent-files", "Being sent")
+                        .files([
+                            UploadFile::new("interview.mp4")
+                                .size(84_934_656)
+                                .status(UploadStatus::Uploading)
+                                .progress(0.6),
+                            UploadFile::new("notes.pdf")
+                                .size(184_320)
+                                .status(UploadStatus::Uploaded),
+                            UploadFile::new("scan.tiff")
+                                .size(52_428_800)
+                                .status(UploadStatus::Failed)
+                                .error("The connection was lost."),
+                        ])
+                        .multiple(true),
                 ),
             )
             .child(

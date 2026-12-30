@@ -291,6 +291,10 @@
   --acme-color-toast-background: light-dark(#18181c, #f5f5f7);
   --acme-color-toast-text: light-dark(#f5f5f7, #18181c);
   --acme-color-toast-action: light-dark(#a5b4fc, #4f46e5);
+  --acme-color-toast-danger: light-dark(#f97066, #b42318);
+  --acme-color-toast-info: light-dark(#53b1fd, #175cd3);
+  --acme-color-toast-success: light-dark(#47cd89, #067647);
+  --acme-color-toast-warning: light-dark(#fdb022, #b54708);
   --acme-color-tooltip-background: light-dark(#18181c, #f5f5f7);
   --acme-color-tooltip-text: light-dark(#f5f5f7, #18181c);
   --acme-color-top-bar-background: light-dark(#f5f5f7, #0e0e11);

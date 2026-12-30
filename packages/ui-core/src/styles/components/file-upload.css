@@ -2,9 +2,10 @@
  * FileUpload: Zag's file-upload machine.
  *
  * Parts: `.acme-file-upload`, `__label`, `__dropzone`, `__drop-icon`, `__drop-text`, `__trigger`,
- * `__list`, `__item`, `__item-icon`, `__item-info`, `__item-name`, `__item-size`, `__remove`,
+ * `__list`, `__item`, `__item-icon`, `__item-body` (what is said of the file: `__item-info` with its
+ * `__item-name`, `__item-size` and `__item-done`, then a ProgressBar or `__item-error`), `__remove`,
  * `__footer`, `__description`, `__error`.
- * States: `[data-dragging]`, `[data-disabled]`, `[data-invalid]`.
+ * States: `[data-dragging]`, `[data-disabled]`, `[data-invalid]`, and `[data-status]` on an item.
  */
 @layer components {
   .acme-file-upload {
@@ -152,9 +153,20 @@
     color: var(--acme-color-text-secondary);
   }
 
-  .acme-file-upload__item-info {
+  .acme-file-upload__item[data-status="failed"] .acme-file-upload__item-icon {
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-file-upload__item-body {
     display: flex;
     flex: 1 1 0%;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    min-width: 0;
+  }
+
+  .acme-file-upload__item-info {
+    display: flex;
     align-items: baseline;
     gap: var(--acme-space-2);
     min-width: 0;
@@ -175,6 +187,24 @@
     line-height: var(--acme-typography-detail-line-height);
     font-variant-numeric: tabular-nums;
     color: var(--acme-color-text-secondary);
+  }
+
+  .acme-file-upload__item-done {
+    flex: none;
+    align-self: center;
+    color: var(--acme-color-status-success);
+  }
+
+  .acme-file-upload__item-error {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-status-danger);
+    overflow-wrap: anywhere;
+  }
+
+  /* There before it says anything, so that assistive technology hears what it comes to say. */
+  .acme-file-upload__item-error:empty {
+    position: absolute;
   }
 
   .acme-file-upload__remove {

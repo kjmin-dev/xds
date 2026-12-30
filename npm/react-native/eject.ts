@@ -55,6 +55,7 @@ const SHARED_MODULES = new Set([
   "scheme.ts",
   "theme.ts",
   "toast-queue.ts",
+  "tone-mark.tsx",
   "windows.ts",
 ]);
 

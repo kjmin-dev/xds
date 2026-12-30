@@ -57,6 +57,7 @@ internal fun CardSection(colors: Colors) {
                 AvatarStack(SamplePeople, max = 2, size = AvatarSize.Xl)
             }
             ProgressBar(0.6f, label = "Report progress")
+            ProgressBar(label = "Search")
             Samples {
                 Spinner(size = SpinnerSize.Sm)
                 Spinner(label = "Loading")

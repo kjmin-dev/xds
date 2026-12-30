@@ -545,6 +545,7 @@ const SWIFT_STRIP_TYPES: &[&str] = &[
     "TextTone",
     "TextVariant",
     "ThumbnailRatio",
+    "ToastTone",
     "TourTargetAnchor",
     "TourTargets",
     "XdsAgentApprovalTone",
@@ -1419,8 +1420,10 @@ const COMPOSE_STRIP_TYPES: &[&str] = &[
     "TextVariant",
     "ThumbnailRatio",
     "ToastAction",
+    "ToastTone",
     "TrackerSize",
     "UploadFile",
+    "UploadStatus",
 ];
 
 fn render_compose(
@@ -1591,6 +1594,7 @@ const GPUI_STRIP_TYPES: &[&str] = &[
     "TextTone",
     "TextVariant",
     "ThumbnailRatio",
+    "ToastTone",
     "TrackerSize",
 ];
 

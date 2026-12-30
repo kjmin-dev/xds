@@ -335,10 +335,13 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("button.ghost.text", ["field.background"], TEXT),
   ],
   "file-upload": [
+    // The files' own rows, which stand on a field's surface on touch and stay readable while the
+    // field is disabled.
+    ...on("status.success", ["field.background", "background.disabled", ...SURFACES], PART),
     ...["text.primary", "text.secondary", "button.ghost.text"].flatMap((text) =>
       on(text, ["field.background", ...SURFACES, "accent.subtle"], TEXT),
     ),
-    ...on("status.danger", SURFACES, TEXT),
+    ...on("status.danger", ["field.background", "background.disabled", ...SURFACES], TEXT),
     ...on(
       "button.secondary.text",
       [
@@ -573,6 +576,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   toast: [
     ...on("toast.text", ["toast.background"], TEXT),
     ...on("toast.action", ["toast.background"], TEXT),
+    ...STATUSES.flatMap((tone) => on(`toast.${tone}`, ["toast.background"], PART)),
   ],
   "toggle-group": [
     ...on(

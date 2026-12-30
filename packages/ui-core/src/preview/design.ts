@@ -316,6 +316,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     thinking: false,
     timeZone: undefined,
     toast: open === "toast",
+    toastTone: "neutral",
     toolbarWrap: true,
     tourOpen: open === "tour",
     tourStep: 0,

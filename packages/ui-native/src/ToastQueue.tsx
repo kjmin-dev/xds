@@ -50,6 +50,7 @@ export function ToastQueue({ toasts, onClose, style }: ToastQueueProps) {
     <Toast
       open={open}
       message={toast?.message ?? ""}
+      tone={toast?.tone ?? "neutral"}
       action={toast?.action}
       duration={toast?.duration}
       style={style}

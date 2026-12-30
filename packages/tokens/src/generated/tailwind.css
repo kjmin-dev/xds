@@ -289,6 +289,10 @@
   --color-acme-toast-background: var(--acme-color-toast-background);
   --color-acme-toast-text: var(--acme-color-toast-text);
   --color-acme-toast-action: var(--acme-color-toast-action);
+  --color-acme-toast-danger: var(--acme-color-toast-danger);
+  --color-acme-toast-info: var(--acme-color-toast-info);
+  --color-acme-toast-success: var(--acme-color-toast-success);
+  --color-acme-toast-warning: var(--acme-color-toast-warning);
   --color-acme-tooltip-background: var(--acme-color-tooltip-background);
   --color-acme-tooltip-text: var(--acme-color-tooltip-text);
   --color-acme-top-bar-background: var(--acme-color-top-bar-background);

@@ -171,5 +171,11 @@ export {
   useTheme,
   useThemeAppearance,
 } from "./theme.ts";
-export { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";
+export {
+  type QueuedToast,
+  type ToastQueueBaseProps,
+  toastQueueStep,
+  type ToastTone,
+} from "./toast-queue.ts";
+export { ToneMark } from "./tone-mark.tsx";
 export { useWindow } from "./windows.ts";

@@ -6,9 +6,13 @@ import {
   rootPart,
   TOAST_PARTS,
   type ToastBaseProps,
+  toastMark,
 } from "@acme/ui-core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
+
+export type { ToastTone } from "@acme/ui-core";
 
 export type ToastProps = ToastBaseProps &
   RootProps & {
@@ -24,7 +28,9 @@ export type ToastProps = ToastBaseProps &
  * Do not put the only way to do something in a toast: it is gone in a few seconds.
  */
 export function Toast(props: ToastProps) {
+  const defaults = useDefaults("Toast");
   const { open, onClose, message, action, duration, className, style } = props;
+  const mark = toastMark(props.tone ?? defaults.tone);
   const region = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -77,6 +83,11 @@ export function Toast(props: ToastProps) {
           className={classes(rootPart("Toast"), TOAST_PARTS.toast, className)}
           style={style}
         >
+          {mark && (
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={mark.class}>
+              <path fill="currentColor" d={mark.d} />
+            </svg>
+          )}
           <span className={TOAST_PARTS.message}>{message}</span>
           {action && (
             <button

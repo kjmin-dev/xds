@@ -49,6 +49,9 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 
+/** What a [Toast] reports: something that went well, that went wrong, or neither. */
+enum class ToastTone { Neutral, Info, Success, Warning, Danger }
+
 /** What a [Toast] offers to do about its message, such as undoing it: the label and what it does. */
 @Immutable
 class ToastAction(val label: String, val onClick: () -> Unit)
@@ -64,6 +67,8 @@ class ToastAction(val label: String, val onClick: () -> Unit)
  * @param action One thing to do about the message. Choosing it calls its `onClick`, then
  *   `onClose`.
  * @param duration How long the toast stays, in milliseconds. 0 keeps it until `open` is false.
+ * @param tone What it reports: each tone but `Neutral` puts its own mark before the message. A
+ *   screen reader reads the message alone, so say there what went wrong.
  */
 @Composable
 fun Toast(
@@ -73,6 +78,7 @@ fun Toast(
     modifier: Modifier = Modifier,
     action: ToastAction? = null,
     duration: Int = Motion.durationToast,
+    tone: ToastTone = LocalComponentDefaults.current.toast.tone ?: ToastTone.Neutral,
 ) {
     val requestClose by rememberUpdatedState(onClose)
     // The clock runs from when the toast opens, whatever the handler is by the time it ends.
@@ -136,11 +142,20 @@ fun Toast(
             horizontalArrangement = Arrangement.spacedBy(Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(
-                text = message,
+            Row(
                 modifier = Modifier.weight(1f, fill = false),
-                style = Typography.detail.resolved(colors.toastText),
-            )
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (tone) {
+                    ToastTone.Neutral -> {}
+                    ToastTone.Info -> ToneMark(BannerTone.Info, colors.toastInfo, colors.toastBackground)
+                    ToastTone.Success -> ToneMark(BannerTone.Success, colors.toastSuccess, colors.toastBackground)
+                    ToastTone.Warning -> ToneMark(BannerTone.Warning, colors.toastWarning, colors.toastBackground)
+                    ToastTone.Danger -> ToneMark(BannerTone.Danger, colors.toastDanger, colors.toastBackground)
+                }
+                BasicText(message, style = Typography.detail.resolved(colors.toastText))
+            }
             if (action != null) {
                 ToastActionButton(action, onChosen = { requestClose() })
             }

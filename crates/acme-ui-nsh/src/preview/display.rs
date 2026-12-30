@@ -50,7 +50,8 @@ pub(super) fn render() -> AnyElement {
         .gap(px(tok.space.s4))
         .child(spinner().spinner_size(SpinnerSize::Md))
         .child(ProgressRing::new(0.68).show_value(true))
-        .child(ProgressBar::new(Some(0.68)).label("Syncing").w(px(180.0)));
+        .child(ProgressBar::new(Some(0.68)).label("Syncing").w(px(180.0)))
+        .child(ProgressBar::new(None).label("Search").w(px(180.0)));
 
     let banner = Banner::new("All systems operational")
         .title("Status")

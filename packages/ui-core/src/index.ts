@@ -412,6 +412,7 @@ export {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
+  type UploadStatus,
   uploadFileFromNative,
 } from "./file-upload.ts";
 export {
@@ -594,7 +595,7 @@ export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
   type ProgressBarBaseProps,
   progressBarClass,
-  progressBarFillClass,
+  progressBarState,
   progressPercent,
 } from "./progress-bar.ts";
 export {
@@ -902,7 +903,13 @@ export {
   type ToastQueueBaseProps,
   toastQueueStep,
 } from "./toast-queue.ts";
-export { TOAST_PARTS, type ToastAction, type ToastBaseProps } from "./toast.ts";
+export {
+  TOAST_PARTS,
+  type ToastAction,
+  type ToastBaseProps,
+  toastMark,
+  type ToastTone,
+} from "./toast.ts";
 export {
   TOGGLE_GROUP_PARTS,
   type ToggleGroupBaseProps,

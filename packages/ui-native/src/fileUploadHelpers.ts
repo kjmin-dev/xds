@@ -9,7 +9,19 @@ export type UploadFile = {
   type?: string;
   /** Local path or URI on native/desktop clients. */
   uri?: string;
+  /**
+   * Where its upload is, which the app says as it sends the file: a bar shows under the name while
+   * it goes on, a check once it is there, and `error` where it failed. Without one the file is only
+   * chosen.
+   */
+  status?: UploadStatus | undefined;
+  /** How far its upload is, from 0 to 1. Without it the bar is one of unknown length. */
+  progress?: number | undefined;
+  /** What went wrong with it, in place of the word for an error, while `status` is `failed`. */
+  error?: string | undefined;
 };
+
+export type UploadStatus = "uploading" | "uploaded" | "failed";
 
 const UNITS = ["B", "KB", "MB", "GB"] as const;
 

@@ -36,6 +36,7 @@ import type { TagInputSize } from "./TagInput.tsx";
 import type { TextTone, TextVariantStyle } from "./Text.tsx";
 import type { ControlSize } from "./theme.ts";
 import type { ThumbnailRatio } from "./Thumbnail.tsx";
+import type { ToastTone } from "./toast-queue.ts";
 import type { TrackerSize } from "./Tracker.tsx";
 
 /**
@@ -78,6 +79,7 @@ export const DEFAULT_OPTIONS = {
   TagInput: ["size"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
+  Toast: ["tone"],
   ToggleGroup: ["size"],
   Tracker: ["size"],
 } as const;
@@ -119,6 +121,7 @@ export type ComponentDefaults = {
   TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
+  Toast?: { tone?: ToastTone };
   ToggleGroup?: { size?: ControlSize };
   Tracker?: { size?: TrackerSize };
 };

@@ -256,6 +256,18 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
       says: ["browseFiles", "removeItem"],
       element: <FileUpload label="Files" files={[{ name: "notes.txt", size: 12 }]} />,
     },
+    {
+      says: ["statusSuccess", "statusError"],
+      element: (
+        <FileUpload
+          label="Files"
+          files={[
+            { name: "notes.txt", status: "uploaded" },
+            { name: "scan.tiff", status: "failed" },
+          ]}
+        />
+      ),
+    },
   ],
   FormWizard: [
     {
@@ -466,6 +478,7 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
         "columns",
         "expandRow",
         "filterColumn",
+        "moveColumn",
         "selectAll",
         "selectRow",
         "sortedAscending",
@@ -482,6 +495,7 @@ const SCENARIOS: Record<string, readonly Scenario[]> = {
           expandedRows={["1"]}
           filterable
           columnToggle
+          reorderableColumns
         />
       ),
     },

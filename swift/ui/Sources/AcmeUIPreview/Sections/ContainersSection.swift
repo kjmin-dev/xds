@@ -137,6 +137,32 @@ public struct ContainersSection: View {
                     stickyFirstColumn: true
                 )
                 .frame(height: theme.space.s16 * 4)
+
+                // Rows to press, whose state and action the app draws.
+                AcmeTable(
+                    label: "Services",
+                    columns: [
+                        TableColumn(key: "name", title: "Service"),
+                        TableColumn(key: "state", title: "State", custom: true),
+                        TableColumn(key: "action", title: "Action", custom: true),
+                    ],
+                    rows: [("Gateway", "Running"), ("Mail", "Stopped"), ("Search", "Failing")].map {
+                        TableRow(id: $0.0, cells: ["name": $0.0, "state": $0.1])
+                    },
+                    reorderableColumns: true,
+                    onRowPress: { _ in },
+                    renderCell: { cell in
+                        if cell.column == "state" {
+                            AcmeBadge(
+                                cell.value,
+                                tone: cell.value == "Running"
+                                    ? .success : cell.value == "Failing" ? .danger : .neutral,
+                                dot: true)
+                        } else {
+                            AcmeButton("Restart", size: .sm) {}
+                        }
+                    }
+                )
             }
         }
     }

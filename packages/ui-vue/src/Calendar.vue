@@ -8,10 +8,12 @@ import {
   createCalendarFocus,
   DATE_PICKER_NAV_CLASS,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   type IsoDate,
   rootPart,
   showCalendarValue,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -31,7 +33,7 @@ const labels = useLabels();
 const root = useTemplateRef<HTMLDivElement>("root");
 const direction = useDirection(root);
 const service = useMachine(
-  datePicker.machine,
+  datePickerMachine,
   computed(() => ({
     ...datePickerMachineProps(props, {
       id,
@@ -116,11 +118,11 @@ watch(
           <td
             v-for="date in week"
             :key="date.toString()"
-            v-bind="api.getDayTableCellProps({ value: date })"
+            v-bind="api.getDayTableCellProps(dayCell(date, props))"
             class="acme-date-picker__cell"
           >
             <button
-              v-bind="api.getDayTableCellTriggerProps({ value: date })"
+              v-bind="api.getDayTableCellTriggerProps(dayCell(date, props))"
               type="button"
               :class="CALENDAR_PARTS.day"
             >

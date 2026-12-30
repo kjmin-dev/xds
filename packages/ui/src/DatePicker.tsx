@@ -8,6 +8,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   datePickerTriggerAttrs,
   focusOpeningDay,
@@ -18,6 +19,7 @@ import {
   readCssPx,
   rootAttributes,
   underlayLayerStyle,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -61,7 +63,7 @@ export function DatePicker({ onChange, onClear, className, style, ...props }: Da
   const rootRef = useRef<HTMLDivElement>(null);
   const dir = useDirection(rootRef);
   const service = useMachine(
-    datePicker.machine,
+    datePickerMachine,
     datePickerMachineProps(props, {
       id,
       locale,
@@ -215,11 +217,11 @@ export function DatePicker({ onChange, onClear, className, style, ...props }: Da
                       {week.map((date) => (
                         <td
                           key={date.toString()}
-                          {...api.getDayTableCellProps({ value: date })}
+                          {...api.getDayTableCellProps(dayCell(date, props))}
                           className="acme-date-picker__cell"
                         >
                           <div
-                            {...api.getDayTableCellTriggerProps({ value: date })}
+                            {...api.getDayTableCellTriggerProps(dayCell(date, props))}
                             className="acme-date-picker__day"
                           >
                             {date.day}

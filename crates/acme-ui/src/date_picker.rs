@@ -39,7 +39,6 @@ use crate::components::{
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::date_range_picker::{
     BandEdge, DateRange, DayMarks, RangeChoice, RangeChoosing, day_marks, months_for_width,
-    range_day_choice,
 };
 use crate::direction::{Direction, DirectionalExt as _, along_line, along_line_key, direction};
 use crate::labels::labels;
@@ -61,6 +60,9 @@ pub enum CalendarKey {
     Home,
     End,
 }
+
+/// Whether a day cannot be chosen, though it is inside `min`..`max`.
+pub type DayRule = Rc<dyn Fn(NaiveDate) -> bool>;
 
 /// `day` held inside `min`..`max`, where they are given.
 pub fn clamp(day: NaiveDate, min: Option<NaiveDate>, max: Option<NaiveDate>) -> NaiveDate {
@@ -233,6 +235,7 @@ pub struct DatePicker {
     value: Option<NaiveDate>,
     min: Option<NaiveDate>,
     max: Option<NaiveDate>,
+    is_date_unavailable: Option<DayRule>,
     placeholder: Option<SharedString>,
     description: Option<SharedString>,
     error: Option<SharedString>,
@@ -257,6 +260,7 @@ impl DatePicker {
             value: None,
             min: None,
             max: None,
+            is_date_unavailable: None,
             placeholder: None,
             description: None,
             error: None,
@@ -286,6 +290,13 @@ impl DatePicker {
     /// The last day that can be chosen.
     pub const fn max(mut self, max: NaiveDate) -> Self {
         self.max = Some(max);
+        self
+    }
+
+    /// Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+    /// a day of the weekend. It is shown as the days outside them are, and the keys move over it.
+    pub fn is_date_unavailable(mut self, rule: impl Fn(NaiveDate) -> bool + 'static) -> Self {
+        self.is_date_unavailable = Some(Rc::new(rule));
         self
     }
 
@@ -535,6 +546,7 @@ impl CalendarState {
 pub enum Choosing {
     Day {
         value: Option<NaiveDate>,
+        is_unavailable: Option<DayRule>,
         on_change: Option<DateHandler>,
     },
     Range(RangeChoosing),
@@ -613,15 +625,14 @@ impl Calendar {
         }
     }
 
-    /// Whether a press on `day`, which is inside `min`..`max`, does anything. While a range
-    /// has its start alone, the days after it that the length does not allow do not.
+    /// Whether a press on `day`, which is inside `min`..`max`, does anything. One on a day that is
+    /// unavailable does not, nor, while a range has its start alone, one on a day it cannot end on.
     fn choosable(&self, day: NaiveDate, draft: &[NaiveDate]) -> bool {
         match &self.choosing {
-            Choosing::Day { .. } => true,
-            Choosing::Range(range) => {
-                range_day_choice(draft, day, range.min_length, range.max_length)
-                    != RangeChoice::None
+            Choosing::Day { is_unavailable, .. } => {
+                !is_unavailable.as_ref().is_some_and(|is| is(day))
             }
+            Choosing::Range(range) => range.choice(draft, day) != RangeChoice::None,
         }
     }
 
@@ -646,7 +657,7 @@ impl Calendar {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if clamp(day, self.min, self.max) != day {
+        if clamp(day, self.min, self.max) != day || !self.choosable(day, &self.draft()) {
             return;
         }
         match &self.choosing {
@@ -657,7 +668,7 @@ impl Calendar {
             }
             Choosing::Range(range) => {
                 let draft = self.draft();
-                match range_day_choice(&draft, day, range.min_length, range.max_length) {
+                match range.choice(&draft, day) {
                     RangeChoice::None => return,
                     RangeChoice::Start => {
                         self.state.draft.replace(Some(vec![day]));
@@ -946,8 +957,8 @@ impl Calendar {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
-        // Outside `min`..`max` a day is out of reach. Inside, a range's start alone makes the
-        // days the length forbids look disabled, while the keys still move over them.
+        // Outside `min`..`max` a day is out of reach. Inside, the days that are unavailable, and
+        // those a range cannot end on, look disabled, while the keys still move over them.
         let reachable = clamp(day, self.min, self.max) == day;
         let enabled = reachable && self.choosable(day, draft);
         let marks = self.marks(day, draft);
@@ -1263,6 +1274,7 @@ impl DatePicker {
             on_clear: self.on_clear,
             choosing: Choosing::Day {
                 value: self.value,
+                is_unavailable: self.is_date_unavailable,
                 on_change: self.on_change,
             },
         }

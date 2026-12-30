@@ -7,6 +7,7 @@ import 'labels.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
+import 'tone_mark.dart';
 
 /// Either a built-in [BadgeTone] or a project-defined [CustomBadgeTone] exported by
 /// `xds export-variants --format flutter`.
@@ -343,12 +344,6 @@ class Banner extends w.StatelessWidget {
         0.0,
       ),
     };
-    final mark = switch (baseTone) {
-      BannerTone.info => 'i',
-      BannerTone.success => '✓',
-      BannerTone.warning => '!',
-      BannerTone.danger => '×',
-    };
     return w.Semantics(
       container: true,
       liveRegion:
@@ -366,23 +361,7 @@ class Banner extends w.StatelessWidget {
           crossAxisAlignment: w.CrossAxisAlignment.start,
           spacing: theme.space.s2,
           children: [
-            w.ExcludeSemantics(
-              child: w.Container(
-                width: theme.sizes.iconMd,
-                height: theme.sizes.iconMd,
-                alignment: w.Alignment.center,
-                decoration: w.BoxDecoration(
-                  shape: w.BoxShape.circle,
-                  color: fg,
-                ),
-                child: w.Text(
-                  mark,
-                  maxLines: 1,
-                  textScaler: w.TextScaler.noScaling,
-                  style: theme.text(theme.typography.footnote, bg),
-                ),
-              ),
-            ),
+            ToneMark(tone: baseTone, color: fg, on: bg),
             w.Expanded(
               child: w.DefaultTextStyle.merge(
                 style: w.TextStyle(color: textColor),

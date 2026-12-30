@@ -7,7 +7,7 @@
   import type { FileUploadBaseProps, UploadFile } from "@acme/ui-core";
   import type { RootProps } from "./root.ts";
 
-  export type { UploadFile } from "@acme/ui-core";
+  export type { UploadFile, UploadStatus } from "@acme/ui-core";
 
   export type FileUploadProps = FileUploadBaseProps &
     RootProps & {
@@ -16,8 +16,9 @@
 </script>
 
 <script lang="ts">
-  import { fileText, upload, x } from "@acme/tokens/icons";
+  import { check, fileText, upload, x } from "@acme/tokens/icons";
   import {
+    addedUploadFiles,
     classes,
     FILE_UPLOAD_PARTS as PARTS,
     fileRemoveLabel,
@@ -29,13 +30,13 @@
     rootAttributes,
     sameUploadedFiles,
     syncFileUploadInput,
-    uploadFileFromNative,
   } from "@acme/ui-core";
   import * as fileUpload from "@zag-js/file-upload";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import ProgressBar from "./ProgressBar.svelte";
 
   // `files` stays in the rest, where whether it is given at all can be asked.
   let {
@@ -87,15 +88,14 @@
   const invalid = $derived(error !== undefined);
   const service = useMachine(fileUpload.machine, () => ({
     id,
-    ids: rest.id !== undefined ? { root: rest.id } : undefined,
     ...fileUploadMachineProps(
       { accept, multiple, maxFiles, maxFileSize, disabled, invalid, name, dropLabel, removeLabel },
       labels(),
     ),
     acceptedFiles: nativeFiles,
     onFileAccept: (details: fileUpload.FileAcceptDetails) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const next = mergeUploadedFiles(files, incoming, { multiple, maxFiles, maxFileSize, accept });
       if (!sameUploadedFiles(files, next)) {
         control.set(next);
@@ -142,12 +142,30 @@
   {#if files.length > 0}
     <ul class={PARTS.list}>
       {#each files as file, index (`${file.name}-${file.size ?? "na"}-${index}`)}
-        <li class={PARTS.item}>
+        <li class={PARTS.item} data-status={file.status}>
           <Icon icon={fileText} size="sm" class={PARTS.itemIcon} />
-          <div class={PARTS.itemInfo}>
-            <span class={PARTS.itemName}>{file.name}</span>
-            {#if file.size !== undefined}
-              <span class={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+          <div class={PARTS.itemBody}>
+            <div class={PARTS.itemInfo}>
+              <span class={PARTS.itemName}>{file.name}</span>
+              {#if file.size !== undefined}
+                <span class={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+              {/if}
+              {#if file.status === "uploaded"}
+                <Icon
+                  icon={check}
+                  size="sm"
+                  label={labels().statusSuccess}
+                  class={PARTS.itemDone}
+                />
+              {/if}
+            </div>
+            {#if file.status === "uploading"}
+              <ProgressBar label={file.name} value={file.progress} />
+            {/if}
+            {#if file.status !== undefined}
+              <span class={PARTS.itemError} aria-live="polite"
+                >{file.status === "failed" ? (file.error ?? labels().statusError) : ""}</span
+              >
             {/if}
           </div>
           <button

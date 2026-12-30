@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' show PointerDeviceKind, SemanticsAction, SemanticsActionEvent;
 
 import 'package:acme_ui/acme_ui.dart';
-import 'package:acme_ui/src/arrival.dart';
 import 'package:acme_ui/src/message.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;

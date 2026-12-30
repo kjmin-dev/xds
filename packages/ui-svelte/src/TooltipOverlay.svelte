@@ -12,6 +12,7 @@
     readCssPx,
     rootAttributes,
     tooltipClass,
+    tooltipMachine,
     tooltipStyleString,
     tooltipVariantAttributes,
     type TooltipVariantStyle,
@@ -42,7 +43,7 @@
   } = $props();
 
   const id = $props.id();
-  const service = useMachine(tooltip.machine, () => ({
+  const service = useMachine(tooltipMachine, () => ({
     id,
     // The app's id names the tooltip, and the control's aria-describedby points there.
     ids: rest.id === undefined ? undefined : { content: rest.id },
@@ -55,10 +56,6 @@
     // The pointer can go from the control onto the tooltip, and it stays while the pointer is
     // there: whoever enlarges the screen reads it by moving over it (WCAG 1.4.13).
     interactive: true,
-    // It stays and follows its control when the page scrolls, for as long as the control keeps
-    // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
-    // closed by that scroll would never show for it.
-    closeOnScroll: false,
     positioning: { placement: placement(), gutter: readCssPx(null, "--acme-space-1", space[1]) },
   }));
   const api = $derived(tooltip.connect(service, normalizeProps));

@@ -5,7 +5,7 @@ use nsh_core::prelude::*;
 use super::section_card;
 use crate::components::inputs::{
     Fieldset, FileUpload, FormField, NumberField, PinInput, SearchField, TagInput, TextField,
-    UploadFile,
+    UploadFile, UploadStatus,
 };
 use crate::theme::theme;
 
@@ -30,6 +30,15 @@ pub(super) fn render() -> AnyElement {
     let upload = FileUpload::new()
         .label("Attachments")
         .files(vec![UploadFile::new("tokens.json", 12_480)]);
+    let sent = FileUpload::new().label("Being sent").multiple(true).files([
+        UploadFile::new("interview.mp4", 84_934_656)
+            .status(UploadStatus::Uploading)
+            .progress(0.6),
+        UploadFile::new("notes.pdf", 184_320).status(UploadStatus::Uploaded),
+        UploadFile::new("scan.tiff", 52_428_800)
+            .status(UploadStatus::Failed)
+            .error("The connection was lost."),
+    ]);
 
     let fieldset = Fieldset::new()
         .legend("Profile")
@@ -47,6 +56,7 @@ pub(super) fn render() -> AnyElement {
             .child(number)
             .child(pin)
             .child(tags)
-            .child(upload),
+            .child(upload)
+            .child(sent),
     )
 }

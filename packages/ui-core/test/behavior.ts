@@ -46,6 +46,7 @@ import { describeInputGroup } from "./behavior/input-group.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLightbox } from "./behavior/lightbox.ts";
 import { describeLink } from "./behavior/link.ts";
+import { describeLongLists } from "./behavior/long-lists.ts";
 import { describeMenu } from "./behavior/menu.ts";
 import { describeMenubar } from "./behavior/menubar.ts";
 import { describeMessage } from "./behavior/message.ts";
@@ -64,6 +65,7 @@ import { describeReasoning } from "./behavior/reasoning.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeScrollArea } from "./behavior/scroll-area.ts";
 import { describeSelect } from "./behavior/select.ts";
+import { describeSidebar } from "./behavior/sidebar.ts";
 import { describeSlider } from "./behavior/slider.ts";
 import { describeSortableList } from "./behavior/sortable-list.ts";
 import { describeSources } from "./behavior/sources.ts";
@@ -145,6 +147,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeLabels,
   describeLightbox,
   describeLink,
+  describeLongLists,
   describeMenu,
   describeMenubar,
   describeMessage,
@@ -163,6 +166,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeRootParts,
   describeScrollArea,
   describeSelect,
+  describeSidebar,
   describeSlider,
   describeSortableList,
   describeSources,

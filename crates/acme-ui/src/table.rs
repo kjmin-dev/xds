@@ -15,11 +15,12 @@ use gpui_kit::component::input::{Enter, Escape, Input, InputEvent, InputState};
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Bounds, Context, Div, DragMoveEvent, ElementId, Empty,
-    Entity, FocusHandle, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, TextStyle, Window, accesskit, div, px,
+    AnyElement, App, AppContext as _, Bounds, ClickEvent, Context, DispatchPhase, Div,
+    DragMoveEvent, ElementId, Empty, Entity, FocusHandle, FontFeatures, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription,
+    TextStyle, Window, accesskit, canvas, div, point, px,
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
@@ -35,6 +36,7 @@ use crate::labels::labels;
 use crate::pagination::Pagination;
 use crate::pagination::clamp_page;
 use crate::pinned::{PinEdge, pinned};
+use crate::scroll_area::edge_scroll;
 use crate::scroll_area::scroll_keys;
 use crate::scroll_area::scrolling;
 use crate::table_data::KeptRows;
@@ -124,6 +126,8 @@ pub struct TableColumn {
     filterable: Option<bool>,
     editable: Option<bool>,
     hideable: Option<bool>,
+    custom: bool,
+    min_width: f32,
 }
 
 impl TableColumn {
@@ -137,6 +141,8 @@ impl TableColumn {
             filterable: None,
             editable: None,
             hideable: None,
+            custom: false,
+            min_width: 0.0,
         }
     }
 
@@ -171,6 +177,20 @@ impl TableColumn {
         self
     }
 
+    /// The app draws its cells, through [`Table::render_cell`]. The rows still give their text,
+    /// which the table filters, names a row by and sizes the column for. The table does not edit
+    /// such a cell.
+    pub const fn custom(mut self) -> Self {
+        self.custom = true;
+        self
+    }
+
+    /// The least the column takes, where its texts say too little of what `render_cell` draws.
+    pub const fn min_width(mut self, width: f32) -> Self {
+        self.min_width = width;
+        self
+    }
+
     /// Whether it has a filter in a table that is `filterable` or not.
     fn filters(&self, table: bool) -> bool {
         self.filterable.unwrap_or(table)
@@ -178,8 +198,29 @@ impl TableColumn {
 
     /// Whether its cells can be edited in a table that is `editable` or not.
     fn edits(&self, table: bool) -> bool {
-        self.editable.unwrap_or(table)
+        !self.custom && self.editable.unwrap_or(table)
     }
+}
+
+/// The column whose cells are the button of a row that can be pressed: the first the table does
+/// not edit, and one of text before one the app draws, which may hold a control of its own.
+/// Without such a column a row cannot be pressed.
+fn press_column(columns: &[(usize, TableColumn)], editable: bool) -> Option<usize> {
+    let free = |(_, (_, column)): &(usize, &(usize, TableColumn))| !column.edits(editable);
+    let mut places = columns.iter().enumerate().filter(free);
+    let first = places.clone().next();
+    places
+        .find(|(_, (_, column))| !column.custom)
+        .or(first)
+        .map(|(place, _)| place)
+}
+
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableCell {
+    pub row_id: SharedString,
+    pub column: SharedString,
+    pub value: SharedString,
 }
 
 /// A row of a [`Table`]: its values, one for each column, in the columns' order.
@@ -229,6 +270,13 @@ type PageChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type ExpandedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 type FiltersHandler = Rc<dyn Fn(&[TableFilter], &mut Window, &mut App)>;
 type HiddenColumnsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+type ColumnOrderHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+/// Moves the visible column at the first place to the second.
+type MoveColumn = Rc<dyn Fn(usize, usize, &mut Window, &mut App)>;
+type RowPressHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
+/// The same for one row.
+type PressThis = Rc<dyn Fn(&mut Window, &mut App)>;
+type RenderCell = Rc<dyn Fn(&TableCell, &mut Window, &mut App) -> AnyElement>;
 type CellEditHandler = Rc<dyn Fn(&TableCellEdit, &mut Window, &mut App)>;
 
 /// What a [`Table`] takes as its rows: the rows themselves, or the [`TableData`] an app keeps
@@ -289,7 +337,8 @@ impl Rows {
 /// scrolls its rows. With a `page_size` it shows a page of the rows at a time. The header of a sortable column is a button that asks for
 /// the rows sorted by it, ascending first and then the other way; the header they are sorted by
 /// shows an arrow and tells assistive technology the order. The rows are shown in the order
-/// given: the app sorts them.
+/// given: the app sorts them. With `reorderable_columns` a person puts the columns in order by the
+/// grips in their headers.
 #[derive(IntoElement)]
 pub struct Table {
     id: ElementId,
@@ -326,10 +375,16 @@ pub struct Table {
     hidden_columns: Vec<SharedString>,
     on_hidden_columns_change: Option<HiddenColumnsHandler>,
     columns_label: Option<SharedString>,
+    reorderable_columns: bool,
+    column_order: Option<Vec<SharedString>>,
+    on_column_order_change: Option<ColumnOrderHandler>,
+    move_column_label: Option<SharedString>,
     group_by: Option<SharedString>,
     editable: bool,
     on_cell_edit: Option<CellEditHandler>,
     edit_cell_label: Option<SharedString>,
+    render_cell: Option<RenderCell>,
+    on_row_press: Option<RowPressHandler>,
 }
 
 impl Table {
@@ -374,10 +429,16 @@ impl Table {
             hidden_columns: Vec::new(),
             on_hidden_columns_change: None,
             columns_label: None,
+            reorderable_columns: false,
+            column_order: None,
+            on_column_order_change: None,
+            move_column_label: None,
             group_by: None,
             editable: false,
             on_cell_edit: None,
             edit_cell_label: None,
+            render_cell: None,
+            on_row_press: None,
         }
     }
 
@@ -580,6 +641,39 @@ impl Table {
         self
     }
 
+    /// Puts a grip in each header that moves its column among the others: it is dragged, or moved
+    /// with the arrow keys.
+    pub const fn reorderable_columns(mut self, reorderable: bool) -> Self {
+        self.reorderable_columns = reorderable;
+        self
+    }
+
+    /// The columns by key, in the order they are shown. One that it does not name comes after
+    /// those it does. The cells of a row stay in the order of the table's columns. Without it the
+    /// table keeps the order itself.
+    pub fn column_order(
+        mut self,
+        columns: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.column_order = Some(columns.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Called with the keys of all columns in their new order, once for each move.
+    pub fn on_column_order_change(
+        mut self,
+        handler: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_column_order_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Names the grips, before the label of their column: `move_column` of the labels unless set.
+    pub fn move_column_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.move_column_label = Some(label.into());
+        self
+    }
+
     pub fn group_by(mut self, column: impl Into<SharedString>) -> Self {
         self.group_by = Some(column.into());
         self
@@ -603,6 +697,27 @@ impl Table {
         self.edit_cell_label = Some(label.into());
         self
     }
+
+    /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+    /// not press the row.
+    pub fn render_cell<E: IntoElement>(
+        mut self,
+        render: impl Fn(&TableCell, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.render_cell = Some(Rc::new(move |cell, window, cx| {
+            render(cell, window, cx).into_any_element()
+        }));
+        self
+    }
+
+    /// Makes each row one to press, and gets its id, unless the table edits every column.
+    pub fn on_row_press(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_row_press = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Styled for Table {
@@ -611,15 +726,108 @@ impl Styled for Table {
     }
 }
 
+/// The columns in the order a person gave them, those that `order` does not name after the rest,
+/// each with its index in `columns`.
+fn ordered_table_columns<'a>(
+    columns: &'a [TableColumn],
+    order: &[SharedString],
+) -> Vec<(usize, &'a TableColumn)> {
+    let places: HashMap<&SharedString, usize> = order
+        .iter()
+        .enumerate()
+        .map(|(place, key)| (key, place))
+        .collect();
+    let mut all: Vec<(usize, &TableColumn)> = columns.iter().enumerate().collect();
+    // The sort keeps those of one place, which are the columns without one, as they were.
+    all.sort_by_key(|(_, column)| places.get(&column.key).copied().unwrap_or(order.len()));
+    all
+}
+
+/// The columns that are not `hidden` in the order they are shown, each with the index of its cell
+/// in a row.
+fn visible_table_columns(
+    columns: &[TableColumn],
+    hidden: &[SharedString],
+    order: &[SharedString],
+) -> Vec<(usize, TableColumn)> {
+    ordered_table_columns(columns, order)
+        .into_iter()
+        .filter(|(_, column)| !hidden.contains(&column.key))
+        .map(|(index, column)| (index, column.clone()))
+        .collect()
+}
+
+/// The keys of all columns once the visible one at the place `from` has moved to the place `to`
+/// among the visible ones. A hidden column keeps its place.
+fn move_table_column(
+    columns: &[TableColumn],
+    hidden: &[SharedString],
+    order: &[SharedString],
+    from: usize,
+    to: usize,
+) -> Vec<SharedString> {
+    let all = ordered_table_columns(columns, order);
+    let mut keys: Vec<SharedString> = all
+        .iter()
+        .filter(|(_, column)| !hidden.contains(&column.key))
+        .map(|(_, column)| column.key.clone())
+        .collect();
+    let moved = keys.remove(from);
+    keys.insert(to, moved);
+    let mut next = keys.into_iter();
+    all.into_iter()
+        .map(|(_, column)| {
+            if hidden.contains(&column.key) {
+                None
+            } else {
+                next.next()
+            }
+            .unwrap_or_else(|| column.key.clone())
+        })
+        .collect()
+}
+
+/// Where a header lies along its row, from the start of the line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct HeaderSpan {
+    start: Pixels,
+    size: Pixels,
+}
+
+/// The place a column has once its header is let go with the pointer at `at`: after each of the
+/// others whose middle the pointer is past.
+fn table_drop_place(headers: &[HeaderSpan], from: usize, at: Pixels) -> usize {
+    headers
+        .iter()
+        .enumerate()
+        .filter(|(index, header)| *index != from && at > header.start + header.size / 2.0)
+        .count()
+}
+
+/// How far the columns go for the header of one at `header` to be in what the table shows of
+/// them, `view`: the start of one that does not fit in it.
+fn reveal(header: Range<Pixels>, view: Range<Pixels>) -> Pixels {
+    if header.start < view.start {
+        view.start - header.start
+    } else {
+        (view.end - header.end)
+            .min(px(0.0))
+            .max(view.start - header.start)
+    }
+}
+
 /// How much of the width each column takes: as many characters as its longest word, in a cell
 /// or in its header with a sortable header's arrow, and four more for its padding. A column is
 /// never narrower than its longest word, as the browser lays out a table, so no word breaks;
 /// what does not fit on the line wraps between words.
-fn column_weights(columns: &[(usize, TableColumn)], rows: &Rows) -> Vec<f32> {
+fn column_weights(columns: &[(usize, TableColumn)], rows: &Rows, grips: bool) -> Vec<f32> {
     columns
         .iter()
         .map(|(orig_index, column)| {
-            let header = column.label.chars().count() + if column.sortable { 2 } else { 0 };
+            let header = column.label.chars().count()
+                + if column.sortable { 2 } else { 0 }
+                // A grip is about as wide as three characters more.
+                + if grips { 3 } else { 0 };
             let longest = match rows {
                 Rows::Given(rows) => rows
                     .iter()
@@ -773,7 +981,65 @@ const HANDLE_WIDTH: f32 = 6.0;
 #[derive(Default)]
 struct GivenWidths {
     widths: HashMap<SharedString, f32>,
-    headers: Rc<RefCell<HashMap<SharedString, Bounds<Pixels>>>>,
+    headers: HeaderBounds,
+}
+
+/// Where the headers of the columns were last drawn, by the columns' keys.
+type HeaderBounds = Rc<RefCell<HashMap<SharedString, Bounds<Pixels>>>>;
+
+/// What a table keeps of the order of its columns.
+#[derive(Default)]
+struct ColumnOrder {
+    /// The order a person gave them, where the app keeps none.
+    own: Vec<SharedString>,
+    held: Option<HeldColumn>,
+    moved: Option<MovedColumn>,
+}
+
+/// A column that is held by its grip.
+struct HeldColumn {
+    /// The columns shown as it was taken. An app that changes them during the drag has made the
+    /// places out of date.
+    columns: Rc<[SharedString]>,
+    from: usize,
+    /// Where the pointer is across the window.
+    pointer: Pixels,
+    _escape: Subscription,
+}
+
+impl HeldColumn {
+    /// The place the column has once it is let go. The headers are where the table's scroll has
+    /// them, and a first column that stays is where it stays.
+    fn place(&self, headers: &HeaderBounds, dir: Direction) -> usize {
+        let headers = headers.borrow();
+        let spans: Vec<HeaderSpan> = self
+            .columns
+            .iter()
+            .map(|key| {
+                let bounds = headers.get(key).copied().unwrap_or_default();
+                HeaderSpan {
+                    start: match dir {
+                        Direction::Ltr => bounds.left(),
+                        Direction::Rtl => -bounds.right(),
+                    },
+                    size: bounds.size.width,
+                }
+            })
+            .collect();
+        let at = match dir {
+            Direction::Ltr => self.pointer,
+            Direction::Rtl => -self.pointer,
+        };
+        table_drop_place(&spans, self.from, at)
+    }
+}
+
+/// A column that a key or assistive technology moved, which the table scrolls to once the app has
+/// it in its new place.
+struct MovedColumn {
+    key: SharedString,
+    /// The columns before the move, by which to know that it is made.
+    columns: Rc<[SharedString]>,
 }
 
 /// The end of a column's header, while it is dragged.
@@ -824,10 +1090,13 @@ fn page_range(count: usize, page: usize, page_size: usize) -> Range<usize> {
 fn column_mins(
     columns: &[(usize, TableColumn)],
     rows: &Rows,
+    grips: bool,
     t: &tokens::Theme,
     body: &mut Ruler<'_>,
     label: &mut Ruler<'_>,
 ) -> Vec<f32> {
+    // A grip takes the place of the padding before the text.
+    let grip = if grips { t.space.s8 - t.space.s3 } else { 0.0 };
     columns
         .iter()
         .map(|(orig_index, column)| {
@@ -848,7 +1117,8 @@ fn column_mins(
                 ),
             };
             // Up to a whole pixel, so that no rounding of the layout is short of the word.
-            widest.max(label.text(&column.label) + arrow).ceil() + 1.0 + 2.0 * t.space.s3
+            let header = label.text(&column.label) + arrow + grip;
+            (widest.max(header).ceil() + 1.0 + 2.0 * t.space.s3).max(column.min_width)
         })
         .collect()
 }
@@ -1054,6 +1324,12 @@ struct Body {
     cancel_label: SharedString,
     /// Where any of the columns can be edited.
     editing: Option<Entity<EditingCell>>,
+    render_cell: Option<RenderCell>,
+    /// What a press on a row does, and the place of the column whose cells are its button.
+    press: Option<(usize, RowPressHandler)>,
+    /// Whether what is pressed now is a control in a row, and not the row. The app draws some of
+    /// them, and none has to know of the row it is in.
+    press_taken: Rc<Cell<bool>>,
 }
 
 /// What the check boxes of the rows are drawn with.
@@ -1156,9 +1432,25 @@ impl Body {
 
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
-    fn row(&self, row_index: usize, row: &TableRow, at: Option<(&Window, &App)>) -> AnyElement {
+    fn row(
+        &self,
+        row_index: usize,
+        row: &TableRow,
+        edits: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
         let is_expanded = self.expandable && self.expanded.contains(row.row_id());
-        let editing = self.editing.as_ref().zip(at);
+        let editing = self.editing.as_ref().filter(|_| edits);
+        let press = self.press.as_ref().map(|(place, press)| {
+            let (press, id) = (press.clone(), row.row_id().clone());
+            // The button of the row is in the row, which would take the same click again.
+            let press: PressThis = Rc::new(move |window, cx| {
+                cx.stop_propagation();
+                press(&id, window, cx);
+            });
+            (*place, press)
+        });
 
         let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
 
@@ -1198,6 +1490,7 @@ impl Body {
                             .hover(|btn| btn.bg(color(self.c.control_hover)))
                             .when_some(on_change, |btn, handler| {
                                 btn.on_click(move |_, window, cx| {
+                                    cx.stop_propagation();
                                     let next = toggle_id(&expanded_rows, &row_id);
                                     handler(&next, window, cx);
                                 })
@@ -1223,7 +1516,7 @@ impl Body {
                 let editing = editing.filter(|_| column.edits(self.editable));
                 let key: CellKey = (row.row_id().clone(), column.key.clone());
 
-                if let Some((entity, (_, cx))) = editing
+                if let Some(entity) = editing
                     && let Some((open, input)) = &entity.read(cx).active
                     && *open == key
                 {
@@ -1236,6 +1529,8 @@ impl Body {
                         .aria_row_index(row_index + 2)
                         .aria_column_index(column_index + 1)
                         .gap(px(self.t.space.s1))
+                        // A press beside the field is no press on the row.
+                        .on_click(|_, _, cx| cx.stop_propagation())
                         .capture_action({
                             let field = field.clone();
                             move |_: &Enter, window, cx| {
@@ -1325,30 +1620,69 @@ impl Body {
                 let cell_div = cell(self.t, self.dir, column.end, size)
                     .id((self.id.clone(), format!("{}-{}", row.row_id(), column.key)))
                     .role(Role::Cell)
-                    .aria_label(text.clone())
-                    .aria_value(text.clone())
                     .aria_row_index(row_index + 2)
                     .aria_column_index(column_index + 1);
+                let pressed_by = press
+                    .as_ref()
+                    .filter(|(place, _)| *place == column_index)
+                    .map(|(_, press)| press.clone());
+                // What the app draws says itself what it is.
+                let drawn = self.render_cell.as_ref().filter(|_| column.custom);
+                let cell_div = if drawn.is_none() && pressed_by.is_none() {
+                    cell_div.aria_label(text.clone()).aria_value(text.clone())
+                } else {
+                    cell_div
+                };
+                let content = match drawn {
+                    Some(render) => {
+                        let cell = TableCell {
+                            row_id: row.row_id().clone(),
+                            column: column.key.clone(),
+                            value: text.clone(),
+                        };
+                        render(&cell, window, cx)
+                    }
+                    None => text.clone().into_any_element(),
+                };
+                if let Some(press) = pressed_by {
+                    let id: ElementId = (self.id.clone(), format!("press-{}", row.row_id())).into();
+                    let focus = focus_handle(&id, window, cx);
+                    let focused = focus.is_focused(window);
+                    return cell_div
+                        .child(
+                            div()
+                                .id(id)
+                                .role(Role::Button)
+                                .aria_label(text)
+                                .track_focus(&focus.tab_index(0).tab_stop(true))
+                                .rounded(px(self.t.radius.sm))
+                                .on_click(move |_, window, cx| press(window, cx))
+                                .when(focused, |button| button.focus_ring_style(window, cx))
+                                .child(content),
+                        )
+                        .into_any_element();
+                }
 
-                if let Some((entity, (window, cx))) = editing {
+                if let Some(entity) = editing {
                     let focus = entity.read(cx).handle(&key, cx);
                     let focused = focus.is_focused(window);
-                    let (entity, initial) = (entity.clone(), text.clone());
+                    let (entity, initial) = (entity.clone(), text);
                     cell_div
                         .track_focus(&focus)
                         .cursor_pointer()
                         .rounded(px(self.t.radius.sm))
                         .hover(|c_div| c_div.bg(color(self.c.control_hover)))
                         .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
                             entity.update(cx, |state, cx| {
                                 state.open(key.clone(), initial.clone(), window, cx);
                             });
                         })
                         .when(focused, |cell| cell.focus_ring_style(window, cx))
-                        .child(text)
+                        .child(content)
                         .into_any_element()
                 } else {
-                    cell_div.child(text).into_any_element()
+                    cell_div.child(content).into_any_element()
                 }
             },
         ));
@@ -1356,6 +1690,27 @@ impl Body {
             .divided()
             .id((self.id.clone(), row.row_id().clone()))
             .role(Role::Row)
+            .when_some(press, |line, (_, press)| {
+                let press_taken = self.press_taken.clone();
+                let taken = press_taken.clone();
+                let filled = color(self.c.table_header_background);
+                line.cursor_pointer()
+                    .when(self.closing_row == Some(row_index), |line| {
+                        line.rounded_b(inner_radius(self.t))
+                    })
+                    .hover(|line| line.bg(filled))
+                    .active(|line| line.bg(filled))
+                    // A control takes the mouse going down for itself, to have the focus or to
+                    // leave it where it is, before the row hears of it.
+                    .on_mouse_down(MouseButton::Left, move |_, window, _| {
+                        taken.set(window.default_prevented());
+                    })
+                    .on_click(move |event, window, cx| {
+                        if !(matches!(event, ClickEvent::Mouse(_)) && press_taken.get()) {
+                            press(window, cx);
+                        }
+                    })
+            })
             .when_some(self.selection.as_ref(), |line, selection| {
                 let chosen = selection.chosen.contains(row.row_id());
                 line.aria_selected(chosen).when(chosen, |line| {
@@ -1466,6 +1821,218 @@ fn resize_handle(
         })
 }
 
+/// Moves the column of a grip to a place.
+type StepTo = Rc<dyn Fn(usize, &mut Window, &mut App)>;
+
+/// The grip of a column's header.
+struct ColumnGrip<'a> {
+    table: &'a ElementId,
+    /// The columns shown, and the place of this one among them.
+    columns: &'a Rc<[SharedString]>,
+    at: usize,
+    name: SharedString,
+    held: bool,
+    order: &'a Entity<ColumnOrder>,
+    on_move: &'a MoveColumn,
+}
+
+impl ColumnGrip<'_> {
+    /// What the pointer drags a column by. For the keyboard and for assistive technology it is a
+    /// slider over the places of the columns.
+    fn draw(self, window: &mut Window, cx: &mut App) -> AnyElement {
+        let t = theme(cx);
+        let c = palette(cx);
+        let dir = direction(cx);
+        let Self {
+            table,
+            columns,
+            at,
+            name,
+            held,
+            order,
+            on_move,
+        } = self;
+        let id: ElementId = (table.clone(), format!("move-{}", columns[at])).into();
+        let focus = focus_handle(&id, window, cx);
+        let focused = focus.is_focused(window);
+        let last = columns.len() - 1;
+        let [place, count] = [at + 1, columns.len()].map(|number| number as f64);
+        let step: StepTo = {
+            let (columns, order, on_move) = (columns.clone(), order.clone(), on_move.clone());
+            Rc::new(move |to, window, cx| {
+                if to == at {
+                    return;
+                }
+                order.update(cx, |order, _| {
+                    order.moved = Some(MovedColumn {
+                        key: columns[at].clone(),
+                        columns: columns.clone(),
+                    });
+                });
+                on_move(at, to, window, cx);
+            })
+        };
+        let (next, back) = ((at + 1).min(last), at.saturating_sub(1));
+        div()
+            .id(id)
+            .role(Role::Slider)
+            .aria_orientation(accesskit::Orientation::Horizontal)
+            .aria_label(name)
+            .aria_numeric_value(place)
+            .aria_min_numeric_value(1.0)
+            .aria_max_numeric_value(count)
+            .aria_numeric_value_step(1.0)
+            .on_a11y_action(accesskit::Action::Increment, {
+                let step = step.clone();
+                move |_, window, cx| step(next, window, cx)
+            })
+            .on_a11y_action(accesskit::Action::Decrement, {
+                let step = step.clone();
+                move |_, window, cx| step(back, window, cx)
+            })
+            .track_focus(&focus.tab_index(0).tab_stop(true))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .self_stretch()
+            .w(px(t.space.s8))
+            .min_h(px(t.pointer.target_min.max(t.space.s6)))
+            .rounded(px(t.radius.sm))
+            .hover(|grip| grip.text_color(color(c.table_header_text_hover)))
+            .map(|grip| {
+                if held {
+                    grip.cursor_grabbing()
+                } else {
+                    grip.cursor_grab()
+                }
+            })
+            // Inside the grip: around one at the edge of the table it would be cut off.
+            .when(focused, |grip| {
+                grip.border(px(t.focus.width))
+                    .border_color(color(c.border_focus))
+            })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() {
+                    return;
+                }
+                let to = match along_line_key(&event.keystroke.key, dir) {
+                    "right" | "up" => next,
+                    "left" | "down" => back,
+                    "home" => 0,
+                    "end" => last,
+                    _ => return,
+                };
+                step(to, window, cx);
+                cx.stop_propagation();
+            })
+            .on_mouse_down(MouseButton::Left, {
+                let (columns, order) = (columns.clone(), order.clone());
+                move |event: &MouseDownEvent, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    // Before a dialog around the table, which Escape would close.
+                    let escape = {
+                        let order = order.downgrade();
+                        cx.intercept_keystrokes(move |event, _, cx| {
+                            if event.keystroke.key == "escape"
+                                && let Some(order) = order.upgrade()
+                                && order.read(cx).held.is_some()
+                            {
+                                order.update(cx, |order, cx| {
+                                    order.held = None;
+                                    cx.notify();
+                                });
+                                cx.stop_propagation();
+                            }
+                        })
+                    };
+                    order.update(cx, |order, cx| {
+                        order.held = Some(HeldColumn {
+                            columns: columns.clone(),
+                            from: at,
+                            pointer: event.position.x,
+                            _escape: escape,
+                        });
+                        cx.notify();
+                    });
+                }
+            })
+            .child(icon(tokens::Icon::GripVertical).icon_size(IconSize::Xs))
+            .into_any_element()
+    }
+}
+
+/// Follows the pointer that holds a column, wherever it goes until its button is let go, and
+/// scrolls the table while it is near one of its edges.
+fn follow_column(
+    order: &Entity<ColumnOrder>,
+    headers: &HeaderBounds,
+    scroll: &ScrollHandle,
+    on_move: &MoveColumn,
+    t: &tokens::Theme,
+    dir: Direction,
+) -> impl IntoElement {
+    let (edge, fastest) = (px(t.space.s12), px(t.space.s3));
+    let (scrolled, scroll) = (order.clone(), scroll.clone());
+    let (order, headers, on_move) = (order.clone(), headers.clone(), on_move.clone());
+    canvas(
+        move |_, window, cx| {
+            let Some(pointer) = scrolled.read(cx).held.as_ref().map(|held| held.pointer) else {
+                return;
+            };
+            let (at, view) = (scroll.offset(), scroll.bounds());
+            let by = edge_scroll(pointer, view.left()..view.right(), edge, fastest);
+            let next = (at.x - by).clamp(-scroll.max_offset().x.max(px(0.0)), px(0.0));
+            if next != at.x {
+                scroll.set_offset(point(next, at.y));
+                window.request_animation_frame();
+            }
+        },
+        move |_, (), window, cx| {
+            if order.read(cx).held.is_none() {
+                return;
+            }
+            let moving = order.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                if phase != DispatchPhase::Capture {
+                    return;
+                }
+                moving.update(cx, |order, cx| {
+                    if event.pressed_button != Some(MouseButton::Left) {
+                        // It was let go where the window could not hear of it.
+                        order.held = None;
+                    } else if let Some(held) = &mut order.held {
+                        held.pointer = event.position.x;
+                    }
+                    cx.notify();
+                });
+            });
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase != DispatchPhase::Capture || event.button != MouseButton::Left {
+                    return;
+                }
+                let dropped = order.update(cx, |order, cx| {
+                    cx.notify();
+                    order.held.take()
+                });
+                let Some(mut held) = dropped else {
+                    return;
+                };
+                cx.stop_propagation();
+                // The last move may not have been drawn.
+                held.pointer = event.position.x;
+                let to = held.place(&headers, dir);
+                if to != held.from {
+                    on_move(held.from, to, window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
+}
+
 static TABULAR_NUMS: std::sync::LazyLock<FontFeatures> =
     std::sync::LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
@@ -1556,6 +2123,7 @@ fn given_sizes_fingerprint(
         orig_idx.hash(&mut hasher);
         col.label.as_str().hash(&mut hasher);
         col.sortable.hash(&mut hasher);
+        col.min_width.to_bits().hash(&mut hasher);
     }
     rows.len().hash(&mut hasher);
     for row in rows {
@@ -1579,13 +2147,15 @@ impl RenderOnce for Table {
         let l = labels(cx);
         let sort = self.sort.as_ref();
 
-        let visible_columns: Vec<(usize, TableColumn)> = self
-            .columns
-            .iter()
-            .enumerate()
-            .filter(|(_, col)| !self.hidden_columns.iter().any(|h| h == &col.key))
-            .map(|(idx, col)| (idx, col.clone()))
-            .collect();
+        let order = window.use_keyed_state((self.id.clone(), "order"), cx, |_, _| {
+            ColumnOrder::default()
+        });
+        let shown_order = self
+            .column_order
+            .clone()
+            .unwrap_or_else(|| order.read(cx).own.clone());
+        let visible_columns =
+            visible_table_columns(&self.columns, &self.hidden_columns, &shown_order);
 
         // The styles the cells and the headers are drawn in, the app's own over the table's.
         let styles = [t.typography.body, t.typography.label].map(|typography| {
@@ -1600,11 +2170,12 @@ impl RenderOnce for Table {
             let mins = column_mins(
                 &visible_columns,
                 &self.rows,
+                self.reorderable_columns,
                 t,
                 &mut Ruler::new(window, body.clone()),
                 &mut Ruler::new(window, label.clone()),
             );
-            column_weights(&visible_columns, &self.rows)
+            column_weights(&visible_columns, &self.rows, self.reorderable_columns)
                 .into_iter()
                 .zip(mins)
                 .map(|(weight, min)| ColumnSize {
@@ -1617,7 +2188,8 @@ impl RenderOnce for Table {
         let sizes = match &self.rows {
             Rows::Given(rows) => {
                 let [body, label] = &styles;
-                let fp = given_sizes_fingerprint(&visible_columns, rows, [body, label]);
+                let fp = given_sizes_fingerprint(&visible_columns, rows, [body, label])
+                    .wrapping_add(u64::from(self.reorderable_columns));
                 let cache = window.use_keyed_state((self.id.clone(), "sizes"), cx, |_, _| {
                     CachedSizes::default()
                 });
@@ -1836,18 +2408,53 @@ impl RenderOnce for Table {
             );
         }
         let resize_label = self.resize_column_label.unwrap_or(l.resize_column);
+        let move_label = self.move_column_label.unwrap_or(l.move_column);
+        let column_keys: Rc<[SharedString]> = visible_columns
+            .iter()
+            .map(|(_, column)| column.key.clone())
+            .collect();
+        let header_bounds = given.read(cx).headers.clone();
+        // The place the held column is taken from, and the one it would go to.
+        let held = order.update(cx, |order, _| {
+            order
+                .held
+                .take_if(|held| !self.reorderable_columns || held.columns != column_keys);
+            let held = order.held.as_ref()?;
+            Some((held.from, held.place(&header_bounds, dir)))
+        });
+        let moved = order.update(cx, |order, _| {
+            order.moved.take_if(|moved| moved.columns != column_keys)
+        });
+        let on_move: MoveColumn = {
+            let (columns, hidden) = (self.columns.clone(), self.hidden_columns.clone());
+            let own = self.column_order.is_none().then(|| order.clone());
+            let on_change = self.on_column_order_change.clone();
+            Rc::new(move |from, to, window, cx| {
+                let next = move_table_column(&columns, &hidden, &shown_order, from, to);
+                if let Some(order) = &own {
+                    order.update(cx, |order, cx| {
+                        order.own.clone_from(&next);
+                        cx.notify();
+                    });
+                }
+                if let Some(on_change) = &on_change {
+                    on_change(&next, window, cx);
+                }
+            })
+        };
         headers.extend(visible_columns.iter().zip(&sizes).enumerate().map(
             |(column_index, ((_, column), &size))| {
                 let direction = sort
                     .filter(|sort| sort.column == column.key)
                     .map(|sort| sort.direction);
-                let text = if direction.is_some() {
+                let is_held = held.is_some_and(|(from, _)| from == column_index);
+                let text = if direction.is_some() || is_held {
                     c.table_header_text_hover
                 } else {
                     c.table_header_text
                 };
                 let mut header = cell(t, dir, column.end, size).text_color(color(text));
-                header = if column.sortable {
+                let name = if column.sortable {
                     let id: ElementId = (self.id.clone(), column.key.clone()).into();
                     let focus = focus_handle(&id, window, cx);
                     let focused = focus.is_focused(window);
@@ -1857,57 +2464,130 @@ impl RenderOnce for Table {
                         Some(SortDirection::Descending) => tokens::Icon::ArrowDown,
                         None => tokens::Icon::ArrowUpDown,
                     };
-                    header.child(
-                        div()
-                            .id(id)
-                            .role(Role::Button)
-                            .aria_label(column.label.clone())
-                            .track_focus(&focus.tab_index(0).tab_stop(true))
-                            .flex()
-                            .items_center()
-                            .gap(px(t.space.s1))
-                            // The arrow before the text in a column aligned to the end, so the
-                            // text lines up with the numbers under it.
-                            .flex_row_in(match (column.end, dir) {
-                                (false, dir) => dir,
-                                (true, Direction::Ltr) => Direction::Rtl,
-                                (true, Direction::Rtl) => Direction::Ltr,
-                            })
-                            .rounded(px(t.radius.sm))
-                            .cursor_pointer()
-                            .hover(|button| button.text_color(color(c.table_header_text_hover)))
-                            .on_mouse_down(MouseButton::Left, |_, window, _| {
-                                window.prevent_default();
-                            })
-                            .when_some(self.on_sort_change.clone(), |button, on_sort_change| {
-                                button.on_click(move |_, window, cx| {
-                                    on_sort_change(&next, window, cx);
-                                })
-                            })
-                            .when(focused, |button| button.focus_ring_style(window, cx))
-                            .child(div().truncate().child(column.label.clone()))
-                            .child(icon(arrow).icon_size(IconSize::Xs)),
-                    )
-                } else {
-                    header.child(div().truncate().child(column.label.clone()))
-                };
-                if self.resizable_columns {
-                    let headers = given.read(cx).headers.clone();
-                    let key = column.key.clone();
-                    header = header
-                        .relative()
-                        .on_prepaint(move |bounds, _, _| {
-                            headers.borrow_mut().insert(key.clone(), bounds);
+                    div()
+                        .id(id)
+                        .role(Role::Button)
+                        .aria_label(column.label.clone())
+                        .track_focus(&focus.tab_index(0).tab_stop(true))
+                        .flex()
+                        .items_center()
+                        .min_w_0()
+                        .gap(px(t.space.s1))
+                        // The arrow before the text in a column aligned to the end, so the
+                        // text lines up with the numbers under it.
+                        .flex_row_in(match (column.end, dir) {
+                            (false, dir) => dir,
+                            (true, Direction::Ltr) => Direction::Rtl,
+                            (true, Direction::Rtl) => Direction::Ltr,
                         })
-                        .child(resize_handle(
-                            &self.id,
-                            column,
-                            size,
-                            &format!("{resize_label}: {}", column.label),
-                            &given,
-                            window,
-                            cx,
-                        ));
+                        .rounded(px(t.radius.sm))
+                        .cursor_pointer()
+                        .hover(|button| button.text_color(color(c.table_header_text_hover)))
+                        .on_mouse_down(MouseButton::Left, |_, window, _| {
+                            window.prevent_default();
+                        })
+                        .when_some(self.on_sort_change.clone(), |button, on_sort_change| {
+                            button.on_click(move |_, window, cx| {
+                                on_sort_change(&next, window, cx);
+                            })
+                        })
+                        .when(focused, |button| button.focus_ring_style(window, cx))
+                        .child(div().truncate().child(column.label.clone()))
+                        .child(icon(arrow).icon_size(IconSize::Xs))
+                        .into_any_element()
+                } else {
+                    div()
+                        .truncate()
+                        .child(column.label.clone())
+                        .into_any_element()
+                };
+                header = if self.reorderable_columns {
+                    // The corners of the table that the header is in, from inside its border.
+                    let corners = (
+                        !self.column_toggle && column_index == 0 && controls == 0,
+                        !self.column_toggle && column_index + 1 == visible_columns.len(),
+                    );
+                    let grip = ColumnGrip {
+                        table: &self.id,
+                        columns: &column_keys,
+                        at: column_index,
+                        name: format!("{move_label}: {}", column.label).into(),
+                        held: is_held,
+                        order: &order,
+                        on_move: &on_move,
+                    };
+                    header
+                        .relative()
+                        // The grip is as high as the header, and starts where it does.
+                        .py(px(0.0))
+                        .ps_in(dir, px(0.0))
+                        .when(is_held, |header| {
+                            header
+                                .bg(color(c.table_background))
+                                .when(corners.0, |header| match dir {
+                                    Direction::Ltr => header.rounded_tl(inner_radius(t)),
+                                    Direction::Rtl => header.rounded_tr(inner_radius(t)),
+                                })
+                                .when(corners.1, |header| match dir {
+                                    Direction::Ltr => header.rounded_tr(inner_radius(t)),
+                                    Direction::Rtl => header.rounded_tl(inner_radius(t)),
+                                })
+                        })
+                        .child(grip.draw(window, cx))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_row_in(dir)
+                                .min_w_0()
+                                .py(px(t.space.s2))
+                                .child(name),
+                        )
+                        .when_some(
+                            held.filter(|(from, to)| *to == column_index && to != from),
+                            |header, (from, to)| {
+                                let before = to < from;
+                                // Where the column goes once it is let go.
+                                header.child(
+                                    div()
+                                        .absolute()
+                                        .top(if before && corners.0 || !before && corners.1 {
+                                            inner_radius(t)
+                                        } else {
+                                            px(0.0)
+                                        })
+                                        .bottom_0()
+                                        .map(|line| {
+                                            if before {
+                                                line.start_in(dir, px(0.0))
+                                            } else {
+                                                line.end_in(dir, px(0.0))
+                                            }
+                                        })
+                                        .w(px(t.border.width_thick))
+                                        .bg(color(c.border_focus)),
+                                )
+                            },
+                        )
+                } else {
+                    header.child(name)
+                };
+                if self.resizable_columns || self.reorderable_columns {
+                    let headers = header_bounds.clone();
+                    let key = column.key.clone();
+                    header = header.on_prepaint(move |bounds, _, _| {
+                        headers.borrow_mut().insert(key.clone(), bounds);
+                    });
+                }
+                if self.resizable_columns {
+                    header = header.relative().child(resize_handle(
+                        &self.id,
+                        column,
+                        size,
+                        &format!("{resize_label}: {}", column.label),
+                        &given,
+                        window,
+                        cx,
+                    ));
                 }
                 a11y_flags(
                     header
@@ -2054,6 +2734,13 @@ impl RenderOnce for Table {
             .as_ref()
             .and_then(|key| self.columns.iter().position(|col| &col.key == key));
 
+        let press_place = press_column(&visible_columns, self.editable);
+        let press_taken = window
+            .use_keyed_state((self.id.clone(), "press-taken"), cx, |_, _| {
+                Rc::new(Cell::new(false))
+            })
+            .read(cx)
+            .clone();
         let body = Rc::new(Body {
             id: self.id.clone(),
             columns: visible_columns.into(),
@@ -2076,6 +2763,12 @@ impl RenderOnce for Table {
             edit_cell_label: self.edit_cell_label.unwrap_or(l.edit_cell),
             cancel_label: l.cancel,
             editing,
+            render_cell: self.render_cell,
+            press: self
+                .on_row_press
+                .zip(press_place)
+                .map(|(press, place)| (place, press)),
+            press_taken,
         });
 
         let can_virtualize =
@@ -2141,21 +2834,25 @@ impl RenderOnce for Table {
                     Rows::Kept(rows) => Some(rows.clone()),
                 };
                 let draw = body.clone();
-                let virtual_rows =
-                    VirtualRows::new(&list, count, px(body.row_height()), move |index, _, _| {
+                let virtual_rows = VirtualRows::new(
+                    &list,
+                    count,
+                    px(body.row_height()),
+                    move |index, window, cx| {
                         match &rows {
-                            Rows::Given(rows) => draw.row(index, &rows[index], None),
+                            Rows::Given(rows) => draw.row(index, &rows[index], false, window, cx),
                             Rows::Kept(rows) => rows.row(index).map_or_else(
                                 // The rows changed since the table was laid out: the next frame
                                 // draws those there are.
                                 || div().into_any_element(),
-                                |row| draw.row(index, &row, None),
+                                |row| draw.row(index, &row, false, window, cx),
                             ),
                         }
-                    })
-                    .when_some(kept, |rows, kept| {
-                        rows.on_drawn(move |drawn| kept.shown(drawn.end))
-                    });
+                    },
+                )
+                .when_some(kept, |rows, kept| {
+                    rows.on_drawn(move |drawn| kept.shown(drawn.end))
+                });
                 (count, vec![virtual_rows.into_any_element()])
             }
             (_, Rows::Given(given)) => {
@@ -2205,7 +2902,7 @@ impl RenderOnce for Table {
                                 .into_any_element(),
                         );
                         for (row_index, row) in members {
-                            out.push(body.row(row_index, row, Some((&*window, &*cx))));
+                            out.push(body.row(row_index, row, true, window, cx));
                         }
                     }
                     (filtered.len(), out)
@@ -2213,7 +2910,7 @@ impl RenderOnce for Table {
                     let elements = filtered
                         .iter()
                         .enumerate()
-                        .map(|(row_index, row)| body.row(row_index, row, Some((&*window, &*cx))))
+                        .map(|(row_index, row)| body.row(row_index, row, true, window, cx))
                         .collect();
                     (filtered.len(), elements)
                 }
@@ -2223,7 +2920,7 @@ impl RenderOnce for Table {
                 rows.shown(count);
                 let elements = (0..count)
                     .filter_map(|row_index| {
-                        Some(body.row(row_index, &rows.row(row_index)?, Some((&*window, &*cx))))
+                        Some(body.row(row_index, &rows.row(row_index)?, true, window, cx))
                     })
                     .collect();
                 (count, elements)
@@ -2338,12 +3035,48 @@ impl RenderOnce for Table {
                     .flex_col()
                     .w_full()
                     .min_h_0()
+                    // Before what it scrolls, which is then where it is in the same frame.
+                    .when(self.reorderable_columns, |frame| {
+                        frame.child(follow_column(
+                            &order,
+                            &header_bounds,
+                            &handle,
+                            &on_move,
+                            t,
+                            dir,
+                        ))
+                    })
                     .child(scrolling(&handle, dir.is_rtl().then_some(width), viewport))
                     .when(scrolls, |frame| {
                         frame.scrollbar(&handle, ScrollbarAxis::Both)
                     }),
             );
         table = table.children(footer);
+        if let Some(moved) = moved {
+            let first = (self.sticky_first_column && moved.key != column_keys[0])
+                .then(|| column_keys[0].clone());
+            // After the headers, which are drawn where they are now.
+            table = table.on_prepaint(move |_, window, _| {
+                let headers = header_bounds.borrow();
+                let Some(header) = headers.get(&moved.key) else {
+                    return;
+                };
+                let mut view = handle.bounds().left()..handle.bounds().right();
+                if let Some(first) = first.and_then(|first| headers.get(&first)) {
+                    match dir {
+                        Direction::Ltr => view.start = view.start.max(first.right()),
+                        Direction::Rtl => view.end = view.end.min(first.left()),
+                    }
+                }
+                let by = reveal(header.left()..header.right(), view);
+                if by.abs() > px(0.5) {
+                    let at = handle.offset();
+                    let next = (at.x + by).clamp(-handle.max_offset().x.max(px(0.0)), px(0.0));
+                    handle.set_offset(point(next, at.y));
+                    window.request_animation_frame();
+                }
+            });
+        }
         // The app's style, after the table's own.
         table.style().refine(&self.style);
         table
@@ -2353,6 +3086,85 @@ impl RenderOnce for Table {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn planets() -> [TableColumn; 3] {
+        [
+            TableColumn::new("name", "Name"),
+            TableColumn::new("kind", "Kind"),
+            TableColumn::new("moons", "Moons"),
+        ]
+    }
+
+    fn keys(names: &[&'static str]) -> Vec<SharedString> {
+        names.iter().copied().map(SharedString::from).collect()
+    }
+
+    #[test]
+    fn the_columns_are_in_the_order_given_those_it_does_not_name_after_the_rest() {
+        let shown = |order: &[&'static str], hidden: &[&'static str]| -> Vec<String> {
+            visible_table_columns(&planets(), &keys(hidden), &keys(order))
+                .into_iter()
+                .map(|(index, column)| format!("{} {index}", column.key))
+                .collect()
+        };
+        assert_eq!(shown(&[], &[]), ["name 0", "kind 1", "moons 2"]);
+        assert_eq!(shown(&["moons"], &[]), ["moons 2", "name 0", "kind 1"]);
+        assert_eq!(
+            shown(&["moons", "gone", "kind"], &[]),
+            ["moons 2", "kind 1", "name 0"]
+        );
+        assert_eq!(
+            shown(&["moons", "kind", "name"], &["kind"]),
+            ["moons 2", "name 0"]
+        );
+    }
+
+    #[test]
+    fn a_column_moves_among_the_visible_ones_and_a_hidden_one_keeps_its_place() {
+        let moved = |order: &[&'static str], hidden: &[&'static str], from, to| {
+            move_table_column(&planets(), &keys(hidden), &keys(order), from, to)
+        };
+        assert_eq!(moved(&[], &[], 0, 2), keys(&["kind", "moons", "name"]));
+        assert_eq!(
+            moved(&["moons"], &[], 0, 1),
+            keys(&["name", "moons", "kind"])
+        );
+        assert_eq!(
+            moved(&[], &["kind"], 0, 1),
+            keys(&["moons", "kind", "name"])
+        );
+        assert_eq!(moved(&[], &[], 1, 1), keys(&["name", "kind", "moons"]));
+    }
+
+    #[test]
+    fn a_column_is_let_go_after_those_whose_middle_the_pointer_is_past() {
+        let headers =
+            [(0.0, 100.0), (100.0, 40.0), (140.0, 200.0)].map(|(start, size)| HeaderSpan {
+                start: px(start),
+                size: px(size),
+            });
+        let from = |index, places: &[f32]| -> Vec<usize> {
+            places
+                .iter()
+                .map(|&at| table_drop_place(&headers, index, px(at)))
+                .collect()
+        };
+        assert_eq!(
+            from(0, &[10.0, 119.0, 121.0, 239.0, 241.0, 999.0]),
+            [0, 0, 1, 1, 2, 2]
+        );
+        assert_eq!(from(2, &[-5.0, 49.0, 51.0, 119.0, 300.0]), [0, 0, 1, 1, 2]);
+    }
+
+    #[test]
+    fn the_columns_go_no_further_than_a_moved_header_needs() {
+        let by = |start: f32, end: f32| reveal(px(start)..px(end), px(100.0)..px(400.0));
+        assert_eq!(by(150.0, 250.0), px(0.0));
+        assert_eq!(by(20.0, 120.0), px(80.0));
+        assert_eq!(by(350.0, 450.0), px(-50.0));
+        // One wider than the view is seen from its start.
+        assert_eq!(by(150.0, 600.0), px(-50.0));
+    }
 
     // behavior: Table.filtersWithoutAccents
     #[test]
@@ -2495,5 +3307,15 @@ mod tests {
                 "{label} {name} {team}"
             );
         }
+    }
+
+    #[test]
+    fn the_button_of_a_row_is_where_the_table_has_none_of_its_own() {
+        let text = || (0, TableColumn::new("name", "Service"));
+        let drawn = || (1, TableColumn::new("state", "State").custom());
+        assert_eq!(press_column(&[text(), drawn()], false), Some(0));
+        assert_eq!(press_column(&[drawn(), text()], false), Some(1));
+        assert_eq!(press_column(&[text(), drawn()], true), Some(1));
+        assert_eq!(press_column(&[text()], true), None);
     }
 }

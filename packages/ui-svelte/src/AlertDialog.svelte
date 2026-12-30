@@ -25,6 +25,7 @@
     buttonClass,
     captureFocusOrigin,
     classes,
+    dialogMachine,
     focusOnClose,
     rootAttributes,
     rootPart,
@@ -71,7 +72,7 @@
     if (open && !wasOpen) opener = untrack(() => captureFocusOrigin(surface));
     wasOpen = open;
   });
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     ...alertDialogOptions({ open, loading, cancel: handleCancel }),
     initialFocusEl: () => cancelButton ?? null,
@@ -95,10 +96,13 @@
 {#if api.open}
   <Portal>
     <div {...rootAttributes(rest)} class={classes(rootPart("AlertDialog"), className)} {style}>
-      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open. -->
+      <!-- A press on the scrim keeps the focus in the dialog, which it leaves open.
+         `data-inert-ignore` keeps the scrim from turning inert with the page, which a press goes
+         through. -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         {...api.getBackdropProps()}
+        data-inert-ignore=""
         onmousedown={(event) => event.preventDefault()}
         class={ALERT_DIALOG_PARTS.backdrop}
       ></div>

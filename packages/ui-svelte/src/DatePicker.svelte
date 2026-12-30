@@ -35,6 +35,7 @@
     datePickerContentAttrs,
     datePickerIds,
     datePickerLocale,
+    datePickerMachine,
     datePickerMachineProps,
     datePickerTriggerAttrs,
     focusOpeningDay,
@@ -45,6 +46,7 @@
     rootAttributes,
     underlayLayerStyle,
     focusClearedField,
+    dayCell,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -64,7 +66,7 @@
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
   const direction = createDirection();
-  const service = useMachine(datePicker.machine, () =>
+  const service = useMachine(datePickerMachine, () =>
     datePickerMachineProps(props, {
       id,
       locale,
@@ -215,9 +217,12 @@
               {#each api.weeks as week (week[0]?.toString())}
                 <tr {...api.getTableRowProps({ view: "day" })}>
                   {#each week as value (value.toString())}
-                    <td {...api.getDayTableCellProps({ value })} class="acme-date-picker__cell">
+                    <td
+                      {...api.getDayTableCellProps(dayCell(value, props))}
+                      class="acme-date-picker__cell"
+                    >
                       <div
-                        {...api.getDayTableCellTriggerProps({ value })}
+                        {...api.getDayTableCellTriggerProps(dayCell(value, props))}
                         class="acme-date-picker__day"
                       >
                         {value.day}

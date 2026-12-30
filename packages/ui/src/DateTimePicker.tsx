@@ -5,6 +5,7 @@ import {
   chooseDateTime,
   type DateTimeParts,
   dateTimeLimits,
+  firstDayToChoose,
   isControlled,
   type IsoDate,
   type IsoTime,
@@ -39,6 +40,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     defaultValue = "",
     min,
     max,
+    isDateUnavailable,
     step = 30,
     use24Hour,
     placeholder,
@@ -68,7 +70,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const errorId = useId();
 
   const update = (chosen: Partial<DateTimeParts>) => {
-    const next = chooseDateTime(parts, chosen, min, max);
+    // A time chosen before any day is of the first one that can be chosen, if there is one.
+    const first = firstDayToChoose(min, max, isDateUnavailable);
+    if (!parts.date && !chosen.date && first === undefined) return;
+    const next = chooseDateTime(parts, chosen, min, max, first);
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
   };
@@ -102,6 +107,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             value={(parts.date || undefined) as IsoDate | undefined}
             min={(minParts.date || undefined) as IsoDate | undefined}
             max={(maxParts.date || undefined) as IsoDate | undefined}
+            isDateUnavailable={isDateUnavailable}
             placeholder={placeholder}
             disabled={disabled}
             clearable={clearable}

@@ -11,6 +11,7 @@ import {
   commandPaletteOptions,
   createCommandScroller,
   createQueryTeller,
+  dialogMachine,
   drawnCommandGroups,
   filterCommands,
   firstEnabledCommandIndex,
@@ -107,7 +108,7 @@ export function CommandPalette(props: CommandPaletteProps) {
     setActiveIndex(firstEnabledCommandIndex(commands));
   }, [open, commands, tellQuery, onQueryChange]);
   useEffect(() => (open ? keepComposedEscape() : undefined), [open]);
-  const service = useMachine(dialog.machine, {
+  const service = useMachine(dialogMachine, {
     id: useId(),
     ...commandPaletteOptions({ open, label, onOpenChange }),
     initialFocusEl: () => inputRef.current,

@@ -406,6 +406,11 @@ interface Colors {
     val toastBackground: Color
     val toastText: Color
     val toastAction: Color
+    /** The marks of a toast's tones, which stand on an inverse surface. */
+    val toastDanger: Color
+    val toastInfo: Color
+    val toastSuccess: Color
+    val toastWarning: Color
     val tooltipBackground: Color
     val tooltipText: Color
     /** The same as the page: the bar has no edge of its own. */
@@ -719,6 +724,10 @@ interface Colors {
         ColorToken.ToastBackground -> toastBackground
         ColorToken.ToastText -> toastText
         ColorToken.ToastAction -> toastAction
+        ColorToken.ToastDanger -> toastDanger
+        ColorToken.ToastInfo -> toastInfo
+        ColorToken.ToastSuccess -> toastSuccess
+        ColorToken.ToastWarning -> toastWarning
         ColorToken.TooltipBackground -> tooltipBackground
         ColorToken.TooltipText -> tooltipText
         ColorToken.TopBarBackground -> topBarBackground
@@ -1031,6 +1040,10 @@ interface Colors {
         "toast-background" to toastBackground,
         "toast-text" to toastText,
         "toast-action" to toastAction,
+        "toast-danger" to toastDanger,
+        "toast-info" to toastInfo,
+        "toast-success" to toastSuccess,
+        "toast-warning" to toastWarning,
         "tooltip-background" to tooltipBackground,
         "tooltip-text" to tooltipText,
         "top-bar-background" to topBarBackground,
@@ -1344,6 +1357,10 @@ enum class ColorToken {
     ToastBackground,
     ToastText,
     ToastAction,
+    ToastDanger,
+    ToastInfo,
+    ToastSuccess,
+    ToastWarning,
     TooltipBackground,
     TooltipText,
     TopBarBackground,
@@ -2170,6 +2187,10 @@ private object DefaultLightColors : Colors {
     override val toastBackground = Color(0xFF18181C)
     override val toastText = Color(0xFFF5F5F7)
     override val toastAction = Color(0xFFA5B4FC)
+    override val toastDanger = Color(0xFFF97066)
+    override val toastInfo = Color(0xFF53B1FD)
+    override val toastSuccess = Color(0xFF47CD89)
+    override val toastWarning = Color(0xFFFDB022)
     override val tooltipBackground = Color(0xFF18181C)
     override val tooltipText = Color(0xFFF5F5F7)
     override val topBarBackground = Color(0xFFF5F5F7)
@@ -2481,6 +2502,10 @@ private object DefaultDarkColors : Colors {
     override val toastBackground = Color(0xFFF5F5F7)
     override val toastText = Color(0xFF18181C)
     override val toastAction = Color(0xFF4F46E5)
+    override val toastDanger = Color(0xFFB42318)
+    override val toastInfo = Color(0xFF175CD3)
+    override val toastSuccess = Color(0xFF067647)
+    override val toastWarning = Color(0xFFB54708)
     override val tooltipBackground = Color(0xFFF5F5F7)
     override val tooltipText = Color(0xFF18181C)
     override val topBarBackground = Color(0xFF0E0E11)
@@ -2940,6 +2965,7 @@ class LabelPreset(
     val jumpToLatest: String,
     val model: String,
     val moreActions: String,
+    val moveColumn: String,
     val moveDown: String,
     val moveUp: String,
     val navigation: String,
@@ -3048,6 +3074,7 @@ enum class LabelLocale(
             jumpToLatest = "الانتقال إلى الأحدث",
             model = "النموذج",
             moreActions = "مزيد من الإجراءات",
+            moveColumn = "نقل العمود",
             moveDown = "نقل لأسفل",
             moveUp = "نقل لأعلى",
             navigation = "التنقل",
@@ -3150,6 +3177,7 @@ enum class LabelLocale(
             jumpToLatest = "Zum Neuesten",
             model = "Modell",
             moreActions = "Weitere Aktionen",
+            moveColumn = "Spalte verschieben",
             moveDown = "Nach unten",
             moveUp = "Nach oben",
             navigation = "Navigation",
@@ -3252,6 +3280,7 @@ enum class LabelLocale(
             jumpToLatest = "Jump to latest",
             model = "Model",
             moreActions = "More actions",
+            moveColumn = "Move column",
             moveDown = "Move down",
             moveUp = "Move up",
             navigation = "Navigation",
@@ -3354,6 +3383,7 @@ enum class LabelLocale(
             jumpToLatest = "Ir al final",
             model = "Modelo",
             moreActions = "Más acciones",
+            moveColumn = "Mover columna",
             moveDown = "Bajar",
             moveUp = "Subir",
             navigation = "Navegación",
@@ -3456,6 +3486,7 @@ enum class LabelLocale(
             jumpToLatest = "Aller au plus récent",
             model = "Modèle",
             moreActions = "Plus d'actions",
+            moveColumn = "Déplacer la colonne",
             moveDown = "Descendre",
             moveUp = "Monter",
             navigation = "Navigation",
@@ -3558,6 +3589,7 @@ enum class LabelLocale(
             jumpToLatest = "最新へ移動",
             model = "モデル",
             moreActions = "その他の操作",
+            moveColumn = "列を移動",
             moveDown = "下へ移動",
             moveUp = "上へ移動",
             navigation = "ナビゲーション",
@@ -3660,6 +3692,7 @@ enum class LabelLocale(
             jumpToLatest = "최신으로 이동",
             model = "모델",
             moreActions = "추가 작업",
+            moveColumn = "열 이동",
             moveDown = "아래로 이동",
             moveUp = "위로 이동",
             navigation = "탐색",
@@ -3762,6 +3795,7 @@ enum class LabelLocale(
             jumpToLatest = "跳至最新",
             model = "模型",
             moreActions = "更多操作",
+            moveColumn = "移动列",
             moveDown = "下移",
             moveUp = "上移",
             navigation = "导航",

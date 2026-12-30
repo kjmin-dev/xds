@@ -10,6 +10,7 @@ import {
   treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
+  treeViewMachine,
   VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 import * as tree from "@zag-js/tree-view";
@@ -38,7 +39,7 @@ const ranges = treeSelection();
 const root = useTemplateRef<HTMLDivElement>("root");
 const direction = useDirection(root);
 const service = useMachine(
-  tree.machine,
+  treeViewMachine,
   computed(() => ({
     id,
     ...treeOptions(props, instance?.vnode.props ?? {}),

@@ -54,6 +54,7 @@ export function ToastQueue(props: ToastQueueProps) {
       style={props.style}
       open={shown() !== undefined}
       message={shown()?.message ?? ""}
+      tone={shown()?.tone ?? "neutral"}
       action={shown()?.action}
       duration={shown()?.duration}
       onClose={() => {

@@ -5,6 +5,7 @@ import {
   onPinInputFormReset,
   pinInputKeyDown,
   pinInputMachineProps,
+  pinPlaceholder,
   pinSlots,
   restoreInvalidPinCharacter,
   rootAttributes,
@@ -50,6 +51,8 @@ export function PinInput(props: PinInputProps) {
     ids: { root: props.id },
     value: slots,
     onValueChange: (details) => {
+      // `onPinInputFormReset` sees to a reset.
+      if (details.reason === "form-reset") return;
       if (controlled) {
         if (hasPinHole(details.value)) setControlledSlots(details.value);
       } else {
@@ -84,6 +87,7 @@ export function PinInput(props: PinInputProps) {
               onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) =>
                 pinInputKeyDown(event, index, api.value, api.setValue),
             })}
+            placeholder={pinPlaceholder(api.getInputState({ index }))}
             aria-describedby={help ? `${id}-help` : undefined}
             className="acme-pin-input__input"
           />

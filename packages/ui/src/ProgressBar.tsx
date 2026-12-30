@@ -2,8 +2,7 @@ import {
   classes,
   type ProgressBarBaseProps,
   progressBarClass,
-  progressBarFillClass,
-  progressPercent,
+  progressBarState,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
@@ -12,12 +11,12 @@ import type { RootProps } from "./root.ts";
 export type ProgressBarProps = ProgressBarBaseProps & RootProps;
 
 /**
- * How far along something is, from 0 to 1. For work of unknown length use a Spinner.
+ * How far along something is, from 0 to 1. Without a value the work is of unknown length.
  * `label` says what is progressing; a screen reader reads it with the percentage.
  */
 export function ProgressBar(props: ProgressBarProps) {
   const { value, label, className, style } = props;
-  const percent = progressPercent(value);
+  const { percent, fill, width } = progressBarState(value);
   return (
     <div
       {...rootAttributes(props)}
@@ -29,7 +28,7 @@ export function ProgressBar(props: ProgressBarProps) {
       className={classes(rootPart("ProgressBar"), progressBarClass, className)}
       style={style}
     >
-      <div className={progressBarFillClass} style={{ width: `${percent}%` }} />
+      <div className={fill} style={{ width }} />
     </div>
   );
 }

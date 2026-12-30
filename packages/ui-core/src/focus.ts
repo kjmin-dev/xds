@@ -10,6 +10,16 @@ export function focusWithoutRing(element: HTMLElement | null | undefined): void 
   }
 }
 
+/**
+ * Focuses a control in place of one that has the focus and has just been disabled. In a popup, Zag
+ * takes the focus for lost while it goes from the one to the other, and gives it to the popup
+ * itself; asked again from there, the control gets it.
+ */
+export function focusFromDisabled(element: HTMLElement, options?: FocusOptions): void {
+  element.focus(options);
+  if (document.activeElement !== element) element.focus(options);
+}
+
 const FOCUSABLE_CONTROL =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 

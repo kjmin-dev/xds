@@ -8,6 +8,12 @@ const SAMPLE_DOCUMENTS: readonly UploadFile[] = [
   { name: "budget-2026.pdf", size: 1_572_864, type: "application/pdf" },
 ];
 
+const SENT: readonly UploadFile[] = [
+  { name: "interview.mp4", size: 84_934_656, status: "uploading", progress: 0.6 },
+  { name: "notes.pdf", size: 184_320, status: "uploaded" },
+  { name: "scan.tiff", size: 52_428_800, status: "failed", error: "The connection was lost." },
+];
+
 export function FileUploadSection() {
   const [receipt, setReceipt] = useState<UploadFile[]>([]);
   const [attachments, setAttachments] = useState<UploadFile[]>([
@@ -49,6 +55,7 @@ export function FileUploadSection() {
         error={contract.length === 0 ? "Attach a PDF to continue." : undefined}
         onPick={() => [{ name: "signed-contract.pdf", size: 512_000, type: "application/pdf" }]}
       />
+      <FileUpload label="Being sent" files={SENT} multiple />
       <FileUpload
         label="Archived attachments"
         files={[{ name: "annual-summary.pdf", size: 3_145_728, type: "application/pdf" }]}

@@ -91,9 +91,8 @@ pub fn FileUpload(props: FileUploadProps, cx: Scope<FileUploadEvent>) -> impl In
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.files.get() {
-            it = it.files(value);
-        }
+        // Read in the upload itself, so that a step of a file does not make it again.
+        it = it.files(move || props.files.get().unwrap_or_default());
         if let Some(value) = props.accept.get() {
             it = it.accept(value);
         }

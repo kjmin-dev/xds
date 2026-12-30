@@ -1,4 +1,6 @@
 import { motion, space } from "@acme/tokens";
+import { isInNestedLayer } from "@zag-js/dom-query/dismissable";
+import { trackInteractOutside } from "@zag-js/dom-query/interact-outside";
 import { readCssMs, readCssPx } from "./theme-scope.ts";
 
 export type HoverCardBaseProps = {
@@ -22,6 +24,7 @@ export function hoverCardTriggerProps(contentId: string, open: boolean) {
   };
 }
 
+/** The control that opens the card whose surface has the id `cardId`. */
 function hoverCardTrigger(cardId: string): HTMLElement | null {
   return document.querySelector(`[${HOVER_CARD_TRIGGER}="${CSS.escape(cardId)}"]`);
 }
@@ -33,7 +36,6 @@ export function hoverCardOptions(
   change: (open: boolean) => void,
 ) {
   return {
-    onFocusOutside: () => change(false),
     onOpenChange: (details: { open: boolean; reason?: string | undefined }) => {
       const surface = document.getElementById(contentId);
       if (details.reason === "trigger-blur") {
@@ -58,6 +60,29 @@ export function hoverCardOptions(
       gutter: readCssPx(null, "--acme-space-1", space[1]),
     },
   };
+}
+
+/**
+ * While the card is open: closes it as the focus goes to a control that is neither its trigger
+ * nor inside it. Zag keeps a card open then, and tells nobody. Returns what stops it.
+ */
+export function closeHoverCardWithFocus(contentId: string, close: () => void): () => void {
+  const surface = () => document.getElementById(contentId);
+  return trackInteractOutside(surface, {
+    // A frame later, once the card is drawn.
+    defer: true,
+    exclude: (target) => {
+      const trigger = hoverCardTrigger(contentId);
+      if (trigger?.contains(target) || isInNestedLayer(surface(), target)) return true;
+      // A dialog that a control in the card opened: Zag has no way to say that it is the card's.
+      const dialog = target.closest("[data-dialog-content]");
+      return dialog !== null && !dialog.contains(trigger);
+    },
+    onInteractOutside: ({ type }) => {
+      // Zag sees to a press.
+      if (type === "focus") close();
+    },
+  });
 }
 
 // Whatever Tab can stop on, before what is disabled, hidden or taken out of the order is left out.

@@ -37,6 +37,17 @@ internal fun FileUploadSection() {
         )
 
         FileUpload(
+            label = "Being sent",
+            files = listOf(
+                UploadFile("interview.mp4", size = 84_934_656L, status = UploadStatus.Uploading, progress = 0.6f),
+                UploadFile("notes.pdf", size = 184_320L, status = UploadStatus.Uploaded),
+                UploadFile("scan.tiff", size = 52_428_800L, status = UploadStatus.Failed, error = "The connection was lost."),
+            ),
+            onFilesChange = {},
+            multiple = true,
+        )
+
+        FileUpload(
             label = "Archived export",
             files = listOf(UploadFile("q4-report.csv", size = 48_120L, type = "text/csv")),
             onFilesChange = {},

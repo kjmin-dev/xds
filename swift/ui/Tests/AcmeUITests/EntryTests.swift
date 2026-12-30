@@ -66,6 +66,25 @@ final class EntryTests: XCTestCase {
             "2026-03-20T23:30", "a limit without a time is the whole of its day")
     }
 
+    // behavior: DateTimePicker.keepsUnavailableDays
+    func testATimeChosenFirstIsOfTheFirstDayThatCanBeChosen() {
+        func first(_ number: Int, min: String? = nil, max: String? = nil) -> CalendarDate? {
+            DateTimeValue.firstDay(
+                today: day(number), min: min, max: max,
+                isDateUnavailable: { [self.day(18), self.day(19)].contains($0) })
+        }
+        XCTAssertEqual(first(17), day(17))
+        XCTAssertEqual(first(18), day(20))
+        XCTAssertEqual(first(1, min: "2026-03-18T10:00"), day(20), "from the first day there is")
+        XCTAssertNil(first(18, max: "2026-03-19T10:00"), "and not past the last")
+        XCTAssertEqual(
+            first(28, max: "2026-03-12T10:00"), day(28), "today, which the last moment then holds")
+        XCTAssertNil(
+            DateTimeValue.firstDay(today: day(18), min: nil, max: nil, isDateUnavailable: { _ in true }))
+        XCTAssertEqual(
+            DateTimeValue.firstDay(today: day(18), min: nil, max: nil, isDateUnavailable: nil), day(18))
+    }
+
     func testTheTimesAreLimitedOnTheFirstAndTheLastDayAlone() {
         let (midnight, end) = (TimeOfDay(hour: 0, minute: 0), TimeOfDay(hour: 23, minute: 59))
         func times(_ day: CalendarDate?) -> [TimeOfDay] {

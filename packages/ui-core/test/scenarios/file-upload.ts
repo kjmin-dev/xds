@@ -39,3 +39,32 @@ export function fileUpload(): Screen {
     ),
   ]);
 }
+
+/** Files as the app sends them; "Go on" is the next thing it says of them. */
+export function uploads(): Screen {
+  type State = { step: number; files: UploadFile[] };
+  const { ui, el, screen } = builder<State>();
+  const steps: Partial<UploadFile>[][] = [
+    [{ status: "uploading" }, { status: "uploading", progress: 0.4 }],
+    [
+      { status: "uploading", progress: 0.25 },
+      { status: "failed", error: "The server is full." },
+    ],
+    [{ status: "uploaded" }, { status: "failed", error: undefined }],
+  ];
+  const at = (files: readonly UploadFile[], step: number) =>
+    files.map((file, index) => ({ ...file, progress: undefined, ...steps[step]?.[index] }));
+  return screen({ step: 0, files: at(INITIAL, 0) }, [
+    ui.FileUpload({
+      label: "Documents",
+      multiple: true,
+      files: (state) => state.files,
+      onFilesChange: (_, files) => ({ files }),
+    }),
+    ui.Button(
+      { onPress: ({ step, files }) => ({ step: step + 1, files: at(files, step + 1) }) },
+      "Go on",
+    ),
+    el("div", { style: { width: "200px" } }, ui.ProgressBar({ label: "Search" })),
+  ]);
+}

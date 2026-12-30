@@ -10,6 +10,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerTriggerAttrs,
   endRangeChoiceOnClose,
   focusOpeningDay,
@@ -19,6 +20,8 @@ import {
   keepRangePreview,
   type RangeDraft,
   type RangeMonth,
+  rangeBarrier,
+  rangeDayCell,
   rangeDayClick,
   rangeGridKeyDown,
   rangeMonths,
@@ -107,7 +110,7 @@ export function DateRangePicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const dir = useDirection(rootRef);
   const service = useMachine(
-    datePicker.machine,
+    datePickerMachine,
     dateRangeMachineProps(props, shown, {
       id,
       locale,
@@ -146,6 +149,7 @@ export function DateRangePicker({
     views = rangeMonthViews(api, months, id);
     setKept({ shownMonths, views });
   }
+  const barrier = rangeBarrier(shown, views, props.isDateUnavailable);
   // A day keeps the handler it was first drawn with, so the handler goes through what the last
   // render gave.
   const latestClickRef = useRef<
@@ -157,7 +161,9 @@ export function DateRangePicker({
   >(() => {});
   useEffect(() => {
     latestClickRef.current = (event, date, visibleRange) => {
-      const day = api.getDayTableCellTriggerProps({ value: date, visibleRange });
+      const day = api.getDayTableCellTriggerProps(
+        rangeDayCell(date, { visibleRange }, shown, props, barrier),
+      );
       rangeDayClick(event, api, shown, props, date, visibleRange, day.onClick);
     };
   });
@@ -325,7 +331,7 @@ export function DateRangePicker({
                               {...api.getTableRowProps({ view: "day" })}
                             >
                               {week.map((date) => {
-                                const cell = { value: date, visibleRange: view.visibleRange };
+                                const cell = rangeDayCell(date, view, shown, props, barrier);
                                 return (
                                   <RangeDayCell
                                     key={date.toString()}

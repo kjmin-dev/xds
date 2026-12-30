@@ -1,9 +1,11 @@
+import { gripVertical } from "@acme/tokens/icons";
 import {
   clampColumnWidth,
   columnGrowth,
   classes,
   columnSort,
   createRowScroller,
+  dragTableColumn,
   expandIcon,
   filterTableRows,
   focusEditedCell,
@@ -11,21 +13,29 @@ import {
   hideableTableColumns,
   isVirtualTable,
   keepScrollInReach,
+  keepTableGripFocus,
+  moveTableColumn,
   nextSort,
   paginatedTableRows,
+  pressesTableRow,
   rootAttributes,
   rootPart,
   setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCell,
   type TableCellEdit,
   type TableFilter,
   type TableRow,
   type TableSort,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   tableFilterValue,
+  tableGripAttributes,
+  tableGripKey,
+  tablePressColumn,
   tableSelectAllState,
   toggleAllTableRows,
   toggleExpandedRow,
@@ -37,6 +47,7 @@ import {
   Fragment,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
@@ -50,6 +61,7 @@ import { useVirtualRows } from "./virtual-rows.ts";
 
 export type {
   SortDirection,
+  TableCell,
   TableCellEdit,
   TableColumn,
   TableFilter,
@@ -74,8 +86,17 @@ export type TableProps = TableBaseProps &
     onFiltersChange?: (filters: TableFilter[]) => void;
     /** Called with the updated list of hidden column keys when `columnToggle` is on. */
     onHiddenColumnsChange?: (keys: string[]) => void;
+    /** Called with the keys of all columns in their new order, once for each move. */
+    onColumnOrderChange?: (keys: string[]) => void;
     /** Called when an inline cell edit is committed. */
     onCellEdit?: (edit: TableCellEdit) => void;
+    /**
+     * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+     * not press the row.
+     */
+    renderCell?: (cell: TableCell) => ReactNode;
+    /** Makes each row one to press, with a button named by its first text, and gets its id. */
+    onRowPress?: (id: string) => void;
   };
 
 const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
@@ -83,8 +104,8 @@ const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 /**
  * Rows of data under a row of column headers, to read and compare across. Supports sortable
  * columns, optional sticky header/first column, pointer column resizing, row multi-selection,
- * integrated pagination, expandable detail rows, per-column filtering, column visibility toggles,
- * row grouping, and inline cell editing.
+ * integrated pagination, expandable detail rows, per-column filtering, column visibility toggles
+ * and order, row grouping, and inline cell editing.
  */
 export function Table(props: TableProps) {
   const labels = useLabels();
@@ -108,6 +129,8 @@ export function Table(props: TableProps) {
     filters,
     columnToggle = false,
     hiddenColumns,
+    reorderableColumns = false,
+    columnOrder,
     groupBy,
     editable = false,
     onSortChange,
@@ -116,7 +139,10 @@ export function Table(props: TableProps) {
     onExpandedRowsChange,
     onFiltersChange,
     onHiddenColumnsChange,
+    onColumnOrderChange,
     onCellEdit,
+    renderCell,
+    onRowPress,
     className,
     style,
   } = props;
@@ -127,6 +153,7 @@ export function Table(props: TableProps) {
   const collapseRowLabel = props.collapseRowLabel ?? labels.collapseRow;
   const filterColumnLabel = props.filterColumnLabel ?? labels.filterColumn;
   const columnsLabel = props.columnsLabel ?? labels.columns;
+  const moveColumnLabel = props.moveColumnLabel ?? labels.moveColumn;
   const editCellLabel = props.editCellLabel ?? labels.editCell;
 
   const [internalPage, setInternalPage] = useState(1);
@@ -134,6 +161,7 @@ export function Table(props: TableProps) {
   const [internalExpandedRows, setInternalExpandedRows] = useState<string[]>([]);
   const [internalFilters, setInternalFilters] = useState<TableFilter[]>([]);
   const [internalHiddenColumns, setInternalHiddenColumns] = useState<string[]>([]);
+  const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnKey: string } | null>(null);
   const [draftValue, setDraftValue] = useState("");
   // The cell whose text is still to be handed over: a field that goes loses the focus too, after
@@ -145,7 +173,10 @@ export function Table(props: TableProps) {
   const activeFilters = filters !== undefined ? filters : internalFilters;
   const activeHiddenColumns = hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns;
 
-  const visibleColumns = visibleTableColumns(columns, activeHiddenColumns);
+  const activeColumnOrder = columnOrder !== undefined ? columnOrder : internalColumnOrder;
+
+  const visibleColumns = visibleTableColumns(columns, activeHiddenColumns, activeColumnOrder);
+  const pressColumn = onRowPress ? tablePressColumn(visibleColumns, editable) : undefined;
   const filteredRows = filterTableRows(rows, columns, activeFilters);
   const activePage = page ?? internalPage;
   const paged = paginatedTableRows(filteredRows, activePage, pageSize, totalRows);
@@ -198,6 +229,12 @@ export function Table(props: TableProps) {
     const next = toggleHiddenColumn(activeHiddenColumns, columnKey);
     if (hiddenColumns === undefined) setInternalHiddenColumns(next);
     onHiddenColumnsChange?.(next);
+  };
+
+  const handleMoveColumn = (from: number, to: number) => {
+    const next = moveTableColumn(columns, activeHiddenColumns, activeColumnOrder, from, to);
+    if (columnOrder === undefined) setInternalColumnOrder(next);
+    onColumnOrderChange?.(next);
   };
 
   const commitEdit = (rowId: string, columnKey: string, value: string) => {
@@ -265,7 +302,18 @@ export function Table(props: TableProps) {
         <tr
           aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
           aria-selected={selectable ? isSelected : undefined}
-          className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+          className={classes(
+            TABLE_PARTS.row,
+            isSelected && TABLE_PARTS.rowSelected,
+            pressColumn !== undefined && TABLE_PARTS.rowPressable,
+          )}
+          onClick={
+            pressColumn === undefined
+              ? undefined
+              : (event) => {
+                  if (pressesTableRow(event.currentTarget, event.nativeEvent)) onRowPress?.(row.id);
+                }
+          }
         >
           {expandable && (
             <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
@@ -296,6 +344,10 @@ export function Table(props: TableProps) {
           {visibleColumns.map(({ column, index }) => {
             const cellValue = row.cells[index] ?? "";
             const isEditable = tableColumnHas(column, "editable", editable);
+            const content =
+              column.custom && renderCell
+                ? renderCell({ rowId: row.id, column: column.key, value: cellValue })
+                : row.cells[index];
             const isEditing =
               isEditable && editingCell?.rowId === row.id && editingCell?.columnKey === column.key;
             return (
@@ -333,8 +385,16 @@ export function Table(props: TableProps) {
                   >
                     {cellValue}
                   </button>
+                ) : column.key === pressColumn ? (
+                  <button
+                    type="button"
+                    className={TABLE_PARTS.rowBtn}
+                    onClick={() => onRowPress?.(row.id)}
+                  >
+                    {content}
+                  </button>
                 ) : (
-                  row.cells[index]
+                  content
                 )}
               </td>
             );
@@ -408,17 +468,39 @@ export function Table(props: TableProps) {
                 />
               </th>
             )}
-            {visibleColumns.map(({ column }) => {
+            {visibleColumns.map(({ column }, at) => {
               const direction = columnSort(sort, column.key);
-              const width = columnWidths[column.key];
+              const width = tableColumnStyle(column, columnWidths[column.key]);
               return (
                 <th
                   key={column.key}
                   scope="col"
                   aria-sort={direction}
+                  // Its text alone, without the names of the controls beside it.
+                  aria-label={reorderableColumns || resizableColumns ? column.label : undefined}
                   className={classes(TABLE_PARTS.header, column.align === "end" && TABLE_PARTS.end)}
-                  style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+                  style={width && { width: width.width, minWidth: width["min-width"] }}
                 >
+                  {reorderableColumns && (
+                    <button
+                      type="button"
+                      {...tableGripAttributes(moveColumnLabel, column, at, visibleColumns.length)}
+                      className={TABLE_PARTS.grip}
+                      onPointerDown={(event) =>
+                        dragTableColumn(event, (to) => handleMoveColumn(at, to))
+                      }
+                      onKeyDown={(event) => {
+                        const to = tableGripKey(event, at, visibleColumns.length);
+                        if (to === undefined) return;
+                        event.preventDefault();
+                        if (to === at) return;
+                        keepTableGripFocus(event.currentTarget);
+                        handleMoveColumn(at, to);
+                      }}
+                    >
+                      <Icon icon={gripVertical} size="xs" />
+                    </button>
+                  )}
                   {column.sortable ? (
                     <button
                       type="button"

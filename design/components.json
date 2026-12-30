@@ -2054,6 +2054,12 @@
           "max": {
             "type": "date"
           },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -2152,6 +2158,9 @@
             "web"
           ],
           "note": "The arrow keys go to the day they point at, also in a part of the page with a direction of its own."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true is drawn as one outside `min` and `max`, says that it is disabled, and cannot be chosen by a press or by a key."
         }
       },
       "differences": [
@@ -2173,6 +2182,31 @@
           ],
           "kind": "only",
           "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -4883,6 +4917,12 @@
           "max": {
             "type": "date"
           },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
+          },
           "placeholder": {
             "type": "string"
           },
@@ -4999,6 +5039,9 @@
             "rust-nsh"
           ],
           "note": "With a pointer, the calendar takes the focus as it opens, on the chosen day. Escape closes it without choosing, and closes nothing around it. The focus goes back to the field then, and after a choice."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true is drawn as one outside `min` and `max`, says that it is disabled, and cannot be chosen by a press or by a key."
         }
       },
       "differences": [
@@ -5069,6 +5112,31 @@
           ],
           "kind": "adapts",
           "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -5156,6 +5224,12 @@
           },
           "max": {
             "type": "date"
+          },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
           },
           "minLength": {
             "type": "number"
@@ -5388,6 +5462,31 @@
           ],
           "kind": "adapts",
           "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ],
       "a2ui": {
@@ -5495,6 +5594,9 @@
         },
         "clears": {
           "note": "A control in the field takes the range away while there is one, and is not there while there is none or the field is disabled. It is named by `clear` from Labels and the field's label, calls `onClear`, does not open the field, and leaves the focus in it where the client has a focus."
+        },
+        "keepsUnavailableDays": {
+          "note": "No range holds a day for which `isDateUnavailable` is true: neither end can be one, and with a start chosen the days after the next one cannot be its end."
         }
       }
     },
@@ -5538,6 +5640,12 @@
           },
           "max": {
             "type": "string"
+          },
+          "isDateUnavailable": {
+            "type": "(day: date) => boolean"
+          },
+          "unavailableDates": {
+            "type": "date[]"
           },
           "step": {
             "type": "number"
@@ -5688,6 +5796,9 @@
         },
         "staysInRange": {
           "note": "No day outside `min` and `max` can be chosen. `min` limits the times of its own day alone, and `max` those of its own, and a day that would leave the range takes the closest time in it."
+        },
+        "keepsUnavailableDays": {
+          "note": "A day for which `isDateUnavailable` is true cannot be chosen, and a time chosen before any day is of the first day from today on that can be."
         }
       },
       "differences": [
@@ -5724,6 +5835,31 @@
           ],
           "kind": "only",
           "note": "HTML form field name for native form submission on the web, with the value as it is reported (`YYYY-MM-DDTHH:mm`)."
+        },
+        {
+          "option": "unavailableDates",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "The days that cannot be chosen, as a list, in TSX on NSH: a component there cannot call a function of the app while it draws. The other clients take `isDateUnavailable`."
+        },
+        {
+          "option": "isDateUnavailable",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "rust-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Whether a day cannot be chosen, asked for each day that is shown. In TSX on NSH `unavailableDates` lists the days."
         }
       ]
     },
@@ -6756,7 +6892,7 @@
     },
     {
       "name": "FileUpload",
-      "purpose": "Lets a person choose one or more files, inspect their names and sizes, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
+      "purpose": "Lets a person choose one or more files, inspect their names and sizes, follow their upload, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
       "options": {
         "fields": [
           "label",
@@ -6839,12 +6975,14 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The label names the upload region and the picker button is a native focusable button described by the help or error message. Each chosen file lists its name, formatted size, and a labelled remove button (`removeItem` from the labels or `removeLabel`).",
+      "accessibility": "The label names the upload region and the picker button is a native focusable button described by the help or error message. Each chosen file lists its name, formatted size, and a labelled remove button (`removeItem` from the labels or `removeLabel`). A file that is uploading has a progress bar named by the file; what went wrong with one is announced politely.",
       "tokens": [
         "color.field",
         "color.button",
         "color.text",
-        "size.control"
+        "size.control",
+        "color.progress",
+        "color.status"
       ],
       "clients": {
         "web-react": {
@@ -6956,6 +7094,11 @@
           "note": "In TSX on NSH `onPick` gives no files back. With `ownPicker` the app opens a picker of its own when `onPick` asks, and adds what was picked to `files`; without it NSH's picker opens and `onPick` is not called."
         }
       ],
+      "behaviors": {
+        "showsUploads": {
+          "note": "A file's `status` shows in its row: `uploading` as a progress bar named by the file, as far as its `progress` or of unknown length without one; `uploaded` as a check that is read as `statusSuccess`; `failed` as its `error`, or `statusError` without one. A row stays as its file goes on, with the focus in it."
+        }
+      },
       "a2ui": {
         "omit": "File uploads read local files from the person's device and transfer binary data through the app, not through an agent's data model."
       }
@@ -9532,7 +9675,7 @@
     },
     {
       "name": "NavigationRail",
-      "purpose": "Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between TabBar on phones and Sidebar on pointer clients. Touch clients only.",
+      "purpose": "Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between TabBar on phones and Sidebar where there is more room. Touch clients only.",
       "options": {
         "fields": [
           "items",
@@ -10444,7 +10587,7 @@
     },
     {
       "name": "ProgressBar",
-      "purpose": "How far along something is, from 0 to 1.",
+      "purpose": "How far along something is, from 0 to 1, or that it goes on where nobody knows how far.",
       "options": {
         "fields": [
           "value",
@@ -10454,8 +10597,7 @@
       "api": {
         "props": {
           "value": {
-            "type": "number",
-            "required": true
+            "type": "number"
           },
           "label": {
             "type": "string",
@@ -10465,7 +10607,7 @@
         "events": {}
       },
       "states": [],
-      "accessibility": "The label says what is progressing; it is read with the percentage.",
+      "accessibility": "The label says what is progressing; it is read with the percentage, or without one where there is no value.",
       "tokens": [
         "color.progress"
       ],
@@ -10515,12 +10657,16 @@
           "symbol": "AcmeProgressBar"
         }
       },
+      "behaviors": {
+        "showsUnknownLength": {
+          "note": "Without a value a part of the bar goes across it again and again, and assistive technology hears no percentage. Where the person asks for less motion nothing moves, and the whole bar has a paler fill."
+        }
+      },
       "a2ui": {
         "props": {
           "value": {
             "type": "number",
-            "description": "From 0 to 1.",
-            "required": true
+            "description": "From 0 to 1. Without it the bar shows work of unknown length."
           },
           "label": {
             "type": "string",
@@ -12593,7 +12739,7 @@
     },
     {
       "name": "Sidebar",
-      "purpose": "The top-level places of an app where a pointer is used, the counterpart of TabBar on touch. Pointer clients only. Collapsed, it shows icons only.",
+      "purpose": "The top-level places of an app beside its content, where a window, a tablet or an unfolded screen has the room. A phone has a TabBar instead, or the sidebar in the drawer of its AppShell. Collapsed, it shows icons only.",
       "options": {
         "fields": [
           "sections",
@@ -12614,7 +12760,10 @@
           },
           "value": {
             "type": "string",
-            "required": true
+            "required": true,
+            "names": {
+              "kotlin-compose": "selected"
+            }
           },
           "label": {
             "type": "string",
@@ -12632,10 +12781,30 @@
         },
         "events": {
           "onChange": {
-            "type": "(value: string) => void"
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onSelect"
+            }
           }
         },
         "types": {
+          "SidebarItem": {
+            "value": {
+              "type": "string",
+              "required": true
+            },
+            "label": {
+              "type": "string",
+              "required": true
+            },
+            "icon": {
+              "type": "IconName",
+              "required": true
+            },
+            "count": {
+              "type": "number"
+            }
+          },
           "SidebarSection": {
             "title": {
               "type": "string"
@@ -12653,12 +12822,13 @@
         "focus",
         "selected"
       ],
-      "accessibility": "Navigation named by `label`. The current item says it is the current page; collapsed items keep their names and show them in tooltips.",
+      "accessibility": "Navigation named by `label`. The current item says it is the current page on the web and in GPUI, and that it is selected elsewhere; collapsed items keep their names. A section's title is a heading, or on the web the name of its list, and a count is read with its item.",
       "tokens": [
         "color.sidebar",
         "color.list-row",
         "size.sidebar",
-        "size.sidebar-rail"
+        "size.sidebar-rail",
+        "size.target-min"
       ],
       "clients": {
         "web-react": {
@@ -12688,6 +12858,22 @@
         "ts-nsh": {
           "source": "crates/acme-ui-nsh/src/native/data_nav.rs",
           "symbol": "Sidebar"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Sidebar.tsx",
+          "symbol": "Sidebar"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Sidebar.kt",
+          "symbol": "Sidebar"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sidebar.dart",
+          "symbol": "Sidebar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Sidebar.swift",
+          "symbol": "AcmeSidebar"
         }
       },
       "differences": [
@@ -12711,10 +12897,62 @@
           ],
           "kind": "adapts",
           "note": "A sidebar of 500 places or more draws only the places and the section titles in view and keeps the room of the others. The place with the focus stays drawn, and the one on each side of it, so the Tab key goes on from it."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "Each place is as high as the smallest target of a finger or higher, `size.target-min`, with its name in `typography.body`, which goes on in a second line where it is long. Under a pointer, in Compose and Flutter too, it is a compact list row."
+        },
+        {
+          "clients": [
+            "rust-nsh",
+            "ts-nsh",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The name of a collapsed place is for a screen reader alone. The web and GPUI show it in a Tooltip as well, which a finger has none of, and a long press shows nothing."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "system",
+          "note": "The system draws its own indicator while the places scroll in React Native and SwiftUI. Compose draws none, and Flutter a scrollbar on a desktop alone."
         }
       ],
       "a2ui": {
         "omit": "The sidebar is the app's own navigation, around every surface an agent draws."
+      },
+      "behaviors": {
+        "saysCurrent": {
+          "note": "The item of `value` says that it is the current one, and no other does."
+        },
+        "keepsNamesCollapsed": {
+          "note": "`collapsed` shows no titles, names or counts, and a screen reader still hears the name of every item."
+        },
+        "keepsEdgesInView": {
+          "note": "`header` and `footer` stay where they are while the items between them scroll."
+        },
+        "fitsShell": {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "note": "Beside the content of an AppShell the sidebar gives the slot its width, that of a rail while `collapsed`, and there is one edge between the two. In the drawer it takes the drawer's width and surface."
+        }
       }
     },
     {
@@ -14962,6 +15200,8 @@
           "filterColumnLabel",
           "hiddenColumns",
           "columnsLabel",
+          "columnOrder",
+          "moveColumnLabel",
           "groupBy",
           "editCellLabel"
         ],
@@ -14973,6 +15213,7 @@
           "expandable",
           "filterable",
           "columnToggle",
+          "reorderableColumns",
           "editable"
         ]
       },
@@ -15065,6 +15306,15 @@
           "columnsLabel": {
             "type": "string"
           },
+          "reorderableColumns": {
+            "type": "boolean"
+          },
+          "columnOrder": {
+            "type": "string[]"
+          },
+          "moveColumnLabel": {
+            "type": "string"
+          },
           "groupBy": {
             "type": "string"
           },
@@ -15073,6 +15323,12 @@
           },
           "editCellLabel": {
             "type": "string"
+          },
+          "renderCell": {
+            "type": "(cell: TableCell) => node"
+          },
+          "pressableRows": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -15094,8 +15350,17 @@
           "onHiddenColumnsChange": {
             "type": "(keys: string[]) => void"
           },
+          "onColumnOrderChange": {
+            "type": "(keys: string[]) => void"
+          },
           "onCellEdit": {
             "type": "(edit: TableCellEdit) => void"
+          },
+          "onRowPress": {
+            "type": "(id: string) => void",
+            "names": {
+              "dart-flutter": "onRowPressed"
+            }
           }
         }
       },
@@ -15214,6 +15479,21 @@
           "note": "A table of 200 rows or more draws only the rows in view with top and bottom spacer rows, and announces total row count and row index through `aria-rowcount` and `aria-rowindex`."
         },
         {
+          "option": "pressableRows",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "Makes the rows ones to press, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients they are when `onRowPress` is given."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "With `onRowPress` the row is the button for a screen reader, as rows are on Android, with its texts as its name and the controls in it beside it. On the other clients it is a cell of the row."
+        },
+        {
           "option": "resizableColumns",
           "clients": [
             "web-react",
@@ -15251,6 +15531,15 @@
           "behavior": "headerStaysInPage",
           "kind": "adapts",
           "note": "The frame of the table scrolls it sideways, and the browser keeps a sticky header inside the nearest frame that scrolls either way. So with `stickyHeader` the table scrolls its own rows, in a height of up to 24rem, and its header stays there."
+        },
+        {
+          "option": "reorderableColumns",
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "A finger drags the grip, and VoiceOver or TalkBack adjusts it. It takes no arrow keys, as the Slider of these two clients takes none."
         }
       ],
       "a2ui": {
@@ -15441,6 +15730,18 @@
           "columnsLabel": {
             "type": "string"
           },
+          "columnOrder": {
+            "type": "strings",
+            "description": "The `key`s of the columns in the order they are shown. One that it does not name comes after those it does. Bind it to a path, which a person's move writes. The `cells` of a row stay in the order of `columns`."
+          },
+          "onColumnOrderChange": {
+            "type": "action",
+            "carries": "columnOrder",
+            "description": "Sent when a person moves a column."
+          },
+          "moveColumnLabel": {
+            "type": "string"
+          },
           "groupBy": {
             "type": "key",
             "description": "Column key used to group visible rows under labeled group headers."
@@ -15482,6 +15783,7 @@
           "expandedRows",
           "filters",
           "hiddenColumns",
+          "columnOrder",
           "cellEdit"
         ],
         "shows": [
@@ -15491,6 +15793,7 @@
           "expandedRows",
           "filters",
           "hiddenColumns",
+          "columnOrder",
           "cellEdit"
         ]
       },
@@ -15521,6 +15824,9 @@
           ],
           "note": "With `resizableColumns` the end of a header is dragged, or moved with the arrow keys, toward the end of the line to make its column wider."
         },
+        "movesColumns": {
+          "note": "With `reorderableColumns` each header has a grip that moves its column among the others: dragged, it reports the new order once, on release, and Escape or a cancelled gesture reports none. For the keyboard and assistive technology it is a slider from the first place to the last. `columnOrder` gives the columns by key; one that it does not name comes after those it does. A row's `cells` stay in the order of `columns`."
+        },
         "selectsRows": {
           "note": "With `selectable` a box before each row chooses it, and the one in the header chooses the rows shown, or none of them once all are. Rows chosen on other pages stay so."
         },
@@ -15541,6 +15847,12 @@
             "web"
           ],
           "note": "While the table scrolls and holds no control to go to, its frame is a stop of the Tab key with the table's name, and the arrow keys scroll it. Otherwise it is none."
+        },
+        "drawsCustomCells": {
+          "note": "`renderCell` draws the cells of each column that is `custom`, and gets which cell it is and its text. The row still gives the text, which filters and names a row, and sizes the column on the clients that measure it. A column's `minWidth` is the least it takes. The table does not edit such a cell: what the app draws may."
+        },
+        "pressesRows": {
+          "note": "With `onRowPress` a press anywhere in a row says its id, except on a control in it, the table's own or one the app draws. For assistive technology the first cell that is not edited, and is text where there is one, is the button of its row. In a table that edits every column no row can be pressed."
         }
       }
     },
@@ -17122,6 +17434,13 @@
       "name": "Toast",
       "purpose": "A short message about what just happened, which leaves on its own. It can offer one action, such as Undo.",
       "options": {
+        "tone": [
+          "neutral",
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ],
         "fields": [
           "message",
           "action",
@@ -17142,6 +17461,9 @@
             "type": "string",
             "required": true
           },
+          "tone": {
+            "type": "enum"
+          },
           "action": {
             "type": "ToastAction"
           },
@@ -17156,7 +17478,7 @@
         }
       },
       "states": [],
-      "accessibility": "Announced politely, without taking focus. Do not put the only way to an action in a toast.",
+      "accessibility": "Announced politely, without taking focus. A tone's mark has a shape of its own and is not read: the message says what happened. Do not put the only way to an action in a toast.",
       "tokens": [
         "color.toast",
         "size.toast",
@@ -17212,6 +17534,9 @@
         "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
       },
       "behaviors": {
+        "marksTone": {
+          "note": "Each tone but `neutral` puts its own mark, in its color, before the message. The mark is not read."
+        },
         "staysAboveKeyboard": {
           "clients": [
             "dart-flutter"
@@ -18911,6 +19236,12 @@
         "SplitButton"
       ]
     },
+    "moveColumn": {
+      "default": "Move column",
+      "components": [
+        "Table"
+      ]
+    },
     "moveDown": {
       "default": "Move down",
       "components": [
@@ -19187,6 +19518,7 @@
     "statusError": {
       "default": "Error",
       "components": [
+        "FileUpload",
         "ToolCall"
       ]
     },
@@ -19208,6 +19540,7 @@
     "statusSuccess": {
       "default": "Success",
       "components": [
+        "FileUpload",
         "Reasoning",
         "ToolCall"
       ]

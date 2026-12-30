@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 @Composable
@@ -136,6 +137,7 @@ internal fun Tier1ComponentsSection() {
                 label = "Release date",
                 value = selectedDate,
                 onValueChange = { selectedDate = it },
+                isDateUnavailable = { it.dayOfWeek >= DayOfWeek.SATURDAY },
             )
         }
     }

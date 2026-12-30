@@ -1,3 +1,4 @@
+import type { TableCell } from "@acme/ui-core";
 import type { ComponentName, Components, Lacking } from "@acme/ui-core/preview";
 import type { Component, Snippet } from "svelte";
 import {
@@ -113,7 +114,9 @@ import {
 } from "../index.ts";
 
 type ComponentTable = {
-  readonly [N in ComponentName]: Component<Components<Snippet, Snippet<[number]>>[N]>;
+  readonly [N in ComponentName]: Component<
+    Components<Snippet, Snippet<[number]>, Snippet<[TableCell]>>[N]
+  >;
 };
 
 /**

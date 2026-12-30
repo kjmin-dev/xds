@@ -6,10 +6,12 @@ import {
   createCalendarFocus,
   DATE_PICKER_NAV_CLASS,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   type IsoDate,
   rootPart,
   showCalendarValue,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -35,7 +37,7 @@ export function Calendar(props: CalendarProps) {
   const locale = () => datePickerLocale(props.locale);
   const labels = useLabels();
   const { direction, directionRef } = createDirection();
-  const service = useMachine(datePicker.machine, () => ({
+  const service = useMachine(datePickerMachine, () => ({
     ...datePickerMachineProps(props, {
       id,
       locale: locale(),
@@ -121,11 +123,11 @@ export function Calendar(props: CalendarProps) {
                 <For each={week()} keyed={false}>
                   {(date) => (
                     <td
-                      {...api().getDayTableCellProps({ value: date() })}
+                      {...api().getDayTableCellProps(dayCell(date(), props))}
                       class="acme-date-picker__cell"
                     >
                       <button
-                        {...api().getDayTableCellTriggerProps({ value: date() })}
+                        {...api().getDayTableCellTriggerProps(dayCell(date(), props))}
                         type="button"
                         class={CALENDAR_PARTS.day}
                       >

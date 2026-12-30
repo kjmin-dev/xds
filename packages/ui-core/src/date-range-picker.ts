@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { type DateValue, getLocalTimeZone, parseDate } from "@internationalized/date";
+import { type DateValue, parseDate } from "@internationalized/date";
 import type * as datePicker from "@zag-js/date-picker";
 import {
   type DatePickerBaseProps,
@@ -16,9 +16,17 @@ import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 export type DateRange = { start: IsoDate; end: IsoDate };
 
 /** DateRangePicker's props in every framework, short of `onChange`. */
-export type DateRangePickerBaseProps = Omit<DatePickerBaseProps, "value" | "name"> & {
+export type DateRangePickerBaseProps = Omit<
+  DatePickerBaseProps,
+  "value" | "name" | "isDateUnavailable"
+> & {
   /** The chosen range. Leave it out while none is chosen. */
   value?: DateRange | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`, and so not held by a
+   * range either: with a start chosen, the days after the next such day cannot be its end.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   /**
    * The fewest days the end can be after the start: the nights of a stay. 0, the default, lets
    * the start be the end too, a range of one day.
@@ -71,6 +79,26 @@ export function rangeDayChoice(
 }
 
 /**
+ * While the start is alone, the first day after it that is unavailable: no range from the start
+ * reaches it or a day after it. It is looked for up to the last day that is shown, since a
+ * calendar without a last day has no end to ask to.
+ */
+export function rangeBarrier(
+  draft: RangeDraft,
+  views: readonly Pick<RangeMonth, "visibleRange">[],
+  isDateUnavailable: ((day: IsoDate) => boolean) | undefined,
+): IsoDate | undefined {
+  const [start] = draft;
+  const last = views.at(-1)?.visibleRange.end.toString();
+  const first = start === undefined ? undefined : parseIsoDate(start);
+  if (!isDateUnavailable || draft.length !== 1 || !first || last === undefined) return undefined;
+  for (let day = first.add({ days: 1 }); day.toString() <= last; day = day.add({ days: 1 })) {
+    if (isDateUnavailable(day.toString())) return day.toString();
+  }
+  return undefined;
+}
+
+/**
  * The range as the field shows it, in the locale's medium form, with what the two days share
  * said once: "Mar 10 – 14, 2026", "2026. 3. 10. ~ 14.". Read at noon UTC and formatted in UTC,
  * as `formatDay` does.
@@ -103,9 +131,9 @@ export function rangeMonths(): 1 | 2 {
  * The props of Zag's date-picker machine in range mode for a DateRangePicker. Zag's value is
  * `shown`, not the chosen range: Zag reports the first press as a value of one day, which an
  * owner that keeps the chosen range would put back, so the start would never show. `onDraft`
- * keeps the start alone, and `onChange` gets the range once the end is chosen. While the start
- * is alone, the days the length does not allow as its end are unavailable; the days before it
- * stay available, since a press on one starts again (see `restartRange`).
+ * keeps the start alone, and `onChange` gets the range once the end is chosen. A day the app says
+ * is unavailable is one to Zag, which refuses it and a range that holds one. The days that only
+ * the start alone rules out are disabled one by one, by `rangeDayCell`.
  */
 export function dateRangeMachineProps(
   props: DateRangePickerBaseProps,
@@ -126,23 +154,18 @@ export function dateRangeMachineProps(
   const parsedShown = shown
     .map((value) => parseIsoDate(value))
     .filter((value): value is DateValue => value !== undefined);
-  const [first] = shown;
+  const { isDateUnavailable } = props;
   return {
     id: options.id,
     locale: options.locale,
     dir: options.dir,
-    timeZone: getLocalTimeZone(),
     selectionMode: "range",
     numOfMonths: options.months,
     value: parsedShown,
     min: parseIsoDate(props.min),
     max: parseIsoDate(props.max),
     defaultFocusedValue: parseDate(openingDay({ ...props, value: props.value?.start })),
-    isDateUnavailable: (date: DateValue) =>
-      shown.length === 1 &&
-      first !== undefined &&
-      daysBetween(first, date.toString()) >= 0 &&
-      rangeDayChoice(shown, date.toString(), props) === "none",
+    unavailable: isDateUnavailable && ((date) => isDateUnavailable(date.toString())),
     onValueChange: (details) => {
       const [start, end] = details.value.map((date) => date.toString());
       if (start !== undefined && end !== undefined) {
@@ -156,7 +179,7 @@ export function dateRangeMachineProps(
     },
     disabled: props.disabled,
     invalid: props.error !== undefined,
-    outsideDaySelectable: false,
+    allowOutsideDaySelection: false,
     minView: "day",
     maxView: "day",
     positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
@@ -238,6 +261,34 @@ export function rangeMonthViews(
   });
 }
 
+/**
+ * What the props of one day are asked of Zag by. A day the app says is unavailable is drawn as one
+ * outside `min` and `max`. While the start is alone, so are the days that cannot be its end: those
+ * the length does not allow, the start itself among them, and those from `barrier` on (see
+ * `rangeBarrier`). The days before it are not, since a press on one starts again (see
+ * `restartRange`).
+ *
+ * Zag's own `unavailable` would not do for the length: it refuses every end of a range whose start
+ * it names, and a start is too short a range of its own wherever `minLength` is given.
+ */
+export function rangeDayCell(
+  day: DateValue,
+  month: Pick<RangeMonth, "visibleRange">,
+  shown: RangeDraft,
+  props: Pick<DateRangePickerBaseProps, "minLength" | "maxLength" | "isDateUnavailable">,
+  barrier: IsoDate | undefined,
+): { value: DateValue; visibleRange: RangeMonth["visibleRange"]; disabled: boolean } {
+  const date = day.toString();
+  return {
+    value: day,
+    visibleRange: month.visibleRange,
+    disabled:
+      rangeDayChoice(shown, date, props) === "none" ||
+      (barrier !== undefined && date >= barrier) ||
+      props.isDateUnavailable?.(date) === true,
+  };
+}
+
 type RangeApi = Pick<datePicker.Api, "focusedValue" | "getDayTableCellState" | "setValue">;
 
 /**
@@ -276,8 +327,8 @@ export function rangeDayClick<E>(
 
 /**
  * For the keydown handler of a month's grid, in place of Zag's: Enter or Space on a day before
- * the start starts again from there, as a press does (see `restartRange`). Zag's handler runs
- * for every other key.
+ * the start starts again from there, as a press does (see `restartRange`), and on a day the
+ * length does not allow does nothing. Zag's handler runs for every other key.
  */
 export function rangeGridKeyDown<E extends { key: string; preventDefault(): void }>(
   event: E,
@@ -288,7 +339,8 @@ export function rangeGridKeyDown<E extends { key: string; preventDefault(): void
 ): void {
   if (
     (event.key === "Enter" || event.key === " ") &&
-    restartRange(api, shown, props, api.focusedValue)
+    (rangeDayChoice(shown, api.focusedValue.toString(), props) === "none" ||
+      restartRange(api, shown, props, api.focusedValue))
   ) {
     event.preventDefault();
     return;
@@ -301,11 +353,9 @@ export function rangeGridKeyDown<E extends { key: string; preventDefault(): void
  * from the start to the focused day, or there is none while the focused day is before the
  * start, since a press there starts again rather than ending the range.
  *
- * Zag previews to the day a key moves the focus to, except after ArrowRight (ArrowLeft right to
- * left), whose action clears the preview it has just set (`["focusNextDay", "setHoveredDate"]`,
- * with no day in a key's event): under React, which draws the move before that action runs, the
- * keyboard check of the range fails without this. Zag would also preview a day before the start,
- * from it to the start: the pointer check fails without this in every library.
+ * Zag previews to the day a key moves the focus to. It does not to the one a month button moves
+ * it to, whose month would show no range. It would also preview a day before the start, from it to
+ * the start: the pointer check fails without this in every library.
  *
  * It looks once the event that moved the focus is over, at what the machine holds then.
  */

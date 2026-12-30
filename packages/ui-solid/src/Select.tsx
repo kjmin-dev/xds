@@ -20,6 +20,7 @@ import {
   listedOptions,
   optionGroupId,
   optionSections,
+  revealRow,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
@@ -118,7 +119,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     collection: collection(),
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual() ? scroller.reveal : revealRow,
     value: multiple()
       ? [...values.value()]
       : value.value() === undefined
@@ -152,16 +153,11 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     () => props.style,
     rootAttributes(props),
   );
-  // Zag's key handlers read whether a search by typing is under way when the field renders,
-  // and a search ends on a timer, which renders nothing: long after a search, Space would
-  // still search for a space instead of opening the list or choosing. A handler taken from
-  // the machine when the key comes reads it then.
-  const current = () => select.connect(service, normalizeProps);
   let hidden: HTMLSelectElement | undefined;
   // Once, when the select is on the page and so in its form.
   createEffect(
     () => undefined,
-    () => keepSubmittedAfterReset(hidden, () => current().value),
+    () => keepSubmittedAfterReset(hidden, () => api().value),
   );
   // A span: the field is a button, which a <label> cannot point at. A press on it still
   // focuses the field.
@@ -186,7 +182,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       // option.
       onKeyDown: (event: KeyboardEvent) => {
         if (!api().open && (event.key === "Home" || event.key === "End")) return;
-        (current().getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+        (api().getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
     };
   });
@@ -221,11 +217,11 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           surface,
           virtual()
             ? (direction) =>
-                pageRowValue(scroller, collection().items, current().highlightedValue, direction)
+                pageRowValue(scroller, collection().items, api().highlightedValue, direction)
             : ".acme-select__item:not([data-disabled])",
           (value) => api().setHighlightedValue(value),
         );
-        (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
+        (api().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
     },
   );

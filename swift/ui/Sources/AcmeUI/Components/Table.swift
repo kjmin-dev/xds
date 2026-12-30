@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public enum SortDirection: String, Sendable, Hashable {
     case ascending
@@ -41,6 +42,21 @@ public struct AcmeTableCellEdit: Sendable, Equatable, Hashable {
 
 public typealias TableCellEdit = AcmeTableCellEdit
 
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+public struct AcmeTableCell: Sendable, Equatable, Hashable {
+    public let rowId: String
+    public let column: String
+    public let value: String
+
+    public init(rowId: String, column: String, value: String) {
+        self.rowId = rowId
+        self.column = column
+        self.value = value
+    }
+}
+
+public typealias TableCell = AcmeTableCell
+
 public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
     public let key: String
     public let title: String
@@ -53,6 +69,9 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
     public let editable: Bool?
     /// False for a column that cannot be hidden through the table's `columnToggle`.
     public let hideable: Bool?
+    /// The app draws its cells, through the table's `renderCell`. The rows still give their text,
+    /// which the table filters and names a row by. The table does not edit such a cell.
+    public let custom: Bool
 
     public var id: String { key }
 
@@ -64,7 +83,8 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
         minWidth: CGFloat = 110,
         filterable: Bool? = nil,
         editable: Bool? = nil,
-        hideable: Bool? = nil
+        hideable: Bool? = nil,
+        custom: Bool = false
     ) {
         self.key = key
         self.title = title
@@ -74,6 +94,7 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
         self.filterable = filterable
         self.editable = editable
         self.hideable = hideable
+        self.custom = custom
     }
 }
 
@@ -92,6 +113,36 @@ public struct TableRow: Sendable, Equatable, Hashable, Identifiable {
 }
 
 public typealias AcmeTableRow = TableRow
+
+/// A row that a finger presses anywhere but on a control in it, which takes the touch before the
+/// row does. It is no button: one would hold the controls of its cells apart from VoiceOver.
+struct PressedRow<Content: View>: View {
+    let action: (() -> Void)?
+    @ViewBuilder let content: (_ pressed: Bool) -> Content
+
+    @State private var pressed = false
+
+    var body: some View {
+        if let action {
+            content(pressed)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: action)
+                // It never ends as a long press: it only tells of the finger that is down.
+                .onLongPressGesture(minimumDuration: .infinity, perform: {}) { pressed = $0 }
+        } else {
+            content(false)
+        }
+    }
+}
+
+extension View {
+    /// Makes a cell the button of its row for VoiceOver, which cannot press the row itself.
+    func pressesRow(_ action: @escaping () -> Void) -> some View {
+        accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+    }
+}
 
 /// The cell of a table that is open for editing, one at a time, and the text typed in it. Its
 /// text is handed over once, however many ways the field is left by.
@@ -126,6 +177,100 @@ struct TableCellEditor: Equatable {
     }
 }
 
+/// The orders the columns of a table go through, by key. A hidden one keeps its place, and the
+/// others change theirs among themselves.
+struct TableColumnOrder {
+    /// All columns in the order a person gave them, those it does not name after the rest.
+    let columns: [TableColumn]
+    let hidden: Set<String>
+
+    init(_ columns: [TableColumn], hidden: [String], order: [String]) {
+        let places = Dictionary(zip(order, order.indices), uniquingKeysWith: { $1 })
+        let place = { (index: Int) in places[columns[index].key] ?? order.count }
+        // Those of one place, which are the columns without one, stay as they were.
+        self.columns = columns.indices
+            .sorted { (place($0), $0) < (place($1), $1) }
+            .map { columns[$0] }
+        self.hidden = Set(hidden)
+    }
+
+    var visible: [TableColumn] { columns.filter { !hidden.contains($0.key) } }
+
+    /// The keys of all columns once the visible one at the place `from` has moved to `to`.
+    func moving(from: Int, to: Int) -> [String] {
+        var moved = visible.map(\.key)
+        moved.insert(moved.remove(at: from), at: to)
+        var next = moved.makeIterator()
+        return columns.map { hidden.contains($0.key) ? $0.key : next.next() ?? $0.key }
+    }
+
+    /// Where a header lies along its row, from the leading edge of what the table shows.
+    struct Span: Equatable {
+        var start: CGFloat
+        var size: CGFloat
+    }
+
+    /// Where the headers of these widths lie. `leading` is the width of the cells before them, and
+    /// `scrolled` how far the table is scrolled from its leading edge, where a `pinned` first
+    /// column stays.
+    static func spans(
+        of widths: [CGFloat], leading: CGFloat, scrolled: CGFloat, pinned: Bool
+    ) -> [Span] {
+        var next = leading
+        return widths.enumerated().map { index, size in
+            defer { next += size }
+            return Span(start: pinned && index == 0 ? next : next - scrolled, size: size)
+        }
+    }
+
+    /// The place a column has once its header is let go with the finger at `at`: after each of the
+    /// others whose middle the finger is past.
+    static func dropPlace(among headers: [Span], from: Int, at: CGFloat) -> Int {
+        headers.enumerated().filter { index, header in
+            index != from && at > header.start + header.size / 2
+        }.count
+    }
+}
+
+/// What a finger drags a column by. VoiceOver has it as a slider over the places of the columns.
+struct TableColumnGrip: View {
+    let label: String
+    let color: Color
+    /// The place of the column among the `count` that are shown, from 0.
+    let place: Int
+    let count: Int
+    let takes: (UIView, CGPoint) -> Bool
+    let onBegin: (UIView) -> Void
+    let onDrag: (PanRegion.Drag) -> Void
+    let onEnd: (_ moves: Bool) -> Void
+    let onStep: (_ to: Int) -> Void
+
+    @Environment(\.acmeTheme) private var theme
+
+    var body: some View {
+        AcmeIcon(.gripVertical, size: .xs, color: color)
+            // It starts where the padding before the text would.
+            .frame(width: theme.space.s8)
+            .frame(minHeight: theme.sizes.targetMin, maxHeight: .infinity)
+            .background(
+                PanRegion(
+                    direction: .any,
+                    takes: takes,
+                    onBegin: onBegin,
+                    onChange: onDrag,
+                    onEnd: { onEnd($0 != nil) }
+                )
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue("\(place + 1) / \(count)")
+            .accessibilityAdjustableAction { direction in
+                let to = direction == .increment ? place + 1 : place - 1
+                if (0..<count).contains(to) { onStep(to) }
+            }
+    }
+}
+
 /// What the body of a table lists: its rows, each group's under a header.
 private enum TableItem {
     case group(key: String, count: Int)
@@ -145,7 +290,7 @@ private enum TableItem {
 }
 
 /// Horizontally scrollable data table with sortable headers, selection, pagination,
-/// expandable rows, per-column filtering, column visibility toggle, row grouping,
+/// expandable rows, per-column filtering, column visibility toggle and order, row grouping,
 /// and inline cell editing.
 ///
 /// In a vertical `ScrollView` the table has the height of all its rows and scrolls with the page.
@@ -184,24 +329,50 @@ public struct AcmeTable: View {
     private let hiddenColumns: [String]?
     private let onHiddenColumnsChange: (([String]) -> Void)?
     private let columnsLabel: String?
+    private let reorderableColumns: Bool
+    private let columnOrder: [String]?
+    private let onColumnOrderChange: (([String]) -> Void)?
+    private let moveColumnLabel: String?
     private let groupBy: String?
     private let editable: Bool
     private let onCellEdit: ((AcmeTableCellEdit) -> Void)?
     private let editCellLabel: String?
+    private let onRowPress: ((String) -> Void)?
+    private let renderCell: (AcmeTableCell) -> AnyView
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    /// A column in the hand.
+    private struct HeldColumn {
+        /// The columns shown as it was taken, by key, and its place among them.
+        let columns: [String]
+        let from: Int
+        var to: Int
+        /// What the columns scroll in, and where the finger is in the window.
+        let strip: UIScrollView
+        var finger: CGPoint?
+    }
 
     @State private var internalExpandedRows: [String] = []
     @State private var internalFilters: [AcmeTableFilter] = []
     @State private var internalHiddenColumns: [String] = []
+    @State private var internalColumnOrder: [String] = []
+    @State private var heldColumn: HeldColumn?
+    @State private var columnScroller = EdgeScroller(axis: .horizontal)
+    /// The column whose grip VoiceOver moved it with, and stays on.
+    @AccessibilityFocusState private var focusedGrip: String?
     @State private var ownPage = 1
     @State private var showColumnPicker = false
     @State private var editor = TableCellEditor()
     @FocusState private var focusedCell: TableCellEditor.Cell?
     /// The width the table fills when it scrolls its rows itself, and nil when a page scrolls it.
     @State private var ownScrollWidth: CGFloat?
+
+    /// The width of the table, which its lines and fills go across where its columns end before it.
+    @State private var tableWidth: CGFloat = 0
 
     /// The widest cell of each column drawn so far, by the column's key.
     @State private var cellWidths: [String: CGFloat] = [:]
@@ -211,7 +382,19 @@ public struct AcmeTable: View {
     /// How many rows are drawn or left out together.
     private static let rowsPerChunk = 20
 
-    public init(
+    /// - Parameters:
+    ///   - reorderableColumns: Puts a grip in each header that a finger drags to move the column
+    ///     among the others.
+    ///   - columnOrder: The columns by key, in the order they are shown. One that it does not name
+    ///     comes after those it does. Without it the table keeps the order itself.
+    ///   - onColumnOrderChange: Gets the keys of all columns in their new order, once for each move.
+    ///   - moveColumnLabel: Names the grips, before the title of their column.
+    ///   - onRowPress: Makes each row one to press, and gets its id, unless the table edits every
+    ///     column.
+    ///   - renderCell: Draws the cells of each column that is `custom`. It may hold controls: a
+    ///     press on one does not press the row. Give it by its name: Swift takes a closure after
+    ///     the parentheses for the first of the table's events that is left out.
+    public init<Cell: View>(
         label: String,
         columns: [TableColumn],
         rows: [TableRow],
@@ -244,10 +427,16 @@ public struct AcmeTable: View {
         hiddenColumns: [String]? = nil,
         onHiddenColumnsChange: (([String]) -> Void)? = nil,
         columnsLabel: String? = nil,
+        reorderableColumns: Bool = false,
+        columnOrder: [String]? = nil,
+        onColumnOrderChange: (([String]) -> Void)? = nil,
+        moveColumnLabel: String? = nil,
         groupBy: String? = nil,
         editable: Bool = false,
         onCellEdit: ((AcmeTableCellEdit) -> Void)? = nil,
-        editCellLabel: String? = nil
+        editCellLabel: String? = nil,
+        onRowPress: ((String) -> Void)? = nil,
+        @ViewBuilder renderCell: @escaping (AcmeTableCell) -> Cell = { AcmeText($0.value) }
     ) {
         self.label = label
         self.columns = columns
@@ -281,10 +470,16 @@ public struct AcmeTable: View {
         self.hiddenColumns = hiddenColumns
         self.onHiddenColumnsChange = onHiddenColumnsChange
         self.columnsLabel = columnsLabel
+        self.reorderableColumns = reorderableColumns
+        self.columnOrder = columnOrder
+        self.onColumnOrderChange = onColumnOrderChange
+        self.moveColumnLabel = moveColumnLabel
         self.groupBy = groupBy
         self.editable = editable
         self.onCellEdit = onCellEdit
         self.editCellLabel = editCellLabel
+        self.onRowPress = onRowPress
+        self.renderCell = { AnyView(renderCell($0)) }
     }
 
     /// The selection after a press on the checkbox of a row.
@@ -364,12 +559,99 @@ public struct AcmeTable: View {
         onHiddenColumnsChange?(next)
     }
 
+    private var order: TableColumnOrder {
+        TableColumnOrder(
+            columns, hidden: hiddenColumns ?? internalHiddenColumns, order: columnOrder ?? internalColumnOrder)
+    }
+
+    private func moveColumn(from: Int, to: Int) {
+        let next = order.moving(from: from, to: to)
+        if columnOrder == nil { internalColumnOrder = next }
+        onColumnOrderChange?(next)
+    }
+
+    /// The width of the cells before the first column.
+    private var leadingWidth: CGFloat {
+        (expandable ? theme.sizes.targetMin : 0) + (selectable ? checkboxWidth : 0)
+    }
+
+    /// Where a point of the window is from the leading edge of what the table shows of its
+    /// columns, and how far those are scrolled from it.
+    private func place(of point: CGPoint, in strip: UIScrollView) -> (at: CGFloat, scrolled: CGFloat) {
+        let frame = strip.convert(strip.bounds, to: nil)
+        // UIKit counts from the left in any language.
+        return layoutDirection == .leftToRight
+            ? (point.x - frame.minX, strip.contentOffset.x)
+            : (frame.maxX - point.x, strip.contentSize.width - strip.bounds.width - strip.contentOffset.x)
+    }
+
+    private static func strip(around view: UIView) -> UIScrollView? {
+        var parent = view.superview
+        while let found = parent {
+            if let strip = found as? UIScrollView { return strip }
+            parent = found.superview
+        }
+        return nil
+    }
+
+    /// Whether a touch on a grip is not on the first column, which stays over those that scroll.
+    private func takes(_ grip: UIView, _ touch: CGPoint, of index: Int, among columns: [TableColumn]) -> Bool {
+        guard stickyFirstColumn, index > 0, let first = columns.first, let strip = Self.strip(around: grip)
+        else { return true }
+        return place(of: touch, in: strip).at > leadingWidth + width(of: first)
+    }
+
+    private func liftColumn(_ index: Int, of columns: [TableColumn], by grip: UIView) {
+        guard let strip = Self.strip(around: grip) else { return }
+        AcmeHaptics.impactLight()
+        heldColumn = HeldColumn(columns: columns.map(\.key), from: index, to: index, strip: strip)
+        // The scroller would look for a scroll view further out.
+        if strip.contentSize.width > strip.bounds.width {
+            columnScroller.begin(around: grip) { _ in followFinger() }
+        }
+    }
+
+    private func dragColumn(to drag: PanRegion.Drag) {
+        heldColumn?.finger = drag.location
+        followFinger()
+        columnScroller.move(to: drag)
+    }
+
+    private func followFinger() {
+        guard let held = heldColumn, let finger = held.finger else { return }
+        let widths = order.visible.map { width(of: $0) }
+        let (at, scrolled) = place(of: finger, in: held.strip)
+        let spans = TableColumnOrder.spans(
+            of: widths, leading: leadingWidth, scrolled: scrolled, pinned: stickyFirstColumn)
+        let to = TableColumnOrder.dropPlace(among: spans, from: held.from, at: at)
+        guard to != held.to else { return }
+        AcmeHaptics.selection()
+        heldColumn?.to = to
+    }
+
+    private func dropColumn(moves: Bool) {
+        columnScroller.end()
+        guard let held = heldColumn else { return }
+        heldColumn = nil
+        // The app may have changed the columns under the finger: the places it knows are of others.
+        guard moves, held.to != held.from, held.columns == order.visible.map(\.key) else { return }
+        moveColumn(from: held.from, to: held.to)
+    }
+
     static func hasFilter(_ column: TableColumn, filterable: Bool) -> Bool {
         column.filterable ?? filterable
     }
 
     static func canEdit(_ column: TableColumn, editable: Bool) -> Bool {
-        column.editable ?? editable
+        !column.custom && (column.editable ?? editable)
+    }
+
+    /// The column whose cells say to VoiceOver that their row can be pressed: the first the table
+    /// does not edit, and one of text before one the app draws, which may hold a control of its
+    /// own. Without such a column a row cannot be pressed.
+    static func pressColumn(_ columns: [TableColumn], editable: Bool) -> String? {
+        let free = columns.filter { !canEdit($0, editable: editable) }
+        return (free.first { !$0.custom } ?? free.first)?.key
     }
 
     /// The columns that `columnToggle` lists.
@@ -389,7 +671,7 @@ public struct AcmeTable: View {
         let activeFilters = filters ?? internalFilters
         let activeHidden = hiddenColumns ?? internalHiddenColumns
         let hiddenSet = Set(activeHidden)
-        let visibleColumns = columns.filter { !hiddenSet.contains($0.key) }
+        let visibleColumns = order.visible
         let hideableColumns = Self.hideable(columns)
         let hasFilterRow = visibleColumns.contains { Self.hasFilter($0, filterable: filterable) }
 
@@ -485,6 +767,7 @@ public struct AcmeTable: View {
                 showsIndicators: true
             ) {
                 VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(width: tableWidth, height: 0)
                     VStack(alignment: .leading, spacing: 0) {
                         cellRow(visibleColumns, background: c.tableHeaderBackground) {
                             if expandable {
@@ -508,7 +791,11 @@ public struct AcmeTable: View {
                                 .frame(width: checkboxWidth, alignment: .leading)
                             }
                         } cell: { column in
-                            columnHeader(column, colors: c)
+                            if reorderableColumns {
+                                movableHeader(column, among: visibleColumns, colors: c)
+                            } else {
+                                columnHeader(column, colors: c)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(c.tableHeaderBackground)
@@ -612,6 +899,7 @@ public struct AcmeTable: View {
             .onGeometryChange(for: CGFloat?.self) { proxy in
                 proxy.bounds(of: .scrollView(axis: .vertical)) == nil ? proxy.size.width : nil
             } action: { ownScrollWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tableWidth = $0 }
             .background(shape.fill(c.tableBackground))
             .clipShape(shape)
             .overlay(shape.strokeBorder(c.tableBorder, lineWidth: theme.border.widthThin))
@@ -787,54 +1075,64 @@ public struct AcmeTable: View {
         isSelected: Bool,
         colors c: ColorTokens
     ) -> some View {
+        let pressColumn = onRowPress == nil ? nil : Self.pressColumn(visibleColumns, editable: editable)
         VStack(alignment: .leading, spacing: 0) {
-            cellRow(visibleColumns, background: c.tableBackground) {
-                if expandable {
-                    if row.details != nil {
-                        SwiftUI.Button {
-                            toggleExpanded(rowId: row.id, current: activeExpanded)
-                        } label: {
-                            AcmeIcon(
-                                isExpanded ? .chevronDown : .chevronRight,
-                                size: .xs,
-                                color: c.tableHeaderText
+            PressedRow(action: pressColumn == nil ? nil : { onRowPress?(row.id) }) { pressed in
+                cellRow(visibleColumns, background: pressed ? c.tableHeaderBackground : c.tableBackground) {
+                    if expandable {
+                        if row.details != nil {
+                            SwiftUI.Button {
+                                toggleExpanded(rowId: row.id, current: activeExpanded)
+                            } label: {
+                                AcmeIcon(
+                                    isExpanded ? .chevronDown : .chevronRight,
+                                    size: .xs,
+                                    color: c.tableHeaderText
+                                )
+                                .frame(
+                                    width: theme.sizes.targetMin,
+                                    height: theme.sizes.targetMin
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(
+                                isExpanded
+                                    ? (collapseRowLabel ?? labels.collapseRow)
+                                    : (expandRowLabel ?? labels.expandRow)
                             )
-                            .frame(
-                                width: theme.sizes.targetMin,
-                                height: theme.sizes.targetMin
-                            )
-                            .contentShape(Rectangle())
+                        } else {
+                            Color.clear
+                                .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(
-                            isExpanded
-                                ? (collapseRowLabel ?? labels.collapseRow)
-                                : (expandRowLabel ?? labels.expandRow)
+                    }
+                    if selectable {
+                        AcmeCheckbox(
+                            "",
+                            checked: Binding(
+                                get: { isSelected },
+                                set: { _ in
+                                    onSelectedRowsChange?(Self.toggling(row.id, in: selectedRows))
+                                }
+                            )
                         )
+                        .accessibilityLabel(
+                            (selectRowLabel ?? labels.selectRow)
+                                .replacingOccurrences(of: "{row}", with: row.id)
+                        )
+                        .padding(.leading, theme.space.s3)
+                        .frame(width: checkboxWidth, alignment: .leading)
+                    }
+                } cell: { column in
+                    if column.key == pressColumn {
+                        dataCell(row: row, column: column, colors: c)
+                            .pressesRow { onRowPress?(row.id) }
                     } else {
-                        Color.clear
-                            .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
+                        dataCell(row: row, column: column, colors: c)
                     }
                 }
-                if selectable {
-                    AcmeCheckbox(
-                        "",
-                        checked: Binding(
-                            get: { isSelected },
-                            set: { _ in
-                                onSelectedRowsChange?(Self.toggling(row.id, in: selectedRows))
-                            }
-                        )
-                    )
-                    .accessibilityLabel(
-                        (selectRowLabel ?? labels.selectRow)
-                            .replacingOccurrences(of: "{row}", with: row.id)
-                    )
-                    .padding(.leading, theme.space.s3)
-                    .frame(width: checkboxWidth, alignment: .leading)
-                }
-            } cell: { column in
-                dataCell(row: row, column: column, colors: c)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(pressed ? c.tableHeaderBackground : .clear)
             }
 
             if isExpanded, let details = row.details {
@@ -909,6 +1207,13 @@ public struct AcmeTable: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(editCellLabel ?? labels.editCell): \(column.title)")
             .accessibilityValue(text)
+        } else if column.custom {
+            inColumn(
+                column,
+                renderCell(AcmeTableCell(rowId: row.id, column: column.key, value: text))
+                    .padding(.horizontal, theme.space.s3)
+                    .padding(.vertical, theme.space.s2)
+            )
         } else {
             inColumn(column, cellText(text, column: column, colors: c))
         }
@@ -930,11 +1235,6 @@ public struct AcmeTable: View {
     private func columnHeader(_ column: TableColumn, colors c: ColorTokens) -> some View {
         let isSorted = sort?.column == column.key
         let direction = isSorted ? sort?.direction : nil
-        let sortValue: String = switch direction {
-        case .ascending: ascendingLabel ?? labels.sortedAscending
-        case .descending: descendingLabel ?? labels.sortedDescending
-        case nil: ""
-        }
 
         Group {
             if column.sortable && onSortChange != nil {
@@ -946,7 +1246,7 @@ public struct AcmeTable: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(column.title)
-                .accessibilityValue(sortValue)
+                .accessibilityValue(sortValue(direction))
                 .accessibilityAddTraits(.isHeader)
             } else {
                 inColumn(column, headerCell(column: column, direction: direction, colors: c))
@@ -955,17 +1255,98 @@ public struct AcmeTable: View {
         }
     }
 
+    /// A header with a grip, in the place of the padding before its title.
+    private func movableHeader(
+        _ column: TableColumn, among columns: [TableColumn], colors c: ColorTokens
+    ) -> some View {
+        let index = columns.firstIndex(of: column) ?? 0
+        let held = heldColumn.flatMap { $0.columns == columns.map(\.key) ? $0 : nil }
+        let isHeld = held?.from == index
+        let side: Alignment? = held.flatMap { held in
+            held.to == index && held.to != held.from ? (held.to < held.from ? .leading : .trailing) : nil
+        }
+        let color = isHeld ? c.tableHeaderTextHover : c.tableHeaderText
+        let sorts = column.sortable && onSortChange != nil
+        let direction = sort?.column == column.key ? sort?.direction : nil
+        let title = headerCell(column: column, direction: direction, colors: c, color: color, besideGrip: true)
+
+        // Measured by what does not fill the column, so that all of the header around the title of
+        // a sortable one can be pressed.
+        return inColumn(
+            column,
+            HStack(spacing: 0) {
+                Color.clear.frame(width: theme.space.s8, height: 1)
+                title
+            }
+            .hidden()
+        )
+        .overlay {
+            HStack(spacing: 0) {
+                if column.numeric { Spacer(minLength: 0) }
+                TableColumnGrip(
+                    label: "\(moveColumnLabel ?? labels.moveColumn): \(column.title)",
+                    color: color,
+                    place: index,
+                    count: columns.count,
+                    takes: { takes($0, $1, of: index, among: columns) },
+                    onBegin: { liftColumn(index, of: columns, by: $0) },
+                    onDrag: dragColumn,
+                    onEnd: { dropColumn(moves: $0) },
+                    onStep: { to in
+                        AcmeHaptics.selection()
+                        moveColumn(from: index, to: to)
+                        // One that moved to or from the edge where the first column stays is
+                        // another element there.
+                        DispatchQueue.main.async { focusedGrip = column.key }
+                    }
+                )
+                .accessibilityFocused($focusedGrip, equals: column.key)
+                if sorts {
+                    SwiftUI.Button {
+                        toggleSort(for: column)
+                    } label: {
+                        title
+                            .frame(maxWidth: column.numeric ? nil : .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(column.title)
+                    .accessibilityValue(sortValue(direction))
+                    .accessibilityAddTraits(.isHeader)
+                } else {
+                    title.accessibilityAddTraits(.isHeader)
+                    if !column.numeric { Spacer(minLength: 0) }
+                }
+            }
+        }
+        .background(isHeld ? c.tableBackground : .clear)
+        .overlay(alignment: side ?? .leading) {
+            // Where the column goes once it is let go.
+            if side != nil { c.borderFocus.frame(width: theme.border.widthThick).allowsHitTesting(false) }
+        }
+    }
+
+    private func sortValue(_ direction: SortDirection?) -> String {
+        switch direction {
+        case .ascending: ascendingLabel ?? labels.sortedAscending
+        case .descending: descendingLabel ?? labels.sortedDescending
+        case nil: ""
+        }
+    }
+
     private func headerCell(
         column: TableColumn,
         direction: SortDirection?,
-        colors c: ColorTokens
+        colors c: ColorTokens,
+        color: Color? = nil,
+        besideGrip: Bool = false
     ) -> some View {
         HStack(spacing: theme.space.s1) {
             AcmeText.styled(
                 column.title,
                 variant: .label,
                 tone: .inherit,
-                color: c.tableHeaderText,
+                color: color ?? c.tableHeaderText,
                 lineLimit: 1
             )
             if column.sortable {
@@ -974,10 +1355,11 @@ public struct AcmeTable: View {
                 case .descending: .arrowDown
                 case nil: .arrowUpDown
                 }
-                AcmeIcon(icon, size: .xs, color: c.tableHeaderText)
+                AcmeIcon(icon, size: .xs, color: color ?? c.tableHeaderText)
             }
         }
-        .padding(.horizontal, theme.space.s3)
+        .padding(.leading, besideGrip ? 0 : theme.space.s3)
+        .padding(.trailing, theme.space.s3)
         .padding(.vertical, theme.space.s2_5)
         .frame(minHeight: theme.sizes.targetMin)
     }

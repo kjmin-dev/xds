@@ -85,6 +85,37 @@ class TextWidths {
   }
 }
 
+/// Where a header lies along its row, from the leading edge of what the table shows.
+typedef HeaderSpan = ({double start, double size});
+
+/// Where the headers of these [widths] lie. [leading] is the width of the cells before them, and
+/// [scrolled] how far the table is scrolled from its leading edge, where a [pinned] first column
+/// stays.
+List<HeaderSpan> headerSpans(
+  List<double> widths, {
+  required double leading,
+  required double scrolled,
+  required bool pinned,
+}) {
+  var next = leading;
+  return [
+    for (final (index, size) in widths.indexed)
+      (
+        start: (next += size) - size - (pinned && index == 0 ? 0 : scrolled),
+        size: size,
+      ),
+  ];
+}
+
+/// The place a column has once its header is let go with the finger or the pointer at [at]: after
+/// each of the others whose middle it is past.
+int tableDropPlace(List<HeaderSpan> headers, int from, double at) => headers
+    .indexed
+    .where(
+      (entry) => entry.$1 != from && at > entry.$2.start + entry.$2.size / 2,
+    )
+    .length;
+
 /// How wide each column is in [available]: its share by [weights], but never less than its least
 /// width in [least]. What a column takes beyond its share comes off the others'. Where even the
 /// least widths do not fit, the columns are as wide as those, and wider together than
@@ -119,7 +150,7 @@ List<double> columnWidths(
 
 /// The cells of a row in two parts: [lead], the first column with what comes before it, and
 /// [rest]. Where they are wider than the row, [offset] moves them sideways, and [stuck] keeps
-/// [lead] in place over [rest] as they move.
+/// [lead] in place over [rest] as they move. With [level] both are as high as the row.
 class TableRowParts extends MultiChildRenderObjectWidget {
   TableRowParts({
     super.key,
@@ -128,6 +159,7 @@ class TableRowParts extends MultiChildRenderObjectWidget {
     required this.offset,
     required this.stuck,
     required this.background,
+    this.level = false,
     required Widget lead,
     required Widget rest,
   }) : super(children: [lead, rest]);
@@ -140,6 +172,7 @@ class TableRowParts extends MultiChildRenderObjectWidget {
 
   /// What a stuck [lead] covers the other cells with.
   final Color background;
+  final bool level;
 
   @override
   RenderTableRowParts createRenderObject(BuildContext context) =>
@@ -149,6 +182,7 @@ class TableRowParts extends MultiChildRenderObjectWidget {
         offset: offset,
         stuck: stuck,
         background: background,
+        level: level,
         textDirection: Directionality.of(context),
       );
 
@@ -163,6 +197,7 @@ class TableRowParts extends MultiChildRenderObjectWidget {
       ..offset = offset
       ..stuck = stuck
       ..background = background
+      ..level = level
       ..textDirection = Directionality.of(context);
   }
 }
@@ -179,6 +214,7 @@ class RenderTableRowParts extends RenderBox
     required this._offset,
     required this._stuck,
     required this._background,
+    required this._level,
     required this._textDirection,
   });
 
@@ -219,6 +255,13 @@ class RenderTableRowParts extends RenderBox
     markNeedsPaint();
   }
 
+  bool _level;
+  set level(bool value) {
+    if (_level == value) return;
+    _level = value;
+    markNeedsLayout();
+  }
+
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
@@ -253,14 +296,23 @@ class RenderTableRowParts extends RenderBox
     if (child.parentData is! _PartData) child.parentData = _PartData();
   }
 
+  /// How high both parts are, where each is not as high as its own cells.
+  double? get _height => _level
+      ? math.max(
+          _lead.getMaxIntrinsicHeight(_leadWidth),
+          _rest.getMaxIntrinsicHeight(_restWidth),
+        )
+      : null;
+
   @override
   void performLayout() {
+    final height = _height;
     _lead.layout(
-      BoxConstraints.tightFor(width: _leadWidth),
+      BoxConstraints.tightFor(width: _leadWidth, height: height),
       parentUsesSize: true,
     );
     _rest.layout(
-      BoxConstraints.tightFor(width: _restWidth),
+      BoxConstraints.tightFor(width: _restWidth, height: height),
       parentUsesSize: true,
     );
     size = constraints.constrain(
@@ -279,10 +331,15 @@ class RenderTableRowParts extends RenderBox
       constraints.hasBoundedWidth
           ? constraints.maxWidth
           : _leadWidth + _restWidth,
-      math.max(
-        _lead.getDryLayout(BoxConstraints.tightFor(width: _leadWidth)).height,
-        _rest.getDryLayout(BoxConstraints.tightFor(width: _restWidth)).height,
-      ),
+      _height ??
+          math.max(
+            _lead
+                .getDryLayout(BoxConstraints.tightFor(width: _leadWidth))
+                .height,
+            _rest
+                .getDryLayout(BoxConstraints.tightFor(width: _restWidth))
+                .height,
+          ),
     ),
   );
 

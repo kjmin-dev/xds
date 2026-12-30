@@ -14,8 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 
 private fun parseDateOrNull(raw: String?): LocalDate? =
@@ -42,6 +44,25 @@ internal fun dateTimeOf(day: LocalDate?, time: String?, today: LocalDate, min: S
     }
 }
 
+/**
+ * The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the first
+ * after it that can be chosen. Null where there is none within a year, or up to `max`.
+ */
+internal fun firstDayToChoose(
+    today: LocalDate,
+    min: String?,
+    max: String?,
+    isDateUnavailable: ((LocalDate) -> Boolean)?,
+): LocalDate? {
+    val last = parseDateOrNull(max?.substringBefore('T'))
+    val from = clamp(today, parseDateOrNull(min?.substringBefore('T')), last)
+    if (isDateUnavailable?.invoke(from) != true) return today
+    return (1..366).asSequence()
+        .map { from.plus(it, DateTimeUnit.DAY) }
+        .takeWhile { last == null || it <= last }
+        .firstOrNull { !isDateUnavailable(it) }
+}
+
 /** The first and the last time offered on `day`: a bound's own, on the bound's day only. */
 internal fun timesOn(day: LocalDate?, min: String?, max: String?): Pair<String?, String?> {
     fun on(bound: String?) = bound?.takeIf { day != null && it.startsWith("${day}T") }?.substringAfter('T')
@@ -59,6 +80,8 @@ enum class DateTimePickerSize { Sm, Md }
  * @param min The first moment that can be chosen, as `YYYY-MM-DDTHH:mm`. Its time limits the times of its own day only.
  * @param max The last moment that can be chosen, in the same way.
  * @param step Minutes from one time offered to the next.
+ * @param isDateUnavailable Whether a day cannot be chosen, though it is between `min` and `max`. A
+ *   time chosen first is then of the first day from today on that can be.
  * @param use24Hour Writes the times on a 24-hour clock, whatever the platform's locale does.
  * @param clearable Shows a control in the field of the day that takes the day and the time away,
  *   while there is a day.
@@ -82,6 +105,7 @@ fun DateTimePicker(
     size: DateTimePickerSize = LocalComponentDefaults.current.dateTimePicker.size ?: DateTimePickerSize.Md,
     onValueChange: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
 ) {
@@ -96,7 +120,8 @@ fun DateTimePicker(
 
     fun update(nextDay: LocalDate?, nextTime: String?) {
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        val next = dateTimeOf(nextDay, nextTime, today, min, max)
+        val on = nextDay ?: firstDayToChoose(today, min, max, isDateUnavailable) ?: return
+        val next = dateTimeOf(on, nextTime, today, min, max)
         if (value == null) uncontrolled = next
         onValueChange?.invoke(next)
     }
@@ -122,6 +147,7 @@ fun DateTimePicker(
                 placeholder = placeholder ?: labels.choose,
                 enabled = enabled,
                 modifier = Modifier.weight(1.3f),
+                isDateUnavailable = isDateUnavailable,
                 clearable = clearable,
                 onClear = {
                     // Also while the app keeps the value: one that clears it to `null` leaves it to

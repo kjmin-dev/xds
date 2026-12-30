@@ -335,10 +335,13 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("button.ghost.text", ["field.background"], TEXT),
   ],
   "file-upload": [
+    // The files' own rows, which stand on a field's surface on touch and stay readable while the
+    // field is disabled.
+    ...on("status.success", ["field.background", "background.disabled", ...SURFACES], PART),
     ...["text.primary", "text.secondary", "button.ghost.text"].flatMap((text) =>
       on(text, ["field.background", ...SURFACES, "accent.subtle"], TEXT),
     ),
-    ...on("status.danger", SURFACES, TEXT),
+    ...on("status.danger", ["field.background", "background.disabled", ...SURFACES], TEXT),
     ...on(
       "button.secondary.text",
       [
@@ -550,11 +553,15 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("tab-bar.text-selected", ["tab-bar.background"], TEXT),
   ],
   table: [
-    ...on("table.text", ["table.background"], TEXT),
+    // On the second a row that is selected or pressed.
+    ...on("table.text", ["table.background", "table.header-background"], TEXT),
     // The cell of an empty table.
     ...on("text.secondary", ["table.background"], TEXT),
     ...on("table.header-text", ["table.header-background"], TEXT),
-    ...on("table.header-text-hover", ["table.header-background"], TEXT),
+    // On the second the header of a column that is being moved.
+    ...on("table.header-text-hover", ["table.header-background", "table.background"], TEXT),
+    // The line where that column goes.
+    ...on("border.focus", ["table.header-background"], PART),
   ],
   tabs: [
     ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
@@ -577,6 +584,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   toast: [
     ...on("toast.text", ["toast.background"], TEXT),
     ...on("toast.action", ["toast.background"], TEXT),
+    ...STATUSES.flatMap((tone) => on(`toast.${tone}`, ["toast.background"], PART)),
   ],
   "toggle-group": [
     ...on(

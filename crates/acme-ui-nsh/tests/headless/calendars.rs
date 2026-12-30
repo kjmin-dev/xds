@@ -503,3 +503,137 @@ fn at_text(app: &Headless, text: &str) -> Bounds<Points> {
     let layout = app.screen().layout(&format!("text:{text}"));
     layout.expect("one view").expect("laid out").bounds
 }
+
+#[test]
+fn a_day_that_is_unavailable_is_chosen_by_neither_a_press_nor_a_key() {
+    // behavior: Calendar.keepsUnavailableDays
+    // behavior: DatePicker.keepsUnavailableDays
+    let _guard = serial();
+    let booked = |date: NaiveDate| date == day(2026, 6, 16);
+    let (chosen, on_change) = recorder::<NaiveDate>();
+    let mut app = mount(move || {
+        Calendar::new("Release date")
+            .value(Some(day(2026, 6, 15)))
+            .is_date_unavailable(booked)
+            .on_change(on_change.clone())
+            .into_element()
+    });
+    let enabled = |app: &Headless| {
+        ["15", "16", "17"].map(|day| {
+            let enabled = app.screen().enabled(&format!("text:{day}"));
+            enabled.expect("the calendar shows the day")
+        })
+    };
+    assert_eq!(enabled(&app), [true, false, true]);
+    // Which the driver may say, too.
+    drop(app.press("text:16"));
+    assert_eq!(recorded(&chosen), None);
+    for _ in 0..3 {
+        app.press_key("tab").expect("into the days");
+    }
+    // The keys pass over it.
+    assert_eq!(led_to(&mut app, &chosen, &["right"]), day(2026, 6, 17));
+
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let (chosen, on_change) = recorder::<Option<NaiveDate>>();
+        let mut app = mount_on(device, move || {
+            DatePicker::new()
+                .label("Due")
+                .value(Some(day(2026, 6, 15)))
+                .is_date_unavailable(booked)
+                .on_change(on_change.clone())
+                .into_element()
+        });
+        app.press("role:button[Due]").expect("open it");
+        app.wait_for("text:17").expect("its calendar");
+        assert_eq!(enabled(&app), [true, false, true], "{device:?}");
+        drop(app.press("text:16"));
+        assert_eq!(recorded(&chosen), None, "{device:?}");
+        app.press("text:17").expect("choose the day after");
+        assert_eq!(recorded(&chosen), Some(Some(day(2026, 6, 17))));
+    }
+}
+
+#[test]
+fn no_range_holds_a_day_that_is_unavailable() {
+    // behavior: DateRangePicker.keepsUnavailableDays
+    let _guard = serial();
+    let booked = |date: NaiveDate| date == day(2026, 6, 18);
+    for device in [Device::Desktop, PHONES[0], PHONES[1]] {
+        let (chosen, on_change) = recorder::<Option<DateRange>>();
+        let mut app = mount_on(device, move || {
+            DateRangePicker::new()
+                .label("Stay")
+                .value(Some(DateRange {
+                    start: day(2026, 6, 2),
+                    end: day(2026, 6, 4),
+                }))
+                .min(day(2026, 6, 1))
+                .max(day(2026, 6, 30))
+                .is_date_unavailable(booked)
+                .on_change(on_change.clone())
+                .into_element()
+        });
+        let enabled = |app: &Headless, days: &[&str]| {
+            days.iter()
+                .map(|day| {
+                    let enabled = app.screen().enabled(&format!("text:{day}"));
+                    enabled.expect("the calendar shows the day")
+                })
+                .collect::<Vec<_>>()
+        };
+        app.press("role:button >> nth=0").expect("open it");
+        app.wait_for("text:16").expect("its days");
+        assert_eq!(enabled(&app, &["17", "18", "19"]), [true, false, true]);
+        // After its end, so that the start is alone.
+        app.press("text:16").expect("choose the start");
+        if matches!(device, Device::Desktop) {
+            app.press("role:button >> nth=1").expect("open the end's");
+            app.wait_for("text:17").expect("its days");
+        }
+        assert_eq!(
+            enabled(&app, &["17", "18", "19", "30"]),
+            [true, false, false, false],
+            "{device:?}"
+        );
+        app.press("text:17").expect("choose the end");
+        assert_eq!(
+            recorded(&chosen),
+            Some(Some(DateRange {
+                start: day(2026, 6, 16),
+                end: day(2026, 6, 17),
+            })),
+            "{device:?}"
+        );
+    }
+}
+
+#[test]
+fn a_time_chosen_before_a_day_is_of_the_first_day_that_can_be_chosen() {
+    // behavior: DateTimePicker.keepsUnavailableDays
+    let _guard = serial();
+    let today = chrono::Local::now().date_naive();
+    let last = today + chrono::Days::new(1);
+    let picked = |max: Option<String>| {
+        let (value, on_change) = recorder::<SharedString>();
+        let mut app = mount(move || {
+            let mut picker = DateTimePicker::new()
+                .label("Slot")
+                .use24_hour(true)
+                .is_date_unavailable(move |day| day <= last)
+                .on_value_change(on_change.clone());
+            if let Some(max) = max.clone() {
+                picker = picker.max(max);
+            }
+            picker.into_element()
+        });
+        app.press("role:button[Slot time]").expect("open the times");
+        app.wait_for("text:01:30").expect("half an hour apart");
+        app.press("text:01:30").expect("choose a time");
+        recorded(&value).map(|value| value.to_string())
+    };
+    let first = today + chrono::Days::new(2);
+    assert_eq!(picked(None), Some(format!("{first}T01:30")));
+    // There is none up to the last day there is.
+    assert_eq!(picked(Some(format!("{last}T23:00"))), None);
+}

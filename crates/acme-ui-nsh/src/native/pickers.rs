@@ -179,6 +179,8 @@ pub struct DatePickerProps {
     pub min: Prop<Option<Day>>,
     /// The last day that can be chosen.
     pub max: Prop<Option<Day>>,
+    /// The days between `min` and `max` that cannot be chosen.
+    pub unavailable_dates: Prop<Option<Vec<Day>>>,
     /// What shows in its place while it is empty.
     pub placeholder: Prop<Option<SharedString>>,
     /// A line of help under it.
@@ -221,6 +223,9 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         }
         if let Some(value) = props.max.get() {
             it = it.max(value.0);
+        }
+        if let Some(days) = props.unavailable_dates.get() {
+            it = it.is_date_unavailable(move |day| days.contains(&Day(day)));
         }
         if let Some(value) = props.placeholder.get() {
             it = it.placeholder(value);
@@ -267,6 +272,8 @@ pub struct DateRangePickerProps {
     pub min: Prop<Option<Day>>,
     /// The last day that can be chosen.
     pub max: Prop<Option<Day>>,
+    /// The days between `min` and `max` that cannot be chosen.
+    pub unavailable_dates: Prop<Option<Vec<Day>>>,
     /// The fewest days a range has.
     pub min_length: Prop<Option<u32>>,
     /// The most days a range has.
@@ -322,6 +329,9 @@ pub fn DateRangePicker(
         }
         if let Some(value) = props.max.get() {
             it = it.max(value.0);
+        }
+        if let Some(days) = props.unavailable_dates.get() {
+            it = it.is_date_unavailable(move |day| days.contains(&Day(day)));
         }
         if let Some(value) = props.min_length.get() {
             it = it.min_length(value);
@@ -385,6 +395,8 @@ pub struct DateTimePickerProps {
     pub min: Prop<Option<SharedString>>,
     /// The latest that can be chosen.
     pub max: Prop<Option<SharedString>>,
+    /// The days between `min` and `max` that cannot be chosen.
+    pub unavailable_dates: Prop<Option<Vec<Day>>>,
     /// The minutes between two times that can be chosen.
     pub step: Prop<Option<u32>>,
     /// It writes the hours from 0 to 23.
@@ -435,6 +447,9 @@ pub fn DateTimePicker(
         }
         if let Some(value) = props.max.get() {
             it = it.max(value);
+        }
+        if let Some(days) = props.unavailable_dates.get() {
+            it = it.is_date_unavailable(move |day| days.contains(&Day(day)));
         }
         if let Some(value) = props.step.get() {
             it = it.step(value);
@@ -662,6 +677,8 @@ pub struct CalendarProps {
     pub min: Prop<Option<Day>>,
     /// Latest selectable day (`YYYY-MM-DD`).
     pub max: Prop<Option<Day>>,
+    /// The days between `min` and `max` that cannot be chosen.
+    pub unavailable_dates: Prop<Option<Vec<Day>>>,
     /// Disables all interaction on the calendar.
     pub disabled: Prop<Option<bool>>,
     /// Accessible label for the previous month button.
@@ -690,6 +707,9 @@ pub fn Calendar(props: CalendarProps, cx: Scope<CalendarEvent>) -> impl IntoElem
         }
         if let Some(value) = props.max.get() {
             it = it.max(value.0);
+        }
+        if let Some(days) = props.unavailable_dates.get() {
+            it = it.is_date_unavailable(move |day| days.contains(&Day(day)));
         }
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);

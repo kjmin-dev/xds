@@ -150,18 +150,28 @@ final class DateRangePickerTests: XCTestCase {
     private struct Days: View {
         let minLength: Int?
         let maxLength: Int?
+        let isDateUnavailable: ((CalendarDate) -> Bool)?
         let onChange: (CalendarDateRange) -> Void
         @State private var draft = DateRangeDraft()
 
         var body: some View {
+            let unavailable = isDateUnavailable.map {
+                UnavailableDays(after: draft, isUnavailable: $0)
+            }
             AcmeTheme {
                 PickerMonthGrid(
                     year: 2026, month: 12, today: .today,
                     rangeStart: draft.start, rangeEnd: draft.end,
                     minDate: nil, maxDate: nil, showMonthTitle: false,
-                    refuses: { draft.refuses($0, minLength: minLength, maxLength: maxLength) }
+                    refuses: {
+                        draft.refuses(
+                            $0, minLength: minLength, maxLength: maxLength,
+                            unavailable: unavailable)
+                    }
                 ) {
-                    draft.press($0, minLength: minLength, maxLength: maxLength).map(onChange)
+                    draft.press(
+                        $0, minLength: minLength, maxLength: maxLength, unavailable: unavailable
+                    ).map(onChange)
                 }
             }
             .environment(\.locale, Locale(identifier: "en_US"))
@@ -172,11 +182,16 @@ final class DateRangePickerTests: XCTestCase {
         var ranges: [CalendarDateRange] = []
     }
 
-    private func days(minLength: Int? = nil, maxLength: Int? = nil) -> (HostedView, Chosen) {
+    private func days(
+        minLength: Int? = nil, maxLength: Int? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil
+    ) -> (HostedView, Chosen) {
         let chosen = Chosen()
         return (
             HostedView(
-                Days(minLength: minLength, maxLength: maxLength) { chosen.ranges.append($0) }),
+                Days(
+                    minLength: minLength, maxLength: maxLength, isDateUnavailable: isDateUnavailable
+                ) { chosen.ranges.append($0) }),
             chosen
         )
     }
@@ -217,6 +232,29 @@ final class DateRangePickerTests: XCTestCase {
         XCTAssertEqual(stay.ranges, [])
         try hosted.press("Dec 12, 2026")
         XCTAssertEqual(stay.ranges, [range(9, 12)])
+    }
+
+    // behavior: DateRangePicker.keepsUnavailableDays
+    func testNoRangeHoldsADayThatIsUnavailable() throws {
+        let (hosted, stay) = days(isDateUnavailable: { $0.day == 18 })
+        XCTAssertEqual(try refused(hosted, 1...31), [18])
+        try hosted.press("Dec 16, 2026")
+        XCTAssertEqual(try refused(hosted, 1...31), Array(18...31))
+        try hosted.press("Dec 17, 2026")
+        XCTAssertEqual(stay.ranges, [range(16, 17)])
+
+        var draft = DateRangeDraft()
+        XCTAssertNil(draft.press(date(2026, 12, 20), minLength: nil, maxLength: nil))
+        var asked: [Int] = []
+        let booked = UnavailableDays(after: draft) {
+            asked.append($0.day)
+            return $0 == self.date(2027, 1, 2)
+        }
+        // Across the end of the year, and asked for once however many days ask what lies before.
+        XCTAssertFalse(booked.lieBefore(date(2027, 1, 1)))
+        XCTAssertTrue(booked.lieBefore(date(2027, 1, 2)))
+        XCTAssertTrue(booked.lieBefore(date(2027, 3, 1)))
+        XCTAssertEqual(asked, Array(21...31) + [1, 2])
     }
 
     func testBoundsTheWrongWayRoundStillShowAMonth() {

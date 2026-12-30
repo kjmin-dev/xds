@@ -21,10 +21,12 @@
     createCalendarFocus,
     DATE_PICKER_NAV_CLASS,
     datePickerLocale,
+    datePickerMachine,
     datePickerMachineProps,
     rootAttributes,
     rootPart,
     showCalendarValue,
+    dayCell,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
@@ -39,7 +41,7 @@
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
   const direction = createDirection();
-  const service = useMachine(datePicker.machine, () => ({
+  const service = useMachine(datePickerMachine, () => ({
     ...datePickerMachineProps(props, {
       id,
       locale,
@@ -56,11 +58,6 @@
   let root = $state<HTMLDivElement>();
   const focus = createCalendarFocus();
   $effect(() => (root ? focus.follow(root) : undefined));
-  const value = $derived(props.value);
-  $effect(() => {
-    void value;
-    untrack(() => showCalendarValue(api, props));
-  });
   // Derived, so that the effect runs only when the focused day or the month changes, not on every
   // change of the machine.
   const focused = $derived(api.focusedValue.toString());
@@ -69,6 +66,13 @@
     void focused;
     void month;
     untrack(() => focus.keep(root));
+  });
+  // After the effect above, which would otherwise see the day this one moves to before the page
+  // shows it, and not run again once it does.
+  const value = $derived(props.value);
+  $effect(() => {
+    void value;
+    untrack(() => showCalendarValue(api, props));
   });
 </script>
 
@@ -120,9 +124,9 @@
       {#each api.weeks as week (week[0]?.toString())}
         <tr {...api.getTableRowProps({ view: "day" })}>
           {#each week as date (date.toString())}
-            <td {...api.getDayTableCellProps({ value: date })} class="acme-date-picker__cell">
+            <td {...api.getDayTableCellProps(dayCell(date, props))} class="acme-date-picker__cell">
               <button
-                {...api.getDayTableCellTriggerProps({ value: date })}
+                {...api.getDayTableCellTriggerProps(dayCell(date, props))}
                 type="button"
                 class={CALENDAR_PARTS.day}
               >

@@ -28,6 +28,7 @@ import {
   rootPart,
   trackPointerFocus,
   createQueryTeller,
+  dialogMachine,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -132,7 +133,7 @@ watch(
   { flush: "sync" },
 );
 const service = useMachine(
-  dialog.machine,
+  dialogMachine,
   computed(() => ({
     id,
     ...commandPaletteOptions({

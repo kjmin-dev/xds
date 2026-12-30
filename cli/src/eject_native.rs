@@ -434,8 +434,8 @@ fn extract_template_source(channel: NativeChannel, template_path: &str) -> Resul
 
 /// Internal `SwiftUI` support files copied alongside ejected components that reference them.
 /// Files holding `@Entry` `EnvironmentValues` (`OverlayHost.swift`, `FeedArrival.swift`,
-/// `Glass.swift`) are never copied because duplicating `@Entry` creates a distinct key from the
-/// library's; their APIs are public in `XdsUI`.
+/// `Glass.swift`, `ShellSlot.swift`) are never copied because duplicating `@Entry` creates a
+/// distinct key from the library's; their APIs are public in `XdsUI`.
 const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
     (
         "XdsActionButtonStyle",
@@ -507,6 +507,11 @@ const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
         "swift/ui/Sources/AcmeUI/Internal/PanRegion.swift",
         "PanRegion.swift",
     ),
+    (
+        "EdgeScroller",
+        "swift/ui/Sources/AcmeUI/Internal/EdgeScroller.swift",
+        "EdgeScroller.swift",
+    ),
 ];
 
 /// Swift types that stay in `XdsUI`: option enums referenced by `XdsComponentDefaults` and shared
@@ -545,6 +550,7 @@ const SWIFT_STRIP_TYPES: &[&str] = &[
     "TextTone",
     "TextVariant",
     "ThumbnailRatio",
+    "ToastTone",
     "TourTargetAnchor",
     "TourTargets",
     "XdsAgentApprovalTone",
@@ -1419,8 +1425,10 @@ const COMPOSE_STRIP_TYPES: &[&str] = &[
     "TextVariant",
     "ThumbnailRatio",
     "ToastAction",
+    "ToastTone",
     "TrackerSize",
     "UploadFile",
+    "UploadStatus",
 ];
 
 fn render_compose(
@@ -1591,6 +1599,7 @@ const GPUI_STRIP_TYPES: &[&str] = &[
     "TextTone",
     "TextVariant",
     "ThumbnailRatio",
+    "ToastTone",
     "TrackerSize",
 ];
 
@@ -2207,6 +2216,30 @@ mod tests {
         }
     }
 
+    /// An inherited widget is found by its type, and that of a copy is another type than the
+    /// library's: what the copy puts around it, the library's widgets do not find, nor the other way
+    /// round. It compiles, and a press in a menu closes the popover it is in.
+    #[test]
+    fn a_flutter_copy_brings_no_inherited_widget_of_its_own() {
+        // Only a preview and the library's own tests put these around anything.
+        const FOR_TESTS: [&str; 2] = ["GlassPreviewOverride", "GlassTestSettings"];
+        let mut own = BTreeSet::new();
+        for (ejected, copies) in &*FLUTTER_COPIES {
+            for (file, text) in copies.component_files.iter().chain(&copies.support_files) {
+                for line in text.lines() {
+                    if let Some((declaration, _)) = line.split_once(" extends Inherited")
+                        && let Some(name) = declaration.strip_prefix("class ")
+                        && !name.starts_with('_')
+                        && !FOR_TESTS.contains(&name)
+                    {
+                        own.insert(format!("{ejected}: {file} declares {name}"));
+                    }
+                }
+            }
+        }
+        assert_eq!(own, BTreeSet::new());
+    }
+
     #[test]
     fn gpui_copies_leave_no_crate_or_tokens_imports_and_strip_defaults_types() {
         let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");
@@ -2352,6 +2385,132 @@ mod tests {
         assert_eq!(used, Vec::<(String, String)>::new());
     }
 
+    /// What of the shell slot is wrong in the copies of an `AppShell` and of a `Sidebar`.
+    ///
+    /// The two fit each other through it: the shell says that it is its drawer, and the sidebar
+    /// that it is collapsed. An app may eject one and take the other from the library, so both
+    /// have to use the library's. A copy with a slot of its own compiles, and hears nothing.
+    ///
+    /// `slot` are the names the library declares, of which both use the first, and `declared` the
+    /// names a file does.
+    fn faults_of_the_shell_slot(
+        channel: NativeChannel,
+        library: &str,
+        slot: &[&str],
+        declared: impl Fn(&str) -> BTreeSet<String>,
+    ) -> Vec<String> {
+        let has_slot = |text: &str| declared(text).iter().any(|name| slot.contains(&&**name));
+        let catalog = NativeCatalog::load(channel).expect("the catalog");
+        let mut faults = Vec::new();
+
+        let homes: Vec<&String> = template::template()
+            .files
+            .keys()
+            .filter(|path| path.starts_with(library))
+            .filter(|path| has_slot(&extract_template_source(channel, path).expect("a source")))
+            .collect();
+        assert_eq!(homes.len(), 1, "the slot is in {homes:?}");
+        if catalog
+            .groups
+            .iter()
+            .any(|group| group.template_path == *homes[0])
+        {
+            faults.push(format!("{} is copied with its component", homes[0]));
+        }
+
+        for ejected in [&["Sidebar"][..], &["AppShell"], &["AppShell", "Sidebar"]] {
+            let names = ejected.iter().map(|&name| name.to_owned()).collect();
+            let copies = catalog
+                .render_ejected(&names, "xds.app")
+                .expect("the copies");
+            assert_eq!(copies.component_files.len(), ejected.len());
+            for (file, text) in &copies.component_files {
+                if !words(text).contains(slot[0]) {
+                    faults.push(format!("{ejected:?}: {file} uses no slot"));
+                }
+            }
+            for (file, text) in copies.component_files.iter().chain(&copies.support_files) {
+                if has_slot(text) {
+                    faults.push(format!("{ejected:?}: {file} has a slot of its own"));
+                }
+            }
+        }
+        faults
+    }
+
+    /// The keys a Swift file adds to the environment, and whether an app sees them.
+    fn swift_environment_keys(text: &str) -> BTreeMap<String, bool> {
+        let mut public = false;
+        let mut keys = BTreeMap::new();
+        for line in text.lines() {
+            if line.starts_with(char::is_alphabetic) {
+                public = line.starts_with("public extension EnvironmentValues");
+            }
+            if let Some((_, key)) = line
+                .split_once("@Entry ")
+                .and_then(|(_, declaration)| declaration.split_once("var "))
+            {
+                let name = key.split(':').next().unwrap_or(key).to_owned();
+                keys.insert(name, public && !line.contains("@Entry internal "));
+            }
+        }
+        keys
+    }
+
+    #[test]
+    fn a_swift_copy_takes_the_shell_slot_from_the_library() {
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Swift,
+                "swift/ui/Sources/AcmeUI/",
+                &["xdsInShellDrawer"],
+                |text| swift_environment_keys(text).into_keys().collect(),
+            ),
+            Vec::<String>::new()
+        );
+        let public = template::template()
+            .files
+            .keys()
+            .filter(|path| path.starts_with("swift/ui/Sources/AcmeUI/"))
+            .any(|path| {
+                let text = extract_template_source(NativeChannel::Swift, path).expect("a source");
+                swift_environment_keys(&text).get("xdsInShellDrawer") == Some(&true)
+            });
+        assert!(public, "the library keeps the slot to itself");
+    }
+
+    #[test]
+    fn a_flutter_copy_takes_the_shell_slot_from_the_library() {
+        // A file the library does not export is copied beside the component that imports it.
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Flutter,
+                "flutter/ui/lib/",
+                &["ShellSlot"],
+                dart_public_declarations,
+            ),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_compose_copy_takes_the_shell_slot_from_the_library() {
+        assert_eq!(
+            faults_of_the_shell_slot(
+                NativeChannel::Compose,
+                "kotlin/ui/src/commonMain/kotlin/",
+                &["LocalShellSlot", "ShellSlot"],
+                |text| {
+                    text.lines()
+                        .filter_map(kotlin_declaration)
+                        .map(|(name, _)| name.to_owned())
+                        .collect()
+                },
+            ),
+            Vec::<String>::new()
+        );
+    }
+
     /// The same of a GPUI copy: what it takes from the library is at its root, or in `base`.
     #[test]
     fn a_gpui_copy_takes_only_what_the_library_exports() {
@@ -2393,6 +2552,18 @@ mod tests {
             }
         }
         assert_eq!(missing, Vec::<(String, String)>::new());
+    }
+
+    /// `RangeChoosing` stays in the library, so what a copied `DateRangePicker` puts in it does too:
+    /// the copy declares an `Unavailable` of its own, which is another type.
+    #[test]
+    fn a_gpui_date_range_picker_hands_the_library_its_own_types() {
+        let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");
+        let copies = catalog
+            .render_ejected(&BTreeSet::from(["DateRangePicker".to_owned()]), "")
+            .expect("the copies");
+        let text = &copies.component_files["date_range_picker.rs"];
+        assert!(text.contains("unavailable: self.is_date_unavailable.map(Into::into)"));
     }
 
     #[test]

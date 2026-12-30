@@ -122,6 +122,7 @@ export {
 } from "./button-variants.ts";
 export { ClearControl, useClearStyles } from "./clear-control.tsx";
 export { useDefaults } from "./defaults.ts";
+export { edgeScroll, scrollStep } from "./edgeScroll.ts";
 export { EntryField } from "./entry-field.tsx";
 export { extent } from "./extent.ts";
 export { foldText } from "./foldText.ts";
@@ -147,6 +148,7 @@ export {
 export { OptionList } from "./option-list.tsx";
 export { listedOptions } from "./optionRows.ts";
 export { SearchBox } from "./SearchField.tsx";
+export { type ShellSlot, ShellSlotContext } from "./shellSlot.ts";
 export { monoFamily, PartText } from "./Text.tsx";
 export { FieldMessage, fieldOutline } from "./TextField.tsx";
 export {
@@ -171,5 +173,11 @@ export {
   useTheme,
   useThemeAppearance,
 } from "./theme.ts";
-export { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";
+export {
+  type QueuedToast,
+  type ToastQueueBaseProps,
+  toastQueueStep,
+  type ToastTone,
+} from "./toast-queue.ts";
+export { ToneMark } from "./tone-mark.tsx";
 export { useWindow } from "./windows.ts";

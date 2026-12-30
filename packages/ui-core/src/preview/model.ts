@@ -25,8 +25,9 @@ export type On<S, A extends readonly unknown[] = []> = (
 
 /**
  * A function the component calls while it draws, with a place in a long list: given the state and
- * the component's arguments, it returns what is there (`renderItem`) or its key (`itemKey`). Or
- * one it calls to find an element of the page (`returnFocus`, `container`).
+ * the component's arguments, it returns what is there (`renderItem`), its key (`itemKey`) or
+ * whether something is so of it (`isDateUnavailable`). Or one it calls to find an element of the
+ * page (`returnFocus`, `container`).
  */
 export type Call<S, A extends readonly unknown[], R> = (state: S, ...args: A) => R;
 
@@ -104,8 +105,8 @@ export type Screen = {
 
 // The props of the data are derived from Components, with a mark standing for the framework
 // node: a slot takes children, a callback (a prop named `on` and a capital, as isCallback reads
-// it) takes an On, a function the component draws with (`render` and a capital, and `itemKey`) or
-// finds an element with (`Finder`) a Call, and any other prop a Live value, an object such as a date range as a whole or field by
+// it) takes an On, a function the component draws with (`render` or `is` and a capital, and
+// `itemKey`) or finds an element with (`Finder`) a Call, and any other prop a Live value, an object such as a date range as a whole or field by
 // field. A wrong name or a wrong value is a type error where the screen is written.
 // A node is a prop of the component itself or a child, never a field of a list item or of an
 // object: Svelte hands a component a node only as a snippet prop, and a snippet that draws
@@ -122,9 +123,11 @@ type Fields<P, S, Top extends boolean> = {
       ? Call<S, Args<NonNullable<P[K]>>, Slot<S>>
       : K extends "itemKey"
         ? Call<S, Args<NonNullable<P[K]>>, string>
-        : K extends Finder
-          ? Call<S, [], HTMLElement | null | undefined>
-          : Field<P[K], S, Top>;
+        : K extends `is${Capitalize<string>}`
+          ? Call<S, Args<NonNullable<P[K]>>, boolean>
+          : K extends Finder
+            ? Call<S, [], HTMLElement | null | undefined>
+            : Field<P[K], S, Top>;
 };
 type Field<T, S, Top extends boolean> = [NonNullable<T>] extends [SlotMark]
   ? Top extends true
@@ -241,6 +244,9 @@ export const isCallback = (key: string) => /^on[A-Z]/.test(key);
 /** Whether a prop of this name draws a node for the component's arguments: `renderItem`. */
 export const isRender = (key: string) => /^render[A-Z]/.test(key);
 
+/** Whether a prop of this name tells the component something of its arguments: `itemKey`. */
+export const isAsked = (key: string) => key === "itemKey" || /^is[A-Z]/.test(key);
+
 /** Whether a prop of the data is a function the component calls for an element of the page. */
 export const isFinder = (key: string) => key === "returnFocus" || key === "container";
 
@@ -290,8 +296,9 @@ export function resolve(value: unknown, key: string, host: Host<unknown>): unkno
     if (isCallback(key)) return callback(value as On<State, unknown[]>, host);
     if (isRender(key)) return (...args: unknown[]) => host.draw(rendered(value, host, args));
     if (isFinder(key)) return () => (value as Call<State, [], unknown>)(host.state);
-    if (key === "itemKey") {
-      return (index: number) => (value as Call<State, [number], string>)(host.state, index);
+    if (isAsked(key)) {
+      return (...args: unknown[]) =>
+        (value as Call<State, unknown[], unknown>)(host.state, ...args);
     }
     return resolve((value as (state: State) => unknown)(host.state), key, host);
   }
@@ -317,7 +324,7 @@ export function resolve(value: unknown, key: string, host: Host<unknown>): unkno
  */
 export function isStatic(value: unknown, key = ""): boolean {
   if (typeof value === "function")
-    return isCallback(key) || isRender(key) || isFinder(key) || key === "itemKey";
+    return isCallback(key) || isRender(key) || isFinder(key) || isAsked(key);
   if (isNode(value)) return false;
   if (Array.isArray(value)) return value.every((item) => isStatic(item));
   if (isRecord(value)) return Object.entries(value).every(([name, item]) => isStatic(item, name));

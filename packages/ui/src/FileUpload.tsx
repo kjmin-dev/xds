@@ -1,5 +1,6 @@
-import { fileText, upload, x } from "@acme/tokens/icons";
+import { check, fileText, upload, x } from "@acme/tokens/icons";
 import {
+  addedUploadFiles,
   classes,
   FILE_UPLOAD_PARTS as PARTS,
   type FileUploadBaseProps,
@@ -14,7 +15,6 @@ import {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
-  uploadFileFromNative,
 } from "@acme/ui-core";
 import * as fileUpload from "@zag-js/file-upload";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -22,9 +22,10 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { ProgressBar } from "./ProgressBar.tsx";
 import type { RootProps } from "./root.ts";
 
-export type { UploadFile } from "@acme/ui-core";
+export type { UploadFile, UploadStatus } from "@acme/ui-core";
 
 export type FileUploadProps = FileUploadBaseProps &
   RootProps & {
@@ -98,8 +99,8 @@ export function FileUpload(props: FileUploadProps) {
     ),
     acceptedFiles: nativeFiles,
     onFileAccept: (details) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const next = mergeUploadedFiles(files, incoming, { multiple, maxFiles, maxFileSize, accept });
       if (!sameUploadedFiles(files, next)) {
         setFiles(next);
@@ -151,12 +152,34 @@ export function FileUpload(props: FileUploadProps) {
       {files.length > 0 && (
         <ul className={PARTS.list}>
           {files.map((file, index) => (
-            <li key={`${file.name}-${file.size ?? "na"}-${index}`} className={PARTS.item}>
+            <li
+              key={`${file.name}-${file.size ?? "na"}-${index}`}
+              className={PARTS.item}
+              data-status={file.status}
+            >
               <Icon icon={fileText} size="sm" className={PARTS.itemIcon} />
-              <div className={PARTS.itemInfo}>
-                <span className={PARTS.itemName}>{file.name}</span>
-                {file.size !== undefined && (
-                  <span className={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+              <div className={PARTS.itemBody}>
+                <div className={PARTS.itemInfo}>
+                  <span className={PARTS.itemName}>{file.name}</span>
+                  {file.size !== undefined && (
+                    <span className={PARTS.itemSize}>{formatFileSize(file.size)}</span>
+                  )}
+                  {file.status === "uploaded" && (
+                    <Icon
+                      icon={check}
+                      size="sm"
+                      label={labels.statusSuccess}
+                      className={PARTS.itemDone}
+                    />
+                  )}
+                </div>
+                {file.status === "uploading" && (
+                  <ProgressBar label={file.name} value={file.progress} />
+                )}
+                {file.status !== undefined && (
+                  <span className={PARTS.itemError} aria-live="polite">
+                    {file.status === "failed" && (file.error ?? labels.statusError)}
+                  </span>
                 )}
               </div>
               <button

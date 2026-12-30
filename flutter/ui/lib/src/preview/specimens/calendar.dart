@@ -18,6 +18,7 @@ class _CalendarSpecimenState extends State<CalendarSpecimen> {
       value: selected,
       min: DateTime(2026, 3, 5),
       max: DateTime(2026, 4, 20),
+      isDateUnavailable: (day) => day.weekday >= DateTime.saturday,
       onChanged: (date) => setState(() => selected = date),
     ),
   ]);

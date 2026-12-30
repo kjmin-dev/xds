@@ -5,20 +5,24 @@
 //
 // Do not put the only way to do something in a toast: it is gone in a few seconds.
 import { motion } from "@acme/tokens";
-import { readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watchEffect } from "vue";
+import { readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps, toastMark } from "@acme/ui-core";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watchEffect } from "vue";
+import { useDefaults } from "./defaults.ts";
 
+export type { ToastTone } from "@acme/ui-core";
 export type ToastProps = ToastBaseProps;
 
 // What the app puts on the root (its class, style, id and `data-*` attributes) goes on the toast
 // itself, not on the region across the bottom of the window that it rises in.
 defineOptions({ inheritAttrs: false });
-const { open, message, action, duration } = defineProps<ToastProps>();
+const { open, message, tone, action, duration } = defineProps<ToastProps>();
 const emit = defineEmits<{
   /** When the time is up and after the action. Set `open` to false in it. */
   close: [];
 }>();
 
+const options = useDefaults("Toast", () => ({ tone }));
+const mark = computed(() => toastMark(options.value.tone));
 const region = useTemplateRef<HTMLDivElement>("region");
 // Vue's types for the DOM do not list `popover` yet.
 const popover: Record<string, string> = { popover: "manual" };
@@ -71,6 +75,9 @@ function press(run: () => void) {
       @focusin="focused = $event.currentTarget as Element"
       @focusout="focused = undefined"
     >
+      <svg v-if="mark" viewBox="0 0 24 24" aria-hidden="true" :class="mark.class">
+        <path fill="currentColor" :d="mark.d" />
+      </svg>
       <span :class="TOAST_PARTS.message">{{ message }}</span>
       <button
         v-if="action"

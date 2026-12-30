@@ -6,6 +6,7 @@ import {
   clockLocale,
   dateTimeParts,
   dayOf,
+  firstDay,
   timeLimits,
   withDay,
   withTime,
@@ -27,6 +28,12 @@ export type DateTimePickerProps = {
   min?: string;
   /** The last moment that can be chosen. */
   max?: string;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It gets the day as `YYYY-MM-DD`. A time chosen first is then of the
+   * first day from today on that can be.
+   */
+  isDateUnavailable?: ((day: string) => boolean) | undefined;
   /** Minutes from one time offered to the next. 30 unless set. */
   step?: number;
   /** Shows the times on a 24-hour clock, and not on the one of the device's locale. */
@@ -76,6 +83,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     defaultValue = "",
     min,
     max,
+    isDateUnavailable,
     step = 30,
     use24Hour,
     placeholder,
@@ -117,6 +125,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 value={day}
                 min={dateTimeParts(min).day}
                 max={dateTimeParts(max).day}
+                isDateUnavailable={isDateUnavailable}
                 placeholder={placeholder}
                 disabled={disabled}
                 clearable={clearable}
@@ -134,7 +143,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
               step={step}
               locale={clockLocale(use24Hour)}
               disabled={disabled}
-              onChange={(next) => update(withTime(current, next, dayOf(new Date()), range))}
+              onChange={(next) => {
+                const first = day ?? firstDay(dayOf(new Date()), range, isDateUnavailable);
+                if (first !== undefined) update(withTime(current, next, first, range));
+              }}
             />
           </View>
         </View>

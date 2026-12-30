@@ -12,7 +12,19 @@ export type UploadFile = {
   uri?: string;
   /** Browser `File` instance on the web when dropped or picked by the person. */
   file?: File;
+  /**
+   * Where its upload is, which the app says as it sends the file: a bar shows under the name while
+   * it goes on, a check once it is there, and `error` where it failed. Without one the file is only
+   * chosen.
+   */
+  status?: UploadStatus;
+  /** How far its upload is, from 0 to 1. Without it the bar is one of unknown length. */
+  progress?: number;
+  /** What went wrong with it, in place of the word for an error, while `status` is `failed`. */
+  error?: string;
 };
+
+export type UploadStatus = "uploading" | "uploaded" | "failed";
 
 /** FileUpload's props in every framework, short of `onFilesChange`. */
 export type FileUploadBaseProps = {
@@ -54,9 +66,12 @@ export const FILE_UPLOAD_PARTS = {
   list: "acme-file-upload__list",
   item: "acme-file-upload__item",
   itemIcon: "acme-file-upload__item-icon",
+  itemBody: "acme-file-upload__item-body",
   itemInfo: "acme-file-upload__item-info",
   itemName: "acme-file-upload__item-name",
   itemSize: "acme-file-upload__item-size",
+  itemDone: "acme-file-upload__item-done",
+  itemError: "acme-file-upload__item-error",
   remove: "acme-file-upload__remove",
   footer: "acme-file-upload__footer",
   description: "acme-file-upload__description",
@@ -115,6 +130,14 @@ export function uploadFileFromNative(file: File): UploadFile {
     type: file.type || undefined,
     file,
   };
+}
+
+/**
+ * What the person just added, for Zag's `onFileAccept`. Zag calls it as the form is reset too, with
+ * the files the machine started with, and each library sees to a reset by itself.
+ */
+export function addedUploadFiles(details: fileUpload.FileAcceptDetails): UploadFile[] {
+  return details.reason === "form-reset" ? [] : details.files.map(uploadFileFromNative);
 }
 
 /**
@@ -214,22 +237,22 @@ export function fileUploadMachineProps(
   },
   labels: Pick<ComponentLabels, "dropFiles" | "removeItem">,
 ): Omit<fileUpload.Props, "id" | "onFileAccept" | "onFileChange" | "onFileReject"> {
-  // Pass `accept` as a raw string so Zag preserves wildcard MIME types verbatim, and let
-  // `mergeUploadedFiles` enforce `maxFiles` by taking up to the limit rather than rejecting a batch.
-  const maxFiles = props.multiple ? Number.POSITIVE_INFINITY : 1;
+  // Pass `accept` as a raw string so Zag preserves wildcard MIME types verbatim, and leave
+  // `maxFiles` to `mergeUploadedFiles`, which passes over what is in the list already.
   return {
     name: props.name,
     disabled: props.disabled ?? false,
     invalid: props.invalid ?? false,
     allowDrop: true,
-    maxFiles,
+    multiple: props.multiple ?? false,
     maxFileSize: props.maxFileSize,
     accept: props.accept as fileUpload.FileMimeType | undefined,
     translations: {
       dropzone: props.dropLabel ?? labels.dropFiles,
-      deleteFile: (file) => fileRemoveLabel(labels, file.name, props.removeLabel),
+      removeFile: (file) => fileRemoveLabel(labels, file.name, props.removeLabel),
       filesAdded: () => "",
-      fileDeleted: () => "",
+      filesRejected: () => "",
+      fileRemoved: () => "",
     },
   };
 }

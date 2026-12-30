@@ -393,6 +393,11 @@ public struct ColorTokens: Sendable, Equatable {
     public let toastBackground: Color
     public let toastText: Color
     public let toastAction: Color
+    /// The marks of a toast's tones, which stand on an inverse surface.
+    public let toastDanger: Color
+    public let toastInfo: Color
+    public let toastSuccess: Color
+    public let toastWarning: Color
     public let tooltipBackground: Color
     public let tooltipText: Color
     /// The same as the page: the bar has no edge of its own.
@@ -705,6 +710,10 @@ public struct ColorTokens: Sendable, Equatable {
         toastBackground: Color,
         toastText: Color,
         toastAction: Color,
+        toastDanger: Color,
+        toastInfo: Color,
+        toastSuccess: Color,
+        toastWarning: Color,
         tooltipBackground: Color,
         tooltipText: Color,
         topBarBackground: Color,
@@ -1014,6 +1023,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.toastBackground = toastBackground
         self.toastText = toastText
         self.toastAction = toastAction
+        self.toastDanger = toastDanger
+        self.toastInfo = toastInfo
+        self.toastSuccess = toastSuccess
+        self.toastWarning = toastWarning
         self.tooltipBackground = tooltipBackground
         self.tooltipText = tooltipText
         self.topBarBackground = topBarBackground
@@ -1327,6 +1340,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .toastBackground: toastBackground
         case .toastText: toastText
         case .toastAction: toastAction
+        case .toastDanger: toastDanger
+        case .toastInfo: toastInfo
+        case .toastSuccess: toastSuccess
+        case .toastWarning: toastWarning
         case .tooltipBackground: tooltipBackground
         case .tooltipText: tooltipText
         case .topBarBackground: topBarBackground
@@ -1641,6 +1658,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("toast-background", toastBackground),
             ("toast-text", toastText),
             ("toast-action", toastAction),
+            ("toast-danger", toastDanger),
+            ("toast-info", toastInfo),
+            ("toast-success", toastSuccess),
+            ("toast-warning", toastWarning),
             ("tooltip-background", tooltipBackground),
             ("tooltip-text", tooltipText),
             ("top-bar-background", topBarBackground),
@@ -1955,6 +1976,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case toastBackground = "toast.background"
     case toastText = "toast.text"
     case toastAction = "toast.action"
+    case toastDanger = "toast.danger"
+    case toastInfo = "toast.info"
+    case toastSuccess = "toast.success"
+    case toastWarning = "toast.warning"
     case tooltipBackground = "tooltip.background"
     case tooltipText = "tooltip.text"
     case topBarBackground = "top-bar.background"
@@ -2915,6 +2940,10 @@ private let defaultThemeLightColors = ColorTokens(
     toastBackground: srgb(0x18181c),
     toastText: srgb(0xf5f5f7),
     toastAction: srgb(0xa5b4fc),
+    toastDanger: srgb(0xf97066),
+    toastInfo: srgb(0x53b1fd),
+    toastSuccess: srgb(0x47cd89),
+    toastWarning: srgb(0xfdb022),
     tooltipBackground: srgb(0x18181c),
     tooltipText: srgb(0xf5f5f7),
     topBarBackground: srgb(0xf5f5f7),
@@ -3226,6 +3255,10 @@ private let defaultThemeDarkColors = ColorTokens(
     toastBackground: srgb(0xf5f5f7),
     toastText: srgb(0x18181c),
     toastAction: srgb(0x4f46e5),
+    toastDanger: srgb(0xb42318),
+    toastInfo: srgb(0x175cd3),
+    toastSuccess: srgb(0x067647),
+    toastWarning: srgb(0xb54708),
     tooltipBackground: srgb(0xf5f5f7),
     tooltipText: srgb(0x18181c),
     topBarBackground: srgb(0x0e0e11),
@@ -3537,6 +3570,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     toastBackground: srgb(0x18181c),
     toastText: srgb(0xf5f5f7),
     toastAction: srgb(0xa5b4fc),
+    toastDanger: srgb(0xf97066),
+    toastInfo: srgb(0x53b1fd),
+    toastSuccess: srgb(0x47cd89),
+    toastWarning: srgb(0xfdb022),
     tooltipBackground: srgb(0x18181c),
     tooltipText: srgb(0xf5f5f7),
     topBarBackground: srgb(0xf5f5f7),
@@ -3848,6 +3885,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     toastBackground: srgb(0xf5f5f7),
     toastText: srgb(0x18181c),
     toastAction: srgb(0x4f46e5),
+    toastDanger: srgb(0xb42318),
+    toastInfo: srgb(0x175cd3),
+    toastSuccess: srgb(0x067647),
+    toastWarning: srgb(0xb54708),
     tooltipBackground: srgb(0xf5f5f7),
     tooltipText: srgb(0x18181c),
     topBarBackground: srgb(0x0e0e11),
@@ -4483,6 +4524,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let jumpToLatest: String
     public let model: String
     public let moreActions: String
+    public let moveColumn: String
     public let moveDown: String
     public let moveUp: String
     public let navigation: String
@@ -4581,6 +4623,7 @@ public struct LabelPreset: Sendable, Equatable {
         jumpToLatest: String,
         model: String,
         moreActions: String,
+        moveColumn: String,
         moveDown: String,
         moveUp: String,
         navigation: String,
@@ -4678,6 +4721,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.jumpToLatest = jumpToLatest
         self.model = model
         self.moreActions = moreActions
+        self.moveColumn = moveColumn
         self.moveDown = moveDown
         self.moveUp = moveUp
         self.navigation = navigation
@@ -4807,6 +4851,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "الانتقال إلى الأحدث",
                 model: "النموذج",
                 moreActions: "مزيد من الإجراءات",
+                moveColumn: "نقل العمود",
                 moveDown: "نقل لأسفل",
                 moveUp: "نقل لأعلى",
                 navigation: "التنقل",
@@ -4906,6 +4951,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Zum Neuesten",
                 model: "Modell",
                 moreActions: "Weitere Aktionen",
+                moveColumn: "Spalte verschieben",
                 moveDown: "Nach unten",
                 moveUp: "Nach oben",
                 navigation: "Navigation",
@@ -5005,6 +5051,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Jump to latest",
                 model: "Model",
                 moreActions: "More actions",
+                moveColumn: "Move column",
                 moveDown: "Move down",
                 moveUp: "Move up",
                 navigation: "Navigation",
@@ -5104,6 +5151,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Ir al final",
                 model: "Modelo",
                 moreActions: "Más acciones",
+                moveColumn: "Mover columna",
                 moveDown: "Bajar",
                 moveUp: "Subir",
                 navigation: "Navegación",
@@ -5203,6 +5251,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "Aller au plus récent",
                 model: "Modèle",
                 moreActions: "Plus d'actions",
+                moveColumn: "Déplacer la colonne",
                 moveDown: "Descendre",
                 moveUp: "Monter",
                 navigation: "Navigation",
@@ -5302,6 +5351,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "最新へ移動",
                 model: "モデル",
                 moreActions: "その他の操作",
+                moveColumn: "列を移動",
                 moveDown: "下へ移動",
                 moveUp: "上へ移動",
                 navigation: "ナビゲーション",
@@ -5401,6 +5451,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "최신으로 이동",
                 model: "모델",
                 moreActions: "추가 작업",
+                moveColumn: "열 이동",
                 moveDown: "아래로 이동",
                 moveUp: "위로 이동",
                 navigation: "탐색",
@@ -5500,6 +5551,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 jumpToLatest: "跳至最新",
                 model: "模型",
                 moreActions: "更多操作",
+                moveColumn: "移动列",
                 moveDown: "下移",
                 moveUp: "上移",
                 navigation: "导航",

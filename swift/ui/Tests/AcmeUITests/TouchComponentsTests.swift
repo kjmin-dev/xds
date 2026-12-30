@@ -4,68 +4,6 @@ import XCTest
 
 @testable import AcmeUI
 
-/// A finger on a `PanRegion`: the recognizer the region set up tells its coordinator of a drag,
-/// with the numbers of the test in place of those UIKit reads off the screen.
-@MainActor
-private final class Finger {
-    private final class Pan: UIPanGestureRecognizer {
-        var phase = State.possible
-        var moved = CGPoint.zero
-        var speed = CGPoint.zero
-        var place = CGPoint.zero
-
-        override var state: State {
-            get { phase }
-            set { phase = newValue }
-        }
-        override func translation(in view: UIView?) -> CGPoint { moved }
-        override func velocity(in view: UIView?) -> CGPoint { speed }
-        override func location(in view: UIView?) -> CGPoint { place }
-    }
-
-    private let pan = Pan()
-    private let start: CGPoint
-    private let coordinator: PanRegion.Coordinator
-
-    init(on hosted: HostedView, region: Int = 0) throws {
-        let anchors = hosted.views(PanRegion.Anchor.self)
-            .sorted { $0.convert($0.bounds, to: nil).minY < $1.convert($1.bounds, to: nil).minY }
-        let anchor = anchors[region]
-        XCTAssertNotNil(anchor.pan.view, "the recognizer is on a view that takes touches")
-        coordinator = try XCTUnwrap(anchor.pan.delegate as? PanRegion.Coordinator)
-        let frame = anchor.convert(anchor.bounds, to: nil)
-        start = CGPoint(x: frame.midX, y: frame.midY)
-        send(.began, by: .zero)
-    }
-
-    static func begins(_ hosted: HostedView, velocity: CGPoint) throws -> Bool {
-        let anchor = try XCTUnwrap(hosted.views(PanRegion.Anchor.self).first)
-        let pan = Pan()
-        pan.speed = velocity
-        return try XCTUnwrap(anchor.pan.delegate).gestureRecognizerShouldBegin?(pan) ?? true
-    }
-
-    private func send(_ state: UIGestureRecognizer.State, by moved: CGPoint, velocity: CGPoint = .zero) {
-        pan.phase = state
-        pan.moved = moved
-        pan.speed = velocity
-        pan.place = CGPoint(x: start.x + moved.x, y: start.y + moved.y)
-        coordinator.panned(pan)
-    }
-
-    func move(x: CGFloat = 0, y: CGFloat = 0) {
-        send(.changed, by: CGPoint(x: x, y: y))
-    }
-
-    func lift(velocity: CGPoint = .zero) {
-        send(.ended, by: pan.moved, velocity: velocity)
-    }
-
-    func cancel() {
-        send(.cancelled, by: pan.moved)
-    }
-}
-
 @MainActor
 final class TouchComponentsTests: XCTestCase {
     /// Tells where it is drawn.

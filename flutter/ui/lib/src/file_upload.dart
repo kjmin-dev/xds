@@ -4,19 +4,43 @@ import 'package:flutter/widgets.dart' hide Icon;
 import 'button.dart';
 import 'fields.dart';
 import 'icon.dart';
+import 'indicators.dart' show ProgressBar;
 import 'labels.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 
+/// Where the upload of an [UploadFile] is.
+enum UploadStatus { uploading, uploaded, failed }
+
 /// A file chosen by [FileUpload].
 @immutable
 class UploadFile {
-  const UploadFile({required this.name, this.size, this.type, this.uri});
+  const UploadFile({
+    required this.name,
+    this.size,
+    this.type,
+    this.uri,
+    this.status,
+    this.progress,
+    this.error,
+  });
 
   final String name;
   final int? size;
   final String? type;
   final String? uri;
+
+  /// Where its upload is, which the app says as it sends the file: a bar shows under the name
+  /// while it goes on, a check once it is there, and [error] where it failed. Without one the
+  /// file is only chosen.
+  final UploadStatus? status;
+
+  /// How far its upload is, from 0 to 1. Without it the bar is one of unknown length.
+  final double? progress;
+
+  /// What went wrong with it, in place of the word for an error, while [status] is
+  /// [UploadStatus.failed].
+  final String? error;
 
   @override
   bool operator ==(Object other) =>
@@ -24,14 +48,19 @@ class UploadFile {
       other.name == name &&
       other.size == size &&
       other.type == type &&
-      other.uri == uri;
+      other.uri == uri &&
+      other.status == status &&
+      other.progress == progress &&
+      other.error == error;
 
   @override
-  int get hashCode => Object.hash(name, size, type, uri);
+  int get hashCode =>
+      Object.hash(name, size, type, uri, status, progress, error);
 
   @override
   String toString() =>
-      'UploadFile(name: $name, size: $size, type: $type, uri: $uri)';
+      'UploadFile(name: $name, size: $size, type: $type, uri: $uri, '
+      'status: ${status?.name}, progress: $progress, error: $error)';
 }
 
 /// Formats a byte count into a human-readable file size such as `1.5 KB` or `2.4 MB`.
@@ -127,7 +156,8 @@ bool _matchesAccept(UploadFile file, String? accept) {
   return false;
 }
 
-/// Lets a person choose one or more files, inspect their names and sizes, and remove them.
+/// Lets a person choose one or more files, inspect their names and sizes, follow their upload, and
+/// remove them.
 class FileUpload extends StatefulWidget {
   const FileUpload({
     super.key,
@@ -291,6 +321,8 @@ class _FileUploadState extends State<FileUpload> {
                         size: IconSize.sm,
                         color: widget.disabled
                             ? c.textDisabled
+                            : file.status == UploadStatus.failed
+                            ? c.statusDanger
                             : c.textSecondary,
                       ),
                       Expanded(
@@ -307,16 +339,51 @@ class _FileUploadState extends State<FileUpload> {
                                 widget.disabled ? c.textDisabled : c.fieldText,
                               ),
                             ),
-                            if (file.size case final bytes?)
-                              Text(
-                                formatFileSize(bytes),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.text(
-                                  theme.typography.footnote,
-                                  widget.disabled
-                                      ? c.textDisabled
-                                      : c.textSecondary,
+                            if (file.size != null ||
+                                file.status == UploadStatus.uploaded)
+                              Row(
+                                spacing: theme.space.s2,
+                                children: [
+                                  if (file.size case final bytes?)
+                                    Text(
+                                      formatFileSize(bytes),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.text(
+                                        theme.typography.footnote,
+                                        widget.disabled
+                                            ? c.textDisabled
+                                            : c.textSecondary,
+                                      ),
+                                    ),
+                                  if (file.status == UploadStatus.uploaded)
+                                    Icon(
+                                      IconName.check,
+                                      size: IconSize.sm,
+                                      color: c.statusSuccess,
+                                      label: labels.statusSuccess,
+                                    ),
+                                ],
+                              ),
+                            if (file.status == UploadStatus.uploading)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: theme.space.s1,
+                                ),
+                                child: ProgressBar(
+                                  label: file.name,
+                                  value: file.progress,
+                                ),
+                              ),
+                            if (file.status == UploadStatus.failed)
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  file.error ?? labels.statusError,
+                                  style: theme.text(
+                                    theme.typography.footnote,
+                                    c.statusDanger,
+                                  ),
                                 ),
                               ),
                           ],

@@ -28,6 +28,7 @@ pub(super) fn render(preview: &DesignPreview, cx: &mut Context<DesignPreview>) -
                 .language("sh")
                 .show_line_numbers(true),
         )
+        .child(CodeBlock::new("preview-code-ts", "// What the cart comes to.\nfunction total(prices: number[]) {\n  if (prices.length === 0) return \"0.00\";\n  return sum(prices).toFixed(2);\n}").title("total.ts").language("ts"))
         .child(
             DateTimePicker::new("preview-datetime", "Publish window")
                 .default_value("2026-03-10T09:30")

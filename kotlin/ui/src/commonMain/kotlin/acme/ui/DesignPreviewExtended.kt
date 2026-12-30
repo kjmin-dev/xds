@@ -42,6 +42,11 @@ internal fun ExtendedComponentsSection() {
                 code = "xds doctor\nmise run //kotlin:check",
                 showLineNumbers = true,
             )
+            CodeBlock(
+                title = "total.ts",
+                language = "ts",
+                code = "// What the cart comes to.\nfunction total(prices: number[]) {\n  if (prices.length === 0) return \"0.00\";\n  return sum(prices).toFixed(2);\n}",
+            )
             DateTimePicker(
                 label = "Publish window",
                 value = scheduleAt,

@@ -2,8 +2,11 @@ import {
   CODE_BLOCK_PARTS,
   type CodeBlockBaseProps,
   classes,
+  codeLines,
+  type CodeToken,
+  codeTokenClass,
+  codeTokens,
   rootPart,
-  splitCodeLines,
 } from "@acme/ui-core";
 import { For, Show } from "solid-js";
 import { CopyButton } from "./CopyButton.tsx";
@@ -16,10 +19,20 @@ export type CodeBlockProps = CodeBlockBaseProps &
 
 const ROOT = rootPart("CodeBlock");
 
+/** The pieces of code, those that are colored in an element of their own. */
+function Tokens(props: { tokens: readonly CodeToken[] }) {
+  return (
+    <For each={props.tokens}>
+      {(token) =>
+        token.kind ? <span class={codeTokenClass(token)}>{token.text}</span> : token.text
+      }
+    </For>
+  );
+}
+
 export function CodeBlock(props: CodeBlockProps) {
   const copyable = () => props.copyable ?? true;
   const showHeader = () => Boolean(props.title || props.language || copyable());
-  const lines = () => splitCodeLines(props.code);
 
   return (
     <div {...rootAttributes(props)} class={classes(ROOT, props.class)} style={props.style}>
@@ -48,14 +61,17 @@ export function CodeBlock(props: CodeBlockProps) {
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable code block must be keyboard reachable */}
       <pre class={CODE_BLOCK_PARTS.pre} tabindex={0}>
         <code class={CODE_BLOCK_PARTS.code}>
-          <Show when={props.showLineNumbers} fallback={props.code}>
-            <For each={lines()}>
+          <Show
+            when={props.showLineNumbers}
+            fallback={<Tokens tokens={codeTokens(props.code, props.language)} />}
+          >
+            <For each={codeLines(props.code, props.language)}>
               {(line, index) => (
                 <span class={CODE_BLOCK_PARTS.line}>
-                  <span class={CODE_BLOCK_PARTS.lineNumber} aria-hidden="true">
-                    {index() + 1}
+                  <span class={CODE_BLOCK_PARTS.lineNumber} data-line={index() + 1} />
+                  <span class={CODE_BLOCK_PARTS.lineContent}>
+                    {line.length > 0 ? <Tokens tokens={line} /> : " "}
                   </span>
-                  <span class={CODE_BLOCK_PARTS.lineContent}>{line || " "}</span>
                 </span>
               )}
             </For>

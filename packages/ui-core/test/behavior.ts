@@ -12,6 +12,7 @@ import { describeCarousel } from "./behavior/carousel.ts";
 import { describeChart } from "./behavior/chart.ts";
 import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
 import { describeChoices } from "./behavior/choices.ts";
+import { describeCodeBlock } from "./behavior/code-block.ts";
 import { describeCollapsible } from "./behavior/collapsible.ts";
 import { describeColorPicker } from "./behavior/color-picker.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
@@ -117,6 +118,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeChart,
   describeCheckboxGroup,
   describeChoices,
+  describeCodeBlock,
   describeCollapsible,
   describeColorPicker,
   describeCombobox,

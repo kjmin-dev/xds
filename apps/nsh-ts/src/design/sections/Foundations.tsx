@@ -65,7 +65,14 @@ export function Foundations() {
         <Icon name="sparkles" size="md" />
         <Icon name="heart" size="md" filled color={colors().textAccent} />
       </Row>
-      <CodeBlock code={'<Button variant="primary">Save</Button>'} language="tsx" />
+      <CodeBlock
+        title="total.ts"
+        language="ts"
+        code={
+          '// What the cart comes to.\nfunction total(prices: number[]) {\n  if (prices.length === 0) return "0.00";\n  return sum(prices).toFixed(2);\n}'
+        }
+        showLineNumbers
+      />
       <EmptyState
         title="No items yet"
         description="Create your first item to get started."

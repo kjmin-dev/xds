@@ -3387,6 +3387,14 @@
           }
         }
       },
+      "behaviors": {
+        "highlightsCode": {
+          "note": "The comments, strings, numbers and keywords of the code are colored where `language` is a name of a language in `design/languages.json`. The reader does not know a language's grammar: what it does not recognize stays plain. `design/language-cases.json` holds every client's reader to the same parts."
+        },
+        "selectsText": {
+          "note": "The code can be selected and copied, over as many of its lines as a person wants, without their numbers."
+        }
+      },
       "states": [
         "focus"
       ],
@@ -9101,6 +9109,9 @@
       "behaviors": {
         "animatesStreaming": {
           "note": "The cursor pulses while `streaming`, and stays still under reduced motion."
+        },
+        "selectsText": {
+          "note": "The text can be selected and copied. One that is still `streaming` may wait until it is whole."
         }
       },
       "differences": [

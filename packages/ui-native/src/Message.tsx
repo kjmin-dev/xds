@@ -188,7 +188,7 @@ export function Message({
           ) : null}
         </View>
       ) : null}
-      <Text variant="body" tone="inherit" style={{ color: textColor }}>
+      <Text variant="body" tone="inherit" selectable style={{ color: textColor }}>
         {content}
         {streaming ? <StreamingCursor color={textColor} /> : null}
       </Text>

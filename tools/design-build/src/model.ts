@@ -9,6 +9,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Icon } from "./icons.ts";
+import type { CodeLanguage } from "./languages.ts";
 import type { LocaleCatalog } from "./locales.ts";
 
 export type Mode = "light" | "dark";
@@ -102,6 +103,8 @@ export type Model = {
   icons?: Icon[];
   /** From design/locales.json. Set by the build; a model loaded from tokens alone has none. */
   locales?: LocaleCatalog;
+  /** From design/languages.json. Set by the build; a model loaded from tokens alone has none. */
+  languages?: CodeLanguage[];
 };
 
 type RawToken = {

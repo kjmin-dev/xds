@@ -225,7 +225,15 @@ export {
   defineChipVariant,
   isCustomChipVariant,
 } from "./chip.ts";
-export { CODE_BLOCK_PARTS, type CodeBlockBaseProps, splitCodeLines } from "./code-block.ts";
+export {
+  CODE_BLOCK_PARTS,
+  type CodeBlockBaseProps,
+  codeLines,
+  type CodeToken,
+  codeTokenClass,
+  type CodeTokenKind,
+  codeTokens,
+} from "./code-block.ts";
 export { COLLAPSIBLE_PARTS, type CollapsibleBaseProps } from "./collapsible.ts";
 export {
   type ColorPickerBaseProps,

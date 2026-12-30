@@ -9,6 +9,7 @@ import {
   treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
+  treeViewMachine,
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/solid";
 import * as tree from "@zag-js/tree-view";
@@ -35,7 +36,7 @@ export function TreeView(props: TreeViewProps) {
   const ranges = treeSelection();
   const [root, setRoot] = createSignal<HTMLDivElement>();
   const { direction, directionRef } = createDirection();
-  const service = useMachine(tree.machine, () => ({
+  const service = useMachine(treeViewMachine, () => ({
     id,
     ...treeOptions(props),
     dir: direction(),

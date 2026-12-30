@@ -7,6 +7,7 @@ import {
   type TooltipBaseProps,
   tooltipClass,
   tooltipEndSide,
+  tooltipMachine,
   type WritingDirection,
   tooltipStyle,
   tooltipVariantAttributes,
@@ -94,7 +95,7 @@ function Overlay(
   const { variant, label, shortcut, placement, className, style, children } = props;
   const variantStyle = tooltipStyle(variant);
   const mergedStyle = variantStyle ? { ...(variantStyle as CSSProperties), ...style } : style;
-  const service = useMachine(tooltip.machine, {
+  const service = useMachine(tooltipMachine, {
     id: useId(),
     // The tooltip's id is the app's when it gives one, and the control's `aria-describedby`
     // follows it.
@@ -108,10 +109,6 @@ function Overlay(
     // The pointer can go from the control onto the tooltip, and it stays while the pointer is
     // there: whoever enlarges the screen reads it by moving over it (WCAG 1.4.13).
     interactive: true,
-    // It stays and follows its control when the page scrolls, for as long as the control keeps
-    // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
-    // closed by that scroll would never show for it.
-    closeOnScroll: false,
     positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
   });
   const api = tooltip.connect(service, normalizeProps);

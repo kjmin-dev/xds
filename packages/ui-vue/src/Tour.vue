@@ -6,8 +6,9 @@ import {
   captureFocusOrigin,
   clampTourStep,
   countLabel,
+  dialogMachine,
   followTourTarget,
-  leaveEscapeToFields,
+  overlayDismissable,
   rootPart,
   TOUR_PARTS,
   type TourBaseProps,
@@ -70,7 +71,7 @@ watch(
   { flush: "sync" },
 );
 const service = useMachine(
-  dialog.machine,
+  dialogMachine,
   computed(() => ({
     id,
     ids: { content: appId, description: descriptionId },
@@ -78,8 +79,7 @@ const service = useMachine(
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) emit("openChange", false);
     },
-    closeOnInteractOutside: false,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissOnPressOutside: false }),
     // The card itself: a screen reader then reads the step's title and text first.
     initialFocusEl: () => card.value,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
@@ -115,11 +115,13 @@ const forward = () => {
   <Portal v-if="present && step">
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
-      <!-- The scrim, with the light as the hole in it. A press on it keeps the focus in the card.
-           The scrim and the card stay shown through their exit animation; Zag would hide them as
-           the tour closes. -->
+      <!-- The scrim, with the light as the hole in it. A press on it keeps the focus in the card:
+           `data-inert-ignore` keeps it from turning inert with the page, which a press goes
+           through. The scrim and the card stay shown through their exit animation; Zag would
+           hide them as the tour closes. -->
       <div
         v-bind="api.getBackdropProps()"
+        data-inert-ignore=""
         ref="backdrop"
         :hidden="false"
         :class="TOUR_PARTS.backdrop"

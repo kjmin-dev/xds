@@ -12,6 +12,7 @@ import { carousel } from "./scenarios/carousel.ts";
 import { chart } from "./scenarios/chart.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
 import { choices } from "./scenarios/choices.ts";
+import { codeBlock } from "./scenarios/code-block.ts";
 import { collapsible } from "./scenarios/collapsible.ts";
 import { colorPicker } from "./scenarios/color-picker.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
@@ -49,6 +50,7 @@ import { inputGroup } from "./scenarios/input-group.ts";
 import { labels } from "./scenarios/labels.ts";
 import { lightbox } from "./scenarios/lightbox.ts";
 import { link } from "./scenarios/link.ts";
+import { longLists } from "./scenarios/long-lists.ts";
 import { menu } from "./scenarios/menu.ts";
 import { menubar } from "./scenarios/menubar.ts";
 import { message } from "./scenarios/message.ts";
@@ -69,7 +71,7 @@ import { scrollArea } from "./scenarios/scroll-area.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
-import { sortableList } from "./scenarios/sortable-list.ts";
+import { sortableList, sortableListDialog } from "./scenarios/sortable-list.ts";
 import { sources } from "./scenarios/sources.ts";
 import { sparkline } from "./scenarios/sparkline.ts";
 import { splitButton } from "./scenarios/split-button.ts";
@@ -95,7 +97,7 @@ import { toast } from "./scenarios/toast.ts";
 import { toggleGroup } from "./scenarios/toggle-group.ts";
 import { toolCall } from "./scenarios/tool-call.ts";
 import { toolbar } from "./scenarios/toolbar.ts";
-import { tooltip } from "./scenarios/tooltip.ts";
+import { tooltip, tooltipDialog } from "./scenarios/tooltip.ts";
 import { tour } from "./scenarios/tour.ts";
 import { tracker } from "./scenarios/tracker.ts";
 import { treeView } from "./scenarios/tree-view.ts";
@@ -122,6 +124,7 @@ export const SCREENS = {
   chart: chart(),
   "checkbox-group": checkboxGroup(),
   choices: choices(),
+  "code-block": codeBlock(),
   collapsible: collapsible(),
   "color-picker": colorPicker(),
   combobox: comboboxScreen(),
@@ -155,6 +158,7 @@ export const SCREENS = {
   labels: labels(),
   lightbox: lightbox(),
   link: link(),
+  "long-lists": longLists(),
   menu: menu(),
   menubar: menubar(),
   message: message(),
@@ -176,6 +180,7 @@ export const SCREENS = {
   selection: selection(),
   slider: slider(),
   "sortable-list": sortableList(),
+  "sortable-list-dialog": sortableListDialog(),
   sources: sources(),
   sparkline: sparkline(),
   "split-button": splitButton(),
@@ -200,6 +205,7 @@ export const SCREENS = {
   "tool-call": toolCall(),
   toolbar: toolbar(),
   tooltip: tooltip(),
+  "tooltip-dialog": tooltipDialog(),
   tour: tour(),
   tracker: tracker(),
   "tree-view": treeView(),

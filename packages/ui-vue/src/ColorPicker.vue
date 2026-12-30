@@ -97,9 +97,11 @@ watch(field, (input, _, onCleanup) => {
               v-bind="api.getChannelSliderTrackProps({ channel: 'hue' })"
               class="acme-color-picker__track"
             />
+            <!-- Zag adds the color's name to the value, in English. -->
             <div
               v-bind="api.getChannelSliderThumbProps({ channel: 'hue' })"
               :aria-label="labels.hue"
+              :aria-valuetext="api.getChannelValueText('hue')"
               class="acme-color-picker__thumb"
             />
           </div>

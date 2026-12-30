@@ -70,6 +70,7 @@ mod prompt_input;
 mod rating;
 mod reasoning;
 mod scroll_area;
+mod selectable_text;
 mod sortable_list;
 mod sources;
 mod sparkline;

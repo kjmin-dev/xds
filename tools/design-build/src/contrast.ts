@@ -221,6 +221,17 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ),
     ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
   ],
+  "code-block": [
+    ...on("text.primary", ["kbd.background"], TEXT),
+    // The parts of code by what they are, and the numbers of the lines.
+    ...[
+      "code-block.comment",
+      "code-block.keyword",
+      "code-block.number",
+      "code-block.string",
+      "text.secondary",
+    ].flatMap((text) => on(text, ["kbd.background"], TEXT)),
+  ],
   "color-picker": [
     ...on("color-picker.thumb-light", ["color-picker.thumb-dark"], PART),
     ...on("color-picker.text", ["color-picker.surface", ...SURFACES], TEXT),

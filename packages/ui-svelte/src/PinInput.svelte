@@ -11,6 +11,7 @@
     onPinInputFormReset,
     pinInputKeyDown,
     pinInputMachineProps,
+    pinPlaceholder,
     pinSlots,
     restoreInvalidPinCharacter,
     rootAttributes,
@@ -64,6 +65,8 @@
     ids: { root: rest.id },
     value: slots,
     onValueChange: (details) => {
+      // `onPinInputFormReset` sees to a reset.
+      if (details.reason === "form-reset") return;
       if (control.controlled) {
         controlledSlots = details.value;
       } else {
@@ -94,6 +97,7 @@
           onkeydown: (event: KeyboardEvent) =>
             pinInputKeyDown(event, index, api.value, api.setValue),
         })}
+        placeholder={pinPlaceholder(api.getInputState({ index }))}
         aria-describedby={help ? `${id}-help` : undefined}
         class="acme-pin-input__input"
       />{/each}

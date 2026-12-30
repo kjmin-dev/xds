@@ -3,6 +3,7 @@ import {
   captureFocusOrigin,
   clampLightboxIndex,
   classes,
+  dialogMachine,
   LIGHTBOX_PARTS,
   type LightboxBaseProps,
   leaveEscapeToFields,
@@ -70,7 +71,7 @@ export function Lightbox(props: LightboxProps) {
     if (shown && !wasOpen.current) opener.current = captureFocusOrigin(viewer.current);
     wasOpen.current = shown;
   }, [shown]);
-  const service = useMachine(dialog.machine, {
+  const service = useMachine(dialogMachine, {
     id,
     // The viewer's id is the app's when it gives one, and what points at the viewer follows it.
     ids: { content: props.id },
@@ -79,7 +80,7 @@ export function Lightbox(props: LightboxProps) {
     onOpenChange: (details) => {
       if (!details.open) onOpenChange?.(false);
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The viewer itself: a screen reader then reads what the picture is, and the arrow keys work.
     initialFocusEl: () => viewer.current,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.

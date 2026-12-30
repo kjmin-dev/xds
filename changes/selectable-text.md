@@ -1,0 +1,2 @@
+- **CodeBlock and Message** — Their text can be selected and copied on every client. It could on the web alone. The numbers of the lines are not part of a selection.
+- **CodeBlock** — Draws code in a monospace font on React Native and in NSH, scrolls long lines sideways on GPUI and in NSH, and shows its language beside its title in NSH. On the web, Safari no longer copies the numbers of the lines with the code.

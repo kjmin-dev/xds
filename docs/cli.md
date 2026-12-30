@@ -516,7 +516,7 @@ Ejected from @xds/react 1.10.0 into src/components/xds
   3 files, their class names starting shop-
 
 Next steps
-  npm install @zag-js/dialog@2.0.0-next.4 @zag-js/react@2.0.0-next.4
+  npm install @zag-js/dialog@2.0.0-next.9 @zag-js/react@2.0.0-next.9
   Import src/components/xds/styles.css once, after Tailwind CSS. From a stylesheet in src/:
     @import "@xds/react/tailwind.css";
     @import "tailwindcss";

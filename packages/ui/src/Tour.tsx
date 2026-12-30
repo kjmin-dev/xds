@@ -3,8 +3,9 @@ import {
   clampTourStep,
   classes,
   countLabel,
+  dialogMachine,
   followTourTarget,
-  leaveEscapeToFields,
+  overlayDismissable,
   rootAttributes,
   rootPart,
   TOUR_PARTS,
@@ -75,7 +76,7 @@ export function Tour(props: TourProps) {
     if (shown && !wasOpen.current) opener.current = captureFocusOrigin(card.current);
     wasOpen.current = shown;
   }, [shown]);
-  const service = useMachine(dialog.machine, {
+  const service = useMachine(dialogMachine, {
     id,
     // The card's id is the app's when it gives one, and what points at the card follows it.
     ids: { content: props.id, description: descriptionId },
@@ -83,8 +84,7 @@ export function Tour(props: TourProps) {
     onOpenChange: (details) => {
       if (!details.open) onOpenChange?.(false);
     },
-    closeOnInteractOutside: false,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissOnPressOutside: false }),
     // The card itself: a screen reader then reads the step's title and text first.
     initialFocusEl: () => card.current,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
@@ -106,12 +106,14 @@ export function Tour(props: TourProps) {
     <Portal>
       {/* Nothing inside opens an overlay from a control outside it. */}
       <TriggerContext value={null}>
-        {/* The scrim, with the light as the hole in it. A press on it keeps the focus in the card.
-          The scrim and the card stay shown through their exit animation; Zag would hide them as
-          the tour closes. */}
+        {/* The scrim, with the light as the hole in it. A press on it keeps the focus in the card:
+          `data-inert-ignore` keeps it from turning inert with the page, which a press goes
+          through. The scrim and the card stay shown through their exit animation; Zag would hide
+          them as the tour closes. */}
         {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
         <div
           {...api.getBackdropProps()}
+          data-inert-ignore=""
           ref={backdrop}
           hidden={false}
           onMouseDown={(event) => event.preventDefault()}

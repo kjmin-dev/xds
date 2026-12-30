@@ -96,9 +96,11 @@
               {...api.getChannelSliderTrackProps({ channel: "hue" })}
               class="acme-color-picker__track"
             ></div>
+            <!-- Zag adds the color's name to the value, in English. -->
             <div
               {...api.getChannelSliderThumbProps({ channel: "hue" })}
               aria-label={labels().hue}
+              aria-valuetext={api.getChannelValueText("hue")}
               class="acme-color-picker__thumb"
             ></div>
           </div>

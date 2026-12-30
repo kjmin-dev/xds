@@ -40,6 +40,7 @@
     datePickerContentAttrs,
     datePickerIds,
     datePickerLocale,
+    datePickerMachine,
     datePickerTriggerAttrs,
     endRangeChoiceOnClose,
     focusOpeningDay,
@@ -58,6 +59,7 @@
     shownRange,
     underlayLayerStyle,
     focusClearedField,
+    rangeDayCell,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -81,7 +83,7 @@
   let months = $state(1);
   const shown = $derived(shownRange(props.value, draft));
   const direction = createDirection();
-  const service = useMachine(datePicker.machine, () =>
+  const service = useMachine(datePickerMachine, () =>
     dateRangeMachineProps(props, shown, {
       id,
       locale,
@@ -298,7 +300,7 @@
                     {#each view.weeks as week (week[0]?.toString())}
                       <tr {...api.getTableRowProps({ view: "day" })}>
                         {#each week as value (value.toString())}
-                          {@const cell = { value, visibleRange: view.visibleRange }}
+                          {@const cell = rangeDayCell(value, view, shown, props)}
                           {@const cellProps = keep(
                             `cell:${view.index}:${value.toString()}`,
                             api.getDayTableCellProps(cell),

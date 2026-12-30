@@ -4,7 +4,8 @@ import {
   focusOnClose,
   focusOnOpen,
   type DialogBaseProps,
-  leaveEscapeToFields,
+  dialogMachine,
+  overlayDismissable,
   trackPointerFocus,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
@@ -52,7 +53,7 @@ export function Dialog(props: DialogProps) {
       wasOpen = isOpen;
     },
   );
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     // The app's id goes on the surface, where Zag looks for it by this one.
     ids: { content: props.id },
@@ -60,9 +61,10 @@ export function Dialog(props: DialogProps) {
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) props.onClose();
     },
-    closeOnEscape: props.dismissible ?? true,
-    closeOnInteractOutside: (props.dismissible ?? true) && (props.dismissOnPressOutside ?? true),
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({
+      dismissible: props.dismissible,
+      dismissOnPressOutside: props.dismissOnPressOutside,
+    }),
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first. A field that takes the focus as it is drawn keeps it.
     initialFocusEl: () => focusOnOpen(content),
@@ -86,12 +88,14 @@ export function Dialog(props: DialogProps) {
         {/* Nothing inside opens an overlay from a control outside it. */}
         <TriggerContext value={null}>
           {/* A press on the scrim keeps the focus in the dialog: a dialog that cannot be
-              dismissed stays open, and the focus would go to the page.
+              dismissed stays open, and the focus would go to the page. `data-inert-ignore`
+              keeps the scrim from turning inert with the page, which a press goes through.
               The backdrop and the dialog stay shown until their exit animation ends; Zag
               would hide them as the dialog closes. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
           <div
             {...api().getBackdropProps()}
+            data-inert-ignore=""
             ref={(element) => (backdrop = element)}
             hidden={false}
             onMouseDown={(event) => event.preventDefault()}

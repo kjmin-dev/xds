@@ -64,7 +64,7 @@ export function Menu(props: MenuProps) {
       const item = props.items[Number(details.value)];
       if (item && item !== "separator") item.onSelect();
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   }));
@@ -72,11 +72,7 @@ export function Menu(props: MenuProps) {
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   let pressOpened = false;
   const trigger = provideTrigger(() => {
-    // Zag's handler for a press is left out: it keeps the press from focusing the trigger, so
-    // the focus would reach the menu, and come back to the trigger as the menu closes, only
-    // from a script, which the browser marks with the keyboard ring.
-    const { onPointerDown: _onPointerDown, ...rest } = api().getTriggerProps() as TriggerProps;
-    return mergeProps(rest, {
+    return mergeProps(api().getTriggerProps() as TriggerProps, {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       class: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click,
@@ -118,6 +114,7 @@ export function Menu(props: MenuProps) {
   });
   let positioner: HTMLDivElement | undefined;
   let surface: HTMLDivElement | undefined;
+  let list: HTMLDivElement | undefined;
   modalPopover(
     () => api().open,
     () => positioner,
@@ -129,7 +126,7 @@ export function Menu(props: MenuProps) {
   const content = mergeProps(() => api().getContentProps(), rootAttributes(props), {
     // This handler runs before Zag's.
     onKeyDown: (event: KeyboardEvent) =>
-      keepListKeys(event, surface, ".acme-menu__item:not([data-disabled])", (value) =>
+      keepListKeys(event, list, ".acme-menu__item:not([data-disabled])", (value) =>
         api().setHighlightedValue(value),
       ),
     // The app's, laid over Zag's.
@@ -180,30 +177,38 @@ export function Menu(props: MenuProps) {
                 hidden={false}
                 class={classes("acme-menu", props.class)}
               >
-                <For each={props.items}>
-                  {(item, index) => {
-                    if (item === "separator")
-                      return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
-                    const itemProps = createItemProps(() =>
-                      api().getItemProps({ value: String(index()), disabled: item.disabled }),
-                    );
-                    return (
-                      <div {...itemProps()} class={menuItemClass(item.danger)}>
-                        <Show when={item.icon}>
-                          {(name) => <Icon icon={name()} size="sm" class="acme-menu__item-icon" />}
-                        </Show>
-                        <span class="flex-1">{item.label}</span>
-                        <Show when={item.shortcut}>
-                          <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
-                        </Show>
-                        {/* Named, so a screen reader hears the state that the check shows. */}
-                        <Show when={item.selected}>
-                          <Icon icon={check} size="sm" label={labels().stateSelected} />
-                        </Show>
-                      </div>
-                    );
-                  }}
-                </For>
+                <div
+                  {...api().getListProps()}
+                  ref={(element) => (list = element)}
+                  class="acme-menu__list"
+                >
+                  <For each={props.items}>
+                    {(item, index) => {
+                      if (item === "separator")
+                        return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
+                      const itemProps = createItemProps(() =>
+                        api().getItemProps({ value: String(index()), disabled: item.disabled }),
+                      );
+                      return (
+                        <div {...itemProps()} class={menuItemClass(item.danger)}>
+                          <Show when={item.icon}>
+                            {(name) => (
+                              <Icon icon={name()} size="sm" class="acme-menu__item-icon" />
+                            )}
+                          </Show>
+                          <span class="flex-1">{item.label}</span>
+                          <Show when={item.shortcut}>
+                            <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
+                          </Show>
+                          {/* Named, so a screen reader hears the state that the check shows. */}
+                          <Show when={item.selected}>
+                            <Icon icon={check} size="sm" label={labels().stateSelected} />
+                          </Show>
+                        </div>
+                      );
+                    }}
+                  </For>
+                </div>
               </div>
             </div>
           </TriggerContext>

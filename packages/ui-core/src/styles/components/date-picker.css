@@ -17,10 +17,10 @@
  * named), `__months` (the months side by side), `__month` (one month: its header and its grid),
  * and `__nav-space` (where the other month has a month button). States on a day, from Zag's
  * range mode: `[data-in-range]` (in the range, or in the preview of one), `[data-range-start]`
- * and `[data-range-end]` (the ends, which are `[data-selected]` too), and
- * `[data-hover-range-start]` and `[data-hover-range-end]` (the ends of the preview to the day
- * under the pointer or the keyboard's focus while the end is chosen), and `[data-unavailable]`
- * (a day the length rules out as the end, which is `[data-disabled]` too).
+ * and `[data-range-end]` (the ends, which are `[data-selected]` too but for the end of a preview,
+ * which runs to the day under the pointer or the keyboard's focus while the end is chosen), and
+ * `[data-disabled]` without `[aria-invalid]` (a day between `min` and `max` that the length rules
+ * out as the end).
  */
 @layer components {
   .acme-date-picker {
@@ -352,7 +352,7 @@
      fills under the pointer and the keyboard. The ends keep the chosen day's circle. */
   .acme-date-picker__day[data-in-range]:not(
       [data-selected],
-      [data-hover-range-end],
+      [data-range-end],
       [data-disabled],
       [data-today]
     ) {
@@ -362,7 +362,7 @@
   @media (hover: hover) {
     .acme-date-picker__day[data-in-range]:not(
         [data-selected],
-        [data-hover-range-end],
+        [data-range-end],
         [data-disabled]
       ):hover {
       background-color: var(--acme-color-date-picker-range-background-hover);
@@ -371,7 +371,7 @@
 
   .acme-date-picker__day[data-in-range]:not(
       [data-selected],
-      [data-hover-range-end],
+      [data-range-end],
       [data-disabled]
     ):focus-visible {
     background-color: var(--acme-color-date-picker-range-background-hover);
@@ -379,42 +379,42 @@
 
   .acme-date-picker__day[data-in-range]:not(
       [data-selected],
-      [data-hover-range-end],
+      [data-range-end],
       [data-disabled]
     ):active {
     background-color: var(--acme-color-date-picker-range-background-pressed);
   }
 
   /* The day a preview runs to is drawn as the end it would be. */
-  .acme-date-picker__day[data-hover-range-end] {
+  .acme-date-picker__day[data-range-end] {
     background-color: var(--acme-color-date-picker-selected-background);
     color: var(--acme-color-date-picker-selected-text);
   }
 
-  .acme-date-picker__day[data-hover-range-end][data-today]:not(:focus-visible) {
+  .acme-date-picker__day[data-range-end][data-today]:not(:focus-visible) {
     box-shadow: none;
   }
 
   @media (hover: hover) {
-    .acme-date-picker__day[data-hover-range-end]:hover {
+    .acme-date-picker__day[data-range-end]:hover {
       background-color: var(--acme-color-date-picker-selected-background-hover);
     }
   }
 
-  .acme-date-picker__day[data-hover-range-end]:active {
+  .acme-date-picker__day[data-range-end]:active {
     background-color: var(--acme-color-date-picker-selected-background-pressed);
   }
 
   /* Outside `min`..`max`: dimmed, and nothing under the pointer. Last, so it outranks the
-     states above. A range's start alone is unavailable as its own end while the length rules
-     it out, and stays the start's circle. */
-  .acme-date-picker__day[data-disabled]:not([data-selected][data-unavailable]) {
+     states above. A range's start alone is disabled as its own end while the length rules it
+     out, and stays the start's circle; `[aria-invalid]` is a day outside `min`..`max`. */
+  .acme-date-picker__day[data-disabled]:not([data-selected]:not([aria-invalid])) {
     background-color: transparent;
     color: var(--acme-color-date-picker-disabled-text);
     cursor: default;
   }
 
-  .acme-date-picker__day[data-selected][data-unavailable] {
+  .acme-date-picker__day[data-selected][data-disabled]:not([aria-invalid]) {
     background-color: var(--acme-color-date-picker-selected-background);
     cursor: default;
   }
@@ -486,15 +486,11 @@
   }
 
   /* A range of one day has both, and no band. */
-  .acme-date-picker__cell:has(
-      > [data-in-range]:is([data-range-start], [data-hover-range-start])
-    )::before {
+  .acme-date-picker__cell:has(> [data-in-range][data-range-start])::before {
     inset-inline-start: 50%;
   }
 
-  .acme-date-picker__cell:has(
-      > [data-in-range]:is([data-range-end], [data-hover-range-end])
-    )::before {
+  .acme-date-picker__cell:has(> [data-in-range][data-range-end])::before {
     inset-inline-end: 50%;
   }
 

@@ -13,6 +13,7 @@
 
 export {
   blackHex,
+  CODE_LANGUAGES,
   colorFraction,
   type Hsv,
   hexHsv,

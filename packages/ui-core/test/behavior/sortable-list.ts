@@ -152,5 +152,20 @@ export function describeSortableList(mount: Mount) {
       await expect.element(status("Order")).toHaveTextContent("beta gamma fixed alpha delta");
       await expect.element(move("up", "Alpha")).toHaveFocus();
     });
+
+    // behavior: SortableList.movesWithButtons
+    test("in a dialog too the focus stays with a row that goes to an end", async () => {
+      await mount("sortable-list-dialog");
+      await page.getByRole("button", { name: "Sort" }).click();
+      await expect.element(page.getByRole("dialog", { name: "Put in order" })).toBeVisible();
+      await expect.element(move("down", "Alpha")).toBeEnabled();
+      (move("up", "Beta").element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(move("up", "Beta")).toBeDisabled();
+      await expect.element(move("down", "Beta")).toHaveFocus();
+      // The dialog takes back a focus that it finds lost.
+      await wait(100);
+      await expect.element(move("down", "Beta")).toHaveFocus();
+    });
   });
 }

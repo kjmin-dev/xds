@@ -1,0 +1,325 @@
+{
+  "$description": "Code, and the parts of it that CodeBlock colors, in order. Every client's reader of design/languages.json is tested with these.",
+  "cases": [
+    {
+      "language": "ts",
+      "code": "const total: number = 1_000.5; // sum\nreturn `a ${b}\n` + \"x\\\"y\";",
+      "tokens": [
+        [
+          "keyword",
+          "const"
+        ],
+        [
+          "keyword",
+          "number"
+        ],
+        [
+          "number",
+          "1_000.5"
+        ],
+        [
+          "comment",
+          "// sum"
+        ],
+        [
+          "keyword",
+          "return"
+        ],
+        [
+          "string",
+          "`a ${b}\n`"
+        ],
+        [
+          "string",
+          "\"x\\\"y\""
+        ]
+      ]
+    },
+    {
+      "language": "JavaScript",
+      "code": "/* two\nlines */ user.default = item2 ? 0xff : null;",
+      "tokens": [
+        [
+          "comment",
+          "/* two\nlines */"
+        ],
+        [
+          "number",
+          "0xff"
+        ],
+        [
+          "keyword",
+          "null"
+        ]
+      ]
+    },
+    {
+      "language": "js",
+      "code": "const a = 'open\nlet b = 2",
+      "tokens": [
+        [
+          "keyword",
+          "const"
+        ],
+        [
+          "keyword",
+          "let"
+        ],
+        [
+          "number",
+          "2"
+        ]
+      ]
+    },
+    {
+      "language": "js",
+      "code": "let a = `still coming",
+      "tokens": [
+        [
+          "keyword",
+          "let"
+        ],
+        [
+          "string",
+          "`still coming"
+        ]
+      ]
+    },
+    {
+      "language": "js",
+      "code": "/* still coming",
+      "tokens": [
+        [
+          "comment",
+          "/* still coming"
+        ]
+      ]
+    },
+    {
+      "language": "sh",
+      "code": "# setup\nfor f in \"$1\"; do echo $# ${#f} a#b; done # end",
+      "tokens": [
+        [
+          "comment",
+          "# setup"
+        ],
+        [
+          "keyword",
+          "for"
+        ],
+        [
+          "keyword",
+          "in"
+        ],
+        [
+          "string",
+          "\"$1\""
+        ],
+        [
+          "keyword",
+          "do"
+        ],
+        [
+          "keyword",
+          "done"
+        ],
+        [
+          "comment",
+          "# end"
+        ]
+      ]
+    },
+    {
+      "language": "python",
+      "code": "def f(x):\n    \"\"\"Doc\n    string\"\"\"\n    return None  # é",
+      "tokens": [
+        [
+          "keyword",
+          "def"
+        ],
+        [
+          "string",
+          "\"\"\"Doc\n    string\"\"\""
+        ],
+        [
+          "keyword",
+          "return"
+        ],
+        [
+          "keyword",
+          "None"
+        ],
+        [
+          "comment",
+          "# é"
+        ]
+      ]
+    },
+    {
+      "language": "rust",
+      "code": "fn first<'a>(s: &'a str) -> u8 { 1..=2 }",
+      "tokens": [
+        [
+          "keyword",
+          "fn"
+        ],
+        [
+          "keyword",
+          "str"
+        ],
+        [
+          "keyword",
+          "u8"
+        ],
+        [
+          "number",
+          "1"
+        ],
+        [
+          "number",
+          "2"
+        ]
+      ]
+    },
+    {
+      "language": "SQL",
+      "code": "SELECT name FROM users WHERE id = 3 -- one",
+      "tokens": [
+        [
+          "keyword",
+          "SELECT"
+        ],
+        [
+          "keyword",
+          "FROM"
+        ],
+        [
+          "keyword",
+          "WHERE"
+        ],
+        [
+          "number",
+          "3"
+        ],
+        [
+          "comment",
+          "-- one"
+        ]
+      ]
+    },
+    {
+      "language": "html",
+      "code": "<!-- top --><a href=\"/x\">if 3</a><br/>",
+      "tokens": [
+        [
+          "comment",
+          "<!-- top -->"
+        ],
+        [
+          "keyword",
+          "a"
+        ],
+        [
+          "string",
+          "\"/x\""
+        ],
+        [
+          "keyword",
+          "a"
+        ],
+        [
+          "keyword",
+          "br"
+        ]
+      ]
+    },
+    {
+      "language": "css",
+      "code": "@media print { a { color: red !important; width: 2rem } }",
+      "tokens": [
+        [
+          "keyword",
+          "@media"
+        ],
+        [
+          "keyword",
+          "!important"
+        ],
+        [
+          "number",
+          "2rem"
+        ]
+      ]
+    },
+    {
+      "language": "json",
+      "code": "{\"é😀\": [true, -1.5e3]}",
+      "tokens": [
+        [
+          "string",
+          "\"é😀\""
+        ],
+        [
+          "keyword",
+          "true"
+        ],
+        [
+          "number",
+          "1.5e3"
+        ]
+      ]
+    },
+    {
+      "language": "yaml",
+      "code": "url: http://a/#b # note\non: yes",
+      "tokens": [
+        [
+          "comment",
+          "# note"
+        ],
+        [
+          "keyword",
+          "yes"
+        ]
+      ]
+    },
+    {
+      "language": "swift",
+      "code": "let été2 = letter + 7",
+      "tokens": [
+        [
+          "keyword",
+          "let"
+        ],
+        [
+          "number",
+          "7"
+        ]
+      ]
+    },
+    {
+      "language": "js",
+      "code": "a\r\n// one\r\nif",
+      "tokens": [
+        [
+          "comment",
+          "// one"
+        ],
+        [
+          "keyword",
+          "if"
+        ]
+      ]
+    },
+    {
+      "language": "brainfuck",
+      "code": "if 1 // x",
+      "tokens": []
+    },
+    {
+      "language": "",
+      "code": "const 1",
+      "tokens": []
+    }
+  ]
+}

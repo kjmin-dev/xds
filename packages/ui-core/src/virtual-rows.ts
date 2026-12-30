@@ -294,6 +294,31 @@ function findScrollAncestor(element: HTMLElement): HTMLElement | Window {
   return window;
 }
 
+/**
+ * Zag's `scrollToIndexFn` for a list that draws all of its rows. Zag would scroll the list box, and
+ * what scrolls here is the surface around it.
+ */
+export function revealRow(details: {
+  immediate?: boolean | undefined;
+  getElement: () => HTMLElement | null;
+}): void {
+  const reveal = (row: HTMLElement | null) => {
+    row?.scrollIntoView({
+      block: details.immediate ? "center" : "nearest",
+      // At once, whatever `scroll-behavior` the page asks for: a held key goes on to the next row.
+      behavior: "instant",
+    });
+  };
+  const row = details.getElement();
+  reveal(row);
+  if (!details.immediate) return;
+  // A Combobox asks as it opens, before the list is as high as the window allows. A key may have
+  // moved the highlight by then.
+  requestAnimationFrame(() => {
+    if (row?.hasAttribute("data-highlighted")) reveal(row);
+  });
+}
+
 export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   const initialHeights: RowHeights =
     options?.rowHeight !== undefined
@@ -536,6 +561,9 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
         forgetMeasures();
         samples = new Map();
         sampleHeights = new WeakMap();
+        // The list is made anew when it opens again, and starts at its top: drawn for the place it
+        // was left at, its first rows would be measured for others.
+        if (view.top !== 0) set({ ...view, top: 0 });
       };
     },
     drawn(nextOffsets, nextShown) {
@@ -559,7 +587,7 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
       measure();
     },
     reveal({ index, immediate }) {
-      // Zag centers the highlighted row up to ten frames after a list opens. The person may be on a
+      // Zag centers the highlighted row once a list that opens is placed. The person may be on a
       // row by then, which is the highlighted one: it stays under the pointer, or a press that has
       // begun on it would end on another.
       if (immediate && pointedRow() === index) return;

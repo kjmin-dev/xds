@@ -25,6 +25,7 @@
     captureFocusOrigin,
     clampLightboxIndex,
     classes,
+    dialogMachine,
     LIGHTBOX_PARTS,
     leaveEscapeToFields,
     lightboxKeyIndex,
@@ -81,7 +82,7 @@
     }
     wasOpen = shown;
   });
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     // The app's id goes on the viewer, where Zag looks for it by this one.
     ids: { content: rest.id },
@@ -90,7 +91,7 @@
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) onOpenChange?.(false);
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The viewer itself: a screen reader then reads what the picture is, and the arrow keys work.
     initialFocusEl: () => viewer ?? null,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.

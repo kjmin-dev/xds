@@ -26,7 +26,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, ref, useId, useTemplateRef } from "vue";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
-import { type TriggerProps, TriggerScope } from "./trigger.ts";
+import { TriggerScope } from "./trigger.ts";
 
 export type { MenubarItem, MenubarMenu } from "@acme/ui-core";
 export type MenubarProps = MenubarBaseProps;
@@ -47,7 +47,7 @@ const service = useMachine(
       gutter: readCssPx(null, "--acme-space-1", space[1]),
     },
     onSelect: (details) => emit("select", details.value),
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   })),
@@ -65,12 +65,7 @@ const present = usePresence(
 // Whether the last press on a name opened its menu, which its click must then leave open.
 let pressOpened = false;
 const nameProps = (each: MenubarMenu) => {
-  // Zag's handler for a press is left out: it keeps the press from focusing the name, and the
-  // focus that comes back to it as the menu closes would then show the keyboard's ring.
-  const { onPointerdown: _onPointerdown, ...trigger } = api.value.getTriggerProps({
-    value: each.id,
-  }) as TriggerProps;
-  return mergeProps(trigger, {
+  return mergeProps(api.value.getTriggerProps({ value: each.id }), {
     onFocus: () => (focused.value = each.id),
     onPointerenter: (event: PointerEvent) => enterMenubarName(event, api.value, each),
     onPointerdown: (event: PointerEvent) => {
@@ -113,17 +108,21 @@ const itemProps = (of: MenubarMenu, item: MenubarItem) =>
         <div v-bind="api.getPositionerProps()" :class="MENUBAR_PARTS.positioner">
           <!-- Shown through its exit animation; Zag would hide it as it closes. -->
           <div v-bind="content" ref="popup" :hidden="false" :class="MENUBAR_PARTS.popup">
-            <template v-for="item in opened.items" :key="`${opened.id}:${item.id}`">
-              <div
-                v-if="item.separator"
-                v-bind="api.getSeparatorProps()"
-                :class="MENUBAR_PARTS.separator"
-              />
-              <div v-else v-bind="itemProps(opened, item)" :class="menubarItemClass(item.danger)">
-                <span :class="MENUBAR_PARTS.itemLabel">{{ item.label }}</span>
-                <kbd v-if="item.shortcut" :class="MENUBAR_PARTS.shortcut">{{ item.shortcut }}</kbd>
-              </div>
-            </template>
+            <div v-bind="api.getListProps()" :class="MENUBAR_PARTS.list">
+              <template v-for="item in opened.items" :key="`${opened.id}:${item.id}`">
+                <div
+                  v-if="item.separator"
+                  v-bind="api.getSeparatorProps()"
+                  :class="MENUBAR_PARTS.separator"
+                />
+                <div v-else v-bind="itemProps(opened, item)" :class="menubarItemClass(item.danger)">
+                  <span :class="MENUBAR_PARTS.itemLabel">{{ item.label }}</span>
+                  <kbd v-if="item.shortcut" :class="MENUBAR_PARTS.shortcut">{{
+                    item.shortcut
+                  }}</kbd>
+                </div>
+              </template>
+            </div>
           </div>
         </div>
       </TriggerScope>

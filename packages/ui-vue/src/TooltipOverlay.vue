@@ -7,6 +7,7 @@ import {
   readCssMs,
   readCssPx,
   tooltipClass,
+  tooltipMachine,
   tooltipStyle,
   tooltipVariantAttributes,
   type TooltipVariantStyle,
@@ -40,7 +41,7 @@ defineSlots<{ default(): unknown }>();
 
 const id = useId();
 const service = useMachine(
-  tooltip.machine,
+  tooltipMachine,
   computed(() => ({
     id,
     ids: { content: appId },
@@ -53,10 +54,6 @@ const service = useMachine(
     // The pointer can go from the control onto the tooltip, and it stays while the pointer is
     // there: whoever enlarges the screen reads it by moving over it (WCAG 1.4.13).
     interactive: true,
-    // It stays and follows its control when the page scrolls, for as long as the control keeps
-    // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
-    // closed by that scroll would never show for it.
-    closeOnScroll: false,
     positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
   })),
 );

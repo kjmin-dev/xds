@@ -58,6 +58,15 @@ export function describeFileUpload(mount: Mount) {
         .toHaveTextContent("report.pdf,chart.png,summary.pdf");
       await expect.poll(submittedNames).toEqual(["summary.pdf"]);
 
+      // A picker closed without a choice empties the input, and the form still sends the file.
+      input.files = new DataTransfer().files;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await expect.poll(submittedNames).toEqual(["summary.pdf"]);
+      await expect
+        .element(page.getByRole("status", { name: "Uploaded names" }))
+        .toHaveTextContent("report.pdf,chart.png,summary.pdf");
+
       // Uncontrolled upload removes a file and restores it on form reset.
       await page.getByRole("button", { name: "Remove notes.txt" }).click();
       await expect.element(page.getByText("notes.txt")).not.toBeInTheDocument();

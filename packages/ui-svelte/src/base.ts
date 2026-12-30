@@ -29,6 +29,7 @@ export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -73,6 +74,7 @@ export {
   createQueryTeller,
   extent,
   focusClearedField,
+  focusFromDisabled,
   isCompositionKey,
   isControlled,
   AVATAR_SIZE,
@@ -86,6 +88,7 @@ export {
   countLabel,
   createItemPropsCache,
   DEFAULT_LABELS,
+  dialogMachine,
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
@@ -104,6 +107,7 @@ export {
   opensOnPress,
   optionGroupId,
   optionSections,
+  overlayDismissable,
   pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
@@ -126,6 +130,7 @@ export {
   trackPointerFocus,
   underlayLayerStyle,
   createRowScroller,
+  revealRow,
   isVirtual,
   isVirtualTable,
   pageRowValue,

@@ -1,4 +1,5 @@
 import { afterAnimations } from "./animation.ts";
+import { focusFromDisabled } from "./focus.ts";
 import { prefersReducedMotion, readCssMs } from "./theme-scope.ts";
 
 export type SortableListItem = {
@@ -131,15 +132,16 @@ export function moveSortableRow(
     const observer = new MutationObserver(() => {
       const row = rowOf(list, id);
       const active = document.activeElement;
-      // The person has gone on to something else before the owner moved the row.
-      const left = active !== null && active !== document.body && !row?.contains(active);
+      // The person has gone on to something else before the owner moved the row. The page, or a
+      // dialog around the list, has only the focus that a row taken out to be moved lost.
+      const left = active !== null && !active.contains(list) && !row?.contains(active);
       if (!row || left) observer.disconnect();
       if (!row || left || rowsOf(list).indexOf(row) === from) return;
       observer.disconnect();
       const control =
         row.querySelector<HTMLElement>(`.${same}:not(:disabled)`) ??
         row.querySelector<HTMLElement>(`.${other}:not(:disabled)`);
-      control?.focus();
+      if (control) focusFromDisabled(control);
     });
     waiting.set(list, observer);
     observer.observe(list, { childList: true, subtree: true, attributeFilter: ["disabled"] });

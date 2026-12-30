@@ -12,3 +12,15 @@ export function tooltip(): Screen {
     ui.Tooltip({ label: "Opens the terms of use" }, ui.Link({ href: "#terms" }, "Terms")),
   ]);
 }
+
+/** A control with a tooltip in a dialog: Escape has two to close. */
+export function tooltipDialog(): Screen {
+  const { ui, screen } = builder<{ open: boolean }>();
+  return screen({ open: false }, [
+    ui.Button({ onPress: () => ({ open: true }) }, "Edit"),
+    ui.Dialog(
+      { open: (state) => state.open, onClose: () => ({ open: false }), title: "Edit the note" },
+      ui.Tooltip({ label: "Makes the text bold" }, ui.Button({}, "Bold")),
+    ),
+  ]);
+}

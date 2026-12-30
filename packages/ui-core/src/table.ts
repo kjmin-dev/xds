@@ -25,6 +25,13 @@ export type TableColumn = {
   editable?: boolean;
   /** With `false` the column cannot be hidden through `columnToggle`. */
   hideable?: boolean;
+  /**
+   * The app draws its cells, through the table's `renderCell`. The rows still give their text,
+   * which the table filters and names a row by. The table does not edit such a cell.
+   */
+  custom?: boolean;
+  /** The least the column takes, in pixels, where its cells ask for less than they are read in. */
+  minWidth?: number;
 };
 
 /** A row of a Table: its values, one for each column, in the columns' order. */
@@ -43,6 +50,9 @@ export type TableSort = { column: string; direction: SortDirection };
 
 /** An active filter query on a single column. */
 export type TableFilter = { column: string; value: string };
+
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+export type TableCell = { rowId: string; column: string; value: string };
 
 /** Payload emitted when an inline cell edit is committed. */
 export type TableCellEdit = { rowId: string; column: string; value: string };
@@ -126,13 +136,57 @@ export function clampColumnWidth(width: number): number {
   return Math.max(TABLE_MIN_COLUMN_WIDTH, Math.min(TABLE_MAX_COLUMN_WIDTH, Math.round(width)));
 }
 
+/**
+ * The widths of a header, and with it of its column: what it was dragged to, or the least it
+ * says it takes.
+ */
+export function tableColumnStyle(
+  column: TableColumn,
+  dragged: number | undefined,
+): { width?: string; "min-width": string } | undefined {
+  if (dragged) return { width: `${dragged}px`, "min-width": `${dragged}px` };
+  return column.minWidth === undefined ? undefined : { "min-width": `${column.minWidth}px` };
+}
+
 /** Whether a column has what a flag turns on: what it says itself wins over what the table says. */
 export function tableColumnHas(
   column: TableColumn,
   flag: "editable" | "filterable",
   table: boolean | undefined,
 ): boolean {
+  if (flag === "editable" && column.custom) return false;
   return column[flag] ?? table ?? false;
+}
+
+/**
+ * The column whose cells hold the button of a row that can be pressed: the first that holds no
+ * button of the table's already, and one of text before one the app draws, which may hold a
+ * control of its own. Without such a column a row cannot be pressed.
+ */
+export function tablePressColumn(
+  columns: readonly VisibleTableColumn[],
+  editable: boolean | undefined,
+): string | undefined {
+  const free = columns.filter(({ column }) => !tableColumnHas(column, "editable", editable));
+  return (free.find(({ column }) => !column.custom) ?? free[0])?.column.key;
+}
+
+// What takes a click for itself, and the cells around the table's own controls, which are easily
+// missed by a little.
+const TAKES_CLICK =
+  'a[href], button, input, select, textarea, label, summary, [role="button"], [contenteditable], .acme-table__select, .acme-table__expand';
+
+/**
+ * Whether a click that reached a row presses it: not one on a control in it, nor one from an
+ * overlay such a control opened, nor the end of a drag that selected text.
+ */
+export function pressesTableRow(row: Element, event: Event): boolean {
+  const { target } = event;
+  if (event.defaultPrevented || !(target instanceof Element) || !row.contains(target)) return false;
+  const taken = target.closest(TAKES_CLICK);
+  if (taken && row.contains(taken)) return false;
+  const selection = getSelection();
+  return !selection || selection.isCollapsed || !row.contains(selection.anchorNode);
 }
 
 /** The columns that `columnToggle` lists. */
@@ -355,6 +409,8 @@ export const TABLE_PARTS = {
   header: "acme-table__header",
   sort: "acme-table__sort",
   row: "acme-table__row",
+  rowPressable: "acme-table__row--pressable",
+  rowBtn: "acme-table__row-btn",
   cell: "acme-table__cell",
   empty: "acme-table__empty",
   end: "acme-table__cell--end",

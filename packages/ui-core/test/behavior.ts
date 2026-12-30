@@ -46,6 +46,7 @@ import { describeInputGroup } from "./behavior/input-group.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLightbox } from "./behavior/lightbox.ts";
 import { describeLink } from "./behavior/link.ts";
+import { describeLongLists } from "./behavior/long-lists.ts";
 import { describeMenu } from "./behavior/menu.ts";
 import { describeMenubar } from "./behavior/menubar.ts";
 import { describeMessage } from "./behavior/message.ts";
@@ -145,6 +146,7 @@ const COMPONENTS: readonly ((mount: Mount) => void)[] = [
   describeLabels,
   describeLightbox,
   describeLink,
+  describeLongLists,
   describeMenu,
   describeMenubar,
   describeMessage,

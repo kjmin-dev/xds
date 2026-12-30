@@ -3,6 +3,7 @@ import { fileText, upload, x } from "@acme/tokens/icons";
 // Lets a person drag and drop files or open the system file picker, inspect chosen files with
 // their sizes, and remove them.
 import {
+  addedUploadFiles,
   FILE_UPLOAD_PARTS as PARTS,
   type FileUploadBaseProps,
   fileRemoveLabel,
@@ -14,7 +15,6 @@ import {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
-  uploadFileFromNative,
 } from "@acme/ui-core";
 import * as fileUpload from "@zag-js/file-upload";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -74,7 +74,6 @@ const service = useMachine(
   fileUpload.machine,
   computed(() => ({
     id: machineId,
-    ids: { root: props.id },
     ...fileUploadMachineProps(
       {
         accept: props.accept,
@@ -91,8 +90,8 @@ const service = useMachine(
     ),
     acceptedFiles: nativeFiles.value,
     onFileAccept: (details: fileUpload.FileAcceptDetails) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const next = mergeUploadedFiles(files.value, incoming, {
         multiple: props.multiple ?? false,
         maxFiles: props.maxFiles,
@@ -131,7 +130,7 @@ const describedBy = computed(() =>
   <div
     ref="root"
     v-bind="api.getRootProps()"
-    :id="props.id ?? api.getRootProps().id"
+    :id="props.id"
     role="group"
     :aria-labelledby="api.getLabelProps().id"
     class="acme-file-upload"

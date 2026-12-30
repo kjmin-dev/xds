@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
+// Exported for the copies of `xds eject`: an inherited widget is found by its type, and the overlays
+// and fields of a copy have to find those the library's put around them, and the other way round.
+
 /// The tap groups of the overlays a widget is inside that close on a press outside them: a
-/// Popover's surface, the list of a Menu, a Select or a Combobox. Not exported.
+/// Popover's surface, the list of a Menu, a Select or a Combobox.
 ///
 /// An overlay is drawn above the page, outside the overlay it opened from, so a press in it would
 /// count as one outside that overlay and close it, and what it opened with it. What an overlay
@@ -62,7 +65,7 @@ class OverlayRegion extends StatelessWidget {
 }
 
 /// How many frames what a widget is given is behind what the owner of the panel it is in last
-/// built: one for each sheet or dialog around it, and none on the page. Not exported.
+/// built: one for each sheet or dialog around it, and none on the page.
 ///
 /// A panel is a route above the page, which cannot be built again while its owner is being
 /// built, so it shows what its owner built in the frame after. A field that compared what it is

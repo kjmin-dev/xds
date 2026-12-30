@@ -15,7 +15,6 @@ import {
   isControlled,
   isVirtual,
   keepChosenLabel,
-  keepMatchedHighlight,
   onFormReset,
   optionGroupId,
   optionSections,
@@ -26,6 +25,7 @@ import {
   selectOptionIds,
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
+  revealRow,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -160,7 +160,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
     multiple,
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
@@ -184,7 +184,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       if (!details.open) setQuery("");
     },
     // The first match is highlighted as the person types, so Enter chooses it.
-    inputBehavior: "autohighlight",
+    autoHighlight: true,
     selectionBehavior: multiple ? "clear" : "replace",
     openOnClick: true,
     disabled,
@@ -198,7 +198,6 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     },
   });
   const api = combobox.connect(service, normalizeProps);
-  useLayoutEffect(() => keepMatchedHighlight(api, shown), [api, shown]);
   const contentRef = useRef<HTMLDivElement>(null);
   const rows = useVirtualRows(
     scroller,

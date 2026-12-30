@@ -1,8 +1,9 @@
 import { space } from "@acme/tokens";
 import { type DateValue, getLocalTimeZone, parseDate, today } from "@internationalized/date";
-import type * as datePicker from "@zag-js/date-picker";
+import * as datePicker from "@zag-js/date-picker";
 import { buttonClass } from "./button.ts";
 import type { WritingDirection } from "./direction.ts";
+import { focusFromDisabled } from "./focus.ts";
 import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** A day of the calendar without a time or a time zone, as `YYYY-MM-DD`. */
@@ -121,6 +122,37 @@ export function datePickerIds(id: string) {
 type Ids = ReturnType<typeof datePickerIds>;
 
 /**
+ * Zag's date-picker machine, which reads the day it is once, as the field is first drawn: on a
+ * page left open over midnight it would go on marking the day before. This one reads it again as
+ * the calendar opens and as its focused day moves.
+ */
+export const datePickerMachine: datePicker.Machine = /* @__PURE__ */ rereadingToday(
+  datePicker.machine,
+);
+
+function rereadingToday(machine: datePicker.Machine): datePicker.Machine {
+  const actions = machine.implementations?.actions;
+  type Action = NonNullable<NonNullable<typeof actions>["setToday"]>;
+  const withToday =
+    (action: Action | undefined): Action =>
+    (params) => {
+      action?.(params);
+      actions?.setToday?.(params);
+    };
+  return {
+    ...machine,
+    implementations: {
+      ...machine.implementations,
+      actions: {
+        ...actions,
+        resetView: withToday(actions?.resetView),
+        setStartValue: withToday(actions?.setStartValue),
+      },
+    },
+  };
+}
+
+/**
  * The props of Zag's date-picker machine for a DatePicker. `onChange` gets the chosen day as
  * `YYYY-MM-DD`. One month of days and nothing else: no text input (the field is a button), no
  * month or year views, and no days of the months around it.
@@ -145,8 +177,6 @@ export function datePickerMachineProps(
     id: options.id,
     locale: options.locale,
     dir: options.dir,
-    // Today is the day where the page runs; Zag's own is the day in UTC.
-    timeZone: getLocalTimeZone(),
     value: value === undefined ? [] : [value],
     min,
     max,
@@ -159,7 +189,7 @@ export function datePickerMachineProps(
     invalid: props.error !== undefined,
     // Zag gives `name` to its text input, which is not drawn: each library draws a hidden input
     // of its own for a form.
-    outsideDaySelectable: false,
+    allowOutsideDaySelection: false,
     minView: "day",
     maxView: "day",
     positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
@@ -284,7 +314,8 @@ export function keepDayFocused(open: boolean, content: HTMLElement | null | unde
   const day =
     content.querySelector<HTMLElement>('[role="grid"] [data-focus]:not([data-outside-range])') ??
     content.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]:not([data-outside-range])');
-  if (day && day !== active) day.focus({ preventScroll: true });
+  if (!day || day === active) return;
+  focusFromDisabled(day, { preventScroll: true });
 }
 
 /**

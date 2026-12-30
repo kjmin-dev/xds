@@ -5,6 +5,7 @@ import {
   buttonClass,
   captureFocusOrigin,
   classes,
+  dialogMachine,
   focusOnClose,
   rootPart,
   trackPointerFocus,
@@ -68,7 +69,7 @@ export function AlertDialog(props: AlertDialogProps) {
       wasOpen = isOpen;
     },
   );
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     ...alertDialogOptions({ open: props.open, loading: loading(), cancel: handleCancel }),
     initialFocusEl: () => cancelButton ?? null,
@@ -82,10 +83,13 @@ export function AlertDialog(props: AlertDialogProps) {
     <Show when={isOpen()}>
       <Portal>
         <div {...rootAttributes(props)} class={classes(ROOT, props.class)} style={props.style}>
-          {/* A press on the scrim keeps the focus in the dialog, which it leaves open. */}
+          {/* A press on the scrim keeps the focus in the dialog, which it leaves open.
+              `data-inert-ignore` keeps the scrim from turning inert with the page, which a
+              press goes through. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
           <div
             {...api().getBackdropProps()}
+            data-inert-ignore=""
             onMouseDown={(event) => event.preventDefault()}
             class={ALERT_DIALOG_PARTS.backdrop}
           />

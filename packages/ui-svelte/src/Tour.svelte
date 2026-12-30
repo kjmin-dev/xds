@@ -27,8 +27,9 @@
     clampTourStep,
     classes,
     countLabel,
+    dialogMachine,
     followTourTarget,
-    leaveEscapeToFields,
+    overlayDismissable,
     rootAttributes,
     rootPart,
     TOUR_PARTS,
@@ -80,7 +81,7 @@
     if (shown && !wasOpen) opener = untrack(() => captureFocusOrigin(card));
     wasOpen = shown;
   });
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     // The app's id goes on the card, where Zag looks for it by this one.
     ids: { content: rest.id, description: descriptionId },
@@ -88,8 +89,7 @@
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) onOpenChange?.(false);
     },
-    closeOnInteractOutside: false,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissOnPressOutside: false }),
     // The card itself: a screen reader then reads the step's title and text first.
     initialFocusEl: () => card ?? null,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
@@ -124,12 +124,14 @@
 
 {#if present() && step}
   <Portal>
-    <!-- The scrim, with the light as the hole in it. A press on it keeps the focus in the card.
-         The scrim and the card stay shown through their exit animation; Zag would hide them as
-         the tour closes. -->
+    <!-- The scrim, with the light as the hole in it. A press on it keeps the focus in the card:
+         `data-inert-ignore` keeps it from turning inert with the page, which a press goes
+         through. The scrim and the card stay shown through their exit animation; Zag would hide
+         them as the tour closes. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       {...api.getBackdropProps()}
+      data-inert-ignore=""
       bind:this={backdrop}
       hidden={false}
       onmousedown={(event) => event.preventDefault()}

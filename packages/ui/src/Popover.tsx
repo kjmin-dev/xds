@@ -56,7 +56,7 @@ export function Popover(props: PopoverProps) {
     open: open ?? false,
     onOpenChange: (details) => setOpen(details.open),
     positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The surface itself rather than its first control: a screen reader then reads the title
     // first, and the close button is the next stop.
     initialFocusEl: () => focusOnOpen(content.current),

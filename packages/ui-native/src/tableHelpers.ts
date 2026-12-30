@@ -18,6 +18,14 @@ export type TableColumnSpec = {
   editable?: boolean;
   /** `false` for a column that cannot be hidden through `columnToggle`. */
   hideable?: boolean;
+  /**
+   * The app draws its cells, through the table's `renderCell`. The rows still give their text,
+   * which the table filters, names a row by and sizes the column for. The table does not edit
+   * such a cell.
+   */
+  custom?: boolean;
+  /** The least the column takes, where its texts say too little of what `renderCell` draws. */
+  minWidth?: number;
 };
 
 /** A row of a Table: its values, one for each column, in the columns' order. */
@@ -31,6 +39,9 @@ export type TableRowSpec = {
 /** A per-column filter query. */
 export type TableFilterSpec = { column: string; value: string };
 
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+export type TableCellSpec = { rowId: string; column: string; value: string };
+
 /** Emitted when an inline cell edit is committed. */
 export type TableCellEditSpec = { rowId: string; column: string; value: string };
 
@@ -43,6 +54,24 @@ export type TableRowGroup<R extends TableRowSpec = TableRowSpec> = {
   key: string;
   rows: R[];
 };
+
+/** Whether the table edits the cells of a column: never those the app draws. */
+export function editsColumn(column: TableColumnSpec, table: boolean): boolean {
+  return !column.custom && (column.editable ?? table);
+}
+
+/**
+ * The column whose cells are the button of a row that can be pressed: the first the table does
+ * not edit, and one of text before one the app draws, which may hold a control of its own.
+ * Without such a column a row cannot be pressed.
+ */
+export function pressColumn(
+  columns: readonly IndexedColumn[],
+  editable: boolean,
+): string | undefined {
+  const free = columns.filter(({ column }) => !editsColumn(column, editable));
+  return (free.find(({ column }) => !column.custom) ?? free[0])?.column.key;
+}
 
 /** Returns the columns not hidden by `hiddenColumns`, preserving their original index. */
 export function visibleTableColumns<T extends TableColumnSpec>(

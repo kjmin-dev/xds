@@ -61,6 +61,7 @@ pub use crate::components::data_nav::SortDirection;
 pub use crate::components::data_nav::SplitterOrientation;
 pub use crate::components::data_nav::StepItem;
 pub use crate::components::data_nav::StepsLayout;
+pub use crate::components::data_nav::TableCell;
 pub use crate::components::data_nav::TableCellEdit;
 pub use crate::components::data_nav::TableColumn;
 pub use crate::components::data_nav::TableFilter;

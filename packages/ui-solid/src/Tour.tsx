@@ -3,8 +3,9 @@ import {
   clampTourStep,
   classes,
   countLabel,
+  dialogMachine,
   followTourTarget,
-  leaveEscapeToFields,
+  overlayDismissable,
   rootPart,
   TOUR_PARTS,
   type TourBaseProps,
@@ -64,7 +65,7 @@ export function Tour(props: TourProps) {
     if (isOpen && !wasOpen) opener = captureFocusOrigin(card);
     wasOpen = isOpen;
   });
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     // The app's id goes on the card, where Zag looks for it by this one.
     ids: { content: props.id, description: descriptionId },
@@ -72,8 +73,7 @@ export function Tour(props: TourProps) {
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) props.onOpenChange?.(false);
     },
-    closeOnInteractOutside: false,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissOnPressOutside: false }),
     // The card itself: a screen reader then reads the step's title and text first.
     initialFocusEl: () => card ?? null,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.
@@ -104,11 +104,13 @@ export function Tour(props: TourProps) {
         {/* Nothing inside opens an overlay from a control outside it. */}
         <TriggerContext value={null}>
           {/* The scrim, with the light as the hole in it. A press on it keeps the focus in the
-              card. The scrim and the card stay shown through their exit animation; Zag would hide
-              them as the tour closes. */}
+              card: `data-inert-ignore` keeps it from turning inert with the page, which a press
+              goes through. The scrim and the card stay shown through their exit animation; Zag
+              would hide them as the tour closes. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
           <div
             {...api().getBackdropProps()}
+            data-inert-ignore=""
             ref={(element) => (backdrop = element)}
             hidden={false}
             onMouseDown={(event) => event.preventDefault()}

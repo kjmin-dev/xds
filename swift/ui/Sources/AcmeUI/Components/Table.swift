@@ -41,6 +41,21 @@ public struct AcmeTableCellEdit: Sendable, Equatable, Hashable {
 
 public typealias TableCellEdit = AcmeTableCellEdit
 
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+public struct AcmeTableCell: Sendable, Equatable, Hashable {
+    public let rowId: String
+    public let column: String
+    public let value: String
+
+    public init(rowId: String, column: String, value: String) {
+        self.rowId = rowId
+        self.column = column
+        self.value = value
+    }
+}
+
+public typealias TableCell = AcmeTableCell
+
 public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
     public let key: String
     public let title: String
@@ -53,6 +68,9 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
     public let editable: Bool?
     /// False for a column that cannot be hidden through the table's `columnToggle`.
     public let hideable: Bool?
+    /// The app draws its cells, through the table's `renderCell`. The rows still give their text,
+    /// which the table filters and names a row by. The table does not edit such a cell.
+    public let custom: Bool
 
     public var id: String { key }
 
@@ -64,7 +82,8 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
         minWidth: CGFloat = 110,
         filterable: Bool? = nil,
         editable: Bool? = nil,
-        hideable: Bool? = nil
+        hideable: Bool? = nil,
+        custom: Bool = false
     ) {
         self.key = key
         self.title = title
@@ -74,6 +93,7 @@ public struct TableColumn: Sendable, Equatable, Hashable, Identifiable {
         self.filterable = filterable
         self.editable = editable
         self.hideable = hideable
+        self.custom = custom
     }
 }
 
@@ -92,6 +112,36 @@ public struct TableRow: Sendable, Equatable, Hashable, Identifiable {
 }
 
 public typealias AcmeTableRow = TableRow
+
+/// A row that a finger presses anywhere but on a control in it, which takes the touch before the
+/// row does. It is no button: one would hold the controls of its cells apart from VoiceOver.
+struct PressedRow<Content: View>: View {
+    let action: (() -> Void)?
+    @ViewBuilder let content: (_ pressed: Bool) -> Content
+
+    @State private var pressed = false
+
+    var body: some View {
+        if let action {
+            content(pressed)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: action)
+                // It never ends as a long press: it only tells of the finger that is down.
+                .onLongPressGesture(minimumDuration: .infinity, perform: {}) { pressed = $0 }
+        } else {
+            content(false)
+        }
+    }
+}
+
+extension View {
+    /// Makes a cell the button of its row for VoiceOver, which cannot press the row itself.
+    func pressesRow(_ action: @escaping () -> Void) -> some View {
+        accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+    }
+}
 
 /// The cell of a table that is open for editing, one at a time, and the text typed in it. Its
 /// text is handed over once, however many ways the field is left by.
@@ -188,6 +238,8 @@ public struct AcmeTable: View {
     private let editable: Bool
     private let onCellEdit: ((AcmeTableCellEdit) -> Void)?
     private let editCellLabel: String?
+    private let onRowPress: ((String) -> Void)?
+    private let renderCell: (AcmeTableCell) -> AnyView
 
     @Environment(\.acmeTheme) private var theme
     @Environment(\.acmeLabels) private var labels
@@ -203,6 +255,9 @@ public struct AcmeTable: View {
     /// The width the table fills when it scrolls its rows itself, and nil when a page scrolls it.
     @State private var ownScrollWidth: CGFloat?
 
+    /// The width of the table, which its lines and fills go across where its columns end before it.
+    @State private var tableWidth: CGFloat = 0
+
     /// The widest cell of each column drawn so far, by the column's key.
     @State private var cellWidths: [String: CGFloat] = [:]
 
@@ -211,7 +266,13 @@ public struct AcmeTable: View {
     /// How many rows are drawn or left out together.
     private static let rowsPerChunk = 20
 
-    public init(
+    /// - Parameters:
+    ///   - onRowPress: Makes each row one to press, and gets its id, unless the table edits every
+    ///     column.
+    ///   - renderCell: Draws the cells of each column that is `custom`. It may hold controls: a
+    ///     press on one does not press the row. Give it by its name: Swift takes a closure after
+    ///     the parentheses for the first of the table's events that is left out.
+    public init<Cell: View>(
         label: String,
         columns: [TableColumn],
         rows: [TableRow],
@@ -247,7 +308,9 @@ public struct AcmeTable: View {
         groupBy: String? = nil,
         editable: Bool = false,
         onCellEdit: ((AcmeTableCellEdit) -> Void)? = nil,
-        editCellLabel: String? = nil
+        editCellLabel: String? = nil,
+        onRowPress: ((String) -> Void)? = nil,
+        @ViewBuilder renderCell: @escaping (AcmeTableCell) -> Cell = { AcmeText($0.value) }
     ) {
         self.label = label
         self.columns = columns
@@ -285,6 +348,8 @@ public struct AcmeTable: View {
         self.editable = editable
         self.onCellEdit = onCellEdit
         self.editCellLabel = editCellLabel
+        self.onRowPress = onRowPress
+        self.renderCell = { AnyView(renderCell($0)) }
     }
 
     /// The selection after a press on the checkbox of a row.
@@ -369,7 +434,15 @@ public struct AcmeTable: View {
     }
 
     static func canEdit(_ column: TableColumn, editable: Bool) -> Bool {
-        column.editable ?? editable
+        !column.custom && (column.editable ?? editable)
+    }
+
+    /// The column whose cells say to VoiceOver that their row can be pressed: the first the table
+    /// does not edit, and one of text before one the app draws, which may hold a control of its
+    /// own. Without such a column a row cannot be pressed.
+    static func pressColumn(_ columns: [TableColumn], editable: Bool) -> String? {
+        let free = columns.filter { !canEdit($0, editable: editable) }
+        return (free.first { !$0.custom } ?? free.first)?.key
     }
 
     /// The columns that `columnToggle` lists.
@@ -485,6 +558,7 @@ public struct AcmeTable: View {
                 showsIndicators: true
             ) {
                 VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(width: tableWidth, height: 0)
                     VStack(alignment: .leading, spacing: 0) {
                         cellRow(visibleColumns, background: c.tableHeaderBackground) {
                             if expandable {
@@ -612,6 +686,7 @@ public struct AcmeTable: View {
             .onGeometryChange(for: CGFloat?.self) { proxy in
                 proxy.bounds(of: .scrollView(axis: .vertical)) == nil ? proxy.size.width : nil
             } action: { ownScrollWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tableWidth = $0 }
             .background(shape.fill(c.tableBackground))
             .clipShape(shape)
             .overlay(shape.strokeBorder(c.tableBorder, lineWidth: theme.border.widthThin))
@@ -787,54 +862,64 @@ public struct AcmeTable: View {
         isSelected: Bool,
         colors c: ColorTokens
     ) -> some View {
+        let pressColumn = onRowPress == nil ? nil : Self.pressColumn(visibleColumns, editable: editable)
         VStack(alignment: .leading, spacing: 0) {
-            cellRow(visibleColumns, background: c.tableBackground) {
-                if expandable {
-                    if row.details != nil {
-                        SwiftUI.Button {
-                            toggleExpanded(rowId: row.id, current: activeExpanded)
-                        } label: {
-                            AcmeIcon(
-                                isExpanded ? .chevronDown : .chevronRight,
-                                size: .xs,
-                                color: c.tableHeaderText
+            PressedRow(action: pressColumn == nil ? nil : { onRowPress?(row.id) }) { pressed in
+                cellRow(visibleColumns, background: pressed ? c.tableHeaderBackground : c.tableBackground) {
+                    if expandable {
+                        if row.details != nil {
+                            SwiftUI.Button {
+                                toggleExpanded(rowId: row.id, current: activeExpanded)
+                            } label: {
+                                AcmeIcon(
+                                    isExpanded ? .chevronDown : .chevronRight,
+                                    size: .xs,
+                                    color: c.tableHeaderText
+                                )
+                                .frame(
+                                    width: theme.sizes.targetMin,
+                                    height: theme.sizes.targetMin
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(
+                                isExpanded
+                                    ? (collapseRowLabel ?? labels.collapseRow)
+                                    : (expandRowLabel ?? labels.expandRow)
                             )
-                            .frame(
-                                width: theme.sizes.targetMin,
-                                height: theme.sizes.targetMin
-                            )
-                            .contentShape(Rectangle())
+                        } else {
+                            Color.clear
+                                .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(
-                            isExpanded
-                                ? (collapseRowLabel ?? labels.collapseRow)
-                                : (expandRowLabel ?? labels.expandRow)
+                    }
+                    if selectable {
+                        AcmeCheckbox(
+                            "",
+                            checked: Binding(
+                                get: { isSelected },
+                                set: { _ in
+                                    onSelectedRowsChange?(Self.toggling(row.id, in: selectedRows))
+                                }
+                            )
                         )
+                        .accessibilityLabel(
+                            (selectRowLabel ?? labels.selectRow)
+                                .replacingOccurrences(of: "{row}", with: row.id)
+                        )
+                        .padding(.leading, theme.space.s3)
+                        .frame(width: checkboxWidth, alignment: .leading)
+                    }
+                } cell: { column in
+                    if column.key == pressColumn {
+                        dataCell(row: row, column: column, colors: c)
+                            .pressesRow { onRowPress?(row.id) }
                     } else {
-                        Color.clear
-                            .frame(width: theme.sizes.targetMin, height: theme.sizes.targetMin)
+                        dataCell(row: row, column: column, colors: c)
                     }
                 }
-                if selectable {
-                    AcmeCheckbox(
-                        "",
-                        checked: Binding(
-                            get: { isSelected },
-                            set: { _ in
-                                onSelectedRowsChange?(Self.toggling(row.id, in: selectedRows))
-                            }
-                        )
-                    )
-                    .accessibilityLabel(
-                        (selectRowLabel ?? labels.selectRow)
-                            .replacingOccurrences(of: "{row}", with: row.id)
-                    )
-                    .padding(.leading, theme.space.s3)
-                    .frame(width: checkboxWidth, alignment: .leading)
-                }
-            } cell: { column in
-                dataCell(row: row, column: column, colors: c)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(pressed ? c.tableHeaderBackground : .clear)
             }
 
             if isExpanded, let details = row.details {
@@ -909,6 +994,13 @@ public struct AcmeTable: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(editCellLabel ?? labels.editCell): \(column.title)")
             .accessibilityValue(text)
+        } else if column.custom {
+            inColumn(
+                column,
+                renderCell(AcmeTableCell(rowId: row.id, column: column.key, value: text))
+                    .padding(.horizontal, theme.space.s3)
+                    .padding(.vertical, theme.space.s2)
+            )
         } else {
             inColumn(column, cellText(text, column: column, colors: c))
         }

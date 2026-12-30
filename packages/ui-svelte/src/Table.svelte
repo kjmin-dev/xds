@@ -6,11 +6,19 @@
   row grouping, and inline cell editing.
 -->
 <script module lang="ts">
-  import type { TableBaseProps, TableCellEdit, TableFilter, TableSort } from "@acme/ui-core";
+  import type {
+    TableBaseProps,
+    TableCell,
+    TableCellEdit,
+    TableFilter,
+    TableSort,
+  } from "@acme/ui-core";
+  import type { Snippet } from "svelte";
   import type { RootProps } from "./root.ts";
 
   export type {
     SortDirection,
+    TableCell,
     TableCellEdit,
     TableColumn,
     TableFilter,
@@ -27,6 +35,13 @@
       onFiltersChange?: (filters: TableFilter[]) => void;
       onHiddenColumnsChange?: (keys: string[]) => void;
       onCellEdit?: (edit: TableCellEdit) => void;
+      /**
+       * Draws the cells of each column that is `custom`. It may hold controls: a press on one
+       * does not press the row.
+       */
+      renderCell?: Snippet<[cell: TableCell]>;
+      /** Makes each row one to press, with a button named by its first text, and gets its id. */
+      onRowPress?: (id: string) => void;
     };
 </script>
 
@@ -46,6 +61,7 @@
     keepScrollInReach,
     nextSort,
     paginatedTableRows,
+    pressesTableRow,
     rootAttributes,
     rootPart,
     setTableFilter,
@@ -53,13 +69,16 @@
     TABLE_PARTS,
     type TableRow,
     tableColumnHas,
+    tableColumnStyle,
     tableEditKey,
     tableFilterValue,
+    tablePressColumn,
     tableSelectAllState,
     toggleAllTableRows,
     toggleExpandedRow,
     toggleHiddenColumn,
     toggleTableRowSelection,
+    type VisibleTableColumn,
     visibleTableColumns,
   } from "@acme/ui-core";
   import { flushSync } from "svelte";
@@ -106,6 +125,8 @@
     onFiltersChange,
     onHiddenColumnsChange,
     onCellEdit,
+    renderCell,
+    onRowPress,
     class: className,
     style,
     ...rest
@@ -132,6 +153,7 @@
     hiddenColumns !== undefined ? hiddenColumns : internalHiddenColumns,
   );
   const visibleColumns = $derived(visibleTableColumns(columns, activeHiddenColumns));
+  const pressColumn = $derived(onRowPress ? tablePressColumn(visibleColumns, editable) : undefined);
   const hideableColumns = $derived(hideableTableColumns(columns));
   const filteredRows = $derived(filterTableRows(rows, columns, activeFilters));
   const paged = $derived(
@@ -266,13 +288,30 @@
   }
 </script>
 
+{#snippet cellContent(row: TableRow, { column, index }: VisibleTableColumn)}
+  {#if column.custom && renderCell}
+    {@render renderCell({ rowId: row.id, column: column.key, value: row.cells[index] ?? "" })}
+  {:else}
+    {row.cells[index]}
+  {/if}
+{/snippet}
+
 {#snippet dataRow(row: TableRow, rowIndex: number, isVirtualRow: boolean)}
   {@const isSelected = Boolean(selectable && selectedSet.has(row.id))}
   {@const isExpanded = Boolean(expandable && expandedSet.has(row.id))}
   <tr
     aria-rowindex={isVirtualRow ? drawn.start + rowIndex + 2 : undefined}
     aria-selected={selectable ? isSelected : undefined}
-    class={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+    class={classes(
+      TABLE_PARTS.row,
+      isSelected && TABLE_PARTS.rowSelected,
+      pressColumn !== undefined && TABLE_PARTS.rowPressable,
+    )}
+    onclick={pressColumn === undefined
+      ? undefined
+      : (event) => {
+          if (pressesTableRow(event.currentTarget, event)) onRowPress?.(row.id);
+        }}
   >
     {#if expandable}
       <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
@@ -327,6 +366,12 @@
           >
             {cellValue}
           </button>
+        {:else if entry.column.key === pressColumn}
+          <button type="button" class={TABLE_PARTS.rowBtn} onclick={() => onRowPress?.(row.id)}>
+            {@render cellContent(row, entry)}
+          </button>
+        {:else if entry.column.custom}
+          {@render cellContent(row, entry)}
         {:else}
           {row.cells[entry.index]}
         {/if}
@@ -394,12 +439,13 @@
         {#each visibleColumns as entry (entry.column.key)}
           {@const column = entry.column}
           {@const direction = columnSort(sort, column.key)}
-          {@const width = columnWidths[column.key]}
+          {@const width = tableColumnStyle(column, columnWidths[column.key])}
           <th
             scope="col"
             aria-sort={direction}
             class={classes(TABLE_PARTS.header, end(column.align))}
-            style={width ? `width: ${width}px; min-width: ${width}px;` : undefined}
+            style:width={width?.width}
+            style:min-width={width?.["min-width"]}
           >
             {#if column.sortable}
               <button

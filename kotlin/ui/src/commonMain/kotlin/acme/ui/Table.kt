@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,6 +85,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.offset
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -100,6 +102,11 @@ import kotlin.math.roundToInt
  * @param editable Lets a person edit the cells of this column, or with false leaves it out of a
  *   [Table] with `editable`, which decides when this is null.
  * @param hideable With false the column cannot be hidden through `columnToggle` of [Table].
+ * @param custom The app draws its cells, through `renderCell` of [Table]. The rows still give their
+ *   text, which the table filters, names a row by and sizes the column for. The table does not edit
+ *   such a cell.
+ * @param minWidth The least the column takes, where its texts say too little of what `renderCell`
+ *   draws.
  */
 @Immutable
 class TableColumn(
@@ -110,7 +117,13 @@ class TableColumn(
     val filterable: Boolean? = null,
     val editable: Boolean? = null,
     val hideable: Boolean? = null,
+    val custom: Boolean = false,
+    val minWidth: Dp = Dp.Unspecified,
 )
+
+/** A cell of a `custom` column, for the app to draw: which one it is, and its text in the row. */
+@Immutable
+data class TableCell(val rowId: String, val column: String, val value: String)
 
 /** A row of a [Table]: its values, one for each column, in the columns' order. */
 @Immutable
@@ -142,6 +155,9 @@ internal fun nextSort(sort: TableSort?, column: String): TableSort = TableSort(
     column,
     if (sort?.column == column && sort.direction == SortDirection.Ascending) SortDirection.Descending else SortDirection.Ascending,
 )
+
+/** Whether the table edits the cells of a column: never those the app draws. */
+private fun TableColumn.isEdited(table: Boolean) = !custom && (editable ?: table)
 
 /** What a column's texts ask of its width: see [columnWidths]. */
 internal class ColumnNeed(
@@ -353,6 +369,9 @@ private sealed interface TableDisplayItem {
  *   thirds of the table they scroll with the rest, which would have no room to be read in.
  * @param onCellEdit Called with the text of an edited cell on Enter, once the person leaves it, or
  *   before another cell opens. Escape leaves the cell as it was.
+ * @param renderCell Draws the cells of each column that is `custom`. It may hold controls: a press
+ *   on one does not press the row.
+ * @param onRowPress Makes each row a button, and gets its id, unless the table edits every column.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -394,6 +413,8 @@ fun Table(
     editable: Boolean = false,
     onCellEdit: ((TableCellEdit) -> Unit)? = null,
     editCellLabel: String = LocalLabels.current.editCell,
+    renderCell: (@Composable (TableCell) -> Unit)? = null,
+    onRowPress: ((String) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -416,6 +437,8 @@ fun Table(
         columns.withIndex().filter { it.value.key !in hiddenSet }
     }
     fun canFilter(column: TableColumn) = column.filterable ?: filterable
+    // A press on a cell the table edits opens it, so one of others is left to press the row by.
+    val pressRow = onRowPress.takeIf { visibleColumns.any { !it.value.isEdited(editable) } }
     val toggleableColumns = remember(columns) { columns.filter { it.hideable != false } }
 
     val filteredRows = remember(rows, columns, activeFilters) {
@@ -490,7 +513,11 @@ fun Table(
             val filter = if (canFilter(column)) filterRoom else 0
             ColumnNeed(
                 weight = (maxOf(length, column.label.length + if (column.sortable) 2 else 0) + 4).toFloat(),
-                least = maxOf(maxOf(width, header) + cellPadding, filter),
+                least = maxOf(
+                    maxOf(width, header) + cellPadding,
+                    filter,
+                    if (column.minWidth.isSpecified) with(density) { column.minWidth.roundToPx() } else 0,
+                ),
             )
         }
     }
@@ -648,7 +675,7 @@ fun Table(
         fun RenderCell(row: TableRow, rowIndex: Int, visibleIndex: Int) {
             val (origIndex, column) = visibleColumns[visibleIndex]
             val cellValue = row.cells.getOrElse(origIndex) { "" }
-            val canEdit = column.editable ?: editable
+            val canEdit = column.isEdited(editable)
             val cell = row.id to column.key
             val isEditing = canEdit && editingCell == cell
             if (isEditing) {
@@ -686,6 +713,14 @@ fun Table(
                         style = if (column.end) endCellStyle else baseCellStyle,
                     )
                 }
+            } else if (column.custom && renderCell != null) {
+                Box(
+                    Modifier
+                        .width(columnWidths[visibleIndex])
+                        .padding(horizontal = Space.s3, vertical = Space.s2)
+                        .semantics { collectionItemInfo = CollectionItemInfo(rowIndex + 1, 1, visibleIndex, 1) },
+                    contentAlignment = if (column.end) Alignment.CenterEnd else Alignment.CenterStart,
+                ) { renderCell(TableCell(row.id, column.key, cellValue)) }
             } else {
                 BasicText(
                     text = cellValue,
@@ -702,10 +737,23 @@ fun Table(
         fun RenderDataRow(row: TableRow, rowIndex: Int) {
             val isSelected = selectable && row.id in selectedSet
             val isExpanded = expandable && row.id in expandedSet
+            val interactions = remember { MutableInteractionSource() }
+            val hovered by interactions.collectIsHoveredAsState()
+            val pressed by interactions.collectIsPressedAsState()
+            val filled = isSelected || (pressRow != null && (hovered || pressed))
             TableDivider()
             TableCells(
                 stuckAcross,
-                Modifier.background(if (isSelected) colors.tableHeaderBackground else colors.tableBackground),
+                Modifier
+                    .then(if (pressRow != null) Modifier.focusRing(RectangleShape) else Modifier)
+                    .background(if (filled) colors.tableHeaderBackground else colors.tableBackground)
+                    .then(
+                        if (pressRow != null) {
+                            Modifier.clickable(interactions, indication = null, role = Role.Button) { pressRow(row.id) }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 first = {
                     if (expandable) {
                         Box(Modifier.width(expandWidth), contentAlignment = Alignment.Center) {

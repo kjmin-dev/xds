@@ -5,6 +5,7 @@ import { chevronLeft, chevronRight, x } from "@acme/tokens/icons";
 import {
   captureFocusOrigin,
   clampLightboxIndex,
+  dialogMachine,
   LIGHTBOX_PARTS,
   type LightboxBaseProps,
   leaveEscapeToFields,
@@ -71,7 +72,7 @@ watch(
   { flush: "sync" },
 );
 const service = useMachine(
-  dialog.machine,
+  dialogMachine,
   computed(() => ({
     id,
     ids: { content: appId },
@@ -80,7 +81,7 @@ const service = useMachine(
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) emit("openChange", false);
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The viewer itself: a screen reader then reads what the picture is, and the arrow keys work.
     initialFocusEl: () => viewer.value,
     // As Dialog's: WebKit leaves no focus on the control a pointer pressed.

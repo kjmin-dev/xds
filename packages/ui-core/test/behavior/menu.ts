@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { changesBehind, isFocused, tab, wait } from "./helpers.ts";
+import { changesBehind, holdsFocus, isFocused, SEARCH_OVER, tab, wait } from "./helpers.ts";
 
 export function describeMenu(mount: Mount) {
   describe("Menu", () => {
@@ -196,6 +196,19 @@ export function describeMenu(mount: Mount) {
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
       await expect.element(trigger).toHaveFocus();
+    });
+
+    test("Space chooses what typing found once the search is over", async () => {
+      await mount("menu");
+      await page.getByRole("button", { name: "Actions" }).click();
+      const found = page.getByRole("menuitem", { name: "Duplicate" });
+      await expect.poll(() => holdsFocus(page.getByRole("menu"))).toBe(true);
+      await userEvent.keyboard("du");
+      await expect.poll(() => isFocused(found)).toBe(true);
+      await wait(SEARCH_OVER);
+      await userEvent.keyboard(" ");
+      await expect.element(page.getByText("Chose Duplicate.")).toBeVisible();
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
     });
 
     test("choosing an item runs it, closes the menu and returns focus", async () => {

@@ -2207,6 +2207,30 @@ mod tests {
         }
     }
 
+    /// An inherited widget is found by its type, and that of a copy is another type than the
+    /// library's: what the copy puts around it, the library's widgets do not find, nor the other way
+    /// round. It compiles, and a press in a menu closes the popover it is in.
+    #[test]
+    fn a_flutter_copy_brings_no_inherited_widget_of_its_own() {
+        // Only a preview and the library's own tests put these around anything.
+        const FOR_TESTS: [&str; 2] = ["GlassPreviewOverride", "GlassTestSettings"];
+        let mut own = BTreeSet::new();
+        for (ejected, copies) in &*FLUTTER_COPIES {
+            for (file, text) in copies.component_files.iter().chain(&copies.support_files) {
+                for line in text.lines() {
+                    if let Some((declaration, _)) = line.split_once(" extends Inherited")
+                        && let Some(name) = declaration.strip_prefix("class ")
+                        && !name.starts_with('_')
+                        && !FOR_TESTS.contains(&name)
+                    {
+                        own.insert(format!("{ejected}: {file} declares {name}"));
+                    }
+                }
+            }
+        }
+        assert_eq!(own, BTreeSet::new());
+    }
+
     #[test]
     fn gpui_copies_leave_no_crate_or_tokens_imports_and_strip_defaults_types() {
         let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");

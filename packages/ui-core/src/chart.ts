@@ -1,4 +1,5 @@
 import { border, space, typography } from "@acme/tokens";
+import { extent } from "./extent.ts";
 
 export type ChartVariant = "line" | "area" | "bar" | "pie" | "donut";
 export type ChartColorIndex = 1 | 2 | 3 | 4 | 5 | 6;
@@ -56,21 +57,33 @@ export type ChartScale = {
   readonly ticks: readonly number[];
 };
 
-/** The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. */
+/**
+ * The round number at or above `rough`: 1, 2, 2.5 or 5 times a power of ten. The labels have two
+ * decimals, so it has no more: labels of finer steps would be wrong, or the same.
+ */
 function roundStep(rough: number): number {
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].find((times) => times * power >= rough * 0.999) ?? 10;
-  return step * power;
+  const power = 10 ** Math.max(-2, Math.floor(Math.log10(rough)));
+  const steps = power < 0.1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+  return (steps.find((times) => times * power >= rough * 0.999) ?? 10) * power;
 }
 
 /**
- * A scale that holds every value and zero, from which bars and areas start. Its ends and its
- * ticks are whole steps from zero, so one of them is zero.
+ * Whether a line over these values would look flat on a scale from zero: they are all on one side
+ * of it, and less than a sixth of the way to the furthest apart, as spreadsheets have it.
  */
-export function chartScale(series: readonly Pick<ChartSeries, "data">[]): ChartScale {
+function looksFlatFromZero(low: number, high: number): boolean {
+  const furthest = Math.max(Math.abs(low), Math.abs(high));
+  return low * high > 0 && high > low && high - low < furthest / 6;
+}
+
+/**
+ * A scale of whole steps that holds every value. It holds zero too, from which bars and areas
+ * start; `line` leaves zero out where the line would look flat from there.
+ */
+export function chartScale(series: readonly Pick<ChartSeries, "data">[], line = false): ChartScale {
   const values = series.flatMap(({ data }) => data.filter(Number.isFinite));
-  const low = Math.min(0, ...values);
-  const high = Math.max(0, ...values);
+  let [low, high] = extent(values);
+  if (!line || !looksFlatFromZero(low, high)) [low, high] = [Math.min(0, low), Math.max(0, high)];
   if (low === high) return { min: 0, max: 1, ticks: [0, 1] };
   const step = roundStep((high - low) / 3);
   const first = Math.floor(low / step + 1e-9);
@@ -245,7 +258,7 @@ export type ChartLayout = {
   /** The left and right ends of the lines across the plot. */
   readonly left: number;
   readonly right: number;
-  /** Where zero is, for a chart with axes. */
+  /** Where zero is, for a chart with axes whose scale holds it. */
   readonly zero: number | undefined;
   readonly grid: readonly number[];
   readonly ticks: readonly { readonly x: number; readonly y: number; readonly label: string }[];
@@ -340,7 +353,7 @@ export function layOutChart({
   }
 
   const width = CHART_VIEW_WIDTH;
-  const scale = chartScale(series);
+  const scale = chartScale(series, variant === "line");
   const names = scale.ticks.map((tick) => format.format(tick));
   const gutter = showAxis ? widthOf(names) + space[2] : 0;
   // Half a line above the highest value, whose label is centered on it.
@@ -351,6 +364,7 @@ export function layOutChart({
     width: Math.max(1, width - gutter),
     height: Math.max(1, height - top - (showAxis ? TEXT + space[3] : border.width.thick)),
   };
+  const holdsZero = scale.min <= 0 && scale.max >= 0;
   const zero = chartValueY(0, scale, plot);
   const isLine = variant === "line" || variant === "area";
   const runs = isLine
@@ -369,7 +383,7 @@ export function layOutChart({
     round: false,
     left: round(plot.left),
     right: width,
-    zero: round(zero),
+    zero: holdsZero ? round(zero) : undefined,
     // The line at zero is drawn on its own.
     grid: showGrid
       ? scale.ticks

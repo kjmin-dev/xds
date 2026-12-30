@@ -43,6 +43,7 @@
     groupTableRows,
     hideableTableColumns,
     isVirtualTable,
+    keepScrollInReach,
     nextSort,
     paginatedTableRows,
     rootAttributes,
@@ -151,6 +152,8 @@
   const virtual = $derived(!isGrouped && !expandable && isVirtualTable(visibleRows));
   const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
   let body = $state<HTMLTableSectionElement>();
+  let frame = $state<HTMLDivElement>();
+  $effect(() => (frame ? keepScrollInReach(frame, frame.querySelector("table")) : undefined));
   const drawn = createVirtualRows(
     scroller,
     () => virtual,
@@ -339,6 +342,7 @@
 
 <div
   {...rootAttributes(rest)}
+  bind:this={frame}
   class={classes(
     rootPart("Table"),
     stickyHeader && TABLE_PARTS.stickyHeader,

@@ -14,6 +14,7 @@
     diffLinePrefix,
     diffLineType,
     diffStats,
+    keepScrollInReach,
     rootAttributes,
     rootPart,
     splitDiffRows,
@@ -35,6 +36,8 @@
   const layout = $derived(ownLayout ?? defaults().layout ?? "unified");
   const stats = $derived(diffStats(lines));
   const splitRows = $derived(layout === "split" ? splitDiffRows(lines) : []);
+  let body = $state<HTMLDivElement>();
+  $effect(() => (body ? keepScrollInReach(body, body.parentElement) : undefined));
 </script>
 
 <div
@@ -54,7 +57,7 @@
       </span>
     </div>
   {/if}
-  <div class={DIFF_VIEW_PARTS.body}>
+  <div bind:this={body} class={DIFF_VIEW_PARTS.body}>
     {#if layout === "unified"}
       {#each lines as line, index (index)}
         <div class={DIFF_VIEW_PARTS.line} data-type={diffLineType(line.type)}>

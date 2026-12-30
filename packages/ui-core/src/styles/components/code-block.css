@@ -54,6 +54,12 @@
     tab-size: 2;
   }
 
+  .acme-code-block__pre:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    /* Inside, where the frame does not cut it off. */
+    outline-offset: calc(-1 * var(--acme-focus-width));
+  }
+
   .acme-code-block__code {
     display: block;
     font-family: inherit;

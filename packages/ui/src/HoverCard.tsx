@@ -2,6 +2,7 @@ import {
   classes,
   isControlled,
   enterHoverCard,
+  hoverCardTriggerProps,
   hoverCardOptions,
   type HoverCardBaseProps,
   leaveHoverCard,
@@ -50,7 +51,7 @@ export function HoverCard(props: HoverCardProps) {
   const provided = useProvideTrigger(
     mergeProps(api.getTriggerProps(), {
       className: "acme-hover-card__trigger",
-      "aria-controls": props.id ?? `${id}:content`,
+      ...hoverCardTriggerProps(props.id ?? `${id}:content`, api.open),
       onKeyDown: enterHoverCard,
     }),
     mergeProps,

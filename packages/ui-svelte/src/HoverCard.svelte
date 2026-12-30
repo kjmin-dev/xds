@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-  import { enterHoverCard, hoverCardOptions } from "@acme/ui-core";
+  import { enterHoverCard, hoverCardTriggerProps, hoverCardOptions } from "@acme/ui-core";
   import * as hoverCard from "@zag-js/hover-card";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { controllable } from "./controllable.svelte.ts";
@@ -64,7 +64,7 @@
     () =>
       mergeProps(api.getTriggerProps(), {
         class: "acme-hover-card__trigger",
-        "aria-controls": rest.id ?? `${id}:content`,
+        ...hoverCardTriggerProps(rest.id ?? `${id}:content`, api.open),
         onkeydown: enterHoverCard,
       }) as TriggerProps,
     mergeProps,

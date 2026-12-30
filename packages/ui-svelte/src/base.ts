@@ -71,6 +71,7 @@ export {
 } from "@acme/tokens/icons";
 export {
   createQueryTeller,
+  extent,
   focusClearedField,
   isCompositionKey,
   isControlled,
@@ -88,11 +89,13 @@ export {
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
+  foldText,
   type IconSize,
   initials,
   type IsoDate,
   type IsoTime,
   keepListKeys,
+  keepScrollInReach,
   leaveEscapeToFields,
   listedOptions,
   moveRovingFocus,

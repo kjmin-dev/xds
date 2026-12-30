@@ -10,6 +10,7 @@ import {
   groupTableRows,
   hideableTableColumns,
   isVirtualTable,
+  keepScrollInReach,
   nextSort,
   paginatedTableRows,
   rootPart,
@@ -126,6 +127,14 @@ const virtual = computed(
 );
 const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
 const body = useTemplateRef<HTMLTableSectionElement>("body");
+const frame = useTemplateRef<HTMLDivElement>("frame");
+watch(
+  frame,
+  (element, _, onCleanup) => {
+    if (element) onCleanup(keepScrollInReach(element, element.querySelector("table")));
+  },
+  { flush: "post" },
+);
 const drawn = useVirtualRows(
   scroller,
   () => virtual.value,
@@ -261,6 +270,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
 
 <template>
   <div
+    ref="frame"
     :class="[
       rootPart('Table'),
       stickyHeader && TABLE_PARTS.stickyHeader,

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acme_ui/src/calendars.dart';
 import 'package:acme_ui/src/button.dart';
+import 'package:acme_ui/src/diacritics.dart';
 import 'package:acme_ui/src/glass.dart';
 import 'package:acme_ui/src/menus.dart';
 import 'package:acme_ui/src/modals.dart';

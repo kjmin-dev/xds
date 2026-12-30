@@ -10,6 +10,7 @@ import {
   groupTableRows,
   hideableTableColumns,
   isVirtualTable,
+  keepScrollInReach,
   nextSort,
   paginatedTableRows,
   rootPart,
@@ -33,7 +34,7 @@ import {
   type VisibleTableColumn,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { createMemo, createSignal, flush, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, For, Show } from "solid-js";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -127,6 +128,10 @@ export function Table(props: TableProps) {
   const expandedSet = createMemo(() => new Set(activeExpandedRows()));
   const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
   let body: HTMLTableSectionElement | undefined;
+  const [frame, setFrame] = createSignal<HTMLDivElement>();
+  createEffect(frame, (element) =>
+    element ? keepScrollInReach(element, element.querySelector("table")) : undefined,
+  );
   const drawn = createVirtualRows(
     scroller,
     virtual,
@@ -335,6 +340,7 @@ export function Table(props: TableProps) {
   return (
     <div
       {...rootAttributes(props)}
+      ref={setFrame}
       class={classes(
         ROOT,
         props.stickyHeader && TABLE_PARTS.stickyHeader,

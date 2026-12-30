@@ -66,7 +66,7 @@ type Kind = "expo" | "oldest" | "newest";
 const KINDS: Kind[] = ["expo", "oldest", "newest"];
 
 /** The two ends of the support window, as the peer range in build.ts states it. */
-const NEWEST = "0.88.1";
+const NEWEST = "0.89.1";
 const OLDEST = "0.86.3";
 if (!PEERS["react-native"].startsWith(`>=${OLDEST.replace(/\.\d+$/, ".0")}`)) {
   throw new Error(`build.ts no longer starts the React Native range at ${OLDEST}`);
@@ -76,13 +76,24 @@ if (!PEERS["react-native"].startsWith(`>=${OLDEST.replace(/\.\d+$/, ".0")}`)) {
  * for, which makes OLDEST's app too. It moves with NEWEST. `latest` let a release of the CLI
  * reach the check the moment it was published, before npm had all of its packages.
  */
-const CLI = "20.2.0";
+const CLI = "21.1.2";
 /**
- * Concrete RNGH version installed in bare consumer apps: `PEERS["react-native-gesture-handler"]`
- * declares the `^3.0.0` v3 API floor, while bare checks install the workspace's tested 3.3.0
- * release so both OLDEST (0.86.3) and NEWEST (0.88.1) stay on a verified native build.
+ * The native modules of the apps without Expo. OLDEST has the oldest versions the peer ranges
+ * allow that build there, and the Gesture Handler of the workspace; React Native 0.89 changed the
+ * code its modules are generated with, so NEWEST has the first ones made for it.
  */
-const GESTURE_HANDLER = "3.3.0";
+const NATIVE_MODULES: Record<string, Record<string, string>> = {
+  [OLDEST]: {
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-safe-area-context": PEERS["react-native-safe-area-context"].slice(1),
+    "react-native-svg": PEERS["react-native-svg"].slice(1),
+  },
+  [NEWEST]: {
+    "react-native-gesture-handler": "3.5.2",
+    "react-native-safe-area-context": PEERS["react-native-safe-area-context"].slice(1),
+    "react-native-svg": "15.16.1",
+  },
+};
 
 const { values: options } = parseArgs({
   options: {
@@ -519,9 +530,7 @@ async function bareConsumer(
   manifest.dependencies = {
     ...manifest.dependencies,
     [NAME]: `file:${tarball}`,
-    "react-native-gesture-handler": GESTURE_HANDLER,
-    "react-native-safe-area-context": PEERS["react-native-safe-area-context"].slice(1),
-    "react-native-svg": PEERS["react-native-svg"].slice(1),
+    ...NATIVE_MODULES[version],
   };
   await writeJson(join(dir, "package.json"), manifest);
   const localSource = join(dir, "source-ui");

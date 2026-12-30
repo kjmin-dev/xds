@@ -329,7 +329,7 @@ internal fun <T> toggleComboboxValues(
 private val WHITESPACE = Regex("\\s+")
 
 /** Text as a combobox compares it: in lower case, without accents, with runs of space as one. */
-internal fun foldText(text: String): String =
+fun foldText(text: String): String =
     decomposeText(text)
         .filterNot { it.category in MARKS }
         .lowercase()

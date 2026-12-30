@@ -27,11 +27,11 @@ Android links native peers automatically via Gradle.
 
 | Peer | Range | |
 | --- | --- | --- |
-| React Native | 0.86 to 0.88 | The oldest minor release the React Native team supports, to the one the template's Expo SDK runs. The release is checked at both ends |
+| React Native | 0.86 to 0.89 | The oldest minor release the React Native team supports, to the newest. The release is checked at both ends, and in between on the one the template's Expo SDK runs |
 | React | 19.2.3 or later 19 | What React Native 0.86 asks for |
-| `react-native-gesture-handler` | 3.0.0 or later 3 (`^3.0.0`) | `BottomSheet`, `ColorPicker`, `Menu`, and `DateRangePicker` (and the sheet-backed components built on them) use Gesture Handler v3 APIs so a sheet's drag is recognized natively beside scrolling lists. `SortableList`, `SwipeableRow` and `WheelPicker` follow the finger with them |
+| `react-native-gesture-handler` | 3.0.0 or later 3 (`^3.0.0`); checked with 3.5.2 on React Native 0.89 | `BottomSheet`, `ColorPicker`, `Menu`, and `DateRangePicker` (and the sheet-backed components built on them) use Gesture Handler v3 APIs so a sheet's drag is recognized natively beside scrolling lists. `SortableList`, `SwipeableRow` and `WheelPicker` follow the finger with them |
 | `react-native-safe-area-context` | 5.11.1 or later 5 | |
-| `react-native-svg` | 15.16.0 or later 15 | Icons are SVG paths |
+| `react-native-svg` | 15.16.0 or later 15; 15.16.1 or later on React Native 0.89, which older ones do not build with for Android | Icons are SVG paths |
 | `expo`, `expo-blur`, `expo-glass-effect`, `expo-linear-gradient` | Expo SDK 58 | Optional. The glass surfaces draw with them. Without them, `surface="glass"` takes the opaque material, and every other component is the same |
 | `expo-haptics` | Expo SDK 58 | Optional. `SwipeableRow`, `SortableList`, `WheelPicker`, `Fab` and `PullToRefresh` give haptic feedback with it. Without it they are silent, and the same otherwise |
 | `expo-document-picker` | Expo SDK 58 | Optional. `FileUpload` calls it when no `onPick` handler is passed; without it, `FileUpload` still renders chosen files and degrades cleanly |
@@ -226,15 +226,15 @@ The command reads the copies shipped inside the installed `@xds/react-native` pa
 `node npm/react-native/consumer.ts` (`mise run check:library-react-native`) is the external consumer check for this channel. It packs the package and installs it with npm into four new apps outside the repository:
 
 - an Expo app on the template's Expo SDK and React Native 0.88: the scaffolded project's app, with its imports of the project's packages turned into imports of the library, plus a second Expo app that runs `xds eject --all` and imports every component from the ejected copies;
-- a React Native 0.88 app and a React Native 0.86 app without Expo, made from the React Native template, with only the required peers. They show the same design screen, without the glass section's benchmark, which needs Reanimated.
+- a React Native 0.89 app and a React Native 0.86 app without Expo, made from the React Native template, with only the required peers. They show the same design screen, without the glass section's benchmark, which needs Reanimated.
 
 Each app is type-checked with its own TypeScript and bundled by Metro for iOS and Android. Then each is built for Android and run on an emulator that the check makes from an installed system image and deletes afterwards. The builds keep no Gradle daemon, and so no Kotlin daemon, running once they finish: on CI's runners, memory the daemons keep makes the emulator's pictures slower. The selected design-preview sections and overlays are compared, pixel by pixel, in both modes (`--full` selects every section and overlay):
 
 - the Expo app's screens with those of a project that `xds create` makes from this repository under the name `xds`;
-- each React Native 0.86 and 0.88 app's package with the scaffolded sources on that same version. The reference is compiled separately from the scaffold, before React Compiler and the package's renaming steps, and imports none of the installed package. Both run in one APK, selected by the preview URL, so their native dependencies are identical;
+- each React Native 0.86 and 0.89 app's package with the scaffolded sources on that same version. The reference is compiled separately from the scaffold, before React Compiler and the package's renaming steps, and imports none of the installed package. Both run in one APK, selected by the preview URL, so their native dependencies are identical;
 - both with the default theme and with a custom theme ([`npm/web/consumer/brand.json`](../npm/web/consumer/brand.json)). The library's apps apply it with the value `xds export-theme --format react-native` writes. The scaffolded app applies it with its token build. The check fails if the custom theme changes none of the library's screens.
 
-React Native draws native text decoration differently between these versions: 0.86 uses Android's `UnderlineSpan`, while 0.88 paints its own underline. Link keeps native underlining, including inside Breadcrumb. Comparing each version with its own source reference checks every pixel, including these lines, without treating a platform rendering change as a packaging error.
+React Native draws native text decoration differently between these versions: 0.86 uses Android's `UnderlineSpan`, while 0.88 and later paint their own underline. Link keeps native underlining, including inside Breadcrumb. Comparing each version with its own source reference checks every pixel, including these lines, without treating a platform rendering change as a packaging error.
 
 A screen is taken once the app has drawn its first frame, the system's splash window is gone, two pictures in a row are the same and the status bar is System UI's demo mode, as in the [Compose library's check](compose-library.md). A screen whose pictures differ is taken again, twice at most, and passes when any picture of the one app is the same as any picture of the other. The log says where each difference is, and a job whose screens differ keeps every picture of them as an artifact of the run. Nothing is built or drawn for iOS: Metro bundles every app for iOS, and the native module's iOS half is the one the scaffolded app builds.
 

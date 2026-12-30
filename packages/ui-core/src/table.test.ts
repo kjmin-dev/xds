@@ -87,6 +87,19 @@ test("filterTableRows matches case-insensitively across multiple columns", () =>
   );
 });
 
+test("a filter finds a cell without its accents", () => {
+  const people = [
+    { id: "1", cells: ["José  Núñez"] },
+    { id: "2", cells: ["Müller"] },
+  ];
+  const found = (value: string) =>
+    filterTableRows(people, COLUMNS, [{ column: "name", value }]).map(({ id }) => id);
+  assert.deepEqual(found("jose nunez"), ["1"]);
+  assert.deepEqual(found("MULLER"), ["2"]);
+  assert.deepEqual(found("müller"), ["2"]);
+  assert.deepEqual(found("zoe"), []);
+});
+
 test("groupTableRows preserves first-seen group order", () => {
   assert.deepEqual(groupTableRows(ROWS, COLUMNS, undefined), []);
   assert.deepEqual(groupTableRows(ROWS, COLUMNS, "missing"), []);

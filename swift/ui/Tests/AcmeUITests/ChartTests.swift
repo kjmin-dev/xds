@@ -24,6 +24,17 @@ final class ChartTests: XCTestCase {
         XCTAssertEqual(ChartScale(values: [0.31, 0.12]).ticks.first, 0)
     }
 
+    // behavior: Chart.showsCloseValues
+    func testALineOfCloseValuesIsDrawnOverThemAndNotFromZero() {
+        let close = [98.2, 98.6, 99.1, 98.9]
+        XCTAssertEqual(ChartScale(values: close, line: true).ticks, [98, 98.5, 99, 99.5])
+        XCTAssertFalse(ChartScale(values: close, line: true).holdsZero)
+        XCTAssertEqual(ChartScale(values: close).lower, 0)
+        XCTAssertEqual(ChartScale(values: [60, 100], line: true).lower, 0)
+        XCTAssertEqual(ChartScale(values: [7, 7], line: true).lower, 0)
+        XCTAssertEqual(ChartScale(values: [98.2, 98.201], line: true).ticks.count, 2)
+    }
+
     // behavior: Chart.alignsLabels
     func testCategoriesAreInTheMiddleOfTheirBarsAndUnderTheirPoints() throws {
         for mirrored in [false, true] {

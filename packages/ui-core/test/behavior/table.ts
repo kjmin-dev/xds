@@ -2,7 +2,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CREW_COUNT, NO_PLANETS } from "../scenarios/table.ts";
-import { pressInComposition, tab, wait } from "./helpers.ts";
+import { MAC_WEBKIT, pressInComposition, tab, wait } from "./helpers.ts";
 
 export function describeTable(mount: Mount) {
   describe("Table", () => {
@@ -87,6 +87,10 @@ export function describeTable(mount: Mount) {
       const kindFilter = grid.getByRole("textbox", { name: "Filter column: Kind" });
       await kindFilter.fill("rock");
       await expect.element(grid.getByRole("cell", { name: "Mercury" })).toBeVisible();
+      await expect.element(grid.getByRole("cell", { name: "Earth" })).toBeVisible();
+      expect(grid.element().textContent).not.toContain("Jupiter");
+      // behavior: Table.filtersWithoutAccents
+      await kindFilter.fill("RÓCK");
       await expect.element(grid.getByRole("cell", { name: "Earth" })).toBeVisible();
       expect(grid.element().textContent).not.toContain("Jupiter");
       await kindFilter.fill("");
@@ -281,6 +285,29 @@ export function describeTable(mount: Mount) {
           .toBeInViewport();
         expect(head.map((part) => box(part).top)).toEqual(before);
       }
+    });
+
+    // behavior: Table.scrollsWithKeys
+    test("a table that scrolls and holds no control is a stop of the Tab key", async () => {
+      await mount("table-sticky");
+      await expect.element(tableOf("Guests")).toBeVisible();
+      const guests = frame("Guests");
+      await expect.element(guests).toHaveAttribute("tabindex", "0");
+      expect(page.getByRole("group", { name: "Guests" }).element()).toBe(guests);
+      guests.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      // Safari scrolls it too, as WebKit does on Linux, but not for the keys Playwright sends on a
+      // Mac.
+      await expect.poll(() => guests.scrollLeft > 0 || MAC_WEBKIT).toBe(true);
+      // The filters of this one are what the Tab key stops at, and scrolls to.
+      expect(frame("Crew").hasAttribute("tabindex")).toBe(false);
+      // With room for its columns it scrolls no more, and is a stop only while it has the focus.
+      if (guests.parentElement) guests.parentElement.style.width = "1200px";
+      await expect.poll(() => guests.scrollWidth <= guests.clientWidth).toBe(true);
+      expect(document.activeElement).toBe(guests);
+      guests.blur();
+      if (guests.parentElement) guests.parentElement.style.width = "1201px";
+      await expect.element(guests).not.toHaveAttribute("tabindex");
     });
 
     // behavior: Table.firstColumnStays

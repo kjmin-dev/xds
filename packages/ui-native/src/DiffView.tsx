@@ -74,13 +74,16 @@ const useStyles = themed(({ border, radius, space }) =>
       flexDirection: "row",
     },
     splitCell: {
-      minWidth: 200,
+      flex: 1,
       flexDirection: "row",
       alignItems: "flex-start",
       paddingHorizontal: space[2],
       paddingVertical: space["0_5"],
       gap: space[2],
       borderRightWidth: border.width.thin,
+    },
+    splitContent: {
+      flex: 1,
     },
   }),
 );
@@ -140,126 +143,137 @@ export function DiffView({
           </View>
         </View>
       ) : null}
-      <ScrollView horizontal contentContainerStyle={styles.body}>
-        <View>
-          {layout === "unified"
-            ? lines.map((line, index) => {
-                const palette = lineColors(colors, line.type);
-                return (
-                  <View key={index} style={[styles.row, { backgroundColor: palette.bg }]}>
-                    {showLineNumbers ? (
-                      <>
-                        <Text
-                          variant="footnote"
-                          tone="inherit"
-                          style={[styles.gutter, { color: colors.diffGutter }]}
-                        >
-                          {line.oldLine !== undefined ? String(line.oldLine) : ""}
-                        </Text>
-                        <Text
-                          variant="footnote"
-                          tone="inherit"
-                          style={[styles.gutter, { color: colors.diffGutter }]}
-                        >
-                          {line.newLine !== undefined ? String(line.newLine) : ""}
-                        </Text>
-                      </>
-                    ) : null}
+      {layout === "unified" ? (
+        <ScrollView horizontal contentContainerStyle={styles.body}>
+          <View>
+            {lines.map((line, index) => {
+              const palette = lineColors(colors, line.type);
+              return (
+                <View key={index} style={[styles.row, { backgroundColor: palette.bg }]}>
+                  {showLineNumbers ? (
+                    <>
+                      <Text
+                        variant="footnote"
+                        tone="inherit"
+                        style={[styles.gutter, { color: colors.diffGutter }]}
+                      >
+                        {line.oldLine !== undefined ? String(line.oldLine) : ""}
+                      </Text>
+                      <Text
+                        variant="footnote"
+                        tone="inherit"
+                        style={[styles.gutter, { color: colors.diffGutter }]}
+                      >
+                        {line.newLine !== undefined ? String(line.newLine) : ""}
+                      </Text>
+                    </>
+                  ) : null}
+                  <Text
+                    variant="detail"
+                    tone="inherit"
+                    style={[styles.prefix, { color: palette.fg }]}
+                  >
+                    {palette.prefix}
+                  </Text>
+                  <Text variant="detail" tone="inherit" style={{ color: palette.fg }}>
+                    {line.content || " "}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : (
+        // The sides are there to be compared, so both are in view, and a long line wraps.
+        <View style={styles.body}>
+          {splitRows.map((row, index) => {
+            const leftPalette = row.left ? lineColors(colors, row.left.type) : null;
+            const rightPalette = row.right ? lineColors(colors, row.right.type) : null;
+            return (
+              <View key={index} style={styles.splitRow}>
+                <View
+                  style={[
+                    styles.splitCell,
+                    {
+                      backgroundColor: leftPalette ? leftPalette.bg : "transparent",
+                      borderRightColor: colors.borderDefault,
+                    },
+                  ]}
+                >
+                  {showLineNumbers ? (
                     <Text
-                      variant="detail"
+                      variant="footnote"
                       tone="inherit"
-                      style={[styles.prefix, { color: palette.fg }]}
+                      style={[styles.gutter, { color: colors.diffGutter }]}
                     >
-                      {palette.prefix}
+                      {row.left?.oldLine !== undefined ? String(row.left.oldLine) : ""}
                     </Text>
-                    <Text variant="detail" tone="inherit" style={{ color: palette.fg }}>
-                      {line.content || " "}
+                  ) : null}
+                  <Text
+                    variant="detail"
+                    tone="inherit"
+                    style={[
+                      styles.prefix,
+                      { color: leftPalette ? leftPalette.fg : colors.textSecondary },
+                    ]}
+                  >
+                    {leftPalette ? leftPalette.prefix : " "}
+                  </Text>
+                  <Text
+                    variant="detail"
+                    tone="inherit"
+                    style={[
+                      styles.splitContent,
+                      { color: leftPalette ? leftPalette.fg : colors.textSecondary },
+                    ]}
+                  >
+                    {row.left?.content || " "}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.splitCell,
+                    {
+                      backgroundColor: rightPalette ? rightPalette.bg : "transparent",
+                      borderRightColor: "transparent",
+                    },
+                  ]}
+                >
+                  {showLineNumbers ? (
+                    <Text
+                      variant="footnote"
+                      tone="inherit"
+                      style={[styles.gutter, { color: colors.diffGutter }]}
+                    >
+                      {row.right?.newLine !== undefined ? String(row.right.newLine) : ""}
                     </Text>
-                  </View>
-                );
-              })
-            : splitRows.map((row, index) => {
-                const leftPalette = row.left ? lineColors(colors, row.left.type) : null;
-                const rightPalette = row.right ? lineColors(colors, row.right.type) : null;
-                return (
-                  <View key={index} style={styles.splitRow}>
-                    <View
-                      style={[
-                        styles.splitCell,
-                        {
-                          backgroundColor: leftPalette ? leftPalette.bg : "transparent",
-                          borderRightColor: colors.borderDefault,
-                        },
-                      ]}
-                    >
-                      {showLineNumbers ? (
-                        <Text
-                          variant="footnote"
-                          tone="inherit"
-                          style={[styles.gutter, { color: colors.diffGutter }]}
-                        >
-                          {row.left?.oldLine !== undefined ? String(row.left.oldLine) : ""}
-                        </Text>
-                      ) : null}
-                      <Text
-                        variant="detail"
-                        tone="inherit"
-                        style={[
-                          styles.prefix,
-                          { color: leftPalette ? leftPalette.fg : colors.textSecondary },
-                        ]}
-                      >
-                        {leftPalette ? leftPalette.prefix : " "}
-                      </Text>
-                      <Text
-                        variant="detail"
-                        tone="inherit"
-                        style={{ color: leftPalette ? leftPalette.fg : colors.textSecondary }}
-                      >
-                        {row.left?.content || " "}
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.splitCell,
-                        {
-                          backgroundColor: rightPalette ? rightPalette.bg : "transparent",
-                          borderRightColor: "transparent",
-                        },
-                      ]}
-                    >
-                      {showLineNumbers ? (
-                        <Text
-                          variant="footnote"
-                          tone="inherit"
-                          style={[styles.gutter, { color: colors.diffGutter }]}
-                        >
-                          {row.right?.newLine !== undefined ? String(row.right.newLine) : ""}
-                        </Text>
-                      ) : null}
-                      <Text
-                        variant="detail"
-                        tone="inherit"
-                        style={[
-                          styles.prefix,
-                          { color: rightPalette ? rightPalette.fg : colors.textSecondary },
-                        ]}
-                      >
-                        {rightPalette ? rightPalette.prefix : " "}
-                      </Text>
-                      <Text
-                        variant="detail"
-                        tone="inherit"
-                        style={{ color: rightPalette ? rightPalette.fg : colors.textSecondary }}
-                      >
-                        {row.right?.content || " "}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
+                  ) : null}
+                  <Text
+                    variant="detail"
+                    tone="inherit"
+                    style={[
+                      styles.prefix,
+                      { color: rightPalette ? rightPalette.fg : colors.textSecondary },
+                    ]}
+                  >
+                    {rightPalette ? rightPalette.prefix : " "}
+                  </Text>
+                  <Text
+                    variant="detail"
+                    tone="inherit"
+                    style={[
+                      styles.splitContent,
+                      { color: rightPalette ? rightPalette.fg : colors.textSecondary },
+                    ]}
+                  >
+                    {row.right?.content || " "}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
         </View>
-      </ScrollView>
+      )}
     </View>
   );
 }

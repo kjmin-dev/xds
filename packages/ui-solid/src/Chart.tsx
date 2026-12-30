@@ -89,7 +89,7 @@ export function Chart(props: ChartProps) {
           )}
         </For>
         {/* Over the bars and the areas, which start at it. */}
-        <Show when={!chart().round}>
+        <Show when={chart().zero !== undefined}>
           <line
             class={CHART_PARTS.zero}
             x1={chart().left}

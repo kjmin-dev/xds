@@ -1138,4 +1138,40 @@ void main() {
       moreOrLessEquals(tester.getSize(find.byType(DiffView)).width, epsilon: 3),
     );
   });
+
+  // behavior: DiffView.splitPairsChanges
+  testWidgets('a split diff pairs what changed and keeps the rest level', (
+    tester,
+  ) async {
+    const lines = [
+      DiffLine(type: DiffLineType.removed, content: 'a'),
+      DiffLine(type: DiffLineType.removed, content: 'b'),
+      DiffLine(type: DiffLineType.added, content: 'c'),
+      DiffLine(type: DiffLineType.context, content: 'd'),
+      DiffLine(type: DiffLineType.added, content: 'e'),
+      DiffLine(type: DiffLineType.removed, content: 'f'),
+    ];
+    expect(
+      [
+        for (final (left, right) in splitDiffRows(lines))
+          (left?.content, right?.content),
+      ],
+      [('a', 'c'), ('b', null), ('d', 'd'), (null, 'e'), ('f', null)],
+    );
+    await tester.pumpWidget(
+      _host(
+        const DiffView(
+          label: 'Diff',
+          lines: lines,
+          layout: DiffViewLayout.split,
+        ),
+      ),
+    );
+    final removed = tester.getTopLeft(find.text('a'));
+    final added = tester.getTopLeft(find.text('c'));
+    final middle = tester.getCenter(find.byType(DiffView)).dx;
+    expect(removed.dy, added.dy);
+    expect(removed.dx, lessThan(middle));
+    expect(added.dx, greaterThan(middle));
+  });
 }

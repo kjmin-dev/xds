@@ -5,10 +5,11 @@ import {
   diffLinePrefix,
   diffLineType,
   diffStats,
+  keepScrollInReach,
   rootPart,
   splitDiffRows,
 } from "@acme/ui-core";
-import { createMemo, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 
@@ -24,6 +25,10 @@ export function DiffView(props: DiffViewProps) {
   const showLineNumbers = () => props.showLineNumbers ?? true;
   const stats = createMemo(() => diffStats(props.lines));
   const splitRows = createMemo(() => (layout() === "split" ? splitDiffRows(props.lines) : []));
+  const [body, setBody] = createSignal<HTMLDivElement>();
+  createEffect(body, (element) =>
+    element ? keepScrollInReach(element, element.parentElement) : undefined,
+  );
 
   return (
     <div
@@ -43,7 +48,7 @@ export function DiffView(props: DiffViewProps) {
           </span>
         </div>
       </Show>
-      <div class={DIFF_VIEW_PARTS.body}>
+      <div ref={setBody} class={DIFF_VIEW_PARTS.body}>
         <Show
           when={layout() === "unified"}
           fallback={

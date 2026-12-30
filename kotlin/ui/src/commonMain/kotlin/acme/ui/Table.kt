@@ -419,15 +419,16 @@ fun Table(
     val toggleableColumns = remember(columns) { columns.filter { it.hideable != false } }
 
     val filteredRows = remember(rows, columns, activeFilters) {
-        val nonBlank = activeFilters.filter { it.value.isNotBlank() }
+        // Compared as a Combobox's options are, so "jose" finds "José".
+        val nonBlank = activeFilters.map { it.column to foldText(it.value) }.filter { it.second.isNotEmpty() }
         if (nonBlank.isEmpty()) {
             rows
         } else {
             val colIndices = columns.withIndex().associate { it.value.key to it.index }
             rows.filter { row ->
-                nonBlank.all { filter ->
-                    val idx = colIndices[filter.column] ?: return@all true
-                    row.cells.getOrElse(idx) { "" }.contains(filter.value, ignoreCase = true)
+                nonBlank.all { (column, wanted) ->
+                    val idx = colIndices[column] ?: return@all true
+                    wanted in foldText(row.cells.getOrElse(idx) { "" })
                 }
             }
         }

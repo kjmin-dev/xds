@@ -278,7 +278,7 @@ class _ChartPainter extends CustomPainter {
   void _paintAxes(Canvas canvas, Size size) {
     final space = theme.space, border = theme.border;
     final ltr = direction == TextDirection.ltr;
-    final scale = ChartScale.of(series);
+    final scale = ChartScale.of(series, line: variant == ChartVariant.line);
     final ticks = [for (final tick in scale.ticks) _label(tickName(tick))];
     final names = [for (final name in categories) _label(name)];
     double widest(List<TextPainter> of) =>
@@ -363,7 +363,7 @@ class _ChartPainter extends CustomPainter {
       }
     }
     // Over the bars and the areas, which start at it.
-    across(at.zero, theme.colors.chartAxis);
+    if (scale.holdsZero) across(at.zero, theme.colors.chartAxis);
     for (final (one, run) in lines) {
       if (run.length == 1) {
         // A value alone has no line to be on.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { foldText, matchOptions } from "./combobox.ts";
+import { matchOptions } from "./combobox.ts";
+import { foldText } from "./fold-text.ts";
 
 const CITIES = ["Seoul", "São Paulo", "Busan", "Lisbon", "Osaka"].map((label) => ({ label }));
 const labels = (options: readonly { label: string }[]) => options.map((option) => option.label);

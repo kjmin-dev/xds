@@ -2764,6 +2764,9 @@
         },
         "readsValues": {
           "note": "Assistive technology reads every value with its series and category."
+        },
+        "showsCloseValues": {
+          "note": "A line whose values are all on one side of zero, and less than a sixth of the way to the furthest of them apart, is drawn on an axis without zero, where its changes can be seen. Bars and areas always start at zero."
         }
       }
     },
@@ -6177,6 +6180,15 @@
             "web",
             "mobile-react-native"
           ]
+        },
+        "scrollsTogether": {
+          "clients": [
+            "web"
+          ],
+          "note": "In `unified`, lines that are longer than their room scroll sideways together, and the color of a changed line goes as far as they do. The frame is then a stop of the Tab key, and the arrow keys scroll it."
+        },
+        "splitPairsChanges": {
+          "note": "In `split`, each side has half of the width, where a line that is too long wraps. Removals and the additions after them are side by side, and a line that did not change is on one row on both sides."
         }
       }
     },
@@ -15450,6 +15462,15 @@
             "mobile-react-native"
           ],
           "note": "A table of 100 rows or more draws only those near the view of the scroll view it is in, or of its own, and keeps the room of the others. A cell that is edited stays as it is scrolled away. In no scroll view it draws them all."
+        },
+        "filtersWithoutAccents": {
+          "note": "A filter finds a cell in either case and without its accents, as a Combobox finds an option: `jose` finds `José`."
+        },
+        "scrollsWithKeys": {
+          "clients": [
+            "web"
+          ],
+          "note": "While the table scrolls and holds no control to go to, its frame is a stop of the Tab key with the table's name, and the arrow keys scroll it. Otherwise it is none."
         }
       }
     },

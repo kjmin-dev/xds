@@ -99,7 +99,7 @@ export function Chart({
   const drawn = round ? series.slice(0, 1) : series;
 
   const text = typography.footnote.fontSize * fontScale;
-  const scale = chartScale(series);
+  const scale = chartScale(series, variant === "line");
   const names = scale.ticks.map(format);
   const widthOf = (words: readonly string[]) =>
     Math.max(0, ...words.map((word) => word.length)) * text * CHARACTER;
@@ -230,7 +230,7 @@ export function Chart({
                 fill={colorOf(series[bar.series]?.colorIndex, bar.series)}
               />
             ))}
-            {!round && (
+            {!round && scale.min <= 0 && scale.max >= 0 && (
               // Over the shapes, which start at it.
               <Line
                 x1={plot.left}

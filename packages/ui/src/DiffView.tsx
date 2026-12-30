@@ -5,10 +5,12 @@ import {
   diffLinePrefix,
   diffLineType,
   diffStats,
+  keepScrollInReach,
   rootAttributes,
   rootPart,
   splitDiffRows,
 } from "@acme/ui-core";
+import { useLayoutEffect, useRef } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -23,6 +25,11 @@ export function DiffView(props: DiffViewProps) {
   const layout = props.layout ?? defaults.layout ?? "unified";
   const stats = diffStats(lines);
   const splitRows = layout === "split" ? splitDiffRows(lines) : [];
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => (body.current ? keepScrollInReach(body.current, body.current.parentElement) : undefined),
+    [],
+  );
 
   return (
     <div
@@ -42,7 +49,7 @@ export function DiffView(props: DiffViewProps) {
           </span>
         </div>
       )}
-      <div className={DIFF_VIEW_PARTS.body}>
+      <div ref={body} className={DIFF_VIEW_PARTS.body}>
         {layout === "unified"
           ? lines.map((line, index) => (
               <div key={index} className={DIFF_VIEW_PARTS.line} data-type={diffLineType(line.type)}>

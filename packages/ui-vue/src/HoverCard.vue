@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   enterHoverCard,
+  hoverCardTriggerProps,
   hoverCardOptions,
   type HoverCardBaseProps,
   leaveHoverCard,
@@ -66,7 +67,7 @@ const trigger = computed(
   () =>
     mergeProps(api.value.getTriggerProps(), {
       class: "acme-hover-card__trigger",
-      "aria-controls": appId ?? `${id}:content`,
+      ...hoverCardTriggerProps(appId ?? `${id}:content`, api.value.open),
       onKeydown: enterHoverCard,
     }) as TriggerProps,
 );

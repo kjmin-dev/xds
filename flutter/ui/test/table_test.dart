@@ -664,6 +664,31 @@ void main() {
     });
   });
 
+  // behavior: Table.filtersWithoutAccents
+  testWidgets('a filter finds a cell without its accents', (tester) async {
+    for (final (typed, found, other) in const [
+      ('jose', 'José', 'Müller'),
+      ('MULLER', 'Müller', 'José'),
+      (' müller ', 'Müller', 'José'),
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          Table(
+            label: 'People',
+            columns: const [TableColumn(key: 'name', label: 'Name')],
+            rows: const [
+              TableRow(id: '1', cells: ['José']),
+              TableRow(id: '2', cells: ['Müller']),
+            ],
+            filters: [TableFilter(column: 'name', value: typed)],
+          ),
+        ),
+      );
+      expect(find.text(found), findsOneWidget);
+      expect(find.text(other), findsNothing);
+    }
+  });
+
   // behavior: Table.columnsDecide
   group('what a column says of itself wins over the table', () {
     for (final on in [false, true]) {

@@ -1,0 +1,2 @@
+- **DiffView** — On the web, lines that are longer than their room scroll sideways together, those of both sides of a `split` view too, where each line had a scrollbar of its own, and the color of a changed line goes as far as the longest.
+- **DiffView and Table** — On the web, one that scrolls and holds no control is a stop of the Tab key, so the arrow keys scroll it in Safari too. The ring of a CodeBlock that has the focus is no longer cut off by its frame.

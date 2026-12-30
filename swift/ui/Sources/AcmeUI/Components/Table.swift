@@ -302,6 +302,21 @@ public struct AcmeTable: View {
         return selected.filter { !left.contains($0) }
     }
 
+    /// The rows whose cells hold what is typed over their columns, compared as a Combobox's options
+    /// are: in either case and without accents, so "jose" finds "José".
+    nonisolated static func matching(_ rows: [TableRow], filters: [TableFilter]) -> [TableRow] {
+        let fold = { (text: String) in
+            text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        }
+        let wanted = filters
+            .map { (column: $0.column, text: fold($0.value.trimmingCharacters(in: .whitespacesAndNewlines))) }
+            .filter { !$0.text.isEmpty }
+        guard !wanted.isEmpty else { return rows }
+        return rows.filter { row in
+            wanted.allSatisfy { fold(row.cells[$0.column] ?? "").contains($0.text) }
+        }
+    }
+
     private func toggleSort(for column: TableColumn) {
         guard column.sortable, let onSortChange else { return }
         if sort?.column == column.key {
@@ -380,13 +395,7 @@ public struct AcmeTable: View {
 
         let filteredRows: [TableRow] = {
             guard hasFilterRow, !activeFilters.isEmpty else { return rows }
-            return rows.filter { row in
-                activeFilters.allSatisfy { filter in
-                    guard !filter.value.isEmpty else { return true }
-                    let cellValue = row.cells[filter.column] ?? ""
-                    return cellValue.localizedCaseInsensitiveContains(filter.value)
-                }
-            }
+            return Self.matching(rows, filters: activeFilters)
         }()
 
         let selectedSet = Set(selectedRows)

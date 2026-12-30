@@ -1,3 +1,5 @@
+import { foldText } from "./foldText.ts";
+
 // Pure Table DataGrid helpers kept separate from React Native imports so Node unit tests
 // can exercise filtering, grouping, column visibility, and row expansion directly.
 
@@ -62,7 +64,7 @@ export function visibleTableColumns<T extends TableColumnSpec>(
   return result;
 }
 
-/** Filters rows by case-insensitive substring match across all non-empty column filters. */
+/** The rows whose cells hold what is typed over their columns, compared as a Combobox's options are. */
 export function filterTableRows<R extends TableRowSpec>(
   columns: readonly TableColumnSpec[],
   rows: readonly R[],
@@ -71,14 +73,14 @@ export function filterTableRows<R extends TableRowSpec>(
   if (!filters || filters.length === 0) return rows;
   const active: { index: number; query: string }[] = [];
   for (const filter of filters) {
-    const query = filter.value.trim().toLowerCase();
+    const query = foldText(filter.value);
     if (!query) continue;
     const index = columns.findIndex((c) => c.key === filter.column);
     if (index !== -1) active.push({ index, query });
   }
   if (active.length === 0) return rows;
   return rows.filter((row) =>
-    active.every(({ index, query }) => (row.cells[index] ?? "").toLowerCase().includes(query)),
+    active.every(({ index, query }) => foldText(row.cells[index] ?? "").includes(query)),
   );
 }
 

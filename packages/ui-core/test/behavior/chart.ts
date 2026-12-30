@@ -93,6 +93,19 @@ export function describeChart(mount: Mount) {
       expect(area?.bottom).toBeGreaterThan(level);
     });
 
+    // behavior: Chart.showsCloseValues
+    test("a line of close values is drawn over them, on an axis without zero", async () => {
+      await mount("chart");
+      await expect.element(figure("Uptime")).toBeVisible();
+      expect(boxes("Uptime", "tick").map(({ text }) => text)).toEqual(["98", "98.5", "99", "99.5"]);
+      expect(boxes("Uptime", "zero")).toEqual([]);
+      const plot = figure("Uptime").element().querySelector("svg")?.getBoundingClientRect();
+      const line = boxes("Uptime", "line")[0]?.box;
+      expect(line?.height).toBeGreaterThan((plot?.height ?? Infinity) / 3);
+      // The other lines cross zero, or show their changes from there.
+      expect(boxes("Revenue trend", "zero")).toHaveLength(1);
+    });
+
     test("reads from the right in a right-to-left page", async () => {
       await mount("chart");
       const name = "From the right";

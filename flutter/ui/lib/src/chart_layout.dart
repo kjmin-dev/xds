@@ -24,14 +24,18 @@ NumberFormat numberFormatOf(BuildContext context) {
 class ChartScale {
   const ChartScale(this.min, this.max, this.ticks);
 
-  /// Holds every value and zero, from which bars and areas start. Its ends and its ticks are whole
-  /// steps from zero, so one of them is zero.
-  factory ChartScale.of(List<ChartSeries> series) {
-    var low = 0.0, high = 0.0;
+  /// Holds every value and zero, from which bars and areas start; a [line] that would look flat
+  /// from zero is without it. Its ends and its ticks are whole steps from zero.
+  factory ChartScale.of(List<ChartSeries> series, {bool line = false}) {
+    var low = double.infinity, high = double.negativeInfinity;
     for (final value in series.expand((one) => one.data)) {
       if (!value.isFinite) continue;
       low = math.min(low, value);
       high = math.max(high, value);
+    }
+    if (!line || !_looksFlatFromZero(low, high)) {
+      low = math.min(low, 0);
+      high = math.max(high, 0);
     }
     if (low == high) return const ChartScale(0, 1, [0, 1]);
     final step = _roundStep((high - low) / 3);
@@ -47,13 +51,25 @@ class ChartScale {
   final double min, max;
   final List<double> ticks;
 
-  /// The round number at or above [rough]: 1, 2, 2.5 or 5 times a power of ten.
+  /// Whether zero is on it, and so the line the shapes stand on.
+  bool get holdsZero => min <= 0 && max >= 0;
+
+  /// Whether a line over these values would look flat on a scale from zero: they are all on one
+  /// side of it, and less than a sixth of the way to the furthest apart, as spreadsheets have it.
+  static bool _looksFlatFromZero(double low, double high) =>
+      low * high > 0 &&
+      high > low &&
+      high - low < math.max(low.abs(), high.abs()) / 6;
+
+  /// The round number at or above [rough]: 1, 2, 2.5 or 5 times a power of ten. The labels have
+  /// two decimals, so it has no more: labels of finer steps would be wrong, or the same.
   static double _roundStep(double rough) {
     final power = math
-        .pow(10, (math.log(rough) / math.ln10).floor())
+        .pow(10, math.max(-2, (math.log(rough) / math.ln10).floor()))
         .toDouble();
+    final steps = power < 0.1 ? const [1, 2, 5, 10] : const [1, 2, 2.5, 5, 10];
     return power *
-        [1, 2, 2.5, 5, 10].firstWhere(
+        steps.firstWhere(
           (times) => times * power >= rough * 0.999,
           orElse: () => 10,
         );

@@ -10,6 +10,7 @@ import {
   groupTableRows,
   hideableTableColumns,
   isVirtualTable,
+  keepScrollInReach,
   nextSort,
   paginatedTableRows,
   rootAttributes,
@@ -162,6 +163,11 @@ export function Table(props: TableProps) {
   const virtual = !isGrouped && !expandable && isVirtualTable(visibleRows);
   const [scroller] = useState(() => createRowScroller({ rowHeight: 40, followAncestor: true }));
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    return frame ? keepScrollInReach(frame, frame.querySelector("table")) : undefined;
+  }, []);
   const drawn = useVirtualRows(
     scroller,
     virtual,
@@ -348,6 +354,7 @@ export function Table(props: TableProps) {
   return (
     <div
       {...rootAttributes(props)}
+      ref={frameRef}
       className={classes(
         rootPart("Table"),
         stickyHeader && TABLE_PARTS.stickyHeader,

@@ -9,6 +9,23 @@ export type HoverCardBaseProps = {
   closeDelay?: number;
 };
 
+// On the trigger, with the id of its card. `aria-controls` is there only while the card is open,
+// and a card that is going still has the focus to give back.
+const HOVER_CARD_TRIGGER = "data-hover-card";
+
+/** What the trigger says of its card, whose id is `contentId`. */
+export function hoverCardTriggerProps(contentId: string, open: boolean) {
+  return {
+    [HOVER_CARD_TRIGGER]: contentId,
+    // While the card is closed there is no surface to point at.
+    "aria-controls": open ? contentId : undefined,
+  };
+}
+
+function hoverCardTrigger(cardId: string): HTMLElement | null {
+  return document.querySelector(`[${HOVER_CARD_TRIGGER}="${CSS.escape(cardId)}"]`);
+}
+
 /** Both delays are milliseconds, using the active theme when omitted. */
 export function hoverCardOptions(
   props: HoverCardBaseProps,
@@ -27,7 +44,7 @@ export function hoverCardOptions(
         return;
       }
       if (details.reason === "escape-key" && surface?.contains(document.activeElement)) {
-        document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(contentId)}"]`)?.focus();
+        hoverCardTrigger(contentId)?.focus();
       }
       change(details.open);
     },
@@ -104,7 +121,7 @@ type TabKey = {
 export function enterHoverCard(event: TabKey) {
   if (event.key !== "Tab" || event.shiftKey || event.defaultPrevented) return;
   if (!(event.currentTarget instanceof HTMLElement)) return;
-  const id = event.currentTarget.getAttribute("aria-controls");
+  const id = event.currentTarget.getAttribute(HOVER_CARD_TRIGGER);
   const card = id ? document.getElementById(id) : null;
   const first = card ? tabStops(card)[0] : undefined;
   if (first) {
@@ -123,7 +140,7 @@ export function leaveHoverCard(event: TabKey) {
   if (event.key !== "Tab" || event.defaultPrevented) return;
   const card = event.currentTarget;
   if (!(card instanceof HTMLElement) || card.id === "") return;
-  const trigger = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(card.id)}"]`);
+  const trigger = hoverCardTrigger(card.id);
   if (!trigger) return;
   const stops = tabStops(card);
   const focused = document.activeElement;

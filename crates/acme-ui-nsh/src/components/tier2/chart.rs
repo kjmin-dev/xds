@@ -166,6 +166,9 @@ impl Drawing {
                 }
             }
         }
+        if !self.scale.holds_zero() {
+            return p;
+        }
         // Over the bars that start at it.
         p = p
             .stroke_color(active_hsla(|c| c.chart_axis))
@@ -246,7 +249,7 @@ impl IntoElement for Chart {
                 .collect()
         };
 
-        let scale = Scale::of(&series);
+        let scale = Scale::of(&series, variant == ChartVariant::Line);
         let axis = self.show_axis && !is_round;
         let size = t.typography.footnote.size * font_scale();
         let line = t.typography.footnote.line_height_px() * font_scale();

@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 import 'calendars.dart' show shortTime;
 import 'choice_rows.dart';
 import 'clear_control.dart';
-import 'diacritics.dart' show stripDiacritics;
+import 'diacritics.dart' show foldText;
 import 'fields.dart';
 import 'icon.dart';
 import 'labels.dart';
@@ -1308,13 +1308,6 @@ class Combobox<T> extends StatefulWidget {
   @override
   State<Combobox<T>> createState() => _ComboboxState<T>();
 }
-
-final _whitespace = RegExp(r'\s+');
-
-/// Text as a combobox compares it: in lower case, without accents and with runs of space as one.
-@visibleForTesting
-String foldText(String text) =>
-    stripDiacritics(text).toLowerCase().replaceAll(_whitespace, ' ').trim();
 
 /// The options whose label holds [query], in their own order, those whose label starts with it
 /// first. With nothing typed, every option. The same as the web's (`matchOptions`).

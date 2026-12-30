@@ -960,6 +960,26 @@ fn diff_line_colors(kind: DiffLineType) -> (Option<AdaptiveColor>, AdaptiveColor
     }
 }
 
+/// The rows of the split view: removals with the additions after them beside, and what did not
+/// change on both sides.
+fn split_rows(lines: &[DiffLine]) -> Vec<(Option<&DiffLine>, Option<&DiffLine>)> {
+    let mut rows = Vec::with_capacity(lines.len());
+    let mut rest = lines;
+    while let Some(first) = rest.first() {
+        if first.kind == DiffLineType::Context {
+            rows.push((Some(first), Some(first)));
+            rest = &rest[1..];
+            continue;
+        }
+        let run = |lines: &[DiffLine], kind| lines.iter().take_while(|l| l.kind == kind).count();
+        let (removed, after) = rest.split_at(run(rest, DiffLineType::Removed));
+        let (added, after) = after.split_at(run(after, DiffLineType::Added));
+        rows.extend((0..removed.len().max(added.len())).map(|at| (removed.get(at), added.get(at))));
+        rest = after;
+    }
+    rows
+}
+
 impl IntoElement for DiffView {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -1053,113 +1073,48 @@ impl IntoElement for DiffView {
                 }
             }
             DiffViewLayout::Split => {
-                for line in self.lines {
-                    let (left_cell, right_cell) = match line.kind {
-                        DiffLineType::Context => {
-                            let mk = |num: Option<u32>, content: SharedString| {
-                                let mut cell = view()
-                                    .flex_1()
-                                    .flex_row()
-                                    .items_center()
-                                    .gap(px(t.space.s2))
-                                    .px(px(t.space.s2))
-                                    .py(px(2.0));
-                                if self.show_line_numbers {
-                                    let num_str = num.map_or_else(
-                                        || SharedString::from(""),
-                                        |n| SharedString::from(n.to_string()),
-                                    );
-                                    cell = cell.child(
-                                        view().w(px(24.0)).child(
-                                            text(num_str)
-                                                .typography(t.typography.detail)
-                                                .font_family(mono_font(t))
-                                                .text_color(token_color(|c| c.diff_gutter)),
-                                        ),
-                                    );
-                                }
-                                cell.child(
-                                    text(format!(" {content}"))
-                                        .typography(t.typography.detail)
-                                        .font_family(mono_font(t))
-                                        .text_color(token_color(|c| c.text_primary)),
-                                )
-                            };
-                            (
-                                mk(line.old_line, line.content.clone()),
-                                mk(line.new_line, line.content),
-                            )
-                        }
-                        DiffLineType::Removed => {
-                            let mut left = view()
-                                .flex_1()
-                                .flex_row()
-                                .items_center()
-                                .gap(px(t.space.s2))
-                                .px(px(t.space.s2))
-                                .py(px(2.0))
-                                .bg(token_color(|c| c.diff_removed_bg));
-                            if self.show_line_numbers {
-                                let num_str = line.old_line.map_or_else(
-                                    || SharedString::from(""),
-                                    |n| SharedString::from(n.to_string()),
-                                );
-                                left = left.child(
-                                    view().w(px(24.0)).child(
-                                        text(num_str)
-                                            .typography(t.typography.detail)
-                                            .font_family(mono_font(t))
-                                            .text_color(token_color(|c| c.diff_gutter)),
-                                    ),
-                                );
-                            }
-                            left = left.child(
-                                text(format!("-{}", line.content))
+                let cell = |line: Option<&DiffLine>, number: Option<u32>| {
+                    let mut cell = view()
+                        .flex_1()
+                        .min_w_0()
+                        .flex_row()
+                        .items_start()
+                        .gap(px(t.space.s2))
+                        .px(px(t.space.s2))
+                        .py(px(2.0));
+                    let Some(line) = line else { return cell };
+                    let (bg, fg, prefix) = diff_line_colors(line.kind);
+                    if let Some(bg) = bg {
+                        cell = cell.bg(bg);
+                    }
+                    if self.show_line_numbers {
+                        let number = number.map_or_else(String::new, |number| number.to_string());
+                        cell = cell.child(
+                            view().w(px(24.0)).child(
+                                text(number)
                                     .typography(t.typography.detail)
                                     .font_family(mono_font(t))
-                                    .text_color(token_color(|c| c.diff_removed_text)),
-                            );
-                            (left, view().flex_1().px(px(t.space.s2)).py(px(2.0)))
-                        }
-                        DiffLineType::Added => {
-                            let mut right = view()
-                                .flex_1()
-                                .flex_row()
-                                .items_center()
-                                .gap(px(t.space.s2))
-                                .px(px(t.space.s2))
-                                .py(px(2.0))
-                                .bg(token_color(|c| c.diff_added_bg));
-                            if self.show_line_numbers {
-                                let num_str = line.new_line.map_or_else(
-                                    || SharedString::from(""),
-                                    |n| SharedString::from(n.to_string()),
-                                );
-                                right = right.child(
-                                    view().w(px(24.0)).child(
-                                        text(num_str)
-                                            .typography(t.typography.detail)
-                                            .font_family(mono_font(t))
-                                            .text_color(token_color(|c| c.diff_gutter)),
-                                    ),
-                                );
-                            }
-                            right = right.child(
-                                text(format!("+{}", line.content))
-                                    .typography(t.typography.detail)
-                                    .font_family(mono_font(t))
-                                    .text_color(token_color(|c| c.diff_added_text)),
-                            );
-                            (view().flex_1().px(px(t.space.s2)).py(px(2.0)), right)
-                        }
-                    };
+                                    .text_color(token_color(|c| c.diff_gutter)),
+                            ),
+                        );
+                    }
+                    cell.child(
+                        view().flex_1().min_w_0().child(
+                            text(format!("{prefix}{}", line.content))
+                                .typography(t.typography.detail)
+                                .font_family(mono_font(t))
+                                .text_color(fg),
+                        ),
+                    )
+                };
+                for (left, right) in split_rows(&self.lines) {
                     rows = rows.child(
                         view()
                             .flex_row()
                             .w_full()
-                            .child(left_cell)
+                            .child(cell(left, left.and_then(|line| line.old_line)))
                             .child(view().w(px(1.0)).bg(token_color(|c| c.border_default)))
-                            .child(right_cell),
+                            .child(cell(right, right.and_then(|line| line.new_line))),
                     );
                 }
             }
@@ -2903,4 +2858,30 @@ fn tool_payload(name: SharedString, payload: Reactive<Option<SharedString>>) -> 
         },
     )
     .into_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DiffLine, split_rows};
+
+    // behavior: DiffView.splitPairsChanges
+    #[test]
+    fn a_split_view_pairs_what_changed_and_keeps_the_rest_level() {
+        let lines = [
+            DiffLine::removed("a", 1),
+            DiffLine::removed("b", 2),
+            DiffLine::added("c", 1),
+            DiffLine::context("d", 3, 2),
+            DiffLine::added("e", 3),
+            DiffLine::removed("f", 4),
+        ];
+        let rows: Vec<_> = split_rows(&lines)
+            .into_iter()
+            .map(|(left, right)| [left, right].map(|line| line.map_or("", |line| &line.content)))
+            .collect();
+        assert_eq!(
+            rows,
+            [["a", "c"], ["b", ""], ["d", "d"], ["", "e"], ["f", ""]]
+        );
+    }
 }

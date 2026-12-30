@@ -244,7 +244,6 @@ export {
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
   createQueryTeller,
-  foldText,
   keepChosenLabel,
   keepMatchedHighlight,
   matchOptions,
@@ -387,6 +386,7 @@ export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
 export { leaveEscapeToFields } from "./escape.ts";
+export { extent } from "./extent.ts";
 export { FIELDSET_PARTS, type FieldsetBaseProps } from "./fieldset.ts";
 export {
   FILE_UPLOAD_PARTS,
@@ -409,9 +409,11 @@ export {
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
+  keepScrollInReach,
   moveRovingFocus,
   trackPointerFocus,
 } from "./focus.ts";
+export { foldText } from "./fold-text.ts";
 export {
   FORM_FIELD_PARTS,
   type FormControlLink,
@@ -432,6 +434,7 @@ export {
   type HoverCardBaseProps,
   hoverCardOptions,
   leaveHoverCard,
+  hoverCardTriggerProps,
 } from "./hover-card.ts";
 export {
   type IconBaseProps,

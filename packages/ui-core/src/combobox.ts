@@ -1,3 +1,4 @@
+import { foldText } from "./fold-text.ts";
 import type { ComponentLabels } from "./labels.ts";
 import { listedOptions, type SelectOption } from "./select.ts";
 
@@ -162,19 +163,6 @@ export function shouldRemoveLastComboboxTag(event: {
 export function syncComboboxInput(element: Element | null | undefined, label: string): void {
   const input = element?.querySelector<HTMLInputElement>("input.acme-combobox__input");
   if (input && input.value !== label) input.value = label;
-}
-
-/**
- * Text as a combobox compares it: in lower case, without accents and with runs of white space
- * as one, so that "sao paulo" finds "São Paulo".
- */
-export function foldText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /**

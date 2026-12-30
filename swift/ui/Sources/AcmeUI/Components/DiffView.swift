@@ -103,10 +103,10 @@ public struct AcmeDiffView: View {
                     .frame(height: theme.border.widthThin)
             }
 
-            ScrollView(.horizontal, showsIndicators: true) {
-                if resolvedLayout == .split {
-                    splitBody(colors: c)
-                } else {
+            if resolvedLayout == .split {
+                splitBody(colors: c)
+            } else {
+                ScrollView(.horizontal, showsIndicators: true) {
                     unifiedBody(colors: c)
                 }
             }
@@ -149,22 +149,53 @@ public struct AcmeDiffView: View {
         .padding(.vertical, theme.space.s1_5)
     }
 
-    private func splitBody(colors c: ColorTokens) -> some View {
-        let leftLines = lines.filter { $0.type != .added }
-        let rightLines = lines.filter { $0.type != .removed }
-        let rowCount = max(leftLines.count, rightLines.count)
+    /// The rows of the split view: removals with the additions after them beside, and what did not
+    /// change on both sides.
+    nonisolated static func splitRows(
+        _ lines: [AcmeDiffLine]
+    ) -> [(left: AcmeDiffLine?, right: AcmeDiffLine?)] {
+        var rows: [(left: AcmeDiffLine?, right: AcmeDiffLine?)] = []
+        var removed: [AcmeDiffLine] = []
+        var added: [AcmeDiffLine] = []
+        func pair() {
+            for index in 0..<max(removed.count, added.count) {
+                rows.append((
+                    index < removed.count ? removed[index] : nil,
+                    index < added.count ? added[index] : nil
+                ))
+            }
+            removed = []
+            added = []
+        }
+        for line in lines {
+            switch line.type {
+            case .added:
+                added.append(line)
+            case .removed:
+                if !added.isEmpty { pair() }
+                removed.append(line)
+            case .context:
+                pair()
+                rows.append((line, line))
+            }
+        }
+        pair()
+        return rows
+    }
 
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<rowCount, id: \.self) { index in
-                let left = index < leftLines.count ? leftLines[index] : nil
-                let right = index < rightLines.count ? rightLines[index] : nil
+    /// Each side has half of the width, so that both are in view to be compared, and a line that is
+    /// too long wraps in it.
+    private func splitBody(colors c: ColorTokens) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(Self.splitRows(lines).enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 0) {
-                    splitCell(line: left, isLeft: true, colors: c)
+                    splitCell(line: row.left, isLeft: true, colors: c)
                     Rectangle()
                         .fill(c.borderDefault)
                         .frame(width: theme.border.widthThin)
-                    splitCell(line: right, isLeft: false, colors: c)
+                    splitCell(line: row.right, isLeft: false, colors: c)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, theme.space.s1_5)
@@ -193,7 +224,7 @@ public struct AcmeDiffView: View {
         }
         .padding(.horizontal, theme.space.s2)
         .padding(.vertical, 2)
-        .frame(minWidth: 160, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(bg)
     }
 }

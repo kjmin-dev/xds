@@ -138,7 +138,7 @@ class DiffView extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final pair in _buildSplitRows(lines))
+                    for (final pair in splitDiffRows(lines))
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -330,7 +330,10 @@ class _SplitCell extends StatelessWidget {
   }
 }
 
-List<(DiffLine?, DiffLine?)> _buildSplitRows(List<DiffLine> lines) {
+/// The rows of the split view: removals with the additions after them beside, and what did not
+/// change on both sides.
+@visibleForTesting
+List<(DiffLine?, DiffLine?)> splitDiffRows(List<DiffLine> lines) {
   final result = <(DiffLine?, DiffLine?)>[];
   var i = 0;
   while (i < lines.length) {
@@ -341,13 +344,11 @@ List<(DiffLine?, DiffLine?)> _buildSplitRows(List<DiffLine> lines) {
     } else {
       final removed = <DiffLine>[];
       final added = <DiffLine>[];
-      while (i < lines.length && lines[i].type != DiffLineType.context) {
-        if (lines[i].type == DiffLineType.removed) {
-          removed.add(lines[i]);
-        } else {
-          added.add(lines[i]);
-        }
-        i++;
+      while (i < lines.length && lines[i].type == DiffLineType.removed) {
+        removed.add(lines[i++]);
+      }
+      while (i < lines.length && lines[i].type == DiffLineType.added) {
+        added.add(lines[i++]);
       }
       final count = removed.length > added.length
           ? removed.length

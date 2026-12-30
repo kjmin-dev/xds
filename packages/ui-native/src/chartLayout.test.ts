@@ -59,6 +59,21 @@ test("bars start at zero, a negative one goes down from it, and a zero has none"
   assert.equal(area.at(-1)?.y, zero);
 });
 
+// behavior: Chart.showsCloseValues
+test("a line of close values is drawn over them, and not from zero", () => {
+  const close = { label: "", data: [98.2, 98.6, 99.1, 98.9] };
+  assert.deepEqual(chartScale([close], true).ticks, [98, 98.5, 99, 99.5]);
+  assert.equal(chartScale([close]).min, 0);
+  assert.equal(chartScale([{ label: "", data: [60, 100] }], true).min, 0);
+  assert.equal(chartScale([{ label: "", data: [7, 7] }], true).min, 0);
+  assert.deepEqual(chartScale([{ label: "", data: [98.2, 98.201] }], true).ticks, [98.2, 98.21]);
+});
+
+test("a series may be longer than a call takes arguments", () => {
+  const data = Array.from({ length: 200_000 }, (_, index) => index % 100);
+  assert.equal(chartScale([{ label: "", data }]).max, 100);
+});
+
 test("a scale holds every value in round steps, with a tick at zero", () => {
   assert.deepEqual(chartScale([web, apps]), { min: -100, max: 200, ticks: [-100, 0, 100, 200] });
   assert.deepEqual(chartScale([{ label: "", data: [3, 7] }]).ticks, [0, 2.5, 5, 7.5]);

@@ -43,6 +43,7 @@
     underlayLayerStyle,
     VIRTUAL_ROW_PROPS_KEPT,
     focusClearedField,
+    revealRow,
   } from "@acme/ui-core";
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -112,7 +113,7 @@
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
     value: value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -131,9 +132,6 @@
   // The rows' props as they last were while they draw the same, so that a step of the highlight
   // sets the attributes and the handlers of the two rows it moves between, not of every row.
   const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
-  // As in Select: a handler taken from the machine when the key comes reads whether a search by
-  // typing is still under way.
-  const current = () => select.connect(service, normalizeProps);
   // A span: the field is a button, which a <label> cannot point at.
   const labelProps = $derived.by(() => {
     const { for: _, ...rest } = api.getLabelProps() as HTMLLabelAttributes;
@@ -151,7 +149,7 @@
       ...rest,
       onkeydown: (event: KeyboardEvent) => {
         if (!api.open && (event.key === "Home" || event.key === "End")) return;
-        (current().getTriggerProps().onkeydown as KeyHandler | undefined)?.(event);
+        (api.getTriggerProps().onkeydown as KeyHandler | undefined)?.(event);
       },
     };
   });
@@ -182,11 +180,11 @@
           surface,
           virtual
             ? (direction) =>
-                pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+                pageRowValue(scroller, collection.items, api.highlightedValue, direction)
             : ".acme-time-picker__item:not([data-disabled])",
           (value) => api.setHighlightedValue(value),
         );
-        (current().getContentProps().onkeydown as KeyHandler | undefined)?.(event);
+        (api.getContentProps().onkeydown as KeyHandler | undefined)?.(event);
       },
     });
   });

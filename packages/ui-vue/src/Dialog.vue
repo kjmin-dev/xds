@@ -9,7 +9,8 @@ import {
   focusOnClose,
   focusOnOpen,
   type DialogBaseProps,
-  leaveEscapeToFields,
+  dialogMachine,
+  overlayDismissable,
   trackPointerFocus,
 } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
@@ -62,7 +63,7 @@ watch(
   { flush: "sync" },
 );
 const service = useMachine(
-  dialog.machine,
+  dialogMachine,
   computed(() => ({
     id,
     ids: { content: appId },
@@ -70,9 +71,7 @@ const service = useMachine(
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) emit("close");
     },
-    closeOnEscape: dismissible,
-    closeOnInteractOutside: dismissible && dismissOnPressOutside,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissible, dismissOnPressOutside }),
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first. A field that takes the focus as it is drawn keeps it.
     initialFocusEl: () => focusOnOpen(content.value),
@@ -93,10 +92,13 @@ const present = usePresence(
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
       <!-- A press on the scrim keeps the focus in the dialog: a dialog that cannot be dismissed
-           stays open, and the focus would go to the page. The backdrop and the dialog stay
-           shown until their exit animation ends; Zag would hide them as the dialog closes. -->
+           stays open, and the focus would go to the page. `data-inert-ignore` keeps the scrim from
+           turning inert with the page, which a press goes through. The backdrop and the dialog
+           stay shown until their exit animation ends; Zag would hide them as the dialog
+           closes. -->
       <div
         v-bind="api.getBackdropProps()"
+        data-inert-ignore=""
         ref="backdrop"
         :hidden="false"
         class="acme-dialog__backdrop"

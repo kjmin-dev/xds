@@ -7,6 +7,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   datePickerTriggerAttrs,
   focusOpeningDay,
@@ -60,7 +61,7 @@ export function DatePicker(props: DatePickerProps) {
   const locale = () => datePickerLocale(props.locale);
   const labels = useLabels();
   const { direction, directionRef } = createDirection();
-  const service = useMachine(datePicker.machine, () => ({
+  const service = useMachine(datePickerMachine, () => ({
     ...datePickerMachineProps(props, {
       id,
       locale: locale(),

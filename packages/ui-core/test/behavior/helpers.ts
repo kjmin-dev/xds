@@ -163,6 +163,9 @@ export const sliderValue = (locator: Locator) => {
 // field is.
 export const dateField = (label: string) => page.getByRole("button", { name: label, exact: false });
 
+/** How long to wait for a list to take the next key as a new search, or as no part of one. */
+export const SEARCH_OVER = 600;
+
 /** The name of the day of the open calendar that has the focus, or null. */
 export const focusedDay = () => {
   const element = document.activeElement;

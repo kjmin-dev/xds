@@ -43,7 +43,7 @@ const api = computed(() => machine.connect(service, normalizeProps));
     :aria-roledescription="undefined"
     :aria-label="label"
   >
-    <div v-bind="api.getItemGroupProps()" class="acme-carousel__slides">
+    <div v-bind="api.getViewportProps()" class="acme-carousel__slides">
       <div
         v-for="(item, index) in items"
         :key="item.id"

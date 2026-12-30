@@ -6,6 +6,7 @@ import {
   type TooltipBaseProps,
   tooltipClass,
   tooltipEndSide,
+  tooltipMachine,
   type WritingDirection,
   tooltipStyle,
   tooltipVariantAttributes,
@@ -116,7 +117,7 @@ function Overlay(
   },
 ) {
   const id = createUniqueId();
-  const service = useMachine(tooltip.machine, () => ({
+  const service = useMachine(tooltipMachine, () => ({
     id,
     // The app's id goes on the tooltip, where Zag looks for it by this one.
     ids: { content: props.id },
@@ -129,10 +130,6 @@ function Overlay(
     // The pointer can go from the control onto the tooltip, and it stays while the pointer is
     // there: whoever enlarges the screen reads it by moving over it (WCAG 1.4.13).
     interactive: true,
-    // It stays and follows its control when the page scrolls, for as long as the control keeps
-    // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
-    // closed by that scroll would never show for it.
-    closeOnScroll: false,
     positioning: {
       placement: props.placement(),
       gutter: readCssPx(null, "--acme-space-1", space[1]),

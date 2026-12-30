@@ -58,7 +58,7 @@ export function Menubar(props: MenubarProps) {
       gutter: readCssPx(null, "--acme-space-1", space[1]),
     },
     onSelect: (details) => onSelect?.(details.value),
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   });
@@ -105,21 +105,23 @@ export function Menubar(props: MenubarProps) {
                 // Shown through its exit animation; Zag would hide it as it closes.
                 hidden={false}
               >
-                {opened.items.map((item) =>
-                  item.separator ? (
-                    <div
-                      key={item.id}
-                      {...api.getSeparatorProps()}
-                      className={MENUBAR_PARTS.separator}
-                    />
-                  ) : (
-                    <MenubarRow
-                      key={`${opened.id}:${item.id}`}
-                      item={item}
-                      itemProps={api.getItemProps({ value: item.id, disabled: item.disabled })}
-                    />
-                  ),
-                )}
+                <div {...api.getListProps()} className={MENUBAR_PARTS.list}>
+                  {opened.items.map((item) =>
+                    item.separator ? (
+                      <div
+                        key={item.id}
+                        {...api.getSeparatorProps()}
+                        className={MENUBAR_PARTS.separator}
+                      />
+                    ) : (
+                      <MenubarRow
+                        key={`${opened.id}:${item.id}`}
+                        item={item}
+                        itemProps={api.getItemProps({ value: item.id, disabled: item.disabled })}
+                      />
+                    ),
+                  )}
+                </div>
               </div>
             </div>
           </TriggerContext>
@@ -152,10 +154,7 @@ function MenubarName({
   children,
 }: MenubarNameProps) {
   const pressOpened = useRef(false);
-  // Zag's handler for a press is left out: it keeps the press from focusing the name, and the
-  // focus that comes back to it as the menu closes would then show the keyboard's ring.
-  const { onPointerDown: _onPointerDown, ...trigger } = triggerProps;
-  const merged = useMergedProps<HTMLAttributes<HTMLButtonElement>>(trigger, {
+  const merged = useMergedProps<HTMLAttributes<HTMLButtonElement>>(triggerProps, {
     onFocus,
     onPointerEnter,
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {

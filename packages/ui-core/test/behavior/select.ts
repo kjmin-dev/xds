@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { COUNTRY_PLACEHOLDER } from "../scenarios/select.ts";
-import { changesBehind, holdsFocus, isFocused, selectField, tab, wait } from "./helpers.ts";
+import {
+  changesBehind,
+  holdsFocus,
+  isFocused,
+  SEARCH_OVER,
+  selectField,
+  tab,
+  wait,
+} from "./helpers.ts";
 
 export function describeSelect(mount: Mount) {
   describe("Select", () => {
@@ -42,6 +50,25 @@ export function describeSelect(mount: Mount) {
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
       await expect.element(country).toHaveTextContent("Japan");
+    });
+
+    test("Space chooses what typing found once the search is over", async () => {
+      await mount("select");
+      const country = selectField("Country");
+      await country.click();
+      await expect.poll(() => holdsFocus(page.getByRole("listbox"))).toBe(true);
+      await userEvent.keyboard("j");
+      await expect.poll(() => isFocused(page.getByRole("option", { name: "Japan" }))).toBe(true);
+      await wait(SEARCH_OVER);
+      await userEvent.keyboard(" ");
+      await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+      await expect.element(country).toHaveTextContent("Japan");
+      // On the closed field too it opens the list, and is not searched for.
+      await userEvent.keyboard("k");
+      await expect.element(country).toHaveTextContent("Korea");
+      await wait(SEARCH_OVER);
+      await userEvent.keyboard(" ");
+      await expect.element(page.getByRole("listbox")).toBeVisible();
     });
 
     test("with multiple, each choice adds or takes away an option, and the list stays", async () => {

@@ -9,6 +9,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerTriggerAttrs,
   endRangeChoiceOnClose,
   focusOpeningDay,
@@ -26,6 +27,7 @@ import {
   shownRange,
   underlayLayerStyle,
   focusClearedField,
+  rangeDayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
@@ -86,7 +88,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const [months, setMonths] = createSignal(1);
   const shown = createMemo(() => shownRange(props.value, draft()));
   const { direction, directionRef } = createDirection();
-  const service = useMachine(datePicker.machine, () => ({
+  const service = useMachine(datePickerMachine, () => ({
     ...dateRangeMachineProps(props, shown(), {
       id,
       locale: locale(),
@@ -324,10 +326,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
                               <tr {...api().getTableRowProps({ view: "day" })}>
                                 <For each={week()} keyed={false}>
                                   {(date) => {
-                                    const cell = createMemo(() => ({
-                                      value: date(),
-                                      visibleRange: view().visibleRange,
-                                    }));
+                                    const cell = createMemo(() =>
+                                      rangeDayCell(date(), view(), shown(), props),
+                                    );
                                     const cellProps = createItemProps(() =>
                                       api().getDayTableCellProps(cell()),
                                     );

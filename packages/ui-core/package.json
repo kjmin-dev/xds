@@ -23,11 +23,13 @@
     "@zag-js/carousel": "catalog:",
     "@zag-js/color-picker": "catalog:",
     "@zag-js/date-picker": "catalog:",
+    "@zag-js/dialog": "catalog:",
+    "@zag-js/dom-query": "catalog:",
     "@zag-js/file-upload": "catalog:",
     "@zag-js/number-input": "catalog:",
     "@zag-js/pin-input": "catalog:",
-    "@zag-js/scroll-snap": "catalog:",
     "@zag-js/splitter": "catalog:",
+    "@zag-js/tooltip": "catalog:",
     "@zag-js/tree-view": "catalog:"
   },
   "peerDependencies": {

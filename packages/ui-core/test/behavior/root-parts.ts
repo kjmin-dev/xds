@@ -37,6 +37,8 @@ export function describeRootParts(mount: Mount) {
       expect(button.getAttribute("data-testid")).toBe("app-trigger");
       expect(button.id).not.toBe("app-trigger");
       expect(button.getAttribute("aria-controls")).toBe("app-menu");
+      // Escape is for the top layer, which the tooltip of the button before is until it has gone.
+      await expect.poll(() => document.querySelector(".app-tooltip")).toBeNull();
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
       await page.getByRole("button", { name: "Details" }).click();

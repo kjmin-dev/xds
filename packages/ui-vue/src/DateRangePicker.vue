@@ -25,6 +25,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerTriggerAttrs,
   endRangeChoiceOnClose,
   focusOpeningDay,
@@ -43,6 +44,7 @@ import {
   shownRange,
   underlayLayerStyle,
   focusClearedField,
+  rangeDayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -83,7 +85,7 @@ const shown = computed(() => shownRange(props.value, draft.value));
 const root = useTemplateRef<HTMLDivElement>("root");
 const direction = useDirection(root);
 const service = useMachine(
-  datePicker.machine,
+  datePickerMachine,
   computed(() =>
     dateRangeMachineProps(props, shown.value, {
       id,
@@ -152,20 +154,16 @@ const table = (view: RangeMonth) => {
 const cellProps = (view: RangeMonth, date: DateValue) =>
   keep(
     `cell:${view.index}:${date.toString()}`,
-    api.value.getDayTableCellProps({ value: date, visibleRange: view.visibleRange }),
+    api.value.getDayTableCellProps(rangeDayCell(date, view, shown.value, props)),
   );
 const dayProps = (view: RangeMonth, date: DateValue) => {
-  const { onClick: _onClick, ...rest } = api.value.getDayTableCellTriggerProps({
-    value: date,
-    visibleRange: view.visibleRange,
-  });
+  const { onClick: _onClick, ...rest } = api.value.getDayTableCellTriggerProps(
+    rangeDayCell(date, view, shown.value, props),
+  );
   return keep(`day:${view.index}:${date.toString()}`, rest);
 };
 const onDayClick = (event: MouseEvent, view: RangeMonth, date: DateValue) => {
-  const zag = api.value.getDayTableCellTriggerProps({
-    value: date,
-    visibleRange: view.visibleRange,
-  });
+  const zag = api.value.getDayTableCellTriggerProps(rangeDayCell(date, view, shown.value, props));
   rangeDayClick(
     event,
     api.value,

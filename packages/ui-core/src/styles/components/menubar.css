@@ -2,8 +2,9 @@
  * Menubar: the names of an application's menus, and Zag's menu machine for the one that is open,
  * whose list is in the body only while open or animating out.
  *
- * Parts: `.acme-menubar__trigger` (a name), `__positioner` (placed by Zag), `__popup` (the list,
- * role="menu"), `__item` with `__item--danger`, `__item-label`, `__shortcut`, `__separator`.
+ * Parts: `.acme-menubar__trigger` (a name), `__positioner` (placed by Zag), `__popup` (the
+ * surface, role="menu"), `__list` (what scrolls in it), `__item` with `__item--danger`,
+ * `__item-label`, `__shortcut`, `__separator`.
  * States: `[aria-expanded="true"]` on the name whose menu is open, `[data-highlighted]` on the
  * item the arrow keys or the pointer are on (the focus stays on the list, so it is the only sign
  * of it), `[data-disabled]`, and `[data-state="closed"]` on the list while it animates out.
@@ -62,11 +63,7 @@
     min-width: calc(4 * var(--acme-space-12));
     max-width: calc(100svw - 2 * var(--acme-space-4));
     max-height: var(--available-height);
-    padding: var(--acme-space-1);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scroll-padding-block: var(--acme-space-1);
-    scrollbar-width: thin;
+    overflow: hidden;
     border: var(--acme-border-width-thin) solid var(--acme-color-menu-border);
     border-radius: var(--acme-radius-md);
     background-color: var(--acme-color-menu-background);
@@ -75,6 +72,18 @@
     outline: none;
     transform-origin: var(--transform-origin);
     animation: acme-menubar-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
+  }
+
+  /* As Menu's list: what scrolls, inside the surface's border and corners. */
+  .acme-menubar__list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--acme-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--acme-space-1);
+    scrollbar-width: thin;
+    outline: none;
   }
 
   /* A closing list takes no more presses. */

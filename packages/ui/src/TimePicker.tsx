@@ -18,6 +18,7 @@ import {
   timePickerIds,
   timePickerLocale,
   underlayLayerStyle,
+  revealRow,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
@@ -118,7 +119,7 @@ export function TimePicker(props: TimePickerProps) {
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
     value: value === undefined ? [] : [value],
     onValueChange: (details) => {
       const next = details.value[0];
@@ -134,9 +135,6 @@ export function TimePicker(props: TimePickerProps) {
     },
   });
   const api = select.connect(service, normalizeProps);
-  // As in Select: a handler taken from the machine when the key comes reads whether a search
-  // by typing is still under way.
-  const current = () => select.connect(service, normalizeProps);
   // A span: the field is a button, which a <label> cannot point at.
   const { htmlFor: _for, ...labelProps } = api.getLabelProps();
   const {
@@ -156,12 +154,11 @@ export function TimePicker(props: TimePickerProps) {
         event,
         surface.current,
         virtual
-          ? (direction) =>
-              pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+          ? (direction) => pageRowValue(scroller, collection.items, api.highlightedValue, direction)
           : ".acme-time-picker__item:not([data-disabled])",
         (row) => api.setHighlightedValue(row),
       );
-      (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
+      (api.getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
     },
   };
   useModalPopover(api.open, () => positioner.current);
@@ -193,9 +190,8 @@ export function TimePicker(props: TimePickerProps) {
           aria-labelledby={`${ids.value} ${labelProps.id}`}
           aria-describedby={invalid ? ids.error : description ? ids.description : undefined}
           onKeyDown={(event) => {
-            const now = current();
-            if (!now.open && (event.key === "Home" || event.key === "End")) return;
-            (now.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+            if (!api.open && (event.key === "Home" || event.key === "End")) return;
+            (api.getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
           }}
           type="button"
           className="acme-time-picker__trigger"

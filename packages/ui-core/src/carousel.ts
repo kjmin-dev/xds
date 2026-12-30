@@ -1,5 +1,5 @@
 import * as carousel from "@zag-js/carousel";
-import { getReleaseSnapIndex } from "@zag-js/scroll-snap";
+import { getReleaseSnapIndex } from "@zag-js/dom-query/scroll-snap";
 import { isControlled } from "./root.ts";
 import { prefersReducedMotion } from "./theme-scope.ts";
 export type CarouselItem<Node> = { id: string; label: string; content: Node };
@@ -40,7 +40,7 @@ export function carouselOptions(
 }
 const reducedMotion = () => prefersReducedMotion();
 const actions = carousel.machine.implementations?.actions;
-const { itemGroup, item } = carousel.anatomy.build();
+const { viewport, item } = carousel.anatomy.build();
 
 /** Zag also scrolls on external page changes, keyboard navigation and drag release.
  * Apply the motion preference at those scroll actions so all entry points agree.
@@ -56,9 +56,9 @@ export const carouselMachine: carousel.Machine = {
       // technology, and a slide that took the index of a removed one would keep its state.
       // So this watches the slides as they come and go, and by element.
       trackSlideIntersections({ scope, prop, context }) {
-        const group = scope.query<HTMLElement>(scope.selector(itemGroup));
-        if (!group) return;
-        const slides = () => [...group.querySelectorAll<HTMLElement>(`:scope > [${item.attr}]`)];
+        const strip = scope.query<HTMLElement>(scope.selector(viewport));
+        if (!strip) return;
+        const slides = () => [...strip.querySelectorAll<HTMLElement>(`:scope > [${item.attr}]`)];
         const shown = new Set<Element>();
         const report = () => {
           const next = slides().flatMap((slide) => {
@@ -78,7 +78,7 @@ export const carouselMachine: carousel.Machine = {
             }
             report();
           },
-          { root: group, threshold: prop("inViewThreshold") },
+          { root: strip, threshold: prop("inViewThreshold") },
         );
         const watch = () => {
           const present = slides();
@@ -93,7 +93,7 @@ export const carouselMachine: carousel.Machine = {
         };
         const Mutations = scope.getWin().MutationObserver;
         const mutations = new Mutations(watch);
-        mutations.observe(group, { childList: true });
+        mutations.observe(strip, { childList: true });
         watch();
         return () => {
           mutations.disconnect();
@@ -108,12 +108,12 @@ export const carouselMachine: carousel.Machine = {
           reducedMotion() ? { ...params, event: { ...params.event, instant: true } } : params,
         );
       },
-      endDragging(params) {
+      scrollToReleaseSnap(params) {
         if (!reducedMotion()) {
-          actions?.endDragging?.(params);
+          actions?.scrollToReleaseSnap?.(params);
           return;
         }
-        const el = params.scope.query<HTMLElement>(params.scope.selector(itemGroup));
+        const el = params.scope.query<HTMLElement>(params.scope.selector(viewport));
         const snaps = params.context.get("pageSnapPoints");
         if (!el || !snaps.length) return;
         const x = params.computed("isHorizontal");

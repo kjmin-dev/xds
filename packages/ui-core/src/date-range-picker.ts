@@ -1,5 +1,5 @@
 import { space } from "@acme/tokens";
-import { type DateValue, getLocalTimeZone, parseDate } from "@internationalized/date";
+import { type DateValue, parseDate } from "@internationalized/date";
 import type * as datePicker from "@zag-js/date-picker";
 import {
   type DatePickerBaseProps,
@@ -103,9 +103,8 @@ export function rangeMonths(): 1 | 2 {
  * The props of Zag's date-picker machine in range mode for a DateRangePicker. Zag's value is
  * `shown`, not the chosen range: Zag reports the first press as a value of one day, which an
  * owner that keeps the chosen range would put back, so the start would never show. `onDraft`
- * keeps the start alone, and `onChange` gets the range once the end is chosen. While the start
- * is alone, the days the length does not allow as its end are unavailable; the days before it
- * stay available, since a press on one starts again (see `restartRange`).
+ * keeps the start alone, and `onChange` gets the range once the end is chosen. The days the
+ * length does not allow are disabled one by one, by `rangeDayCell`.
  */
 export function dateRangeMachineProps(
   props: DateRangePickerBaseProps,
@@ -126,23 +125,16 @@ export function dateRangeMachineProps(
   const parsedShown = shown
     .map((value) => parseIsoDate(value))
     .filter((value): value is DateValue => value !== undefined);
-  const [first] = shown;
   return {
     id: options.id,
     locale: options.locale,
     dir: options.dir,
-    timeZone: getLocalTimeZone(),
     selectionMode: "range",
     numOfMonths: options.months,
     value: parsedShown,
     min: parseIsoDate(props.min),
     max: parseIsoDate(props.max),
     defaultFocusedValue: parseDate(openingDay({ ...props, value: props.value?.start })),
-    isDateUnavailable: (date: DateValue) =>
-      shown.length === 1 &&
-      first !== undefined &&
-      daysBetween(first, date.toString()) >= 0 &&
-      rangeDayChoice(shown, date.toString(), props) === "none",
     onValueChange: (details) => {
       const [start, end] = details.value.map((date) => date.toString());
       if (start !== undefined && end !== undefined) {
@@ -156,7 +148,7 @@ export function dateRangeMachineProps(
     },
     disabled: props.disabled,
     invalid: props.error !== undefined,
-    outsideDaySelectable: false,
+    allowOutsideDaySelection: false,
     minView: "day",
     maxView: "day",
     positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
@@ -238,6 +230,27 @@ export function rangeMonthViews(
   });
 }
 
+/**
+ * What the props of one day are asked of Zag by. While the start is alone, the days the length
+ * does not allow as its end are disabled, the start itself among them; the days before it are
+ * not, since a press on one starts again (see `restartRange`).
+ *
+ * Zag's own `unavailable` would not do: it refuses every end of a range whose start it names, and
+ * a start is too short a range of its own wherever `minLength` is given.
+ */
+export function rangeDayCell(
+  day: DateValue,
+  month: Pick<RangeMonth, "visibleRange">,
+  shown: RangeDraft,
+  props: Pick<DateRangePickerBaseProps, "minLength" | "maxLength">,
+): { value: DateValue; visibleRange: RangeMonth["visibleRange"]; disabled: boolean } {
+  return {
+    value: day,
+    visibleRange: month.visibleRange,
+    disabled: rangeDayChoice(shown, day.toString(), props) === "none",
+  };
+}
+
 type RangeApi = Pick<datePicker.Api, "focusedValue" | "getDayTableCellState" | "setValue">;
 
 /**
@@ -276,8 +289,8 @@ export function rangeDayClick<E>(
 
 /**
  * For the keydown handler of a month's grid, in place of Zag's: Enter or Space on a day before
- * the start starts again from there, as a press does (see `restartRange`). Zag's handler runs
- * for every other key.
+ * the start starts again from there, as a press does (see `restartRange`), and on a day the
+ * length does not allow does nothing. Zag's handler runs for every other key.
  */
 export function rangeGridKeyDown<E extends { key: string; preventDefault(): void }>(
   event: E,
@@ -288,7 +301,8 @@ export function rangeGridKeyDown<E extends { key: string; preventDefault(): void
 ): void {
   if (
     (event.key === "Enter" || event.key === " ") &&
-    restartRange(api, shown, props, api.focusedValue)
+    (rangeDayChoice(shown, api.focusedValue.toString(), props) === "none" ||
+      restartRange(api, shown, props, api.focusedValue))
   ) {
     event.preventDefault();
     return;
@@ -301,11 +315,9 @@ export function rangeGridKeyDown<E extends { key: string; preventDefault(): void
  * from the start to the focused day, or there is none while the focused day is before the
  * start, since a press there starts again rather than ending the range.
  *
- * Zag previews to the day a key moves the focus to, except after ArrowRight (ArrowLeft right to
- * left), whose action clears the preview it has just set (`["focusNextDay", "setHoveredDate"]`,
- * with no day in a key's event): under React, which draws the move before that action runs, the
- * keyboard check of the range fails without this. Zag would also preview a day before the start,
- * from it to the start: the pointer check fails without this in every library.
+ * Zag previews to the day a key moves the focus to. It does not to the one a month button moves
+ * it to, whose month would show no range. It would also preview a day before the start, from it to
+ * the start: the pointer check fails without this in every library.
  *
  * It looks once the event that moved the focus is over, at what the machine holds then.
  */

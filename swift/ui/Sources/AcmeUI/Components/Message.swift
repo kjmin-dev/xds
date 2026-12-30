@@ -189,6 +189,7 @@ public struct AcmeMessage<Content: View>: View {
                     .id(theme.reducedMotion)
             } else {
                 AcmeText.styled(text, variant: .body, tone: .inherit, color: bubbleTextColor(colors: c))
+                    .textSelection(.enabled)
             }
 
             if hasExtraContent {

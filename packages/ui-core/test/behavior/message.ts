@@ -4,6 +4,18 @@ import type { Mount } from "../behavior.ts";
 
 export function describeMessage(mount: Mount) {
   describe("Message", () => {
+    test("its text is selected", async () => {
+      // behavior: Message.selectsText
+      await mount("message");
+      const text = document.querySelector(".acme-message__content");
+      const selection = getSelection();
+      selection?.selectAllChildren(text as Element);
+      expect(selection?.toString().trim()).toBe(text?.textContent.trim());
+      expect(selection?.toString()).not.toBe("");
+      expect(getComputedStyle(text as Element).userSelect).not.toBe("none");
+      selection?.removeAllRanges();
+    });
+
     test("goes through its branches and takes feedback", async () => {
       await mount("message");
       await expect.element(page.getByText("Step 1 of 2")).toBeInTheDocument();

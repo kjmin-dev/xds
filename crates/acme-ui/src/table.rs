@@ -15,8 +15,8 @@ use gpui_kit::component::input::{Enter, Escape, Input, InputEvent, InputState};
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Bounds, Context, Div, DragMoveEvent, ElementId, Empty,
-    Entity, FocusHandle, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent,
+    AnyElement, App, AppContext as _, Bounds, ClickEvent, Context, Div, DragMoveEvent, ElementId,
+    Empty, Entity, FocusHandle, FontFeatures, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
     Subscription, TextStyle, Window, accesskit, div, px,
@@ -124,6 +124,8 @@ pub struct TableColumn {
     filterable: Option<bool>,
     editable: Option<bool>,
     hideable: Option<bool>,
+    custom: bool,
+    min_width: f32,
 }
 
 impl TableColumn {
@@ -137,6 +139,8 @@ impl TableColumn {
             filterable: None,
             editable: None,
             hideable: None,
+            custom: false,
+            min_width: 0.0,
         }
     }
 
@@ -171,6 +175,20 @@ impl TableColumn {
         self
     }
 
+    /// The app draws its cells, through [`Table::render_cell`]. The rows still give their text,
+    /// which the table filters, names a row by and sizes the column for. The table does not edit
+    /// such a cell.
+    pub const fn custom(mut self) -> Self {
+        self.custom = true;
+        self
+    }
+
+    /// The least the column takes, where its texts say too little of what `render_cell` draws.
+    pub const fn min_width(mut self, width: f32) -> Self {
+        self.min_width = width;
+        self
+    }
+
     /// Whether it has a filter in a table that is `filterable` or not.
     fn filters(&self, table: bool) -> bool {
         self.filterable.unwrap_or(table)
@@ -178,8 +196,29 @@ impl TableColumn {
 
     /// Whether its cells can be edited in a table that is `editable` or not.
     fn edits(&self, table: bool) -> bool {
-        self.editable.unwrap_or(table)
+        !self.custom && self.editable.unwrap_or(table)
     }
+}
+
+/// The column whose cells are the button of a row that can be pressed: the first the table does
+/// not edit, and one of text before one the app draws, which may hold a control of its own.
+/// Without such a column a row cannot be pressed.
+fn press_column(columns: &[(usize, TableColumn)], editable: bool) -> Option<usize> {
+    let free = |(_, (_, column)): &(usize, &(usize, TableColumn))| !column.edits(editable);
+    let mut places = columns.iter().enumerate().filter(free);
+    let first = places.clone().next();
+    places
+        .find(|(_, (_, column))| !column.custom)
+        .or(first)
+        .map(|(place, _)| place)
+}
+
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableCell {
+    pub row_id: SharedString,
+    pub column: SharedString,
+    pub value: SharedString,
 }
 
 /// A row of a [`Table`]: its values, one for each column, in the columns' order.
@@ -229,6 +268,10 @@ type PageChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type ExpandedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 type FiltersHandler = Rc<dyn Fn(&[TableFilter], &mut Window, &mut App)>;
 type HiddenColumnsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+type RowPressHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
+/// The same for one row.
+type PressThis = Rc<dyn Fn(&mut Window, &mut App)>;
+type RenderCell = Rc<dyn Fn(&TableCell, &mut Window, &mut App) -> AnyElement>;
 type CellEditHandler = Rc<dyn Fn(&TableCellEdit, &mut Window, &mut App)>;
 
 /// What a [`Table`] takes as its rows: the rows themselves, or the [`TableData`] an app keeps
@@ -330,6 +373,8 @@ pub struct Table {
     editable: bool,
     on_cell_edit: Option<CellEditHandler>,
     edit_cell_label: Option<SharedString>,
+    render_cell: Option<RenderCell>,
+    on_row_press: Option<RowPressHandler>,
 }
 
 impl Table {
@@ -378,6 +423,8 @@ impl Table {
             editable: false,
             on_cell_edit: None,
             edit_cell_label: None,
+            render_cell: None,
+            on_row_press: None,
         }
     }
 
@@ -601,6 +648,27 @@ impl Table {
 
     pub fn edit_cell_label(mut self, label: impl Into<SharedString>) -> Self {
         self.edit_cell_label = Some(label.into());
+        self
+    }
+
+    /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+    /// not press the row.
+    pub fn render_cell<E: IntoElement>(
+        mut self,
+        render: impl Fn(&TableCell, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.render_cell = Some(Rc::new(move |cell, window, cx| {
+            render(cell, window, cx).into_any_element()
+        }));
+        self
+    }
+
+    /// Makes each row one to press, and gets its id, unless the table edits every column.
+    pub fn on_row_press(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_row_press = Some(Rc::new(handler));
         self
     }
 }
@@ -848,7 +916,8 @@ fn column_mins(
                 ),
             };
             // Up to a whole pixel, so that no rounding of the layout is short of the word.
-            widest.max(label.text(&column.label) + arrow).ceil() + 1.0 + 2.0 * t.space.s3
+            (widest.max(label.text(&column.label) + arrow).ceil() + 1.0 + 2.0 * t.space.s3)
+                .max(column.min_width)
         })
         .collect()
 }
@@ -1054,6 +1123,12 @@ struct Body {
     cancel_label: SharedString,
     /// Where any of the columns can be edited.
     editing: Option<Entity<EditingCell>>,
+    render_cell: Option<RenderCell>,
+    /// What a press on a row does, and the place of the column whose cells are its button.
+    press: Option<(usize, RowPressHandler)>,
+    /// Whether what is pressed now is a control in a row, and not the row. The app draws some of
+    /// them, and none has to know of the row it is in.
+    press_taken: Rc<Cell<bool>>,
 }
 
 /// What the check boxes of the rows are drawn with.
@@ -1156,9 +1231,25 @@ impl Body {
 
     /// The row at `row_index` among the rows, which assistive technology counts from the
     /// headers' row.
-    fn row(&self, row_index: usize, row: &TableRow, at: Option<(&Window, &App)>) -> AnyElement {
+    fn row(
+        &self,
+        row_index: usize,
+        row: &TableRow,
+        edits: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
         let is_expanded = self.expandable && self.expanded.contains(row.row_id());
-        let editing = self.editing.as_ref().zip(at);
+        let editing = self.editing.as_ref().filter(|_| edits);
+        let press = self.press.as_ref().map(|(place, press)| {
+            let (press, id) = (press.clone(), row.row_id().clone());
+            // The button of the row is in the row, which would take the same click again.
+            let press: PressThis = Rc::new(move |window, cx| {
+                cx.stop_propagation();
+                press(&id, window, cx);
+            });
+            (*place, press)
+        });
 
         let mut cells: Vec<AnyElement> = Vec::with_capacity(self.columns.len() + self.controls());
 
@@ -1198,6 +1289,7 @@ impl Body {
                             .hover(|btn| btn.bg(color(self.c.control_hover)))
                             .when_some(on_change, |btn, handler| {
                                 btn.on_click(move |_, window, cx| {
+                                    cx.stop_propagation();
                                     let next = toggle_id(&expanded_rows, &row_id);
                                     handler(&next, window, cx);
                                 })
@@ -1223,7 +1315,7 @@ impl Body {
                 let editing = editing.filter(|_| column.edits(self.editable));
                 let key: CellKey = (row.row_id().clone(), column.key.clone());
 
-                if let Some((entity, (_, cx))) = editing
+                if let Some(entity) = editing
                     && let Some((open, input)) = &entity.read(cx).active
                     && *open == key
                 {
@@ -1236,6 +1328,8 @@ impl Body {
                         .aria_row_index(row_index + 2)
                         .aria_column_index(column_index + 1)
                         .gap(px(self.t.space.s1))
+                        // A press beside the field is no press on the row.
+                        .on_click(|_, _, cx| cx.stop_propagation())
                         .capture_action({
                             let field = field.clone();
                             move |_: &Enter, window, cx| {
@@ -1325,30 +1419,69 @@ impl Body {
                 let cell_div = cell(self.t, self.dir, column.end, size)
                     .id((self.id.clone(), format!("{}-{}", row.row_id(), column.key)))
                     .role(Role::Cell)
-                    .aria_label(text.clone())
-                    .aria_value(text.clone())
                     .aria_row_index(row_index + 2)
                     .aria_column_index(column_index + 1);
+                let pressed_by = press
+                    .as_ref()
+                    .filter(|(place, _)| *place == column_index)
+                    .map(|(_, press)| press.clone());
+                // What the app draws says itself what it is.
+                let drawn = self.render_cell.as_ref().filter(|_| column.custom);
+                let cell_div = if drawn.is_none() && pressed_by.is_none() {
+                    cell_div.aria_label(text.clone()).aria_value(text.clone())
+                } else {
+                    cell_div
+                };
+                let content = match drawn {
+                    Some(render) => {
+                        let cell = TableCell {
+                            row_id: row.row_id().clone(),
+                            column: column.key.clone(),
+                            value: text.clone(),
+                        };
+                        render(&cell, window, cx)
+                    }
+                    None => text.clone().into_any_element(),
+                };
+                if let Some(press) = pressed_by {
+                    let id: ElementId = (self.id.clone(), format!("press-{}", row.row_id())).into();
+                    let focus = focus_handle(&id, window, cx);
+                    let focused = focus.is_focused(window);
+                    return cell_div
+                        .child(
+                            div()
+                                .id(id)
+                                .role(Role::Button)
+                                .aria_label(text)
+                                .track_focus(&focus.tab_index(0).tab_stop(true))
+                                .rounded(px(self.t.radius.sm))
+                                .on_click(move |_, window, cx| press(window, cx))
+                                .when(focused, |button| button.focus_ring_style(window, cx))
+                                .child(content),
+                        )
+                        .into_any_element();
+                }
 
-                if let Some((entity, (window, cx))) = editing {
+                if let Some(entity) = editing {
                     let focus = entity.read(cx).handle(&key, cx);
                     let focused = focus.is_focused(window);
-                    let (entity, initial) = (entity.clone(), text.clone());
+                    let (entity, initial) = (entity.clone(), text);
                     cell_div
                         .track_focus(&focus)
                         .cursor_pointer()
                         .rounded(px(self.t.radius.sm))
                         .hover(|c_div| c_div.bg(color(self.c.control_hover)))
                         .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
                             entity.update(cx, |state, cx| {
                                 state.open(key.clone(), initial.clone(), window, cx);
                             });
                         })
                         .when(focused, |cell| cell.focus_ring_style(window, cx))
-                        .child(text)
+                        .child(content)
                         .into_any_element()
                 } else {
-                    cell_div.child(text).into_any_element()
+                    cell_div.child(content).into_any_element()
                 }
             },
         ));
@@ -1356,6 +1489,27 @@ impl Body {
             .divided()
             .id((self.id.clone(), row.row_id().clone()))
             .role(Role::Row)
+            .when_some(press, |line, (_, press)| {
+                let press_taken = self.press_taken.clone();
+                let taken = press_taken.clone();
+                let filled = color(self.c.table_header_background);
+                line.cursor_pointer()
+                    .when(self.closing_row == Some(row_index), |line| {
+                        line.rounded_b(inner_radius(self.t))
+                    })
+                    .hover(|line| line.bg(filled))
+                    .active(|line| line.bg(filled))
+                    // A control takes the mouse going down for itself, to have the focus or to
+                    // leave it where it is, before the row hears of it.
+                    .on_mouse_down(MouseButton::Left, move |_, window, _| {
+                        taken.set(window.default_prevented());
+                    })
+                    .on_click(move |event, window, cx| {
+                        if !(matches!(event, ClickEvent::Mouse(_)) && press_taken.get()) {
+                            press(window, cx);
+                        }
+                    })
+            })
             .when_some(self.selection.as_ref(), |line, selection| {
                 let chosen = selection.chosen.contains(row.row_id());
                 line.aria_selected(chosen).when(chosen, |line| {
@@ -1556,6 +1710,7 @@ fn given_sizes_fingerprint(
         orig_idx.hash(&mut hasher);
         col.label.as_str().hash(&mut hasher);
         col.sortable.hash(&mut hasher);
+        col.min_width.to_bits().hash(&mut hasher);
     }
     rows.len().hash(&mut hasher);
     for row in rows {
@@ -2054,6 +2209,13 @@ impl RenderOnce for Table {
             .as_ref()
             .and_then(|key| self.columns.iter().position(|col| &col.key == key));
 
+        let press_place = press_column(&visible_columns, self.editable);
+        let press_taken = window
+            .use_keyed_state((self.id.clone(), "press-taken"), cx, |_, _| {
+                Rc::new(Cell::new(false))
+            })
+            .read(cx)
+            .clone();
         let body = Rc::new(Body {
             id: self.id.clone(),
             columns: visible_columns.into(),
@@ -2076,6 +2238,12 @@ impl RenderOnce for Table {
             edit_cell_label: self.edit_cell_label.unwrap_or(l.edit_cell),
             cancel_label: l.cancel,
             editing,
+            render_cell: self.render_cell,
+            press: self
+                .on_row_press
+                .zip(press_place)
+                .map(|(press, place)| (place, press)),
+            press_taken,
         });
 
         let can_virtualize =
@@ -2141,21 +2309,25 @@ impl RenderOnce for Table {
                     Rows::Kept(rows) => Some(rows.clone()),
                 };
                 let draw = body.clone();
-                let virtual_rows =
-                    VirtualRows::new(&list, count, px(body.row_height()), move |index, _, _| {
+                let virtual_rows = VirtualRows::new(
+                    &list,
+                    count,
+                    px(body.row_height()),
+                    move |index, window, cx| {
                         match &rows {
-                            Rows::Given(rows) => draw.row(index, &rows[index], None),
+                            Rows::Given(rows) => draw.row(index, &rows[index], false, window, cx),
                             Rows::Kept(rows) => rows.row(index).map_or_else(
                                 // The rows changed since the table was laid out: the next frame
                                 // draws those there are.
                                 || div().into_any_element(),
-                                |row| draw.row(index, &row, None),
+                                |row| draw.row(index, &row, false, window, cx),
                             ),
                         }
-                    })
-                    .when_some(kept, |rows, kept| {
-                        rows.on_drawn(move |drawn| kept.shown(drawn.end))
-                    });
+                    },
+                )
+                .when_some(kept, |rows, kept| {
+                    rows.on_drawn(move |drawn| kept.shown(drawn.end))
+                });
                 (count, vec![virtual_rows.into_any_element()])
             }
             (_, Rows::Given(given)) => {
@@ -2205,7 +2377,7 @@ impl RenderOnce for Table {
                                 .into_any_element(),
                         );
                         for (row_index, row) in members {
-                            out.push(body.row(row_index, row, Some((&*window, &*cx))));
+                            out.push(body.row(row_index, row, true, window, cx));
                         }
                     }
                     (filtered.len(), out)
@@ -2213,7 +2385,7 @@ impl RenderOnce for Table {
                     let elements = filtered
                         .iter()
                         .enumerate()
-                        .map(|(row_index, row)| body.row(row_index, row, Some((&*window, &*cx))))
+                        .map(|(row_index, row)| body.row(row_index, row, true, window, cx))
                         .collect();
                     (filtered.len(), elements)
                 }
@@ -2223,7 +2395,7 @@ impl RenderOnce for Table {
                 rows.shown(count);
                 let elements = (0..count)
                     .filter_map(|row_index| {
-                        Some(body.row(row_index, &rows.row(row_index)?, Some((&*window, &*cx))))
+                        Some(body.row(row_index, &rows.row(row_index)?, true, window, cx))
                     })
                     .collect();
                 (count, elements)
@@ -2495,5 +2667,15 @@ mod tests {
                 "{label} {name} {team}"
             );
         }
+    }
+
+    #[test]
+    fn the_button_of_a_row_is_where_the_table_has_none_of_its_own() {
+        let text = || (0, TableColumn::new("name", "Service"));
+        let drawn = || (1, TableColumn::new("state", "State").custom());
+        assert_eq!(press_column(&[text(), drawn()], false), Some(0));
+        assert_eq!(press_column(&[drawn(), text()], false), Some(1));
+        assert_eq!(press_column(&[text(), drawn()], true), Some(1));
+        assert_eq!(press_column(&[text()], true), None);
     }
 }

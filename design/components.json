@@ -3387,6 +3387,14 @@
           }
         }
       },
+      "behaviors": {
+        "highlightsCode": {
+          "note": "The comments, strings, numbers and keywords of the code are colored where `language` is a name of a language in `design/languages.json`. The reader does not know a language's grammar: what it does not recognize stays plain. `design/language-cases.json` holds every client's reader to the same parts."
+        },
+        "selectsText": {
+          "note": "The code can be selected and copied, over as many of its lines as a person wants, without their numbers."
+        }
+      },
       "states": [
         "focus"
       ],
@@ -9108,6 +9116,9 @@
       "behaviors": {
         "animatesStreaming": {
           "note": "The cursor pulses while `streaming`, and stays still under reduced motion."
+        },
+        "selectsText": {
+          "note": "The text can be selected and copied. One that is still `streaming` may wait until it is whole."
         }
       },
       "differences": [
@@ -15013,6 +15024,12 @@
           },
           "editCellLabel": {
             "type": "string"
+          },
+          "renderCell": {
+            "type": "(cell: TableCell) => node"
+          },
+          "pressableRows": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -15036,6 +15053,12 @@
           },
           "onCellEdit": {
             "type": "(edit: TableCellEdit) => void"
+          },
+          "onRowPress": {
+            "type": "(id: string) => void",
+            "names": {
+              "dart-flutter": "onRowPressed"
+            }
           }
         }
       },
@@ -15152,6 +15175,21 @@
           ],
           "kind": "adapts",
           "note": "A table of 200 rows or more draws only the rows in view with top and bottom spacer rows, and announces total row count and row index through `aria-rowcount` and `aria-rowindex`."
+        },
+        {
+          "option": "pressableRows",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "Makes the rows ones to press, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients they are when `onRowPress` is given."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "With `onRowPress` the row is the button for a screen reader, as rows are on Android, with its texts as its name and the controls in it beside it. On the other clients it is a cell of the row."
         },
         {
           "option": "resizableColumns",
@@ -15481,6 +15519,12 @@
             "web"
           ],
           "note": "While the table scrolls and holds no control to go to, its frame is a stop of the Tab key with the table's name, and the arrow keys scroll it. Otherwise it is none."
+        },
+        "drawsCustomCells": {
+          "note": "`renderCell` draws the cells of each column that is `custom`, and gets which cell it is and its text. The row still gives the text, which filters and names a row, and sizes the column on the clients that measure it. A column's `minWidth` is the least it takes. The table does not edit such a cell: what the app draws may."
+        },
+        "pressesRows": {
+          "note": "With `onRowPress` a press anywhere in a row says its id, except on a control in it, the table's own or one the app draws. For assistive technology the first cell that is not edited, and is text where there is one, is the button of its row. In a table that edits every column no row can be pressed."
         }
       }
     },

@@ -29,6 +29,7 @@ export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,

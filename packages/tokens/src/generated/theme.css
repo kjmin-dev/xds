@@ -146,6 +146,10 @@
   --acme-color-chip-selected-text: light-dark(#18181c, #f5f5f7);
   --acme-color-chip-disabled-background: light-dark(#ececf0, #2c2c33);
   --acme-color-chip-disabled-text: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-code-block-comment: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-code-block-keyword: light-dark(#4f46e5, #a5b4fc);
+  --acme-color-code-block-number: light-dark(#b54708, #fdb022);
+  --acme-color-code-block-string: light-dark(#067647, #47cd89);
   --acme-color-color-picker-surface: light-dark(#ffffff, #222228);
   --acme-color-color-picker-text: light-dark(#18181c, #f5f5f7);
   --acme-color-color-picker-border: #84848f;
@@ -611,6 +615,8 @@
     --acme-color-checkbox-disabled-mark: #84848f;
     --acme-color-chip-selected-border: light-dark(#4338ca, #5b5ef0);
     --acme-color-chip-disabled-text: #84848f;
+    --acme-color-code-block-comment: light-dark(#44444c, #e2e2e8);
+    --acme-color-code-block-keyword: light-dark(#4338ca, #c7d2fe);
     --acme-color-color-picker-border: light-dark(#44444c, #c9c9d1);
     --acme-color-color-picker-focus: light-dark(#4338ca, #a5b4fc);
     --acme-color-date-picker-weekday: light-dark(#44444c, #e2e2e8);
@@ -713,6 +719,8 @@
   --acme-color-checkbox-disabled-mark: #84848f;
   --acme-color-chip-selected-border: light-dark(#4338ca, #5b5ef0);
   --acme-color-chip-disabled-text: #84848f;
+  --acme-color-code-block-comment: light-dark(#44444c, #e2e2e8);
+  --acme-color-code-block-keyword: light-dark(#4338ca, #c7d2fe);
   --acme-color-color-picker-border: light-dark(#44444c, #c9c9d1);
   --acme-color-color-picker-focus: light-dark(#4338ca, #a5b4fc);
   --acme-color-date-picker-weekday: light-dark(#44444c, #e2e2e8);
@@ -814,6 +822,8 @@
   --acme-color-checkbox-disabled-mark: light-dark(#a9a9b4, #5c5c66);
   --acme-color-chip-selected-border: light-dark(#4f46e5, #5b5ef0);
   --acme-color-chip-disabled-text: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-code-block-comment: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-code-block-keyword: light-dark(#4f46e5, #a5b4fc);
   --acme-color-color-picker-border: #84848f;
   --acme-color-color-picker-focus: light-dark(#4f46e5, #818cf8);
   --acme-color-date-picker-weekday: light-dark(#5c5c66, #a9a9b4);

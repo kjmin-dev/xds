@@ -225,7 +225,15 @@ export {
   defineChipVariant,
   isCustomChipVariant,
 } from "./chip.ts";
-export { CODE_BLOCK_PARTS, type CodeBlockBaseProps, splitCodeLines } from "./code-block.ts";
+export {
+  CODE_BLOCK_PARTS,
+  type CodeBlockBaseProps,
+  codeLines,
+  type CodeToken,
+  codeTokenClass,
+  type CodeTokenKind,
+  codeTokens,
+} from "./code-block.ts";
 export { COLLAPSIBLE_PARTS, type CollapsibleBaseProps } from "./collapsible.ts";
 export {
   type ColorPickerBaseProps,
@@ -785,6 +793,7 @@ export {
   type TableCellEdit,
   type TableColumn,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   type TableFilter,
   type TableRow,
@@ -798,6 +807,9 @@ export {
   toggleTableRowSelection,
   type VisibleTableColumn,
   visibleTableColumns,
+  pressesTableRow,
+  tablePressColumn,
+  type TableCell,
 } from "./table.ts";
 export {
   measureTabIndicator,

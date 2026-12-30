@@ -144,6 +144,10 @@
   --color-acme-chip-selected-text: var(--acme-color-chip-selected-text);
   --color-acme-chip-disabled-background: var(--acme-color-chip-disabled-background);
   --color-acme-chip-disabled-text: var(--acme-color-chip-disabled-text);
+  --color-acme-code-block-comment: var(--acme-color-code-block-comment);
+  --color-acme-code-block-keyword: var(--acme-color-code-block-keyword);
+  --color-acme-code-block-number: var(--acme-color-code-block-number);
+  --color-acme-code-block-string: var(--acme-color-code-block-string);
   --color-acme-color-picker-surface: var(--acme-color-color-picker-surface);
   --color-acme-color-picker-text: var(--acme-color-color-picker-text);
   --color-acme-color-picker-border: var(--acme-color-color-picker-border);

@@ -12,6 +12,7 @@ import { carousel } from "./scenarios/carousel.ts";
 import { chart } from "./scenarios/chart.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
 import { choices } from "./scenarios/choices.ts";
+import { codeBlock } from "./scenarios/code-block.ts";
 import { collapsible } from "./scenarios/collapsible.ts";
 import { colorPicker } from "./scenarios/color-picker.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
@@ -79,7 +80,7 @@ import { spoiler } from "./scenarios/spoiler.ts";
 import { statCard } from "./scenarios/stat-card.ts";
 import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
-import { table, tableEdits, tableRows, tableSticky } from "./scenarios/table.ts";
+import { table, tableCells, tableEdits, tableRows, tableSticky } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
@@ -116,6 +117,7 @@ export const SCREENS = {
   chart: chart(),
   "checkbox-group": checkboxGroup(),
   choices: choices(),
+  "code-block": codeBlock(),
   collapsible: collapsible(),
   "color-picker": colorPicker(),
   combobox: comboboxScreen(),
@@ -181,6 +183,7 @@ export const SCREENS = {
   "status-dot": statusDot(),
   steps: steps(),
   table: table(),
+  "table-cells": tableCells(),
   "table-edits": tableEdits(),
   "table-rows": tableRows(),
   "table-sticky": tableSticky(),

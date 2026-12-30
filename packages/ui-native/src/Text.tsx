@@ -121,9 +121,11 @@ export function PartText({
   heading = false,
   numberOfLines,
   allowFontScaling,
+  mono = false,
+  selectable = false,
   style,
   children,
-}: TextProps & { allowFontScaling?: boolean }) {
+}: TextProps & { allowFontScaling?: boolean; mono?: boolean; selectable?: boolean }) {
   const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
   const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
@@ -139,9 +141,15 @@ export function PartText({
       {...(heading ? { role: "heading" as const } : {})}
       {...(numberOfLines ? { numberOfLines } : {})}
       {...(allowFontScaling === undefined ? {} : { allowFontScaling })}
+      {...(selectable ? { selectable } : {})}
       // Android has no equivalent yet.
       lineBreakStrategyIOS="hangul-word"
-      style={[resolvedStyle, color ? { color } : null, style]}
+      style={[
+        resolvedStyle,
+        mono ? { fontFamily: monoFamily } : null,
+        color ? { color } : null,
+        style,
+      ]}
     >
       <InText value>{children}</InText>
     </NativeText>

@@ -255,4 +255,92 @@ final class TableTests: XCTestCase {
         XCTAssertNil(editor.commit(owner))
         XCTAssertNil(editor.cell)
     }
+
+    private let services = [
+        TableRow(id: "api", cells: ["name": "Gateway", "state": "Running"]),
+        TableRow(id: "mail", cells: ["name": "Mail", "state": "Stopped"]),
+    ]
+    private let drawn = [
+        TableColumn(key: "name", title: "Service"),
+        TableColumn(key: "state", title: "State", custom: true),
+        TableColumn(key: "action", title: "Action", custom: true),
+    ]
+
+    // behavior: Table.drawsCustomCells
+    // What a scroll view holds is out of reach of the elements here, so each cell says itself that
+    // it is on screen.
+    func testTheAppDrawsTheCellsOfACustomColumn() {
+        final class Shown { var cells: Set<AcmeTableCell> = [] }
+        func cells(state: String) -> Set<AcmeTableCell> {
+            let shown = Shown()
+            _ = HostedView(
+                AcmeTheme {
+                    AcmeTable(
+                        label: "Services", columns: drawn, rows: services, filterable: true,
+                        filters: [TableFilter(column: "state", value: state)], editable: true,
+                        renderCell: { cell in
+                            AcmeBadge(cell.value).onAppear { shown.cells.insert(cell) }
+                        })
+                })
+            return shown.cells
+        }
+        let api = [
+            AcmeTableCell(rowId: "api", column: "state", value: "Running"),
+            AcmeTableCell(rowId: "api", column: "action", value: ""),
+        ]
+        let mail = [
+            AcmeTableCell(rowId: "mail", column: "state", value: "Stopped"),
+            AcmeTableCell(rowId: "mail", column: "action", value: ""),
+        ]
+        XCTAssertEqual(cells(state: ""), Set(api + mail), "those of the custom columns alone")
+        XCTAssertEqual(cells(state: "runn"), Set(api), "the text of the cell is what a filter reads")
+        XCTAssertEqual(drawn.filter { AcmeTable.canEdit($0, editable: true) }.map(\.key), ["name"])
+    }
+
+    // behavior: Table.pressesRows
+    // The parts of a row by themselves, for the same reason.
+    func testARowIsPressedOnItsFirstTextAndNotOnTheControlsOfItsCells() throws {
+        var pressed: [String] = []
+        var stopped: [String] = []
+        let hosted = HostedView(
+            AcmeTheme {
+                PressedRow(action: { pressed.append("mail") }) { _ in
+                    HStack {
+                        AcmeText("Mail").pressesRow { pressed.append("mail") }
+                        AcmeButton("Stop mail") { stopped.append("mail") }
+                    }
+                }
+            })
+        XCTAssertEqual(hosted.element("Mail")?.accessibilityTraits.contains(.button), true)
+        try hosted.press("Mail")
+        XCTAssertEqual(pressed, ["mail"])
+        try hosted.press("Stop mail")
+        XCTAssertEqual(stopped, ["mail"])
+        XCTAssertEqual(pressed, ["mail"])
+    }
+
+    func testTheHeaderGoesAcrossATableWiderThanItsColumns() throws {
+        for scrollsItself in [false, true] {
+            let table = AcmeTable(
+                label: "Orders", columns: [TableColumn(key: "name", title: "Name")],
+                rows: [TableRow(id: "1", cells: ["name": "Brief"])])
+            let hosted = HostedView(
+                AcmeTheme {
+                    if scrollsItself { table } else { ScrollView { table } }
+                })
+            let scroll = try XCTUnwrap(hosted.scrollViews.last)
+            func color(_ x: CGFloat) -> SIMD3<Double>? {
+                image(hosted, of: scroll, CGRect(x: x, y: 12, width: 2, height: 2)).flatMap(Pixels.init)?[0, 0]
+            }
+            XCTAssertEqual(color(4), color(360), "scrolls itself: \(scrollsItself)")
+            XCTAssertNotEqual(color(360), SIMD3(1, 1, 1), "the header's fill, and not the table's")
+        }
+    }
+
+    func testTheButtonOfARowIsWhereTheTableHasNoneOfItsOwn() {
+        XCTAssertEqual(AcmeTable.pressColumn(drawn, editable: false), "name")
+        XCTAssertEqual(AcmeTable.pressColumn(drawn, editable: true), "state")
+        XCTAssertNil(AcmeTable.pressColumn([drawn[0]], editable: true))
+        XCTAssertEqual(AcmeTable.pressColumn([drawn[1], drawn[0]], editable: false), "name")
+    }
 }

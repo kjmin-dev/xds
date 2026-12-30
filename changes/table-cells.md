@@ -1,0 +1,2 @@
+- **Table** — The app can draw the cells of a column: `renderCell` draws those of each column that is `custom`, such as a badge, an avatar or a button. The rows still give their text, which filters and names them. `minWidth` is the least a column takes.
+- **Table** — `onRowPress` makes the rows ones to press, by a pointer or a finger anywhere but on the controls in them, and by the keyboard and a screen reader. In Flutter it is `onRowPressed`, and in NSH's TSX it needs `pressableRows`.

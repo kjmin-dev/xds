@@ -30,6 +30,8 @@ class TableColumn {
     this.filterable,
     this.editable,
     this.hideable,
+    this.custom = false,
+    this.minWidth = 0,
   });
 
   /// Names the column, for [TableSort], [TableFilter], and [TableCellEdit].
@@ -54,6 +56,38 @@ class TableColumn {
 
   /// With false the column cannot be hidden through `columnToggle` of [Table].
   final bool? hideable;
+
+  /// The app draws its cells, through `renderCell` of [Table]. The rows still give their text,
+  /// which the table filters, names a row by and sizes the column for. The table does not edit
+  /// such a cell.
+  final bool custom;
+
+  /// The least the column takes, where its texts say too little of what `renderCell` draws.
+  final double minWidth;
+}
+
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+@immutable
+class TableCell {
+  const TableCell({
+    required this.rowId,
+    required this.column,
+    required this.value,
+  });
+
+  final String rowId;
+  final String column;
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TableCell &&
+      other.rowId == rowId &&
+      other.column == column &&
+      other.value == value;
+
+  @override
+  int get hashCode => Object.hash(rowId, column, value);
 }
 
 /// A row of a [Table]: its values, one for each column, in the columns' order.
@@ -201,7 +235,8 @@ class _Measured {
       final (keptIndex, kept) = this.columns[at];
       if (index != keptIndex ||
           column.label != kept.label ||
-          column.sortable != kept.sortable) {
+          column.sortable != kept.sortable ||
+          column.minWidth != kept.minWidth) {
         return false;
       }
     }
@@ -276,6 +311,8 @@ class Table extends StatefulWidget {
     this.editable = false,
     this.onCellEdit,
     this.editCellLabel,
+    this.renderCell,
+    this.onRowPressed,
   });
 
   /// Names the table for assistive technology.
@@ -389,6 +426,13 @@ class Table extends StatefulWidget {
   /// Accessible label prefix for editable cells (`editCell` from [Labels] unless set).
   final String? editCellLabel;
 
+  /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+  /// not press the row.
+  final Widget Function(TableCell cell)? renderCell;
+
+  /// Makes each row one to press, and gets its id, unless the table edits every column.
+  final ValueChanged<String>? onRowPressed;
+
   @override
   State<Table> createState() => _TableState();
 }
@@ -457,13 +501,16 @@ class _TableState extends State<Table> {
       least: [
         for (final (index, column) in columns)
           math.max(
-                headerText.line(column.label) + (column.sortable ? arrow : 0),
-                cellText.longestWord([
-                  for (final row in rows)
-                    if (index < row.cells.length) row.cells[index],
-                ]),
-              ) +
-              padding,
+            column.minWidth,
+            math.max(
+                  headerText.line(column.label) + (column.sortable ? arrow : 0),
+                  cellText.longestWord([
+                    for (final row in rows)
+                      if (index < row.cells.length) row.cells[index],
+                  ]),
+                ) +
+                padding,
+          ),
       ],
     );
   }
@@ -522,7 +569,22 @@ class _TableState extends State<Table> {
   }
 
   bool _canFilter(TableColumn column) => column.filterable ?? widget.filterable;
-  bool _canEdit(TableColumn column) => column.editable ?? widget.editable;
+  bool _canEdit(TableColumn column) =>
+      !column.custom && (column.editable ?? widget.editable);
+
+  /// The column whose cells say to assistive technology that their row can be pressed: the first
+  /// the table does not edit, and one of text before one the app draws, which may hold a control
+  /// of its own. Without such a column a row cannot be pressed.
+  String? _pressColumn(List<(int, TableColumn)> visible) {
+    if (widget.onRowPressed == null) return null;
+    final free = [
+      for (final (_, column) in visible)
+        if (!_canEdit(column)) column,
+    ];
+    return (free.where((column) => !column.custom).firstOrNull ??
+            free.firstOrNull)
+        ?.key;
+  }
 
   void _toggleColumnHidden(String columnKey) {
     final current = _activeHidden;
@@ -572,6 +634,7 @@ class _TableState extends State<Table> {
     ];
     final filters = visibleColumns.any((entry) => _canFilter(entry.$2));
     final edits = visibleColumns.any((entry) => _canEdit(entry.$2));
+    final pressColumn = _pressColumn(visibleColumns);
 
     // Compared as a Combobox's options are, so 'jose' finds 'José'.
     final nonBlankFilters = [
@@ -855,7 +918,8 @@ class _TableState extends State<Table> {
 
     Widget buildDataRow(TableRow item, _Columns columns, int order) {
       final isExpanded = widget.expandable && expandedSet.contains(item.id);
-      final dataRow = row(
+      void press() => widget.onRowPressed?.call(item.id);
+      Widget buildRow({required bool filled}) => row(
         [
           for (final (origIndex, column) in visibleColumns)
             Builder(
@@ -966,9 +1030,38 @@ class _TableState extends State<Table> {
                     ),
                   );
                 }
+                final presses = column.key == pressColumn;
+                if (column.custom && widget.renderCell != null) {
+                  return Semantics(
+                    role: SemanticsRole.cell,
+                    container: true,
+                    explicitChildNodes: true,
+                    button: presses ? true : null,
+                    label: presses ? cellValue : null,
+                    onTap: presses ? press : null,
+                    child: Padding(
+                      padding: padding,
+                      child: Align(
+                        alignment: column.end
+                            ? AlignmentDirectional.centerEnd
+                            : AlignmentDirectional.centerStart,
+                        heightFactor: 1,
+                        child: widget.renderCell!(
+                          TableCell(
+                            rowId: item.id,
+                            column: column.key,
+                            value: cellValue,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 return Semantics(
                   role: SemanticsRole.cell,
                   container: true,
+                  button: presses ? true : null,
+                  onTap: presses ? press : null,
                   child: textWidget,
                 );
               },
@@ -979,9 +1072,19 @@ class _TableState extends State<Table> {
           item: item,
           isExpanded: isExpanded,
         ),
+        color: filled ? c.tableHeaderBackground : null,
         columns: columns,
         order: order,
       );
+      final dataRow = pressColumn == null
+          ? buildRow(filled: false)
+          : Pressable(
+              onPressed: press,
+              minTarget: false,
+              excludeFromSemantics: true,
+              builder: (pressed, hovered) =>
+                  buildRow(filled: pressed || hovered),
+            );
       if (!isExpanded || item.details == null) return dataRow;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

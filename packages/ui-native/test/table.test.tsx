@@ -1,8 +1,8 @@
 // What a Table does with the flags of its columns, and with the text of a cell that is edited.
 
 import { describe, expect, test } from "@jest/globals";
-import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Table, type TableCellEdit, type TableColumn } from "../src/index.ts";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { Badge, Button, Table, type TableCellEdit, type TableColumn } from "../src/index.ts";
 import { DEFAULT_LABELS } from "../src/labels.ts";
 import { show } from "./said.tsx";
 
@@ -131,5 +131,110 @@ describe("the text of an edited cell is handed over once", () => {
       expect(screen.getByLabelText("Edit cell Name: Brief")).toBeTruthy();
       await screen.unmount();
     }
+  });
+});
+
+const services = [
+  { id: "api", cells: ["Gateway", "Running", ""], details: "Two regions." },
+  { id: "mail", cells: ["Mail", "Stopped", ""] },
+];
+const drawn: TableColumn[] = [
+  { key: "name", label: "Service" },
+  { key: "state", label: "State", custom: true, filterable: true },
+  { key: "action", label: "Action", custom: true },
+];
+
+// behavior: Table.drawsCustomCells
+test("the app draws the cells of a custom column, which still filter by their text", async () => {
+  await show(
+    <Table
+      label="Services"
+      columns={drawn}
+      rows={services}
+      editable
+      renderCell={({ rowId, column, value }) =>
+        column === "state" ? (
+          <Badge label={`${rowId} is ${value}`} />
+        ) : (
+          <Button label={`Stop ${rowId}`} />
+        )
+      }
+    />,
+    DEFAULT_LABELS,
+  );
+  expect(screen.getByText("api is Running")).toBeTruthy();
+  expect(screen.getByText("Stop mail")).toBeTruthy();
+  // Only the column of text is the table's to edit.
+  expect(named(/^Edit/)).toEqual(["Edit cell Service: Gateway", "Edit cell Service: Mail"]);
+  await fireEvent.changeText(screen.getByLabelText("Filter column State"), "runn");
+  expect(screen.queryByText("mail is Stopped")).toBeNull();
+  expect(screen.getByText("api is Running")).toBeTruthy();
+});
+
+// behavior: Table.pressesRows
+describe("a row is pressed", () => {
+  const press = async (columns = drawn, editable = false) => {
+    const pressed: string[] = [];
+    const stopped: string[] = [];
+    const selected: string[][] = [];
+    await show(
+      <Table
+        label="Services"
+        columns={columns}
+        rows={services}
+        editable={editable}
+        selectable
+        expandable
+        onSelectedRowsChange={(ids) => selected.push(ids)}
+        onRowPress={(id) => pressed.push(id)}
+        renderCell={({ rowId, column, value }) =>
+          column === "action" ? (
+            <Button label={`Stop ${rowId}`} onPress={() => stopped.push(rowId)} />
+          ) : (
+            <Badge label={value} />
+          )
+        }
+      />,
+      DEFAULT_LABELS,
+    );
+    return { pressed, stopped, selected };
+  };
+
+  test("anywhere but on what its cells hold", async () => {
+    const { pressed, stopped, selected } = await press();
+    await fireEvent.press(screen.getByText("Running"));
+    expect(pressed).toEqual(["api"]);
+    await fireEvent.press(screen.getByText("Stop api"));
+    await fireEvent.press(screen.getByLabelText("Select row Gateway"));
+    await fireEvent.press(screen.getByLabelText("Expand row Gateway"));
+    expect(stopped).toEqual(["api"]);
+    expect(selected).toEqual([["api"]]);
+    expect(pressed).toEqual(["api"]);
+  });
+
+  test("by a screen reader on its first text, or on what the app draws where all text is edited", async () => {
+    const { pressed } = await press();
+    const tap = async (text: string) => {
+      const button = screen
+        .getAllByRole("button")
+        .find((element) => within(element).queryByText(text) && element.props.onAccessibilityTap);
+      if (!button) throw new Error(`no button of a row holds ${text}`);
+      await fireEvent(button, "accessibilityTap");
+    };
+    await tap("Mail");
+    expect(pressed).toEqual(["mail"]);
+    await screen.unmount();
+    const drawnFirst = await press(drawn, true);
+    await tap("Running");
+    expect(drawnFirst.pressed).toEqual(["api"]);
+  });
+
+  test("not where the table edits every column", async () => {
+    const { pressed } = await press([{ key: "name", label: "Service" }], true);
+    expect(screen.getByLabelText("Edit cell Service: Mail")).toBeTruthy();
+    expect(screen.queryAllByRole("button").some(({ props }) => props.onAccessibilityTap)).toBe(
+      false,
+    );
+    expect(pressed).toEqual([]);
   });
 });

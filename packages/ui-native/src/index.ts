@@ -234,6 +234,7 @@ export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
 export {
   type SortDirection,
   Table,
+  type TableCell,
   type TableCellEdit,
   type TableColumn,
   type TableFilter,

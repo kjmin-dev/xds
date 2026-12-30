@@ -6,6 +6,7 @@ use gpui_kit::{Context, Div, ParentElement as _, SharedString, Styled as _, div,
 use crate::Avatar;
 use crate::Badge;
 use crate::BadgeTone;
+use crate::ControlSize;
 use crate::CountBadge;
 use crate::DirectionalExt as _;
 use crate::IconSize;
@@ -16,6 +17,7 @@ use crate::TableColumn;
 use crate::TableRow;
 use crate::TableSort;
 use crate::TextVariant;
+use crate::button;
 use crate::card;
 use crate::color;
 use crate::divider;
@@ -227,6 +229,42 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
             }))
             .page_size(4)
             .resizable_columns(true),
+        )
+        .child(
+            // Rows to press, whose state and action the app draws.
+            Table::new(
+                "services",
+                "Services",
+                [
+                    TableColumn::new("name", "Service"),
+                    TableColumn::new("state", "State").custom().min_width(120.0),
+                    TableColumn::new("action", "Action")
+                        .custom()
+                        .min_width(120.0),
+                ],
+            )
+            .rows(
+                [
+                    ["Gateway", "Running", ""],
+                    ["Mail", "Stopped", ""],
+                    ["Search", "Failing", ""],
+                ]
+                .map(|cells| TableRow::new(cells[0], cells)),
+            )
+            .on_row_press(|_, _, _| {})
+            .render_cell(|cell, _, _| {
+                if cell.column == "state" {
+                    let tone = match cell.value.as_ref() {
+                        "Running" => BadgeTone::Success,
+                        "Failing" => BadgeTone::Danger,
+                        _ => BadgeTone::Neutral,
+                    };
+                    div().child(Badge::new(cell.value.clone()).tone(tone).dot())
+                } else {
+                    let id = SharedString::from(format!("restart-{}", cell.row_id));
+                    div().child(button(id, "Restart").control_size(ControlSize::Sm))
+                }
+            }),
         )
         .child(
             // Rows bring their own padding, and the dividers run edge to edge.

@@ -447,5 +447,66 @@ export function describeTable(mount: Mount) {
         await expect.poll(width).toBeCloseTo(dragged + 16, 0);
       },
     );
+
+    const said = (label: string) => page.getByLabelText(label, { exact: true });
+    const services = () => page.getByRole("table", { name: "Services" });
+
+    test("the app draws the cells of a custom column, which still filter by their text", async () => {
+      // behavior: Table.drawsCustomCells
+      await mount("table-cells");
+      const badges = () => services().element().querySelectorAll("td .acme-badge").length;
+      expect(badges()).toBe(2);
+      await expect.element(services().getByText("Running")).toBeVisible();
+      await expect.element(services().getByRole("button", { name: "Stop mail" })).toBeVisible();
+      await services().getByRole("searchbox").or(services().getByRole("textbox")).fill("runn");
+      await expect.poll(badges).toBe(1);
+      await expect.element(services().getByText("Stopped")).not.toBeInTheDocument();
+      // As wide as it says, where what it holds is not.
+      const action = services().getByRole("columnheader", { name: "Action" }).element();
+      expect(action.getBoundingClientRect().width).toBeGreaterThanOrEqual(240);
+      // `editable` leaves it to the app too.
+      const alone = page.getByRole("table", { name: "Drawn alone" });
+      expect(alone.getByRole("button", { name: /Edit/ }).elements()).toHaveLength(0);
+    });
+
+    test("a row is pressed anywhere but on what its cells hold", async () => {
+      // behavior: Table.pressesRows
+      await mount("table-cells");
+      const row = services().getByRole("row", { name: /Gateway/ });
+      await services().getByText("Running").click();
+      await expect.element(said("Pressed")).toHaveTextContent("api");
+      await services().getByRole("button", { name: "Stop api" }).click();
+      await expect.element(said("Stopped")).toHaveTextContent("api");
+      await press(row.getByRole("checkbox"));
+      await expect.element(row).toHaveAttribute("aria-selected", "true");
+      await row.getByRole("button", { name: /Expand row/ }).click();
+      await expect.element(page.getByText("Two regions.")).toBeVisible();
+      await page.getByText("Two regions.").click();
+      await row.getByRole("button", { name: /Edit/ }).click();
+      await userEvent.keyboard("{Escape}");
+      expect(said("Pressed").element().textContent.trim()).toBe("api");
+    });
+
+    test("the first text of a row is its button, for the keyboard too, and is pressed once", async () => {
+      await mount("table-cells");
+      const button = services().getByRole("button", { name: "Mail", exact: true });
+      await button.click();
+      await expect.element(said("Pressed")).toHaveTextContent("mail");
+      (button.element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(() => said("Pressed").element().textContent.trim()).toBe("mail mail");
+    });
+
+    test("a row's button is where the table has none of its own", async () => {
+      await mount("table-cells");
+      const button = (table: string, name: string) =>
+        page.getByRole("table", { name: table }).getByRole("button", { name, exact: true });
+      // Not in the cell that is edited, and in one of text rather than one the app draws.
+      await expect.element(button("Edited first", "4")).toBeVisible();
+      await expect.element(button("Drawn alone", "Mail")).toBeVisible();
+      const edited = page.getByRole("table", { name: "All edited" });
+      expect(edited.getByRole("button").elements()).toHaveLength(2);
+      expect(edited.element().querySelector(".acme-table__row--pressable")).toBeNull();
+    });
   });
 }

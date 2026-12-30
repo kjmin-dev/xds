@@ -246,6 +246,7 @@ pub use status_dot::{StatusDot, StatusDotSize, StatusDotTone};
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
+pub use table::TableCell;
 pub use table::TableCellEdit;
 pub use table::TableFilter;
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableRows, TableSort};

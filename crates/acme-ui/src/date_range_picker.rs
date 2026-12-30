@@ -75,14 +75,16 @@ struct Asked {
     barrier: Option<NaiveDate>,
 }
 
-impl Unavailable {
-    pub const fn new(is_unavailable: DayRule) -> Self {
+impl From<DayRule> for Unavailable {
+    fn from(is_unavailable: DayRule) -> Self {
         Self {
             is_unavailable,
             asked: Cell::new(None),
         }
     }
+}
 
+impl Unavailable {
     /// Whether a range from `start` to `day` would hold one of them after its start.
     fn lies_before(&self, day: NaiveDate, start: NaiveDate) -> bool {
         let mut asked = self
@@ -574,9 +576,9 @@ impl DateRangePicker {
                 value: self.value,
                 min_length: self.min_length,
                 max_length: self.max_length,
-                // By this path a copy that `xds eject` makes takes the library's type, as its
-                // `RangeChoosing` is.
-                unavailable: self.is_date_unavailable.map(crate::base::Unavailable::new),
+                // Not by the type's name: a copy that `xds eject` makes has an `Unavailable` of its
+                // own, and `RangeChoosing` holds the library's.
+                unavailable: self.is_date_unavailable.map(Into::into),
                 start_label: self.start_label.unwrap_or(labels.start),
                 end_label: self.end_label.unwrap_or(labels.end),
                 on_change: self.on_change,
@@ -839,10 +841,11 @@ mod tests {
     fn no_range_holds_a_day_that_is_unavailable() {
         let asked = Rc::new(Cell::new(0));
         let count = asked.clone();
-        let unavailable = Unavailable::new(Rc::new(move |day| {
+        let rule: DayRule = Rc::new(move |day| {
             count.set(count.get() + 1);
             day == date("2026-03-18")
-        }));
+        });
+        let unavailable = Unavailable::from(rule);
         let choice = |draft: &[&str], day: &str| {
             range_day_choice(&days(draft), date(day), 0, None, Some(&unavailable))
         };

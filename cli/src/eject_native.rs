@@ -2419,7 +2419,7 @@ mod tests {
         assert_eq!(missing, Vec::<(String, String)>::new());
     }
 
-    /// `RangeChoosing` stays in the library, so what a copied DateRangePicker puts in it does too:
+    /// `RangeChoosing` stays in the library, so what a copied `DateRangePicker` puts in it does too:
     /// the copy declares an `Unavailable` of its own, which is another type.
     #[test]
     fn a_gpui_date_range_picker_hands_the_library_its_own_types() {
@@ -2428,7 +2428,7 @@ mod tests {
             .render_ejected(&BTreeSet::from(["DateRangePicker".to_owned()]), "")
             .expect("the copies");
         let text = &copies.component_files["date_range_picker.rs"];
-        assert!(text.contains(".map(xds_ui::base::Unavailable::new)"));
+        assert!(text.contains("unavailable: self.is_date_unavailable.map(Into::into)"));
     }
 
     #[test]

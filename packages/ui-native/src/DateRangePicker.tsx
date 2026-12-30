@@ -23,7 +23,14 @@ import {
   useSheetWidth,
   WeekdayRow,
 } from "./Calendar.tsx";
-import { type IsoDate, type IsoMonth, monthOf, monthWeeks, openingDay } from "./calendarDays.ts";
+import {
+  addMonths,
+  type IsoDate,
+  type IsoMonth,
+  monthOf,
+  monthWeeks,
+  openingDay,
+} from "./calendarDays.ts";
 import {
   type DateRange,
   dayMarks,
@@ -34,6 +41,7 @@ import {
   rangeDayName,
   rangeSummary,
   shownRange,
+  unavailableDays,
 } from "./dateRange.ts";
 import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -53,6 +61,12 @@ export type DateRangePickerProps = {
   min?: IsoDate | undefined;
   /** The last day that can be chosen. */
   max?: IsoDate | undefined;
+  /**
+   * Whether a day cannot be chosen, though it is between `min` and `max`: one that is booked, or
+   * a day of the weekend. It is shown as the days outside them are, and no range
+   * holds one: with a start chosen, the days after the next such day cannot be its end.
+   */
+  isDateUnavailable?: ((day: IsoDate) => boolean) | undefined;
   /**
    * The fewest days the end can be after the start, the nights of a stay: 1 for one night at
    * least. With 0, the default, the start can be the end too.
@@ -115,6 +129,7 @@ export function DateRangePicker({
   onChange,
   min,
   max,
+  isDateUnavailable,
   minLength = 0,
   maxLength,
   placeholder,
@@ -155,6 +170,7 @@ export function DateRangePicker({
           onChange={onChange}
           min={min}
           max={max}
+          isDateUnavailable={isDateUnavailable}
           minLength={minLength}
           maxLength={maxLength}
           today={calendar.today}
@@ -182,6 +198,7 @@ function RangeCalendar({
   onChange,
   min,
   max,
+  isDateUnavailable,
   minLength,
   maxLength,
   today,
@@ -191,6 +208,7 @@ function RangeCalendar({
   onChange: (value: DateRange) => void;
   min: IsoDate | undefined;
   max: IsoDate | undefined;
+  isDateUnavailable: DateRangePickerProps["isDateUnavailable"];
   minLength: number;
   maxLength: number | undefined;
   today: IsoDate;
@@ -212,9 +230,14 @@ function RangeCalendar({
     return { months: monthsBetween(min, max, opening), opening };
   });
   const [start, end] = rangeSummary(shown, labels, names.medium);
+  const unavailable = unavailableDays(
+    shown,
+    max ?? `${addMonths(months.at(-1) ?? opening, 1)}-01`,
+    isDateUnavailable,
+  );
 
   const press = (day: IsoDate) => {
-    const choice = rangeDayChoice(shown, day, minLength, maxLength);
+    const choice = rangeDayChoice(shown, day, minLength, maxLength, unavailable);
     if (choice === "none") return;
     const next: RangeDraft = choice === "start" ? [day] : [shown[0] ?? day, day];
     if (choice === "end") onChange({ start: next[0] ?? day, end: day });
@@ -297,7 +320,9 @@ function RangeCalendar({
                 min={min}
                 max={max}
                 marks={(day) => dayMarks(day, shown, undefined, names.firstDay)}
-                choosable={(day) => rangeDayChoice(shown, day, minLength, maxLength) !== "none"}
+                choosable={(day) =>
+                  rangeDayChoice(shown, day, minLength, maxLength, unavailable) !== "none"
+                }
                 dayName={(marks, name) => rangeDayName(marks, name, labels.start, labels.end)}
                 onPress={press}
               />

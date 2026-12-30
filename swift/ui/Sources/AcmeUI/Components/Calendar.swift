@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// Inline calendar grid for choosing a single day without opening a popup or sheet.
+/// `isDateUnavailable` tells whether a day cannot be chosen, though it is between `min` and `max`:
+/// one that is booked, or a day of the weekend.
 public struct AcmeCalendar: View {
     private let label: String
     @Binding private var value: CalendarDate?
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let disabled: Bool
     private let previousLabel: String?
     private let nextLabel: String?
@@ -20,6 +23,7 @@ public struct AcmeCalendar: View {
         value: Binding<CalendarDate?>,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         disabled: Bool = false,
         previousLabel: String? = nil,
         nextLabel: String? = nil,
@@ -29,6 +33,7 @@ public struct AcmeCalendar: View {
         self._value = value
         self.minDate = min
         self.maxDate = max
+        self.isDateUnavailable = isDateUnavailable
         self.disabled = disabled
         self.previousLabel = previousLabel
         self.nextLabel = nextLabel
@@ -48,6 +53,7 @@ public struct AcmeCalendar: View {
             today: referenceToday,
             min: minDate,
             max: maxDate,
+            isDateUnavailable: isDateUnavailable,
             previousLabel: previousLabel ?? labels.previousMonth,
             nextLabel: nextLabel ?? labels.nextMonth
         ) { chosen in

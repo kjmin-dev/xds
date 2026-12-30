@@ -10,6 +10,7 @@ public struct AcmeCalendarMonthGrid: View {
     private let rangeEnd: CalendarDate?
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let showMonthTitle: Bool
     private let onSelect: (CalendarDate) -> Void
 
@@ -22,6 +23,7 @@ public struct AcmeCalendarMonthGrid: View {
         rangeEnd: CalendarDate? = nil,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         showMonthTitle: Bool = false,
         onSelect: @escaping (CalendarDate) -> Void
     ) {
@@ -33,6 +35,7 @@ public struct AcmeCalendarMonthGrid: View {
         self.rangeEnd = rangeEnd
         self.minDate = min
         self.maxDate = max
+        self.isDateUnavailable = isDateUnavailable
         self.showMonthTitle = showMonthTitle
         self.onSelect = onSelect
     }
@@ -48,17 +51,21 @@ public struct AcmeCalendarMonthGrid: View {
             minDate: minDate,
             maxDate: maxDate,
             showMonthTitle: showMonthTitle,
+            refuses: { isDateUnavailable?($0) ?? false },
             onSelect: onSelect
         )
     }
 }
 
 /// Single-date picker opening a calendar month sheet with localized month navigation controls.
+/// `isDateUnavailable` tells whether a day cannot be chosen, though it is between `min` and `max`:
+/// one that is booked, or a day of the weekend. It is shown as the days outside them are.
 public struct AcmeDatePicker: View {
     private let label: String?
     @Binding private var value: CalendarDate?
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let placeholder: String?
     private let description: String?
     private let error: String?
@@ -82,6 +89,7 @@ public struct AcmeDatePicker: View {
         value: Binding<CalendarDate?>,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         placeholder: String? = nil,
         description: String? = nil,
         error: String? = nil,
@@ -96,6 +104,7 @@ public struct AcmeDatePicker: View {
         self._value = value
         self.minDate = min
         self.maxDate = max
+        self.isDateUnavailable = isDateUnavailable
         self.placeholder = placeholder
         self.description = description
         self.error = error
@@ -142,6 +151,7 @@ public struct AcmeDatePicker: View {
                     today: referenceToday,
                     min: minDate,
                     max: maxDate,
+                    isDateUnavailable: isDateUnavailable,
                     previousLabel: previousLabel ?? labels.previousMonth,
                     nextLabel: nextLabel ?? labels.nextMonth
                 ) { chosen in
@@ -161,6 +171,7 @@ public struct AcmeDatePickerCalendarContent: View {
     private let today: CalendarDate
     private let minDate: CalendarDate?
     private let maxDate: CalendarDate?
+    private let isDateUnavailable: ((CalendarDate) -> Bool)?
     private let previousLabel: String?
     private let nextLabel: String?
     private let onSelect: (CalendarDate) -> Void
@@ -175,6 +186,7 @@ public struct AcmeDatePickerCalendarContent: View {
         today: CalendarDate = .today,
         min: CalendarDate? = nil,
         max: CalendarDate? = nil,
+        isDateUnavailable: ((CalendarDate) -> Bool)? = nil,
         previousLabel: String? = nil,
         nextLabel: String? = nil,
         onSelect: @escaping (CalendarDate) -> Void
@@ -184,6 +196,7 @@ public struct AcmeDatePickerCalendarContent: View {
         self.today = today
         self.minDate = min
         self.maxDate = max
+        self.isDateUnavailable = isDateUnavailable
         self.previousLabel = previousLabel
         self.nextLabel = nextLabel
         self.onSelect = onSelect
@@ -265,6 +278,7 @@ public struct AcmeDatePickerCalendarContent: View {
                 selected: selected,
                 min: minDate,
                 max: maxDate,
+                isDateUnavailable: isDateUnavailable,
                 onSelect: onSelect
             )
         }

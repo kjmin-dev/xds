@@ -318,6 +318,7 @@ export {
   datePickerMachineProps,
   datePickerTranslations,
   datePickerTriggerAttrs,
+  dayCell,
   focusOpeningDay,
   formatDay,
   type IsoDate,
@@ -339,6 +340,7 @@ export {
   type RangeDraft,
   type RangeMonth,
   rangeDayChoice,
+  rangeBarrier,
   rangeDayCell,
   rangeDayClick,
   rangeGridKeyDown,
@@ -350,6 +352,7 @@ export {
 } from "./date-range-picker.ts";
 export {
   chooseDateTime,
+  firstDayToChoose,
   DATE_TIME_PICKER_PARTS,
   dateTimeLimits,
   type DateTimeParts,

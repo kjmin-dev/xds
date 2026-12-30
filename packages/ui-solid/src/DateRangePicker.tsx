@@ -27,6 +27,7 @@ import {
   shownRange,
   underlayLayerStyle,
   focusClearedField,
+  rangeBarrier,
   rangeDayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
@@ -138,6 +139,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     const count = months();
     return untrack(() => rangeMonthViews(api(), count, id));
   });
+  const barrier = createMemo(() => rangeBarrier(shown(), views(), props.isDateUnavailable));
   const weekDays = createMemo(() => {
     locale();
     return untrack(() => api().weekDays);
@@ -327,7 +329,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                                 <For each={week()} keyed={false}>
                                   {(date) => {
                                     const cell = createMemo(() =>
-                                      rangeDayCell(date(), view(), shown(), props),
+                                      rangeDayCell(date(), view(), shown(), props, barrier()),
                                     );
                                     const cellProps = createItemProps(() =>
                                       api().getDayTableCellProps(cell()),

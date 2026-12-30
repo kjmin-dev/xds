@@ -68,14 +68,39 @@ export function withDay(value: string | undefined, day: Day, range: DateTimeLimi
   return within(day, dateTimeParts(value).time ?? FIRST_TIME, range);
 }
 
-/** The value once a time is chosen: of the day there is, or of today. */
+/** The value once a time is chosen: of the day there is, or of `first`. */
 export function withTime(
   value: string | undefined,
   time: Time,
-  today: Day,
+  first: Day,
   range: DateTimeLimits,
 ): string {
-  return within(dateTimeParts(value).day ?? today, time, range);
+  return within(dateTimeParts(value).day ?? first, time, range);
+}
+
+/**
+ * The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the first
+ * after it that can be chosen. None where there is none within a year, or up to `max`.
+ */
+export function firstDay(
+  today: Day,
+  range: DateTimeLimits,
+  isDateUnavailable: ((day: Day) => boolean) | undefined,
+): Day | undefined {
+  const min = dateTimeParts(range.min).day;
+  const max = dateTimeParts(range.max).day;
+  const from = min !== undefined && today < min ? min : today;
+  const start = max !== undefined && from > max ? max : from;
+  if (!isDateUnavailable?.(start)) return today;
+  // Noon, so that no change of a clock moves it to another day.
+  const date = new Date(`${start}T12:00:00Z`);
+  for (let count = 1; count <= 366; count++) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    const day = date.toISOString().slice(0, 10);
+    if (max !== undefined && day > max) return undefined;
+    if (!isDateUnavailable(day)) return day;
+  }
+  return undefined;
 }
 
 /** The day it is on the device at the instant `now`. */

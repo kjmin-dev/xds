@@ -319,6 +319,114 @@ void main() {
     },
   );
 
+  group('a day that is unavailable', () {
+    bool isBooked(DateTime day) => day == DateTime.utc(2026, 3, 18);
+    Future<void> tap(WidgetTester tester, String day) async {
+      await tester.tap(_day(day));
+      await tester.pumpAndSettle();
+    }
+
+    bool isEnabled(WidgetTester tester, String day) =>
+        tester.widget<w.Semantics>(_day(day)).properties.enabled!;
+    Future<void> focus(WidgetTester tester, String day) async {
+      tester
+          .widget<w.FocusableActionDetector>(
+            find.descendant(
+              of: _day(day),
+              matching: find.byType(w.FocusableActionDetector),
+            ),
+          )
+          .focusNode!
+          .requestFocus();
+      await tester.pump();
+    }
+
+    // behavior: Calendar.keepsUnavailableDays
+    // behavior: DatePicker.keepsUnavailableDays
+    for (final (name, build) in [
+      (
+        'Calendar',
+        (w.ValueChanged<DateTime> choose) => Calendar(
+          label: 'Due',
+          value: DateTime(2026, 3, 17),
+          isDateUnavailable: isBooked,
+          onChanged: choose,
+        ),
+      ),
+      (
+        'DatePicker',
+        (w.ValueChanged<DateTime> choose) => DatePicker(
+          label: 'Due',
+          defaultOpen: true,
+          value: DateTime(2026, 3, 17),
+          isDateUnavailable: isBooked,
+          onChanged: choose,
+        ),
+      ),
+    ]) {
+      testWidgets('is chosen in a $name by neither a press nor a key', (
+        tester,
+      ) async {
+        final chosen = <DateTime>[];
+        await tester.pumpWidget(_host(build(chosen.add)));
+        await tester.pumpAndSettle();
+        expect(isEnabled(tester, '2026-03-18'), isFalse);
+        expect(isEnabled(tester, '2026-03-19'), isTrue);
+        await tap(tester, '2026-03-18');
+        expect(chosen, isEmpty);
+        // The keys pass over it, that way or back.
+        await focus(tester, '2026-03-19');
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(chosen, [DateTime.utc(2026, 3, 19)]);
+      });
+    }
+
+    // behavior: DateRangePicker.keepsUnavailableDays
+    testWidgets('is held by no range', (tester) async {
+      final chosen = <DateRange>[];
+      await tester.pumpWidget(
+        _host(
+          DateRangePicker(
+            label: 'Stay',
+            defaultOpen: true,
+            min: DateTime(2026, 3, 1),
+            max: DateTime(2026, 3, 31),
+            isDateUnavailable: isBooked,
+            onChanged: chosen.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      List<bool> enabled(List<int> days) => [
+        for (final day in days)
+          isEnabled(tester, '2026-03-${'$day'.padLeft(2, '0')}'),
+      ];
+      expect(enabled([17, 18, 19]), [true, false, true]);
+      await tap(tester, '2026-03-18');
+      await tap(tester, '2026-03-16');
+      expect(enabled([12, 17, 18, 19, 31]), [true, true, false, false, false]);
+      await tap(tester, '2026-03-20');
+      expect(chosen, isEmpty);
+      // Nor do the keys go past it.
+      await focus(tester, '2026-03-17');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(chosen, [
+        DateRange(
+          start: DateTime.utc(2026, 3, 16),
+          end: DateTime.utc(2026, 3, 17),
+        ),
+      ]);
+    });
+  });
+
   // behavior: DateRangePicker.opensOnTheStart
   testWidgets('a far date opens without laying out a century of months', (
     tester,

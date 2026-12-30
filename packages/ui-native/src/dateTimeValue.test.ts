@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   clockLocale,
   dateTimeParts,
+  firstDay,
   dayOf,
   timeLimits,
   withDay,
@@ -65,4 +66,23 @@ test("a value that is not a day or a time gives none", () => {
 test("the day it is on the device is written with all its digits", () => {
   assert.equal(dayOf(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
   assert.equal(dayOf(new Date(2026, 10, 15)), "2026-11-15");
+});
+
+// behavior: DateTimePicker.keepsUnavailableDays
+test("a time chosen first is of the first day from today on that can be chosen", () => {
+  const isBooked = (day: string) => day === "2026-03-18" || day === "2026-03-19";
+  assert.equal(firstDay("2026-03-18", {}, undefined), "2026-03-18");
+  assert.equal(firstDay("2026-03-17", {}, isBooked), "2026-03-17");
+  assert.equal(firstDay("2026-03-18", {}, isBooked), "2026-03-20");
+  // From the first day that min allows, and never past max.
+  assert.equal(firstDay("2026-03-01", { min: "2026-03-18T10:00" }, isBooked), "2026-03-20");
+  assert.equal(firstDay("2026-03-18", { max: "2026-03-19T10:00" }, isBooked), undefined);
+  // Today outside of them is held to the closest moment, as without a day that is booked.
+  const until = { max: "2026-03-12T10:00" };
+  const past = firstDay("2026-05-01", until, isBooked) ?? "";
+  assert.equal(withTime(undefined, "20:00", past, until), "2026-03-12T10:00");
+  assert.equal(
+    firstDay("2026-03-18", {}, () => true),
+    undefined,
+  );
 });

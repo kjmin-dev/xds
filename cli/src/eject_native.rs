@@ -2423,6 +2423,18 @@ mod tests {
         assert_eq!(missing, Vec::<(String, String)>::new());
     }
 
+    /// `RangeChoosing` stays in the library, so what a copied `DateRangePicker` puts in it does too:
+    /// the copy declares an `Unavailable` of its own, which is another type.
+    #[test]
+    fn a_gpui_date_range_picker_hands_the_library_its_own_types() {
+        let catalog = NativeCatalog::load(NativeChannel::Gpui).expect("the catalog");
+        let copies = catalog
+            .render_ejected(&BTreeSet::from(["DateRangePicker".to_owned()]), "")
+            .expect("the copies");
+        let text = &copies.component_files["date_range_picker.rs"];
+        assert!(text.contains("unavailable: self.is_date_unavailable.map(Into::into)"));
+    }
+
     #[test]
     fn reads_the_declarations_of_a_dart_file() {
         let text = "\

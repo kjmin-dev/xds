@@ -110,5 +110,29 @@ export function describeCalendar(mount: Mount) {
       fromTheApp("Set to May 12");
       await expect.poll(focusedDay).toBe("Tuesday, May 12, 2026");
     });
+
+    // behavior: Calendar.keepsUnavailableDays
+    test("a day that is unavailable says so, and neither a press nor a key chooses it", async () => {
+      await mount("unavailable-days");
+      const shown = (date: string) => page.getByText(`Day: ${date}`);
+      const cell = (name: string) =>
+        page.getByRole("grid").getByRole("gridcell", { name, exact: false });
+      await expect.element(cell("March 18, 2026")).toHaveAttribute("aria-disabled", "true");
+      await expect.element(cell("March 19, 2026")).not.toHaveAttribute("aria-disabled", "true");
+      // Forced: without it, the click waits for the day to take presses.
+      await day("March 18, 2026").click({ force: true });
+      await wait(50);
+      await expect.element(shown("2026-03-17")).toBeVisible();
+      await day("March 16, 2026").click();
+      await expect.element(shown("2026-03-16")).toBeVisible();
+      // The keys go over it, and choose nothing on it.
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      await expect.poll(focusedDay).toBe("Wednesday, March 18, 2026");
+      await userEvent.keyboard("{Enter} ");
+      await wait(50);
+      await expect.element(shown("2026-03-16")).toBeVisible();
+      await userEvent.keyboard("{ArrowRight}{Enter}");
+      await expect.element(shown("2026-03-19")).toBeVisible();
+    });
   });
 }

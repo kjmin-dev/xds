@@ -8,8 +8,8 @@
  * both classes), `__heading` (the month and year), `__grid` (a table), `__weekday` (a column
  * header), `__cell` (a grid cell), `__day` (the day in it, a button).
  * States on a day: `:hover`, `:active`, `:focus-visible`, `[data-selected]`, `[data-today]`,
- * `[data-disabled]` (outside `min`..`max`), `[data-outside-range]` (a day of the month before
- * or after). On the content: `[data-side]`, and `[data-state="closed"]` while it animates out.
+ * `[data-disabled]` (outside `min`..`max`, or one the app says is unavailable),
+ * `[data-outside-range]` (a day of the month before or after). On the content: `[data-side]`, and `[data-state="closed"]` while it animates out.
  * The positioner stacks by `--acme-layer-overlay` and Zag's `--layer-index`.
  *
  * DateRangePicker draws the same calendar under `.acme-date-range-picker` (its root, beside
@@ -19,8 +19,8 @@
  * range mode: `[data-in-range]` (in the range, or in the preview of one), `[data-range-start]`
  * and `[data-range-end]` (the ends, which are `[data-selected]` too but for the end of a preview,
  * which runs to the day under the pointer or the keyboard's focus while the end is chosen), and
- * `[data-disabled]` without `[aria-invalid]` (a day between `min` and `max` that the length rules
- * out as the end).
+ * `[data-disabled]` without `[aria-invalid]` (a day between `min` and `max` that the length, or an
+ * unavailable day before it, rules out as the end).
  */
 @layer components {
   .acme-date-picker {

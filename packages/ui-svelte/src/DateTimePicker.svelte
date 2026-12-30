@@ -19,6 +19,7 @@
     chooseDateTime,
     type DateTimeParts,
     dateTimeLimits,
+    firstDayToChoose,
     type IsoDate,
     type IsoTime,
     nameLabel,
@@ -39,6 +40,7 @@
     defaultValue = "",
     min,
     max,
+    isDateUnavailable,
     step = 30,
     use24Hour,
     placeholder,
@@ -79,7 +81,10 @@
   const describedBy = $derived(error ? errorId : description ? descriptionId : undefined);
 
   function update(chosen: Partial<DateTimeParts>) {
-    const next = chooseDateTime(parts, chosen, min, max);
+    // A time chosen before any day is of the first one that can be chosen, if there is one.
+    const first = firstDayToChoose(min, max, isDateUnavailable);
+    if (!parts.date && !chosen.date && first === undefined) return;
+    const next = chooseDateTime(parts, chosen, min, max, first);
     if (value === undefined) uncontrolled = next;
     onValueChange?.(next);
   }
@@ -111,6 +116,7 @@
         value={(parts.date || undefined) as IsoDate | undefined}
         min={(minParts.date || undefined) as IsoDate | undefined}
         max={(maxParts.date || undefined) as IsoDate | undefined}
+        {isDateUnavailable}
         {placeholder}
         {disabled}
         {clearable}

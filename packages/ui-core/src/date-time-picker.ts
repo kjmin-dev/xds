@@ -1,3 +1,4 @@
+import { parseDate } from "@internationalized/date";
 import { todayIso } from "./date-picker.ts";
 
 export type DateTimePickerSize = "sm" | "md";
@@ -8,6 +9,11 @@ export type DateTimePickerBaseProps = {
   defaultValue?: string;
   min?: string;
   max?: string;
+  /**
+   * Whether a day (`YYYY-MM-DD`) cannot be chosen, though it is between `min` and `max`. A time
+   * chosen first is then of the first day from today on that can be.
+   */
+  isDateUnavailable?: ((day: string) => boolean) | undefined;
   step?: number;
   use24Hour?: boolean;
   placeholder?: string;
@@ -80,6 +86,28 @@ export function dateTimeLimits(
     min: (date && date === first.date && first.time) || undefined,
     max: (date && date === last.date && last.time) || undefined,
   };
+}
+
+/**
+ * The day that a time chosen first is of: `today`, which `min` and `max` then hold, or the first
+ * after it that can be chosen. None where there is none within a year, or up to `max`.
+ */
+export function firstDayToChoose(
+  min: string | undefined,
+  max: string | undefined,
+  isDateUnavailable: ((day: string) => boolean) | undefined,
+  today: string = todayIso(),
+): string | undefined {
+  const [first, last] = [parseDateTimeValue(min).date, parseDateTimeValue(max).date];
+  const later = first && today < first ? first : today;
+  const from = last && later > last ? last : later;
+  if (!isDateUnavailable?.(from)) return today;
+  for (let count = 1; count <= 366; count++) {
+    const day = parseDate(from).add({ days: count }).toString();
+    if (last && day > last) return undefined;
+    if (!isDateUnavailable(day)) return day;
+  }
+  return undefined;
 }
 
 /**

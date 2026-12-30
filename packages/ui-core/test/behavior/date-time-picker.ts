@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { dateField, selectField } from "./helpers.ts";
+import { dateField, onDay, selectField } from "./helpers.ts";
 
 export function describeDateTimePicker(mount: Mount) {
   describe("DateTimePicker", () => {
@@ -87,6 +87,24 @@ export function describeDateTimePicker(mount: Mount) {
       await mount("date-time-picker");
       await expect.element(day("Archive")).toBeDisabled();
       await expect.element(time("Archive")).toBeDisabled();
+    });
+
+    test("a time chosen first is of the first day that can be chosen", async () => {
+      // behavior: DateTimePicker.keepsUnavailableDays
+      await onDay(new Date(2026, 2, 18, 8), async () => {
+        await mount("unavailable-days");
+        await chooseTime("Call", /^10:00\sAM$/);
+        await expect.element(page.getByText("Moment: 2026-03-19T10:00")).toBeVisible();
+        await day("Call").click();
+        const calendar = page.getByRole("dialog");
+        await expect
+          .element(calendar.getByRole("gridcell", { name: "March 18, 2026", exact: false }))
+          .toHaveAttribute("aria-disabled", "true");
+        await calendar
+          .getByRole("button", { name: "March 18, 2026", exact: false })
+          .click({ force: true });
+        await expect.element(page.getByText("Moment: 2026-03-19T10:00")).toBeVisible();
+      });
     });
   });
 }

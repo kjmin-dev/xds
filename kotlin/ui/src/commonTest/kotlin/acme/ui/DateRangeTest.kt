@@ -51,6 +51,43 @@ class DateRangeTest {
         assertEquals(RangeChoice.End, choice(days("2024-12-30"), "2025-01-02", 0, null))
     }
 
+    // The same with a day that is booked, 2026-03-18:
+    //
+    // | Draft | Day | Choice |
+    // | --- | --- | --- |
+    // | none | 2026-03-18 | none |
+    // | none | 2026-03-19 | start |
+    // | 2026-03-16 | 2026-03-17 | end |
+    // | 2026-03-16 | 2026-03-18 | none |
+    // | 2026-03-16 | 2026-03-19 | none (the range would hold it) |
+    // | 2026-03-20 | 2026-03-18 | none (before the start) |
+    // | 2026-03-20 | 2026-03-17 | start |
+    // | 2026-03-20 | 2026-03-21 | end |
+    // behavior: DateRangePicker.keepsUnavailableDays
+    @Test
+    fun noRangeHoldsADayThatIsUnavailable() {
+        val asked = mutableListOf<LocalDate>()
+        val isBooked = { day: LocalDate ->
+            asked += day
+            day == LocalDate(2026, 3, 18)
+        }
+        fun choice(draft: List<LocalDate>, day: String): RangeChoice =
+            rangeDayChoice(draft, LocalDate.parse(day), 0, null, Unavailable(draft.singleOrNull(), isBooked))
+        assertEquals(RangeChoice.None, choice(days(), "2026-03-18"))
+        assertEquals(RangeChoice.Start, choice(days(), "2026-03-19"))
+        assertEquals(RangeChoice.End, choice(days("2026-03-16"), "2026-03-17"))
+        assertEquals(RangeChoice.None, choice(days("2026-03-16"), "2026-03-18"))
+        assertEquals(RangeChoice.None, choice(days("2026-03-16"), "2026-03-19"))
+        assertEquals(RangeChoice.None, choice(days("2026-03-20"), "2026-03-18"))
+        assertEquals(RangeChoice.Start, choice(days("2026-03-20"), "2026-03-17"))
+        assertEquals(RangeChoice.End, choice(days("2026-03-20"), "2026-03-21"))
+        // The days between are asked for once, however many days ask what lies before them.
+        val unavailable = Unavailable(LocalDate(2026, 3, 1), isBooked)
+        asked.clear()
+        for (day in 2..31) unavailable.liesBefore(LocalDate(2026, 3, day))
+        assertEquals((2..18).map { LocalDate(2026, 3, it) }, asked)
+    }
+
     // And the marks table (band shape, first weekday Sunday):
     //
     // | Range | Day | Mark |

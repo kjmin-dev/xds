@@ -29,6 +29,7 @@ import {
   readCssPx,
   underlayLayerStyle,
   focusClearedField,
+  dayCell,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -224,11 +225,11 @@ const clear = (event: MouseEvent) => {
                 <td
                   v-for="date in week"
                   :key="date.toString()"
-                  v-bind="api.getDayTableCellProps({ value: date })"
+                  v-bind="api.getDayTableCellProps(dayCell(date, props))"
                   class="acme-date-picker__cell"
                 >
                   <div
-                    v-bind="api.getDayTableCellTriggerProps({ value: date })"
+                    v-bind="api.getDayTableCellTriggerProps(dayCell(date, props))"
                     class="acme-date-picker__day"
                   >
                     {{ date.day }}

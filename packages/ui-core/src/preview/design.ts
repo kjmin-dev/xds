@@ -241,7 +241,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     asking: false,
     attachments: [{ name: "project-brief.pdf", size: 245_760, type: "application/pdf" }],
     bio: "Writes programs for machines that do not exist yet.",
-    calendarDate: "2026-03-15",
+    calendarDate: "2026-03-10",
     checkboxValues: ["email"],
     chosen: "Nothing chosen yet.",
     cities: ["lisbon", "seoul"],

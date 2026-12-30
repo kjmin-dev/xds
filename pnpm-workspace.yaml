@@ -73,44 +73,42 @@ catalog:
   # Every @zag-js package must be the same exact version: each framework adapter pins
   # @zag-js/core exactly, and 2.0 is still a prerelease that changes the attributes the
   # stylesheet of @acme/ui-core selects on.
-  "@zag-js/aria-hidden": 2.0.0-next.4
-  "@zag-js/combobox": 2.0.0-next.4
-  "@zag-js/date-picker": 2.0.0-next.4
-  "@zag-js/dialog": 2.0.0-next.4
-  "@zag-js/file-upload": 2.0.0-next.4
-  "@zag-js/tree-view": 2.0.0-next.4
-  "@zag-js/splitter": 2.0.0-next.4
-  "@zag-js/carousel": 2.0.0-next.4
-  "@zag-js/scroll-snap": 2.0.0-next.4
-  "@zag-js/color-picker": 2.0.0-next.4
-  "@zag-js/hover-card": 2.0.0-next.4
-  "@zag-js/menu": 2.0.0-next.4
-  "@zag-js/number-input": 2.0.0-next.4
-  "@zag-js/pin-input": 2.0.0-next.4
-  "@zag-js/popover": 2.0.0-next.4
-  "@zag-js/remove-scroll": 2.0.0-next.4
-  "@zag-js/select": 2.0.0-next.4
-  "@zag-js/slider": 2.0.0-next.4
-  "@zag-js/tooltip": 2.0.0-next.4
+  "@zag-js/combobox": 2.0.0-next.9
+  "@zag-js/date-picker": 2.0.0-next.9
+  "@zag-js/dialog": 2.0.0-next.9
+  "@zag-js/dom-query": 2.0.0-next.9
+  "@zag-js/file-upload": 2.0.0-next.9
+  "@zag-js/tree-view": 2.0.0-next.9
+  "@zag-js/splitter": 2.0.0-next.9
+  "@zag-js/carousel": 2.0.0-next.9
+  "@zag-js/color-picker": 2.0.0-next.9
+  "@zag-js/hover-card": 2.0.0-next.9
+  "@zag-js/menu": 2.0.0-next.9
+  "@zag-js/number-input": 2.0.0-next.9
+  "@zag-js/pin-input": 2.0.0-next.9
+  "@zag-js/popover": 2.0.0-next.9
+  "@zag-js/select": 2.0.0-next.9
+  "@zag-js/slider": 2.0.0-next.9
+  "@zag-js/tooltip": 2.0.0-next.9
   # The dates of the date picker's machine, which takes it as a peer. Exact, so that every web
   # library and @acme/ui-core hand the machine the same date classes.
   "@internationalized/date": 3.12.4
   # @endif
   # @if web-react
-  "@zag-js/react": 2.0.0-next.4
+  "@zag-js/react": 2.0.0-next.9
   # @endif
   # @if web-solid
-  "@zag-js/solid": 2.0.0-next.4
+  "@zag-js/solid": 2.0.0-next.9
   solid-js: 2.0.4
   "@solidjs/web": 2.0.4
   "@solidjs/vite-plugin": 3.0.1
   # @endif
   # @if web-vue
-  "@zag-js/vue": 2.0.0-next.4
+  "@zag-js/vue": 2.0.0-next.9
   vue: 3.5.47
   # @endif
   # @if web-svelte
-  "@zag-js/svelte": 2.0.0-next.4
+  "@zag-js/svelte": 2.0.0-next.9
   svelte: 5.60.0
   "@sveltejs/vite-plugin-svelte": 7.3.3
   # svelte-check's type checking on TypeScript 7 (--tsgo-experimental-api) is experimental, so
@@ -138,54 +136,41 @@ catalogs:
 # @endif
 # @if ui-core
 
-# Zag 2.0.0-next.4 was less than a day old when it was added. Drop these once it is older than
+# Zag 2.0.0-next.9 was two days old when it was added. Drop these once it is older than
 # pnpm's minimum release age.
 minimumReleaseAgeExclude:
-  - "@zag-js/anatomy@2.0.0-next.4"
-  - "@zag-js/aria-hidden@2.0.0-next.4"
-  - "@zag-js/combobox@2.0.0-next.4"
-  - "@zag-js/collection@2.0.0-next.4"
-  - "@zag-js/core@2.0.0-next.4"
-  - "@zag-js/number-input@2.0.0-next.4"
-  - "@zag-js/pin-input@2.0.0-next.4"
-  - "@zag-js/dialog@2.0.0-next.4"
-  - "@zag-js/dismissable@2.0.0-next.4"
-  - "@zag-js/dom-query@2.0.0-next.4"
-  - "@zag-js/file-upload@2.0.0-next.4"
-  - "@zag-js/file-utils@2.0.0-next.4"
-  - "@zag-js/focus-trap@2.0.0-next.4"
-  - "@zag-js/focus-visible@2.0.0-next.4"
-  - "@zag-js/i18n-utils@2.0.0-next.4"
-  - "@zag-js/interact-outside@2.0.0-next.4"
-  - "@zag-js/live-region@2.0.0-next.4"
-  - "@zag-js/tree-view@2.0.0-next.4"
-  - "@zag-js/splitter@2.0.0-next.4"
-  - "@zag-js/carousel@2.0.0-next.4"
-  - "@zag-js/scroll-snap@2.0.0-next.4"
-  - "@zag-js/color-picker@2.0.0-next.4"
-  - "@zag-js/hover-card@2.0.0-next.4"
-  - "@zag-js/menu@2.0.0-next.4"
-  - "@zag-js/popover@2.0.0-next.4"
-  - "@zag-js/popper@2.0.0-next.4"
+  - "@zag-js/combobox@2.0.0-next.9"
+  - "@zag-js/collection@2.0.0-next.9"
+  - "@zag-js/core@2.0.0-next.9"
+  - "@zag-js/number-input@2.0.0-next.9"
+  - "@zag-js/pin-input@2.0.0-next.9"
+  - "@zag-js/dialog@2.0.0-next.9"
+  - "@zag-js/dom-query@2.0.0-next.9"
+  - "@zag-js/file-upload@2.0.0-next.9"
+  - "@zag-js/tree-view@2.0.0-next.9"
+  - "@zag-js/splitter@2.0.0-next.9"
+  - "@zag-js/carousel@2.0.0-next.9"
+  - "@zag-js/color-picker@2.0.0-next.9"
+  - "@zag-js/hover-card@2.0.0-next.9"
+  - "@zag-js/menu@2.0.0-next.9"
+  - "@zag-js/popover@2.0.0-next.9"
+  - "@zag-js/popper@2.0.0-next.9"
   # @if web-react
-  - "@zag-js/react@2.0.0-next.4"
+  - "@zag-js/react@2.0.0-next.9"
   # @endif
-  - "@zag-js/rect-utils@2.0.0-next.4"
-  - "@zag-js/remove-scroll@2.0.0-next.4"
-  - "@zag-js/safe-area@2.0.0-next.4"
-  - "@zag-js/select@2.0.0-next.4"
-  - "@zag-js/slider@2.0.0-next.4"
+  - "@zag-js/select@2.0.0-next.9"
+  - "@zag-js/slider@2.0.0-next.9"
   # @if web-solid
-  - "@zag-js/solid@2.0.0-next.4"
+  - "@zag-js/solid@2.0.0-next.9"
   # @endif
   # @if web-svelte
-  - "@zag-js/svelte@2.0.0-next.4"
+  - "@zag-js/svelte@2.0.0-next.9"
   # @endif
-  - "@zag-js/tooltip@2.0.0-next.4"
-  - "@zag-js/types@2.0.0-next.4"
-  - "@zag-js/utils@2.0.0-next.4"
+  - "@zag-js/tooltip@2.0.0-next.9"
+  - "@zag-js/types@2.0.0-next.9"
+  - "@zag-js/utils@2.0.0-next.9"
   # @if web-vue
-  - "@zag-js/vue@2.0.0-next.4"
+  - "@zag-js/vue@2.0.0-next.9"
   # @endif
   # @if template
   # The A2UI extension's renderer was less than a day old when it was added. Drop these once it

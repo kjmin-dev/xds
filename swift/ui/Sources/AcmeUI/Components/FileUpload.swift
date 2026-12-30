@@ -1,26 +1,50 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
+/// Where the upload of an `UploadFile` is.
+public enum UploadStatus: String, Sendable, Hashable, CaseIterable {
+    case uploading
+    case uploaded
+    case failed
+}
+
 /// Portable representation of a chosen file across clients.
+///
+/// The app says how its upload goes on in the file it was given (`files[index].progress = 0.4`),
+/// since a new one with another `id` is another file, in a row of its own.
 public struct UploadFile: Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
     public let size: Int?
     public let type: String?
     public let uri: String?
+    /// Where its upload is: a bar shows under the name while it goes on, a check once it is there,
+    /// and `error` where it failed. Without one the file is only chosen.
+    public var status: UploadStatus?
+    /// How far its upload is, from 0 to 1. Without it the bar is one of unknown length.
+    public var progress: Double?
+    /// What went wrong with it, in place of the word for an error, while `status` is `.failed`.
+    public var error: String?
 
     public init(
         id: String = UUID().uuidString,
         name: String,
         size: Int? = nil,
         type: String? = nil,
-        uri: String? = nil
+        uri: String? = nil,
+        status: UploadStatus? = nil,
+        progress: Double? = nil,
+        error: String? = nil
     ) {
         self.id = id
         self.name = name
         self.size = size
         self.type = type
         self.uri = uri
+        self.status = status
+        self.progress = progress
+        self.error = error
     }
 }
 
@@ -226,6 +250,41 @@ public struct AcmeFileUpload: View {
         )
     }
 
+    /// What went wrong with a file whose upload failed.
+    private func failure(of file: UploadFile) -> String? {
+        file.status == .failed ? file.error ?? labels.statusError : nil
+    }
+
+    /// What is said of a file under its name: its size, and where its upload is.
+    @ViewBuilder
+    private func details(of file: UploadFile, inactive: Bool) -> some View {
+        let c = theme.colors
+        if file.size != nil || file.status == .uploaded {
+            HStack(spacing: theme.space.s2) {
+                if let size = file.size {
+                    AcmeText.styled(
+                        formatFileSize(size),
+                        variant: .footnote,
+                        tone: .inherit,
+                        color: inactive ? c.textDisabled : c.textSecondary,
+                        lineLimit: 1
+                    )
+                }
+                if file.status == .uploaded {
+                    AcmeIcon(.check, size: .sm, color: c.statusSuccess, label: labels.statusSuccess)
+                }
+            }
+        }
+        if file.status == .uploading {
+            // The bar takes a value over 1 for a percentage.
+            AcmeProgressBar(value: file.progress.map { min(1, $0) }, label: file.name)
+                .padding(.vertical, theme.space.s1)
+        }
+        if let failure = failure(of: file) {
+            AcmeText.styled(failure, variant: .footnote, tone: .inherit, color: c.statusDanger)
+        }
+    }
+
     private func formattedRemoveLabel(for name: String) -> String {
         if let removeLabel {
             return removeLabel.replacingOccurrences(of: "{name}", with: name)
@@ -287,7 +346,9 @@ public struct AcmeFileUpload: View {
                             AcmeIcon(
                                 .fileText,
                                 size: .sm,
-                                color: inactive ? c.textDisabled : c.textSecondary
+                                color: inactive
+                                    ? c.textDisabled
+                                    : file.status == .failed ? c.statusDanger : c.textSecondary
                             )
 
                             VStack(alignment: .leading, spacing: theme.space.s0_5) {
@@ -298,15 +359,7 @@ public struct AcmeFileUpload: View {
                                     color: inactive ? c.textDisabled : c.fieldText,
                                     lineLimit: 1
                                 )
-                                if let size = file.size {
-                                    AcmeText.styled(
-                                        formatFileSize(size),
-                                        variant: .footnote,
-                                        tone: .inherit,
-                                        color: inactive ? c.textDisabled : c.textSecondary,
-                                        lineLimit: 1
-                                    )
-                                }
+                                details(of: file, inactive: inactive)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -332,6 +385,10 @@ public struct AcmeFileUpload: View {
                                 lineWidth: invalid ? theme.border.widthThick : theme.border.widthThin
                             )
                         )
+                        .onChange(of: failure(of: file)) { _, failure in
+                            guard let failure else { return }
+                            UIAccessibility.post(notification: .announcement, argument: failure)
+                        }
                     }
                 }
             }

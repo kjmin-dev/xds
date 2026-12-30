@@ -11,6 +11,7 @@ import {
   treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
+  treeViewMachine,
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/react";
 import * as tree from "@zag-js/tree-view";
@@ -44,7 +45,7 @@ export function TreeView(props: TreeViewProps) {
   const visibleNodesRef = useRef<readonly { node: TreeNode }[]>([]);
   const collection = useMemo(() => treeCollection(props.nodes), [props.nodes]);
   const dir = useDirection(rootRef);
-  const service = useMachine(tree.machine, {
+  const service = useMachine(treeViewMachine, {
     id: useId(),
     ...treeOptions(props),
     dir,

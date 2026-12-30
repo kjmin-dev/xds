@@ -1,5 +1,6 @@
-import { fileText, upload, x } from "@acme/tokens/icons";
+import { check, fileText, upload, x } from "@acme/tokens/icons";
 import {
+  addedUploadFiles,
   classes,
   FILE_UPLOAD_PARTS as PARTS,
   type FileUploadBaseProps,
@@ -13,7 +14,6 @@ import {
   sameUploadedFiles,
   syncFileUploadInput,
   type UploadFile,
-  uploadFileFromNative,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as fileUpload from "@zag-js/file-upload";
@@ -22,10 +22,11 @@ import { createEffect, createMemo, createUniqueId, For, Show, untrack } from "so
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
+import { ProgressBar } from "./ProgressBar.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { withStyle } from "./zag-style.ts";
 
-export type { UploadFile } from "@acme/ui-core";
+export type { UploadFile, UploadStatus } from "@acme/ui-core";
 
 export type FileUploadProps = FileUploadBaseProps &
   RootProps & {
@@ -67,8 +68,6 @@ export function FileUpload(props: FileUploadProps) {
   const invalid = () => props.error !== undefined;
   const service = useMachine(fileUpload.machine, () => ({
     id,
-    // The app's id goes on the root, where Zag looks for it by this one.
-    ids: { root: props.id },
     ...fileUploadMachineProps(
       {
         accept: props.accept,
@@ -85,8 +84,8 @@ export function FileUpload(props: FileUploadProps) {
     ),
     acceptedFiles: nativeFiles(),
     onFileAccept: (details: fileUpload.FileAcceptDetails) => {
-      if (details.files.length === 0) return;
-      const incoming = details.files.map(uploadFileFromNative);
+      const incoming = addedUploadFiles(details);
+      if (incoming.length === 0) return;
       const current = state.value();
       const next = mergeUploadedFiles(current, incoming, {
         multiple: props.multiple,
@@ -145,21 +144,41 @@ export function FileUpload(props: FileUploadProps) {
       </div>
       <Show when={state.value().length > 0}>
         <ul class={PARTS.list}>
-          <For each={state.value()}>
+          {/* Kept by position: a file is another object each time the app says how far it is, and
+            a row made anew would drop the focus of its button. */}
+          <For each={state.value()} keyed={false}>
             {(file, index) => (
-              <li class={PARTS.item}>
+              <li class={PARTS.item} data-status={file().status}>
                 <Icon icon={fileText} size="sm" class={PARTS.itemIcon} />
-                <div class={PARTS.itemInfo}>
-                  <span class={PARTS.itemName}>{file.name}</span>
-                  <Show when={file.size !== undefined}>
-                    <span class={PARTS.itemSize}>{formatFileSize(file.size ?? 0)}</span>
+                <div class={PARTS.itemBody}>
+                  <div class={PARTS.itemInfo}>
+                    <span class={PARTS.itemName}>{file().name}</span>
+                    <Show when={file().size !== undefined}>
+                      <span class={PARTS.itemSize}>{formatFileSize(file().size ?? 0)}</span>
+                    </Show>
+                    <Show when={file().status === "uploaded"}>
+                      <Icon
+                        icon={check}
+                        size="sm"
+                        label={labels().statusSuccess}
+                        class={PARTS.itemDone}
+                      />
+                    </Show>
+                  </div>
+                  <Show when={file().status === "uploading"}>
+                    <ProgressBar label={file().name} value={file().progress} />
+                  </Show>
+                  <Show when={file().status !== undefined}>
+                    <span class={PARTS.itemError} aria-live="polite">
+                      {file().status === "failed" ? (file().error ?? labels().statusError) : ""}
+                    </span>
                   </Show>
                 </div>
                 <button
                   type="button"
                   disabled={props.disabled}
-                  aria-label={fileRemoveLabel(labels(), file.name, props.removeLabel)}
-                  onClick={() => state.set(removeUploadedFile(state.value(), index()))}
+                  aria-label={fileRemoveLabel(labels(), file().name, props.removeLabel)}
+                  onClick={() => state.set(removeUploadedFile(state.value(), index))}
                   class={PARTS.remove}
                 >
                   <Icon icon={x} size="sm" />

@@ -46,6 +46,25 @@ export function treeOptions(
 }
 
 /**
+ * Zag's tree machine, but for Space in a tree of several, which Zag takes as a press with Ctrl.
+ * Here it chooses the row alone, as Enter does.
+ */
+export const treeViewMachine: typeof tree.machine = /* @__PURE__ */ spaceAsEnter(tree.machine);
+
+function spaceAsEnter(machine: typeof tree.machine): typeof tree.machine {
+  return {
+    ...machine,
+    implementations: {
+      ...machine.implementations,
+      guards: {
+        ...machine.implementations?.guards,
+        isCtrlKey: ({ event }) => Boolean(event.ctrlKey) && event.src !== "keyboard",
+      },
+    },
+  };
+}
+
+/**
  * For a row's `keydown`. Zag also supports treegrids, where the forward arrow goes to a row's
  * cells. In a tree of one column it enters an open branch, on its first row that can take the
  * focus.

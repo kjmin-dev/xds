@@ -1,5 +1,6 @@
 import {
   classes,
+  closeHoverCardWithFocus,
   isControlled,
   enterHoverCard,
   hoverCardTriggerProps,
@@ -10,7 +11,7 @@ import {
 } from "@acme/ui-core";
 import * as hoverCard from "@zag-js/hover-card";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef } from "react";
 import { useControllable } from "./controllable.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
@@ -55,6 +56,12 @@ export function HoverCard(props: HoverCardProps) {
       onKeyDown: enterHoverCard,
     }),
     mergeProps,
+  );
+  const contentId = props.id ?? `${id}:content`;
+  const close = useEffectEvent(() => setOpen(false));
+  useEffect(
+    () => (api.open ? closeHoverCardWithFocus(contentId, close) : undefined),
+    [api.open, contentId],
   );
   const present = usePresence(api.open, () => [content.current]);
   return (

@@ -10,7 +10,6 @@ import {
   createItemPropsCache,
   createRowScroller,
   isVirtual,
-  keepMatchedHighlight,
   onFormReset,
   readCssPx,
   type SelectOption,
@@ -25,6 +24,7 @@ import {
   keepChosenLabel,
   optionGroupId,
   optionSections,
+  revealRow,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
@@ -156,7 +156,7 @@ const service = useMachine(
     id,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual.value ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual.value ? scroller.reveal : revealRow,
     collection: collection.value,
     multiple,
     closeOnSelect: !multiple,
@@ -181,7 +181,7 @@ const service = useMachine(
       if (!details.open) setQuery("");
     },
     // The first match is highlighted as the person types, so Enter chooses it.
-    inputBehavior: "autohighlight" as const,
+    autoHighlight: true,
     selectionBehavior: (multiple ? "clear" : "replace") as "clear" | "replace",
     openOnClick: true,
     disabled,
@@ -234,11 +234,6 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => stopReset?.());
-watch(
-  [() => api.value.open, () => api.value.highlightedValue, shown],
-  () => keepMatchedHighlight(api.value, shown.value),
-  { flush: "sync" },
-);
 watch([() => api.value.open, () => api.value.inputValue, chosenLabel], () => {
   if (!filter) keepChosenLabel(api.value, chosenLabel.value);
 });

@@ -35,6 +35,7 @@
     datePickerContentAttrs,
     datePickerIds,
     datePickerLocale,
+    datePickerMachine,
     datePickerMachineProps,
     datePickerTriggerAttrs,
     focusOpeningDay,
@@ -64,7 +65,7 @@
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
   const direction = createDirection();
-  const service = useMachine(datePicker.machine, () =>
+  const service = useMachine(datePickerMachine, () =>
     datePickerMachineProps(props, {
       id,
       locale,

@@ -22,6 +22,7 @@
     treeOptions,
     treeSelection,
     type TreeNode,
+    treeViewMachine,
     VIRTUAL_ROW_PROPS_KEPT,
   } from "@acme/ui-core";
   import { normalizeProps, useMachine, type PropTypes } from "@zag-js/svelte";
@@ -38,7 +39,7 @@
   const scroller = createRowScroller({ rowHeight: 36 });
   let rootEl = $state<HTMLDivElement>();
   const direction = createDirection();
-  const service = useMachine(tree.machine, () => ({
+  const service = useMachine(treeViewMachine, () => ({
     id,
     ...treeOptions(props),
     dir: direction.current,

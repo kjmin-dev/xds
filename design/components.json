@@ -3387,6 +3387,14 @@
           }
         }
       },
+      "behaviors": {
+        "highlightsCode": {
+          "note": "The comments, strings, numbers and keywords of the code are colored where `language` is a name of a language in `design/languages.json`. The reader does not know a language's grammar: what it does not recognize stays plain. `design/language-cases.json` holds every client's reader to the same parts."
+        },
+        "selectsText": {
+          "note": "The code can be selected and copied, over as many of its lines as a person wants, without their numbers."
+        }
+      },
       "states": [
         "focus"
       ],
@@ -6748,7 +6756,7 @@
     },
     {
       "name": "FileUpload",
-      "purpose": "Lets a person choose one or more files, inspect their names and sizes, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
+      "purpose": "Lets a person choose one or more files, inspect their names and sizes, follow their upload, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
       "options": {
         "fields": [
           "label",
@@ -6831,12 +6839,14 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The label names the upload region and the picker button is a native focusable button described by the help or error message. Each chosen file lists its name, formatted size, and a labelled remove button (`removeItem` from the labels or `removeLabel`).",
+      "accessibility": "The label names the upload region and the picker button is a native focusable button described by the help or error message. Each chosen file lists its name, formatted size, and a labelled remove button (`removeItem` from the labels or `removeLabel`). A file that is uploading has a progress bar named by the file; what went wrong with one is announced politely.",
       "tokens": [
         "color.field",
         "color.button",
         "color.text",
-        "size.control"
+        "size.control",
+        "color.progress",
+        "color.status"
       ],
       "clients": {
         "web-react": {
@@ -6948,6 +6958,11 @@
           "note": "In TSX on NSH `onPick` gives no files back. With `ownPicker` the app opens a picker of its own when `onPick` asks, and adds what was picked to `files`; without it NSH's picker opens and `onPick` is not called."
         }
       ],
+      "behaviors": {
+        "showsUploads": {
+          "note": "A file's `status` shows in its row: `uploading` as a progress bar named by the file, as far as its `progress` or of unknown length without one; `uploaded` as a check that is read as `statusSuccess`; `failed` as its `error`, or `statusError` without one. A row stays as its file goes on, with the focus in it."
+        }
+      },
       "a2ui": {
         "omit": "File uploads read local files from the person's device and transfer binary data through the app, not through an agent's data model."
       }
@@ -9101,6 +9116,9 @@
       "behaviors": {
         "animatesStreaming": {
           "note": "The cursor pulses while `streaming`, and stays still under reduced motion."
+        },
+        "selectsText": {
+          "note": "The text can be selected and copied. One that is still `streaming` may wait until it is whole."
         }
       },
       "differences": [
@@ -10374,7 +10392,7 @@
     },
     {
       "name": "ProgressBar",
-      "purpose": "How far along something is, from 0 to 1.",
+      "purpose": "How far along something is, from 0 to 1, or that it goes on where nobody knows how far.",
       "options": {
         "fields": [
           "value",
@@ -10384,8 +10402,7 @@
       "api": {
         "props": {
           "value": {
-            "type": "number",
-            "required": true
+            "type": "number"
           },
           "label": {
             "type": "string",
@@ -10395,7 +10412,7 @@
         "events": {}
       },
       "states": [],
-      "accessibility": "The label says what is progressing; it is read with the percentage.",
+      "accessibility": "The label says what is progressing; it is read with the percentage, or without one where there is no value.",
       "tokens": [
         "color.progress"
       ],
@@ -10445,12 +10462,16 @@
           "symbol": "AcmeProgressBar"
         }
       },
+      "behaviors": {
+        "showsUnknownLength": {
+          "note": "Without a value a part of the bar goes across it again and again, and assistive technology hears no percentage. Where the person asks for less motion nothing moves, and the whole bar has a paler fill."
+        }
+      },
       "a2ui": {
         "props": {
           "value": {
             "type": "number",
-            "description": "From 0 to 1.",
-            "required": true
+            "description": "From 0 to 1. Without it the bar shows work of unknown length."
           },
           "label": {
             "type": "string",
@@ -15095,6 +15116,12 @@
           },
           "editCellLabel": {
             "type": "string"
+          },
+          "renderCell": {
+            "type": "(cell: TableCell) => node"
+          },
+          "pressableRows": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -15118,6 +15145,12 @@
           },
           "onCellEdit": {
             "type": "(edit: TableCellEdit) => void"
+          },
+          "onRowPress": {
+            "type": "(id: string) => void",
+            "names": {
+              "dart-flutter": "onRowPressed"
+            }
           }
         }
       },
@@ -15234,6 +15267,21 @@
           ],
           "kind": "adapts",
           "note": "A table of 200 rows or more draws only the rows in view with top and bottom spacer rows, and announces total row count and row index through `aria-rowcount` and `aria-rowindex`."
+        },
+        {
+          "option": "pressableRows",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "Makes the rows ones to press, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients they are when `onRowPress` is given."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "With `onRowPress` the row is the button for a screen reader, as rows are on Android, with its texts as its name and the controls in it beside it. On the other clients it is a cell of the row."
         },
         {
           "option": "resizableColumns",
@@ -15563,6 +15611,12 @@
             "web"
           ],
           "note": "While the table scrolls and holds no control to go to, its frame is a stop of the Tab key with the table's name, and the arrow keys scroll it. Otherwise it is none."
+        },
+        "drawsCustomCells": {
+          "note": "`renderCell` draws the cells of each column that is `custom`, and gets which cell it is and its text. The row still gives the text, which filters and names a row, and sizes the column on the clients that measure it. A column's `minWidth` is the least it takes. The table does not edit such a cell: what the app draws may."
+        },
+        "pressesRows": {
+          "note": "With `onRowPress` a press anywhere in a row says its id, except on a control in it, the table's own or one the app draws. For assistive technology the first cell that is not edited, and is text where there is one, is the button of its row. In a table that edits every column no row can be pressed."
         }
       }
     },
@@ -17144,6 +17198,13 @@
       "name": "Toast",
       "purpose": "A short message about what just happened, which leaves on its own. It can offer one action, such as Undo.",
       "options": {
+        "tone": [
+          "neutral",
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ],
         "fields": [
           "message",
           "action",
@@ -17164,6 +17225,9 @@
             "type": "string",
             "required": true
           },
+          "tone": {
+            "type": "enum"
+          },
           "action": {
             "type": "ToastAction"
           },
@@ -17178,7 +17242,7 @@
         }
       },
       "states": [],
-      "accessibility": "Announced politely, without taking focus. Do not put the only way to an action in a toast.",
+      "accessibility": "Announced politely, without taking focus. A tone's mark has a shape of its own and is not read: the message says what happened. Do not put the only way to an action in a toast.",
       "tokens": [
         "color.toast",
         "size.toast",
@@ -17234,6 +17298,9 @@
         "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
       },
       "behaviors": {
+        "marksTone": {
+          "note": "Each tone but `neutral` puts its own mark, in its color, before the message. The mark is not read."
+        },
         "staysAboveKeyboard": {
           "clients": [
             "dart-flutter"
@@ -19209,6 +19276,7 @@
     "statusError": {
       "default": "Error",
       "components": [
+        "FileUpload",
         "ToolCall"
       ]
     },
@@ -19230,6 +19298,7 @@
     "statusSuccess": {
       "default": "Success",
       "components": [
+        "FileUpload",
         "Reasoning",
         "ToolCall"
       ]

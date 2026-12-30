@@ -1,0 +1,1 @@
+- **CodeBlock** — Colors the comments, strings, numbers and keywords of the code where `language` names one of 20 languages, among them TypeScript, Python, Rust, Go, Swift, Kotlin, Dart, SQL, JSON, HTML, CSS and shell. A language it does not know stays plain. The colors are the new tokens `code-block.comment`, `keyword`, `number` and `string`. On every client.

@@ -2,7 +2,7 @@ use nsh_core::prelude::*;
 
 use super::{
     DescriptionItem, DescriptionListLayout, IconName, SidebarSection, SplitterOrientation,
-    StepItem, StepsLayout, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort,
+    StepItem, StepsLayout, TableCell, TableCellEdit, TableColumn, TableFilter, TableRow, TableSort,
     TimelineItem, TreeNode, controlled, rendered,
 };
 use crate::components::data_nav as c;
@@ -333,6 +333,12 @@ pub struct TableProps {
     pub editable: Prop<Option<bool>>,
     /// What a screen reader calls an inline cell editor.
     pub edit_cell_label: Prop<Option<SharedString>>,
+    /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+    /// not press the row.
+    pub render_cell: Prop<Option<Renderer<TableCell>>>,
+    /// Makes each row one to press, which `onRowPress` reports, unless the table edits every
+    /// column.
+    pub pressable_rows: Prop<Option<bool>>,
 }
 
 /// The events of a [`Table`].
@@ -352,6 +358,8 @@ pub enum TableEvent {
     HiddenColumnsChange(Vec<SharedString>),
     /// The user committed an inline edit on a cell.
     CellEdit(TableCellEdit),
+    /// The user pressed a row of a table with `pressableRows`: its id.
+    RowPress(SharedString),
 }
 
 /// Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.
@@ -470,6 +478,15 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
             cx.emit(TableEvent::HiddenColumnsChange(value));
         });
         it = it.on_cell_edit(move |value| cx.emit(TableEvent::CellEdit(value)));
+        if props.pressable_rows.get() == Some(true) {
+            it = it.on_row_press(move |id| cx.emit(TableEvent::RowPress(id)));
+        }
+        if props.render_cell.get().is_some() {
+            it = it.render_cell(move |cell| {
+                let key = format!("{}/{}", cell.row_id, cell.column);
+                rendered(props.render_cell.get().as_ref(), key, cell)
+            });
+        }
         it.into_element()
     })
 }

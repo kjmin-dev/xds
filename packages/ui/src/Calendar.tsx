@@ -6,6 +6,7 @@ import {
   createCalendarFocus,
   DATE_PICKER_NAV_CLASS,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   type IsoDate,
   rootAttributes,
@@ -36,7 +37,7 @@ export function Calendar(props: CalendarProps) {
   const labels = useLabels();
   const root = useRef<HTMLDivElement>(null);
   const dir = useDirection(root);
-  const service = useMachine(datePicker.machine, {
+  const service = useMachine(datePickerMachine, {
     ...datePickerMachineProps(props, {
       id,
       locale,

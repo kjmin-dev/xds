@@ -75,19 +75,15 @@ export function Menu(props: MenuProps) {
       const item = items[Number(details.value)];
       if (item && item !== "separator") item.onSelect();
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   });
   const api = menu.connect(service, normalizeProps);
-  // Zag's handler for a press is left out: it keeps the press from focusing the trigger, so
-  // the focus would reach the menu, and come back to the trigger as the menu closes, only from
-  // a script, which the browser marks with the keyboard ring.
-  const { onPointerDown: _onPointerDown, ...triggerProps } = api.getTriggerProps();
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   const pressOpened = useRef(false);
   const provided = useProvideTrigger(
-    useMergedProps<TriggerProps>(triggerProps, {
+    useMergedProps<TriggerProps>(api.getTriggerProps(), {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       className: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click,
@@ -129,6 +125,7 @@ export function Menu(props: MenuProps) {
   });
   const positioner = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
   const content = useMergedProps(api.getContentProps(), {
@@ -137,7 +134,7 @@ export function Menu(props: MenuProps) {
     style,
     // This handler runs before Zag's.
     onKeyDown: (event: { key: string; preventDefault(): void }) =>
-      keepListKeys(event, surface.current, ".acme-menu__item:not([data-disabled])", (value) =>
+      keepListKeys(event, list.current, ".acme-menu__item:not([data-disabled])", (value) =>
         api.setHighlightedValue(value),
       ),
   });
@@ -175,25 +172,27 @@ export function Menu(props: MenuProps) {
             <div {...positionerProps} ref={positioner} className="acme-menu__positioner">
               {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
               <div {...content} ref={surface} hidden={false}>
-                {items.map((item, index) =>
-                  item === "separator" ? (
-                    // A separator has nothing but its position to tell it apart.
-                    <div
-                      key={index}
-                      {...api.getSeparatorProps()}
-                      className="acme-menu__separator"
-                    />
-                  ) : (
-                    <MenuRow
-                      key={index}
-                      item={item}
-                      itemProps={api.getItemProps({
-                        value: String(index),
-                        disabled: item.disabled,
-                      })}
-                    />
-                  ),
-                )}
+                <div {...api.getListProps()} ref={list} className="acme-menu__list">
+                  {items.map((item, index) =>
+                    item === "separator" ? (
+                      // A separator has nothing but its position to tell it apart.
+                      <div
+                        key={index}
+                        {...api.getSeparatorProps()}
+                        className="acme-menu__separator"
+                      />
+                    ) : (
+                      <MenuRow
+                        key={index}
+                        item={item}
+                        itemProps={api.getItemProps({
+                          value: String(index),
+                          disabled: item.disabled,
+                        })}
+                      />
+                    ),
+                  )}
+                </div>
               </div>
             </div>
           </TriggerContext>

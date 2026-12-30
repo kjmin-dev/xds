@@ -35,6 +35,11 @@ struct ExtendedComponentsSection: View {
                     title: "Install",
                     showLineNumbers: true
                 )
+                AcmeCodeBlock(
+                    code: "// What the cart comes to.\nfunction total(prices: number[]) {\n  if (prices.length === 0) return \"0.00\";\n  return sum(prices).toFixed(2);\n}",
+                    language: "ts",
+                    title: "total.ts"
+                )
                 AcmeDateTimePicker(
                     label: "Publish window",
                     value: scheduleAt,

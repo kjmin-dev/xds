@@ -35,6 +35,7 @@ export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./t
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -79,6 +80,7 @@ export {
   createQueryTeller,
   extent,
   focusClearedField,
+  focusFromDisabled,
   isCompositionKey,
   isControlled,
   AVATAR_SIZE,
@@ -91,6 +93,7 @@ export {
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,
+  dialogMachine,
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
@@ -109,6 +112,7 @@ export {
   opensOnPress,
   optionGroupId,
   optionSections,
+  overlayDismissable,
   pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
@@ -130,11 +134,15 @@ export {
   underlayLayerStyle,
   createItemPropsCache,
   createRowScroller,
+  revealRow,
   isVirtual,
   isVirtualTable,
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
 } from "@acme/ui-core";
 // keep-sorted end

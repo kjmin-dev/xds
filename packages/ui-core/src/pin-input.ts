@@ -35,7 +35,7 @@ export function pinInputMachineProps(
 ): Omit<pinInput.Props, "id"> {
   return {
     count: props.length ?? 6,
-    type: props.type ?? "numeric",
+    validationType: props.type ?? "numeric",
     mask: props.mask,
     otp: props.otp ?? true,
     disabled: props.disabled,
@@ -45,6 +45,11 @@ export function pinInputMachineProps(
       inputLabel: (index, length) => countLabel(props.digitLabel ?? labels.pinDigit, index, length),
     },
   };
+}
+
+/** What an empty cell shows: a circle, but for the one that the person types in. */
+export function pinPlaceholder(cell: { focused: boolean }): string {
+  return cell.focused ? "" : "○";
 }
 
 /** Whether `slots` has an empty cell before a later filled cell. */

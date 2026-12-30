@@ -14,6 +14,7 @@ use nsh_core::prelude::*;
 use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
+use crate::direction::direction;
 use crate::labels::labels;
 use crate::theme::{
     TypographyExt as _, active_hsla, motion_tokens, reduced_motion, theme, token_color,
@@ -224,6 +225,19 @@ pub enum BannerTone {
     Danger,
 }
 
+impl BannerTone {
+    /// The mark of the tone, in a [`Banner`] and in a [`Toast`]: each has its own, so the tone
+    /// does not depend on color.
+    const fn mark(self) -> tokens::Icon {
+        match self {
+            Self::Info => tokens::Icon::Info,
+            Self::Success => tokens::Icon::CircleCheck,
+            Self::Warning => tokens::Icon::TriangleAlert,
+            Self::Danger => tokens::Icon::CircleAlert,
+        }
+    }
+}
+
 /// Full-width inline callout banner with optional title, action, and dismiss button.
 pub struct Banner {
     message: SharedString,
@@ -317,11 +331,9 @@ impl IntoElement for Banner {
                 custom.base,
             ),
         };
-        let (ic, role) = match base_tone {
-            BannerTone::Info => (tokens::Icon::Info, AccessibilityRole::Status),
-            BannerTone::Success => (tokens::Icon::CircleCheck, AccessibilityRole::Status),
-            BannerTone::Warning => (tokens::Icon::TriangleAlert, AccessibilityRole::Alert),
-            BannerTone::Danger => (tokens::Icon::CircleAlert, AccessibilityRole::Alert),
+        let role = match base_tone {
+            BannerTone::Info | BannerTone::Success => AccessibilityRole::Status,
+            BannerTone::Warning | BannerTone::Danger => AccessibilityRole::Alert,
         };
 
         let mut text_col = view().flex_col().flex_1().gap(px(t.space.s1));
@@ -348,7 +360,11 @@ impl IntoElement for Banner {
             .border_1()
             .border_color(border)
             .role(role)
-            .child(icon(ic).icon_size(IconSize::Md).text_color(accent))
+            .child(
+                icon(base_tone.mark())
+                    .icon_size(IconSize::Md)
+                    .text_color(accent),
+            )
             .child(text_col);
 
         if let Some(action) = self.action {
@@ -481,7 +497,54 @@ impl IntoElement for Spinner {
     }
 }
 
-/// Linear progress bar (`0.0..=1.0` determinate, or `None` indeterminate).
+/// How much of the bar the part is that goes across one of unknown length.
+const PASSING_PART: f32 = 2.0 / 5.0;
+
+/// The part that comes in at the start of a bar of unknown length and leaves at its end, over and
+/// over. Where the user asked for less motion nothing goes across: the whole bar has a paler fill.
+fn passing_fill() -> AnyElement {
+    let t = theme();
+    dynamic(move || {
+        let part = view()
+            .h_full()
+            .rounded(px(t.radius.full))
+            .bg(token_color(|c| c.progress_fill));
+        if reduced_motion() {
+            return part.w_full().opacity(0.5).into_element();
+        }
+        let motion = motion_tokens();
+        let [x1, y1, x2, y2] = motion.easing_standard;
+        let along = animated_value(0.0);
+        // A part is moved by points, not by a share of what it is in.
+        let width = animated_value(0.0);
+        let places = if direction().is_rtl() {
+            [1.0, -PASSING_PART]
+        } else {
+            [-PASSING_PART, 1.0]
+        };
+        let at = along.interpolate(&[0.0, 1.0], &places).mul(&width);
+        let beat = Timing::new(
+            motion.duration_pulse.as_secs_f32() * 1000.0,
+            Easing::Bezier(x1, y1, x2, y2),
+        );
+        drop(Animation::timing(&along, 1.0, beat).looped(None).start());
+        view()
+            .absolute()
+            .inset_0()
+            .on_layout(move |at: &Bounds<Points>| width.set(at.size.width.0))
+            .child(
+                part.absolute()
+                    .left_0()
+                    .w(percentage(PASSING_PART))
+                    .bind_translate_x(&at),
+            )
+            .into_element()
+    })
+    .into_element()
+}
+
+/// How far along something is (`0.0..=1.0`), or that it goes on where nobody knows how far
+/// (`None`): a part of the bar goes across it, and assistive technology hears no percentage.
 pub struct ProgressBar {
     value: Option<f32>,
     label: Option<SharedString>,
@@ -508,22 +571,24 @@ styled_root!(ProgressBar);
 impl IntoElement for ProgressBar {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        let pct = self.value.map_or(0.35, |v| v.clamp(0.0, 1.0));
+        let value = self.value.map(|value| value.clamp(0.0, 1.0));
         let mut bar = nsh_base::progress()
-            .value(self.value.map_or(0.0, |v| v.clamp(0.0, 1.0)))
+            // A percentage, as it is read.
+            .value(value.map_or(0.0, |value| (value * 100.0).round()))
             .indeterminate(self.value.is_none())
             .w_full()
             .h(px(6.0))
             .rounded(px(t.radius.full))
             .overflow_hidden()
             .bg(token_color(|c| c.progress_track))
-            .child(
+            .child(value.map_or_else(passing_fill, |value| {
                 view()
                     .h_full()
-                    .w(percentage(pct))
+                    .w(percentage(value))
                     .rounded(px(t.radius.full))
-                    .bg(token_color(|c| c.progress_fill)),
-            );
+                    .bg(token_color(|c| c.progress_fill))
+                    .into_element()
+            }));
         if let Some(lbl) = self.label {
             bar = bar.accessibility_label(Some(lbl));
         }
@@ -660,10 +725,22 @@ impl IntoElement for ProgressRing {
     }
 }
 
+/// What a [`Toast`] reports: something that went well, that went wrong, or neither.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum ToastTone {
+    #[default]
+    Neutral,
+    Info,
+    Success,
+    Warning,
+    Danger,
+}
+
 /// Transient notification bar (`Toast`), which leaves on its own after `duration`.
 pub struct Toast {
     open: bool,
     message: SharedString,
+    tone: Option<ToastTone>,
     action: Option<AnyElement>,
     duration: Option<u64>,
     on_close: Option<Rc<dyn Fn()>>,
@@ -675,6 +752,7 @@ impl Toast {
         Self {
             open: true,
             message: message.into(),
+            tone: None,
             action: None,
             duration: None,
             on_close: None,
@@ -689,6 +767,13 @@ impl Toast {
 
     pub fn action(mut self, action: impl IntoElement) -> Self {
         self.action = Some(action.into_element());
+        self
+    }
+
+    /// What it reports: each tone but `Neutral` puts its own mark before the message. Assistive
+    /// technology reads the message alone, so say there what went wrong.
+    pub const fn tone(mut self, tone: ToastTone) -> Self {
+        self.tone = Some(tone);
         self
     }
 
@@ -735,22 +820,37 @@ impl IntoElement for Toast {
                 }
             });
         }
-        let mut row = view()
-            .flex_row()
-            .items_center()
-            .gap(px(t.space.s3))
-            .px(px(t.space.s4))
-            .py(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .bg(token_color(|c| c.toast_background))
-            .role(AccessibilityRole::Status)
-            .style_when(move || !shown.get(), |st| st.hidden())
-            .child(
-                text(self.message)
-                    .flex_1()
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.toast_text)),
-            );
+        let mark = match self
+            .tone
+            .or_else(|| defaults().toast.tone)
+            .unwrap_or_default()
+        {
+            ToastTone::Neutral => None,
+            ToastTone::Info => Some((BannerTone::Info, token_color(|c| c.toast_info))),
+            ToastTone::Success => Some((BannerTone::Success, token_color(|c| c.toast_success))),
+            ToastTone::Warning => Some((BannerTone::Warning, token_color(|c| c.toast_warning))),
+            ToastTone::Danger => Some((BannerTone::Danger, token_color(|c| c.toast_danger))),
+        };
+        let mut row =
+            view()
+                .flex_row()
+                .items_center()
+                .gap(px(t.space.s3))
+                .px(px(t.space.s4))
+                .py(px(t.space.s3))
+                .rounded(px(t.radius.md))
+                .bg(token_color(|c| c.toast_background))
+                .role(AccessibilityRole::Status)
+                .style_when(move || !shown.get(), |st| st.hidden())
+                .children(mark.map(|(tone, color)| {
+                    icon(tone.mark()).icon_size(IconSize::Md).text_color(color)
+                }))
+                .child(
+                    text(self.message)
+                        .flex_1()
+                        .typography(t.typography.body)
+                        .text_color(token_color(|c| c.toast_text)),
+                );
 
         if let Some(action) = self.action {
             row = row.child(action);
@@ -780,6 +880,9 @@ impl IntoElement for Toast {
 pub struct QueuedToast {
     pub id: SharedString,
     pub message: SharedString,
+    /// What it reports, as a [`Toast`]'s `tone`.
+    #[prop(default)]
+    pub tone: ToastTone,
 }
 
 impl QueuedToast {
@@ -787,7 +890,13 @@ impl QueuedToast {
         Self {
             id: id.into(),
             message: message.into(),
+            tone: ToastTone::Neutral,
         }
+    }
+
+    pub const fn tone(mut self, tone: ToastTone) -> Self {
+        self.tone = tone;
+        self
     }
 }
 
@@ -830,6 +939,7 @@ impl IntoElement for ToastQueue {
             let id = item.id.clone();
             let on_close = on_close.clone();
             Toast::new(item.message.clone())
+                .tone(item.tone)
                 .on_close(move || {
                     set_timeout(gap, move || at.set(index + 1));
                     // An app that takes the toast from its list makes the queue again, from the

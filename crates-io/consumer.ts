@@ -40,6 +40,7 @@ import { decodePng, differingPixels, isBlank } from "../maven/png.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitRust } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
+import { loadLanguages } from "../tools/design-build/src/languages.ts";
 import { loadLocales } from "../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import {
@@ -409,6 +410,7 @@ const brandModel = await themeModel(
 );
 brandModel.icons = await loadIcons(join(reference, "design/icons"));
 brandModel.locales = await loadLocales(reference);
+brandModel.languages = await loadLanguages(reference);
 const brandTokens = emitRust(brandModel);
 
 const consumer = await consumerCrate(xds, reference, crates, version);

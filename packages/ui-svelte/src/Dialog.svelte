@@ -27,9 +27,10 @@
   import {
     captureFocusOrigin,
     classes,
+    dialogMachine,
     focusOnClose,
     focusOnOpen,
-    leaveEscapeToFields,
+    overlayDismissable,
     rootAttributes,
     trackPointerFocus,
   } from "@acme/ui-core";
@@ -66,7 +67,7 @@
     if (open && !wasOpen) opener = untrack(() => captureFocusOrigin(content));
     wasOpen = open;
   });
-  const service = useMachine(dialog.machine, () => ({
+  const service = useMachine(dialogMachine, () => ({
     id,
     // The app's id names the dialog, and what Zag points at it points there.
     ids: rest.id === undefined ? undefined : { content: rest.id },
@@ -74,9 +75,7 @@
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) onClose();
     },
-    closeOnEscape: dismissible ?? true,
-    closeOnInteractOutside: (dismissible ?? true) && dismissOnPressOutside,
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: overlayDismissable({ dismissible, dismissOnPressOutside }),
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first. A field that takes the focus as it is drawn keeps it.
     initialFocusEl: () => focusOnOpen(content),
@@ -96,11 +95,13 @@
 {#if present()}
   <Portal>
     <!-- A press on the scrim keeps the focus in the dialog: a dialog that cannot be dismissed stays
-       open, and the focus would go to the page. The backdrop and the dialog stay shown until
-       their exit animation ends; Zag would hide them as the dialog closes. -->
+       open, and the focus would go to the page. `data-inert-ignore` keeps the scrim from turning
+       inert with the page, which a press goes through. The backdrop and the dialog stay shown
+       until their exit animation ends; Zag would hide them as the dialog closes. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       {...api.getBackdropProps()}
+      data-inert-ignore=""
       bind:this={backdrop}
       hidden={false}
       onmousedown={(event) => event.preventDefault()}

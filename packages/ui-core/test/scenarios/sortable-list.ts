@@ -37,3 +37,22 @@ export function sortableList(): Screen {
     el("output", { "aria-label": "Reports" }, (state) => String(state.reports)),
   ]);
 }
+
+/** A list to put in order in a dialog, which keeps the focus inside it. */
+export function sortableListDialog(): Screen {
+  const { ui, screen } = builder<{ open: boolean; order: readonly string[] }>();
+  return screen({ open: false, order: ["alpha", "beta", "gamma"] }, [
+    ui.Button({ onPress: () => ({ open: true }) }, "Sort"),
+    ui.Dialog(
+      { open: (state) => state.open, onClose: () => ({ open: false }), title: "Put in order" },
+      ui.SortableList({
+        label: "Priority",
+        items: (state) =>
+          ITEMS.filter((item) => state.order.includes(item.id)).toSorted(
+            (a, b) => state.order.indexOf(a.id) - state.order.indexOf(b.id),
+          ),
+        onReorder: (_, order) => ({ order }),
+      }),
+    ),
+  ]);
+}

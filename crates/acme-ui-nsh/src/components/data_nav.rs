@@ -1131,6 +1131,13 @@ pub struct TableColumn {
     pub editable: Option<bool>,
     /// With `false` the column cannot be hidden through `columnToggle`.
     pub hideable: Option<bool>,
+    /// The app draws its cells, through `renderCell`. The rows still give their text, which the
+    /// table filters, names a row by and sizes the column for. The table does not edit such a
+    /// cell.
+    #[prop(default)]
+    pub custom: bool,
+    /// The least the column takes, where its texts say too little of what `renderCell` draws.
+    pub min_width: Option<f32>,
 }
 
 impl TableColumn {
@@ -1144,6 +1151,8 @@ impl TableColumn {
             filterable: None,
             editable: None,
             hideable: None,
+            custom: false,
+            min_width: None,
         }
     }
 
@@ -1182,6 +1191,20 @@ impl TableColumn {
         self
     }
 
+    /// The app draws its cells, through [`Table::render_cell`]. The rows still give their text,
+    /// which the table filters, names a row by and sizes the column for. The table does not edit
+    /// such a cell.
+    pub const fn custom(mut self, custom: bool) -> Self {
+        self.custom = custom;
+        self
+    }
+
+    /// The least the column takes, where its texts say too little of what `render_cell` draws.
+    pub const fn min_width(mut self, width: f32) -> Self {
+        self.min_width = Some(width);
+        self
+    }
+
     /// Whether it has a filter in a table that is `filterable` or not.
     fn filters(&self, table: bool) -> bool {
         self.filterable.unwrap_or(table)
@@ -1189,7 +1212,109 @@ impl TableColumn {
 
     /// Whether its cells can be edited in a table that is `editable` or not.
     fn edits(&self, table: bool) -> bool {
-        self.editable.unwrap_or(table)
+        !self.custom && self.editable.unwrap_or(table)
+    }
+}
+
+/// A cell of a `custom` column, for the app to draw: which one it is, and its text in the row.
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
+pub struct TableCell {
+    pub row_id: SharedString,
+    pub column: SharedString,
+    pub value: SharedString,
+}
+
+type RenderCell = Rc<dyn Fn(TableCell) -> AnyElement>;
+
+/// What the rows of a table draw their cells and take their presses with.
+#[derive(Clone)]
+struct RowParts {
+    render_cell: Option<RenderCell>,
+    on_press: Option<Rc<dyn Fn(SharedString)>>,
+    editable: bool,
+}
+
+impl RowParts {
+    /// The column whose cells are the button of a row that can be pressed: the first the table
+    /// does not edit, and one of text before one the app draws, which may hold a control of its
+    /// own. Without such a column a row cannot be pressed.
+    fn press_column(
+        &self,
+        columns: &[TableColumn],
+        hidden: impl Fn(&SharedString) -> bool,
+    ) -> Option<SharedString> {
+        self.on_press.as_ref()?;
+        let free = || {
+            let shown = columns.iter().filter(|column| !hidden(&column.id));
+            shown.filter(|column| !column.edits(self.editable))
+        };
+        free()
+            .find(|column| !column.custom)
+            .or_else(|| free().next())
+            .map(|column| column.id.clone())
+    }
+
+    /// What a cell that the table does not edit shows, in the button of its row where it is one.
+    fn cell(
+        &self,
+        row: &SharedString,
+        column: &TableColumn,
+        value: SharedString,
+        press_column: Option<&SharedString>,
+        t: &tokens::Theme,
+    ) -> AnyElement {
+        let said = value.clone();
+        let content = match self.render_cell.as_ref().filter(|_| column.custom) {
+            Some(render) => {
+                let cell = TableCell {
+                    row_id: row.clone(),
+                    column: column.id.clone(),
+                    value,
+                };
+                let drawn = view().flex_row().child(render(cell));
+                if column.numeric {
+                    drawn.w_full().justify_end().into_element()
+                } else {
+                    drawn.into_element()
+                }
+            }
+            None => cell_text(value, column, t).into_element(),
+        };
+        match self
+            .on_press
+            .as_ref()
+            .filter(|_| press_column == Some(&column.id))
+        {
+            Some(press) => {
+                let (press, row) = (press.clone(), row.clone());
+                nsh_base::button()
+                    .accessibility_label(Some(said))
+                    .on_press(move |(): &()| press(row.clone()))
+                    .child(content)
+                    .into_element()
+            }
+            None => content,
+        }
+    }
+
+    /// Makes a line one to press, anywhere but on a control in it, which takes the press.
+    fn pressable(
+        &self,
+        line: View,
+        row: &SharedString,
+        press_column: Option<&SharedString>,
+    ) -> View {
+        match self.on_press.clone().filter(|_| press_column.is_some()) {
+            Some(press) => {
+                let row = row.clone();
+                // The keyboard and a screen reader go to the button in it.
+                line.focusable(false)
+                    .cursor_pointer()
+                    .active(|st| st.bg(token_color(|c| c.list_row_background_pressed)))
+                    .on_press(move |(): &()| press(row.clone()))
+            }
+            None => line,
+        }
     }
 }
 
@@ -1293,6 +1418,8 @@ pub struct Table {
     editable: bool,
     on_cell_edit: Option<Rc<dyn Fn(TableCellEdit)>>,
     edit_cell_label: Option<SharedString>,
+    render_cell: Option<RenderCell>,
+    on_row_press: Option<Rc<dyn Fn(SharedString)>>,
     id: Option<SharedString>,
     caller: &'static std::panic::Location<'static>,
     pub(crate) editing: Option<CellEditing>,
@@ -1342,6 +1469,8 @@ impl Table {
             editable: false,
             on_cell_edit: None,
             edit_cell_label: None,
+            render_cell: None,
+            on_row_press: None,
             id: None,
             caller: std::panic::Location::caller(),
             editing: None,
@@ -1548,6 +1677,22 @@ impl Table {
 
     pub fn edit_cell_label(mut self, label: impl Into<SharedString>) -> Self {
         self.edit_cell_label = Some(label.into());
+        self
+    }
+
+    /// Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+    /// not press the row.
+    pub fn render_cell<E: IntoElement>(
+        mut self,
+        render: impl Fn(TableCell) -> E + 'static,
+    ) -> Self {
+        self.render_cell = Some(Rc::new(move |cell| render(cell).into_element()));
+        self
+    }
+
+    /// Makes each row one to press, and gets its id, unless the table edits every column.
+    pub fn on_row_press(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_row_press = Some(Rc::new(handler));
         self
     }
 }
@@ -1918,6 +2063,11 @@ impl IntoElement for Table {
         let has_filters = columns.iter().any(|col| col.filters(filterable));
         let column_toggle = self.column_toggle;
         let editable = self.editable;
+        let parts = RowParts {
+            render_cell: self.render_cell,
+            on_press: self.on_row_press,
+            editable,
+        };
         let has_edits = columns.iter().any(|col| col.edits(editable));
         let group_by = self.group_by;
 
@@ -2299,6 +2449,7 @@ impl IntoElement for Table {
             dynamic(move || {
                 let hidden_now = hidden_sig.get();
                 let expanded_now = expanded.get();
+                let press_column = parts.press_column(&cols, |id| hidden_now.contains(id));
 
                 let shown_now = shown.get();
                 let filtered: Vec<&TableRow> = shown_now.iter().map(|&at| &rows_ref[at]).collect();
@@ -2411,10 +2562,12 @@ impl IntoElement for Table {
                                 on_cell_edit.clone(),
                             ));
                         } else {
-                            cell = cell.child(cell_text(val, col, t));
+                            cell =
+                                cell.child(parts.cell(&row_id, col, val, press_column.as_ref(), t));
                         }
                         cells.push((col, cell.into_element()));
                     }
+                    let line = parts.pressable(line, &row_id, press_column.as_ref());
                     let line = layout.fill(line, leading, cells);
 
                     if is_expanded && let Some(details) = &row.details {
@@ -2507,6 +2660,7 @@ impl IntoElement for Table {
             let cols = columns;
             let rows_ref = rows;
             let hidden_now = hidden_sig.get_untracked();
+            let press_column = parts.press_column(&cols, |id| hidden_now.contains(id));
             let drawn = move || shown.with(|rows| rows.len());
             let listed = rows_of(drawn, move |pos: Position| {
                 let Some(row) = shown.with(|rows| rows.get(pos.index()).map(|&at| &rows_ref[at]))
@@ -2558,9 +2712,11 @@ impl IntoElement for Table {
                         .get(col_idx)
                         .cloned()
                         .unwrap_or_else(|| SharedString::from(""));
-                    let cell = layout.sized(view().child(cell_text(val, col, t)), col);
+                    let content = parts.cell(&row.id, col, val, press_column.as_ref(), t);
+                    let cell = layout.sized(view().child(content), col);
                     cells.push((col, cell.into_element()));
                 }
+                let line = parts.pressable(line, &row.id, press_column.as_ref());
                 layout.fill(line, leading, cells)
             })
             .estimated_item_size(px(row_h))

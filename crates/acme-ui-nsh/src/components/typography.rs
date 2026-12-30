@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use acme_tokens::{CodeTokenKind, code_tokens};
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
@@ -351,6 +352,41 @@ impl CodeBlock {
 
 styled_root!(CodeBlock);
 
+fn mono_font() -> SharedString {
+    SharedString::from(
+        theme()
+            .font
+            .family_mono
+            .first()
+            .copied()
+            .unwrap_or("monospace"),
+    )
+}
+
+/// The code in pieces, those that are colored in their color.
+fn code_spans(code: &str, language: Option<&SharedString>) -> Vec<nsh_core::element::Text> {
+    let mut spans = Vec::new();
+    let mut at = 0;
+    let plain = |part: &str| nsh_core::prelude::text(SharedString::from(part.to_owned()));
+    for (range, kind) in language.map_or_else(Vec::new, |language| code_tokens(code, language)) {
+        if range.start > at {
+            spans.push(plain(&code[at..range.start]));
+        }
+        at = range.end;
+        let part = plain(&code[range]);
+        spans.push(match kind {
+            CodeTokenKind::Comment => part.text_color(token_color(|c| c.code_block_comment)),
+            CodeTokenKind::Keyword => part.text_color(token_color(|c| c.code_block_keyword)),
+            CodeTokenKind::Number => part.text_color(token_color(|c| c.code_block_number)),
+            CodeTokenKind::String => part.text_color(token_color(|c| c.code_block_string)),
+        });
+    }
+    if at < code.len() {
+        spans.push(plain(&code[at..]));
+    }
+    spans
+}
+
 impl IntoElement for CodeBlock {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -361,8 +397,7 @@ impl IntoElement for CodeBlock {
         let copy_text = self.copy_label.unwrap_or(l.copy);
         let copied_text = self.copied_label.unwrap_or(l.copied);
 
-        let header_title = self.title.or(self.language);
-        let has_header = header_title.is_some() || self.copyable;
+        let has_header = self.title.is_some() || self.language.is_some() || self.copyable;
 
         let mut container = view()
             .flex_col()
@@ -383,15 +418,23 @@ impl IntoElement for CodeBlock {
                 .border_b_1()
                 .border_color(token_color(|c| c.border_default));
 
-            if let Some(title) = header_title {
-                header = header.child(
+            let mut names = view().flex_row().items_center().gap(px(t.space.s2));
+            if let Some(title) = self.title {
+                names = names.child(
                     nsh_core::prelude::text(title)
-                        .typography(t.typography.detail)
+                        .typography(t.typography.label)
+                        .text_color(token_color(|c| c.text_primary)),
+                );
+            }
+            if let Some(language) = &self.language {
+                names = names.child(
+                    nsh_core::prelude::text(SharedString::from(language.to_uppercase()))
+                        .typography(t.typography.footnote)
+                        .font_family(mono_font())
                         .text_color(token_color(|c| c.text_secondary)),
                 );
-            } else {
-                header = header.child(view());
             }
+            header = header.child(names);
 
             if self.copyable {
                 let btn_label = move || {
@@ -424,33 +467,33 @@ impl IntoElement for CodeBlock {
             container = container.child(header);
         }
 
-        let mut body = view().flex_col().p(px(t.space.s3)).gap(px(2.0));
+        let code = self.code.replace("\r\n", "\n").replace('\r', "\n");
+        let mut body = view().flex_row().p(px(t.space.s3)).gap(px(t.space.s3));
+        // The numbers are a text of their own beside the code, which is selected without them. No
+        // line wraps, so each stays beside its own.
         if self.show_line_numbers {
-            for (idx, line) in self.code.lines().enumerate() {
-                body = body.child(
-                    view()
-                        .flex_row()
-                        .gap(px(t.space.s3))
-                        .child(
-                            nsh_core::prelude::text(SharedString::from((idx + 1).to_string()))
-                                .min_w(px(24.0))
-                                .typography(t.typography.detail)
-                                .text_color(token_color(|c| c.text_tertiary)),
-                        )
-                        .child(
-                            nsh_core::prelude::text(SharedString::from(line.to_owned()))
-                                .typography(t.typography.detail)
-                                .text_color(token_color(|c| c.text_primary)),
-                        ),
-                );
-            }
-        } else {
+            let numbers: Vec<String> = (1..=code.split('\n').count())
+                .map(|line| line.to_string())
+                .collect();
             body = body.child(
-                nsh_core::prelude::text(self.code)
+                nsh_core::prelude::text(SharedString::from(numbers.join("\n")))
+                    .min_w(px(t.space.s6))
+                    .text_right()
                     .typography(t.typography.detail)
-                    .text_color(token_color(|c| c.text_primary)),
+                    .font_family(mono_font())
+                    .text_color(token_color(|c| c.text_secondary)),
             );
         }
+        body = body.child(
+            nsh_core::prelude::text("")
+                .children(code_spans(&code, self.language.as_ref()))
+                .select_text()
+                .whitespace_nowrap()
+                .typography(t.typography.detail)
+                .font_family(mono_font())
+                .text_color(token_color(|c| c.text_primary)),
+        );
+        let body = scroll().horizontal().w_full().child(body);
 
         apply_style(container.child(body), self.style).into_element()
     }

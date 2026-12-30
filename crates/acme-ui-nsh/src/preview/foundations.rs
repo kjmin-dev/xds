@@ -57,8 +57,10 @@ pub(super) fn render() -> AnyElement {
                 .color(token_color(|c| c.text_accent)),
         );
 
-    let code = CodeBlock::new("let btn = Button::new(\"Save\").variant(ButtonVariant::Primary);")
-        .language("rust");
+    let code = CodeBlock::new("// What the cart comes to.\nfunction total(prices: number[]) {\n  if (prices.length === 0) return \"0.00\";\n  return sum(prices).toFixed(2);\n}")
+        .title("total.ts")
+        .language("ts")
+        .show_line_numbers(true);
 
     let empty = EmptyState::new("No items yet")
         .description("Create your first item to get started.")

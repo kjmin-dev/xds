@@ -22,40 +22,133 @@ class Divider extends StatelessWidget {
   }
 }
 
-class ProgressBar extends StatelessWidget {
-  const ProgressBar({super.key, required this.value, required this.label});
-  final double value;
+/// How much of the bar the part is that goes across one of unknown length.
+const _passing = 2 / 5;
+
+/// How far along something is, which [label] names. Without a [value] the work is of unknown
+/// length: a part of the bar goes across it, or, where less motion is asked for, the whole bar has
+/// a paler fill, and a screen reader hears no percentage.
+class ProgressBar extends StatefulWidget {
+  const ProgressBar({super.key, this.value, required this.label});
+
+  /// How far along, from 0 to 1. Without one the work is of unknown length.
+  final double? value;
   final String label;
   @override
-  Widget build(BuildContext context) {
+  State<ProgressBar> createState() => _ProgressBarState();
+}
+
+class _ProgressBarState extends State<ProgressBar>
+    with SingleTickerProviderStateMixin {
+  late final _pass = AnimationController(vsync: this);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(ProgressBar old) {
+    super.didUpdateWidget(old);
+    _follow();
+  }
+
+  /// Keeps the part going while there is one.
+  void _follow() {
     final theme = AcmeTheme.of(context);
-    final fraction = value.isFinite ? value.clamp(0.0, 1.0) : 0.0;
+    final duration = theme.motion.durationPulse;
+    if (widget.value != null || theme.reducedMotion) {
+      _pass.stop();
+    } else if (!_pass.isAnimating || _pass.duration != duration) {
+      _pass.duration = duration;
+      _pass.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pass.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context), fill = theme.colors.progressFill;
+    final fraction = switch (widget.value) {
+      final value? => value.isFinite ? value.clamp(0.0, 1.0) : 0.0,
+      null => null,
+    };
+    final radius = BorderRadius.circular(theme.radius.full);
     return Semantics(
-      role: SemanticsRole.progressBar,
-      minValue: "0",
-      maxValue: "100",
-      label: label,
-      value: '${(fraction * 100).round()}%',
+      // Flutter's progress bar has to have a value; its own bars of unknown length take this role.
+      role: fraction == null
+          ? SemanticsRole.loadingSpinner
+          : SemanticsRole.progressBar,
+      minValue: fraction == null ? null : "0",
+      maxValue: fraction == null ? null : "100",
+      label: widget.label,
+      value: fraction == null ? null : '${(fraction * 100).round()}%',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(theme.radius.full),
+        borderRadius: radius,
         child: Container(
           height: theme.sizes.progress,
           color: theme.colors.progressTrack,
           alignment: AlignmentDirectional.centerStart,
-          child: FractionallySizedBox(
-            widthFactor: fraction,
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colors.progressFill,
-                borderRadius: BorderRadius.circular(theme.radius.full),
+          child: switch (fraction) {
+            final fraction? => FractionallySizedBox(
+              widthFactor: fraction,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: fill, borderRadius: radius),
               ),
             ),
-          ),
+            null when theme.reducedMotion => SizedBox.expand(
+              child: ColoredBox(color: fill.withValues(alpha: fill.a * .5)),
+            ),
+            null => RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _Pass(
+                  _pass.drive(CurveTween(curve: theme.motion.easingStandard)),
+                  fill,
+                  Directionality.of(context),
+                ),
+              ),
+            ),
+          },
         ),
       ),
     );
   }
+}
+
+/// The part that comes in at the start of the bar and leaves at its end.
+class _Pass extends CustomPainter {
+  const _Pass(this.along, this.color, this.direction) : super(repaint: along);
+  final Animation<double> along;
+  final Color color;
+  final TextDirection direction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width * _passing;
+    final start = along.value * (size.width + width) - width;
+    final left = direction == TextDirection.rtl
+        ? size.width - start - width
+        : start;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, 0, width, size.height),
+        Radius.circular(size.height / 2),
+      ),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Pass old) =>
+      along != old.along || color != old.color || direction != old.direction;
 }
 
 class Spinner extends StatefulWidget {

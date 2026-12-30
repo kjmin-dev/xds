@@ -13,18 +13,23 @@ import {
   keepScrollInReach,
   nextSort,
   paginatedTableRows,
+  pressesTableRow,
   rootPart,
   setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCell,
   type TableCellEdit,
   type TableColumn,
   type TableFilter,
+  type TableRow,
   type TableSort,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   tableFilterValue,
+  tablePressColumn,
   tableSelectAllState,
   toggleAllTableRows,
   toggleExpandedRow,
@@ -41,13 +46,20 @@ import { useVirtualRows } from "./virtual-rows.ts";
 
 export type {
   SortDirection,
+  TableCell,
   TableCellEdit,
   TableColumn,
   TableFilter,
   TableRow,
   TableSort,
 } from "@acme/ui-core";
-export type TableProps = TableBaseProps;
+export type TableProps = TableBaseProps & {
+  /**
+   * Makes each row one to press, with a button named by its first text, and gets its id. A prop
+   * rather than an event, since whether there is one decides what is drawn.
+   */
+  onRowPress?: (id: string) => void;
+};
 
 const props = withDefaults(defineProps<TableProps>(), {
   stickyHeader: false,
@@ -67,6 +79,13 @@ const emit = defineEmits<{
   filtersChange: [filters: TableFilter[]];
   hiddenColumnsChange: [keys: string[]];
   cellEdit: [edit: TableCellEdit];
+}>();
+defineSlots<{
+  /**
+   * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+   * not press the row.
+   */
+  renderCell?(scope: { cell: TableCell }): unknown;
 }>();
 
 const labels = useLabels();
@@ -94,6 +113,9 @@ const activeHiddenColumns = computed(() =>
 );
 const visibleColumns = computed(() =>
   visibleTableColumns(props.columns, activeHiddenColumns.value),
+);
+const pressColumn = computed(() =>
+  props.onRowPress ? tablePressColumn(visibleColumns.value, props.editable) : undefined,
 );
 const hideableColumns = computed(() => hideableTableColumns(props.columns));
 const filteredRows = computed(() =>
@@ -157,6 +179,20 @@ const resolvedEditCellLabel = computed(() => props.editCellLabel ?? labels.value
 const selectedSet = computed(() => new Set(props.selectedRows));
 const expandedSet = computed(() => new Set(activeExpandedRows.value));
 const isRowSelected = (id: string) => Boolean(props.selectable && selectedSet.value.has(id));
+const rowClasses = (id: string) => [
+  TABLE_PARTS.row,
+  isRowSelected(id) && TABLE_PARTS.rowSelected,
+  pressColumn.value !== undefined && TABLE_PARTS.rowPressable,
+];
+const handleRowClick = (id: string, event: MouseEvent) => {
+  if (pressColumn.value !== undefined && pressesTableRow(event.currentTarget as Element, event))
+    props.onRowPress?.(id);
+};
+const cellOf = (row: TableRow, column: string, index: number): TableCell => ({
+  rowId: row.id,
+  column,
+  value: row.cells[index] ?? "",
+});
 const isRowExpanded = (id: string) => Boolean(props.expandable && expandedSet.value.has(id));
 const isColumnVisible = (key: string) => !activeHiddenColumns.value.includes(key);
 const isCellEditing = (rowId: string, column: TableColumn) =>
@@ -324,14 +360,7 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             scope="col"
             :aria-sort="columnSort(sort, column.key)"
             :class="[TABLE_PARTS.header, end(column.align)]"
-            :style="
-              columnWidths[column.key]
-                ? {
-                    width: `${columnWidths[column.key]}px`,
-                    minWidth: `${columnWidths[column.key]}px`,
-                  }
-                : undefined
-            "
+            :style="tableColumnStyle(column, columnWidths[column.key])"
           >
             <button
               v-if="column.sortable"
@@ -389,7 +418,8 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             <template v-for="row in group.rows" :key="row.id">
               <tr
                 :aria-selected="selectable ? isRowSelected(row.id) : undefined"
-                :class="[TABLE_PARTS.row, isRowSelected(row.id) && TABLE_PARTS.rowSelected]"
+                :class="rowClasses(row.id)"
+                @click="handleRowClick(row.id, $event)"
               >
                 <td v-if="expandable" :class="[TABLE_PARTS.cell, TABLE_PARTS.expand]">
                   <button
@@ -440,6 +470,28 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                   >
                     {{ row.cells[index] ?? "" }}
                   </button>
+                  <button
+                    v-else-if="column.key === pressColumn"
+                    type="button"
+                    :class="TABLE_PARTS.rowBtn"
+                    @click="onRowPress?.(row.id)"
+                  >
+                    <slot
+                      v-if="column.custom"
+                      name="renderCell"
+                      :cell="cellOf(row, column.key, index)"
+                    >
+                      {{ row.cells[index] }}
+                    </slot>
+                    <template v-else>{{ row.cells[index] }}</template>
+                  </button>
+                  <slot
+                    v-else-if="column.custom"
+                    name="renderCell"
+                    :cell="cellOf(row, column.key, index)"
+                  >
+                    {{ row.cells[index] }}
+                  </slot>
                   <template v-else>{{ row.cells[index] }}</template>
                 </td>
               </tr>
@@ -464,7 +516,8 @@ const keyResize = (key: string, event: KeyboardEvent) => {
             <tr
               :aria-rowindex="virtual ? drawn.start.value + rowIndex + 2 : undefined"
               :aria-selected="selectable ? isRowSelected(row.id) : undefined"
-              :class="[TABLE_PARTS.row, isRowSelected(row.id) && TABLE_PARTS.rowSelected]"
+              :class="rowClasses(row.id)"
+              @click="handleRowClick(row.id, $event)"
             >
               <td v-if="expandable" :class="[TABLE_PARTS.cell, TABLE_PARTS.expand]">
                 <button
@@ -513,6 +566,28 @@ const keyResize = (key: string, event: KeyboardEvent) => {
                 >
                   {{ row.cells[index] ?? "" }}
                 </button>
+                <button
+                  v-else-if="column.key === pressColumn"
+                  type="button"
+                  :class="TABLE_PARTS.rowBtn"
+                  @click="onRowPress?.(row.id)"
+                >
+                  <slot
+                    v-if="column.custom"
+                    name="renderCell"
+                    :cell="cellOf(row, column.key, index)"
+                  >
+                    {{ row.cells[index] }}
+                  </slot>
+                  <template v-else>{{ row.cells[index] }}</template>
+                </button>
+                <slot
+                  v-else-if="column.custom"
+                  name="renderCell"
+                  :cell="cellOf(row, column.key, index)"
+                >
+                  {{ row.cells[index] }}
+                </slot>
                 <template v-else>{{ row.cells[index] }}</template>
               </td>
             </tr>

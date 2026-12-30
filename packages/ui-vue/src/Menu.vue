@@ -68,7 +68,7 @@ const service = useMachine(
       const item = items[Number(details.value)];
       if (item && item !== "separator") item.onSelect();
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   })),
@@ -81,11 +81,7 @@ const itemProps = (index: number, disabled?: boolean) =>
 // Whether the last press on the trigger opened the menu, which its click must then not do.
 let pressOpened = false;
 const trigger = computed(() => {
-  // Zag's handler for a press is left out: it keeps the press from focusing the trigger, so
-  // the focus would reach the menu, and come back to the trigger as the menu closes, only
-  // from a script, which the browser marks with the keyboard ring.
-  const { onPointerdown: _onPointerdown, ...rest } = api.value.getTriggerProps() as TriggerProps;
-  return mergeProps(rest, {
+  return mergeProps(api.value.getTriggerProps(), {
     // Added to the control's own class; the trigger looks pressed while its menu is open.
     class: "acme-menu__trigger",
     // A mouse opens the menu as its button goes down; touch and pen open it on the click, as
@@ -129,6 +125,7 @@ const region = computed(() => {
 
 const positioner = useTemplateRef<HTMLDivElement>("positioner");
 const surface = useTemplateRef<HTMLDivElement>("surface");
+const list = useTemplateRef<HTMLDivElement>("list");
 useModalPopover(
   () => api.value.open,
   () => positioner.value,
@@ -141,7 +138,7 @@ const content = computed(() =>
   mergeProps(api.value.getContentProps(), {
     // This handler runs before Zag's.
     onKeydown: (event: KeyboardEvent) =>
-      keepListKeys(event, surface.value, ".acme-menu__item:not([data-disabled])", (value) =>
+      keepListKeys(event, list.value, ".acme-menu__item:not([data-disabled])", (value) =>
         api.value.setHighlightedValue(value),
       ),
   }),
@@ -174,14 +171,16 @@ const content = computed(() =>
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-menu__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div v-bind="mergeProps(content, $attrs)" ref="surface" :hidden="false" class="acme-menu">
-          <template v-for="(item, index) in items" :key="index">
-            <div
-              v-if="item === 'separator'"
-              v-bind="api.getSeparatorProps()"
-              class="acme-menu__separator"
-            />
-            <MenuRow v-else :item="item" :row="itemProps(index, item.disabled)" />
-          </template>
+          <div v-bind="api.getListProps()" ref="list" class="acme-menu__list">
+            <template v-for="(item, index) in items" :key="index">
+              <div
+                v-if="item === 'separator'"
+                v-bind="api.getSeparatorProps()"
+                class="acme-menu__separator"
+              />
+              <MenuRow v-else :item="item" :row="itemProps(index, item.disabled)" />
+            </template>
+          </div>
         </div>
       </div>
     </TriggerScope>

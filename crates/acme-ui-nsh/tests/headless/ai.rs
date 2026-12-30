@@ -1,9 +1,9 @@
 use std::time::Duration;
 
 use acme_ui_nsh::{
-    AgentApproval, AgentApprovalStatus, AgentApprovalTone, Conversation, Message, MessageRole,
-    PromptAttachment, PromptInput, PromptOption, Reasoning, ReasoningStep, ReasoningStepStatus,
-    SourceItem, Sources, ToolCall, ToolCallStatus,
+    AgentApproval, AgentApprovalStatus, AgentApprovalTone, CodeBlock, Conversation, Message,
+    MessageRole, PromptAttachment, PromptInput, PromptOption, Reasoning, ReasoningStep,
+    ReasoningStepStatus, SourceItem, Sources, ToolCall, ToolCallStatus,
 };
 use nsh_core::{Command, PayloadValue};
 
@@ -841,4 +841,97 @@ fn the_ai_components_take_their_words_from_the_labels() {
     for word in ["비서", "중간 위험", "오류", "입력"] {
         assert!(app.screen().shows(word), "{word}");
     }
+}
+
+#[test]
+fn the_parts_of_code_are_in_their_colors() {
+    let _guard = serial();
+    // behavior: CodeBlock.highlightsCode
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../design/language-cases.json"
+    );
+    let file: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(file).expect("the cases are there"))
+            .expect("the cases are JSON");
+    let c = acme_tokens::DEFAULT_THEME.colors(acme_tokens::Mode::Light);
+    for case in file["cases"].as_array().expect("a list") {
+        let text = |key: &str| case[key].as_str().expect("a text").to_owned();
+        let (code, language) = (text("code"), text("language"));
+        let shown = code.clone();
+        let app = mount(move || {
+            CodeBlock::new(shown.clone())
+                .language(language.clone())
+                .copyable(false)
+                .into_element()
+        });
+        let drawn = app
+            .screen()
+            .layout_nodes()
+            .into_iter()
+            .filter_map(|node| node.text)
+            .map(|node| node.text)
+            .find(|text| *text.text == *code.replace("\r\n", "\n"))
+            .expect("the code is one text");
+        let found: Vec<_> = drawn
+            .spans
+            .iter()
+            .filter_map(|span| {
+                let kind = [
+                    ("comment", c.code_block_comment),
+                    ("keyword", c.code_block_keyword),
+                    ("number", c.code_block_number),
+                    ("string", c.code_block_string),
+                ]
+                .into_iter()
+                .find(|(_, color)| span.style.color == acme_ui_nsh::color(*color).into())?;
+                let part = drawn.text.encode_utf16().skip(span.start as usize);
+                let part: Vec<u16> = part.take((span.end - span.start) as usize).collect();
+                Some((kind.0.to_owned(), String::from_utf16(&part).expect("text")))
+            })
+            .collect();
+        let expected: Vec<_> = case["tokens"]
+            .as_array()
+            .expect("a list")
+            .iter()
+            .map(|token| {
+                let part = |at: usize| token[at].as_str().expect("a text").to_owned();
+                (part(0), part(1))
+            })
+            .collect();
+        assert_eq!(found, expected, "{code}");
+    }
+}
+
+#[test]
+fn code_and_the_text_of_a_message_are_selected() {
+    let _guard = serial();
+    let app = mount(|| {
+        view()
+            .child(
+                CodeBlock::new("let a = 1\nlet b = 2")
+                    .show_line_numbers(true)
+                    .copyable(false),
+            )
+            .child(Message::new(
+                MessageRole::Assistant,
+                "Two of the checks failed.",
+            ))
+            .into_element()
+    });
+    let selectable = |shown: &str| {
+        app.screen()
+            .layout_nodes()
+            .into_iter()
+            .filter_map(|node| node.text)
+            .find(|node| *node.text.text == *shown)
+            .expect("the text is on screen")
+            .text
+            .is_selectable()
+    };
+    // behavior: CodeBlock.selectsText
+    assert!(selectable("let a = 1\nlet b = 2"));
+    assert!(!selectable("1\n2"));
+    // behavior: Message.selectsText
+    assert!(selectable("Two of the checks failed."));
 }

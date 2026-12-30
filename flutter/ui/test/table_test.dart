@@ -913,4 +913,141 @@ void main() {
       expect(field, findsOneWidget);
     });
   });
+
+  const services = [
+    TableRow(
+      id: 'api',
+      cells: ['Gateway', 'Running', ''],
+      details: 'Two regions.',
+    ),
+    TableRow(id: 'mail', cells: ['Mail', 'Stopped', '']),
+  ];
+  const drawn = [
+    TableColumn(key: 'name', label: 'Service'),
+    TableColumn(key: 'state', label: 'State', filterable: true, custom: true),
+    TableColumn(key: 'action', label: 'Action', custom: true, minWidth: 160),
+  ];
+
+  // behavior: Table.drawsCustomCells
+  testWidgets('the app draws the cells of a custom column', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        Table(
+          label: 'Services',
+          columns: drawn,
+          rows: services,
+          editable: true,
+          renderCell: (cell) => Badge(
+            label: cell.column == 'state'
+                ? '${cell.rowId} is ${cell.value}'
+                : 'Stop ${cell.rowId}',
+          ),
+        ),
+      ),
+    );
+    expect(find.text('api is Running'), findsOneWidget);
+    expect(find.text('Stop mail'), findsOneWidget);
+    // Only the column of text is the table's to edit.
+    expect(find.bySemanticsLabel(RegExp('Edit cell')), findsNWidgets(2));
+    await tester.enterText(find.byType(w.EditableText), 'runn');
+    await tester.pumpAndSettle();
+    expect(find.text('mail is Stopped'), findsNothing);
+    expect(find.text('api is Running'), findsOneWidget);
+  });
+
+  testWidgets('a column is no narrower than it says', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        w.SizedBox(
+          width: 300,
+          child: Table(
+            label: 'Services',
+            columns: drawn,
+            rows: services.sublist(0, 1),
+            renderCell: (cell) => w.SizedBox(
+              key: w.ValueKey(cell.column),
+              width: double.infinity,
+              height: 10,
+            ),
+          ),
+        ),
+      ),
+    );
+    double width(String column) =>
+        tester.getSize(find.byKey(w.ValueKey(column))).width;
+    // Less the padding of the cell.
+    expect(width('action'), 160 - 2 * defaultTheme.space.s3);
+    expect(width('state'), lessThan(width('action')));
+  });
+
+  // behavior: Table.pressesRows
+  testWidgets('a row is pressed anywhere but on what its cells hold', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final pressed = <String>[], stopped = <String>[], selected = <String>[];
+    await tester.pumpWidget(
+      _host(
+        Table(
+          label: 'Services',
+          columns: drawn,
+          rows: services,
+          selectable: true,
+          expandable: true,
+          onSelectedRowsChanged: selected.addAll,
+          renderCell: (cell) => cell.column == 'state'
+              ? Badge(label: cell.value)
+              : Button(
+                  label: 'Stop ${cell.rowId}',
+                  onPressed: () => stopped.add(cell.rowId),
+                ),
+          onRowPressed: pressed.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Running'));
+    expect(pressed, ['api']);
+    await tester.tap(find.text('Stop api'));
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.tap(find.bySemanticsLabel('Expand row'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Two regions.'));
+    expect(stopped, ['api']);
+    expect(selected, ['api']);
+    expect(pressed, ['api']);
+    // A screen reader presses the row on its first text, and the keyboard on the row.
+    final button = tester.getSemantics(find.text('Mail'));
+    expect(
+      button,
+      isSemantics(isButton: true, hasTapAction: true, label: 'Mail'),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Mail'));
+    expect(pressed, ['api', 'mail']);
+    w.Focus.of(tester.element(find.text('Mail'))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(pressed, ['api', 'mail', 'mail']);
+    handle.dispose();
+  });
+
+  testWidgets('a row whose every cell is edited cannot be pressed', (
+    tester,
+  ) async {
+    final pressed = <String>[];
+    await tester.pumpWidget(
+      _host(
+        Table(
+          label: 'Services',
+          columns: const [TableColumn(key: 'name', label: 'Service')],
+          rows: services,
+          editable: true,
+          onRowPressed: pressed.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mail'));
+    await tester.pumpAndSettle();
+    expect(find.byType(w.EditableText), findsOneWidget);
+    expect(pressed, isEmpty);
+  });
 }

@@ -18,6 +18,7 @@ import {
   datePickerContentAttrs,
   datePickerIds,
   datePickerLocale,
+  datePickerMachine,
   datePickerMachineProps,
   datePickerTriggerAttrs,
   focusOpeningDay,
@@ -62,7 +63,7 @@ const labels = useLabels();
 const root = useTemplateRef<HTMLDivElement>("root");
 const direction = useDirection(root);
 const service = useMachine(
-  datePicker.machine,
+  datePickerMachine,
   computed(() =>
     datePickerMachineProps(props, {
       id,

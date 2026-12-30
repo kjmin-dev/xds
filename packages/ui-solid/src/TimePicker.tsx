@@ -16,6 +16,7 @@ import {
   timePickerLocale,
   underlayLayerStyle,
   focusClearedField,
+  revealRow,
 } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
@@ -93,7 +94,7 @@ export function TimePicker(props: TimePickerProps) {
     collection: collection(),
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
+    scrollToIndexFn: virtual() ? scroller.reveal : revealRow,
     value: value.value() === undefined ? [] : [value.value() as IsoTime],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -114,9 +115,6 @@ export function TimePicker(props: TimePickerProps) {
     () => props.style,
     rootAttributes(props),
   );
-  // As in Select: a handler taken from the machine when the key comes reads whether a search
-  // by typing is still under way.
-  const current = () => select.connect(service, normalizeProps);
   // A span: the field is a button, which a <label> cannot point at.
   const labelProps = createMemo(() => {
     const { for: _, ...rest } = api().getLabelProps() as JSX.LabelHTMLAttributes<HTMLElement>;
@@ -134,7 +132,7 @@ export function TimePicker(props: TimePickerProps) {
       ...rest,
       onKeyDown: (event: KeyboardEvent) => {
         if (!api().open && (event.key === "Home" || event.key === "End")) return;
-        (current().getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
+        (api().getTriggerProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
     };
   });
@@ -168,11 +166,11 @@ export function TimePicker(props: TimePickerProps) {
           surface,
           virtual()
             ? (direction) =>
-                pageRowValue(scroller, collection().items, current().highlightedValue, direction)
+                pageRowValue(scroller, collection().items, api().highlightedValue, direction)
             : ".acme-time-picker__item:not([data-disabled])",
           (value) => api().setHighlightedValue(value),
         );
-        (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
+        (api().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
     },
   );

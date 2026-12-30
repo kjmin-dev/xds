@@ -1,5 +1,7 @@
 import {
+  Badge,
   Breadcrumb,
+  Button,
   Pagination,
   Sidebar,
   Splitter,
@@ -17,6 +19,11 @@ const PANELS: Record<string, string> = {
   overview: "Overview panel",
   tokens: "Tokens panel",
   perf: "One Rust implementation under both front ends",
+};
+
+const SERVICE_TONES: Record<string, "success" | "danger" | "neutral"> = {
+  Running: "success",
+  Failing: "danger",
 };
 
 export function Navigation() {
@@ -118,6 +125,29 @@ export function Navigation() {
           ["Flutter", "Dart", "Touch", "pub.dev"],
           ["Native Shell", "Rust", "Pointer and touch", "crates.io"],
         ].map((cells) => ({ id: cells[0] ?? "", cells }))}
+      />
+      <Table
+        label="Services"
+        pressableRows
+        columns={[
+          { id: "name", label: "Service" },
+          { id: "state", label: "State", custom: true },
+          { id: "action", label: "Action", custom: true, minWidth: 120 },
+        ]}
+        rows={[
+          ["Gateway", "Running", ""],
+          ["Mail", "Stopped", ""],
+          ["Search", "Failing", ""],
+        ].map((cells) => ({ id: cells[0] ?? "", cells }))}
+        renderCell={(cell) =>
+          cell.column === "state" ? (
+            <Badge tone={SERVICE_TONES[cell.value] ?? "neutral"} dot>
+              {cell.value}
+            </Badge>
+          ) : (
+            <Button size="sm">Restart</Button>
+          )
+        }
       />
       {pointer() ? (
         <TreeView

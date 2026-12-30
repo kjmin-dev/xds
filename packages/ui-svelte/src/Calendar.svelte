@@ -21,6 +21,7 @@
     createCalendarFocus,
     DATE_PICKER_NAV_CLASS,
     datePickerLocale,
+    datePickerMachine,
     datePickerMachineProps,
     rootAttributes,
     rootPart,
@@ -39,7 +40,7 @@
   const locale = $derived(datePickerLocale(props.locale));
   const labels = useLabels();
   const direction = createDirection();
-  const service = useMachine(datePicker.machine, () => ({
+  const service = useMachine(datePickerMachine, () => ({
     ...datePickerMachineProps(props, {
       id,
       locale,
@@ -56,11 +57,6 @@
   let root = $state<HTMLDivElement>();
   const focus = createCalendarFocus();
   $effect(() => (root ? focus.follow(root) : undefined));
-  const value = $derived(props.value);
-  $effect(() => {
-    void value;
-    untrack(() => showCalendarValue(api, props));
-  });
   // Derived, so that the effect runs only when the focused day or the month changes, not on every
   // change of the machine.
   const focused = $derived(api.focusedValue.toString());
@@ -69,6 +65,13 @@
     void focused;
     void month;
     untrack(() => focus.keep(root));
+  });
+  // After the effect above, which would otherwise see the day this one moves to before the page
+  // shows it, and not run again once it does.
+  const value = $derived(props.value);
+  $effect(() => {
+    void value;
+    untrack(() => showCalendarValue(api, props));
   });
 </script>
 

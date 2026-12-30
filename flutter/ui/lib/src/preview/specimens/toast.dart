@@ -9,13 +9,24 @@ class ToastSpecimen extends OverlaySpecimen {
 }
 
 class _ToastSpecimenState extends OverlaySpecimenState<ToastSpecimen> {
+  ToastTone tone = ToastTone.neutral;
+
   @override
   Widget build(BuildContext context) => specimenColumn(context, [
-    Button(label: 'Show toast', onPressed: show),
+    for (final each in ToastTone.values)
+      Button(
+        label: each == ToastTone.neutral ? 'Show toast' : each.name,
+        size: each == ToastTone.neutral ? ControlSize.md : ControlSize.sm,
+        onPressed: () {
+          tone = each;
+          show();
+        },
+      ),
     Toast(
       open: open,
       onClose: close,
       message: 'Report saved.',
+      tone: tone,
       duration: widget.initiallyOpen
           ? Duration.zero
           : const Duration(seconds: 4),

@@ -11,6 +11,7 @@ import {
   themed,
   Toast,
   ToastQueue,
+  type ToastTone,
   useColors,
   useTheme,
   // keep-sorted end
@@ -133,6 +134,7 @@ function Design() {
   const [sheet, setSheet] = useState(params.section !== "glass" && params.sheet === "1");
   const [dialog, setDialog] = useState(params.dialog === "1");
   const [toast, setToast] = useState(params.toast === "1");
+  const [toastTone, setToastTone] = useState<ToastTone>("neutral");
   const [queued, setQueued] = useState<readonly QueuedToast[]>([]);
 
   const sections = [
@@ -197,7 +199,10 @@ function Design() {
     <TourSection key="tour" />,
     <ToastSection
       key="toast"
-      onOpenToast={() => setToast(true)}
+      onOpenToast={(tone) => {
+        setToastTone(tone);
+        setToast(true);
+      }}
       queued={queued}
       setQueued={setQueued}
     />,
@@ -265,6 +270,7 @@ function Design() {
         open={toast}
         onClose={() => setToast(false)}
         message="The report was archived."
+        tone={toastTone}
         action={{ label: "Undo", onPress: () => {} }}
         // Opened by a script, it stays until the picture is taken.
         duration={params.toast === "1" ? 0 : motion.duration.toast}

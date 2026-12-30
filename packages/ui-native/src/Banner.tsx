@@ -5,15 +5,10 @@ import {
   Platform,
   type StyleProp,
   StyleSheet,
-  Text as NativeText,
   View,
   type ViewStyle,
 } from "react-native";
-import {
-  type BannerTone,
-  type BannerToneStyle,
-  resolveBannerAppearance,
-} from "./button-variants.ts";
+import { type BannerToneStyle, resolveBannerAppearance } from "./button-variants.ts";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./defaults.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -21,6 +16,7 @@ import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useContrast, useScheme, useTheme } from "./theme.ts";
+import { ToneMark } from "./tone-mark.tsx";
 
 export {
   type BannerAppearanceSpec,
@@ -30,9 +26,6 @@ export {
   defineBannerTone,
   isCustomBannerTone,
 } from "./button-variants.ts";
-
-/** Each tone has its own mark, so the tone does not depend on color. */
-const MARK: Record<BannerTone, string> = { info: "i", success: "✓", warning: "!", danger: "×" };
 
 function plainText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -109,20 +102,7 @@ export function Banner({
         style,
       ]}
     >
-      <View
-        aria-hidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.mark, { backgroundColor: accent }]}
-      >
-        <NativeText
-          allowFontScaling={false}
-          aria-hidden
-          importantForAccessibility="no"
-          style={[styles.markText, { color: background }]}
-        >
-          {MARK[base]}
-        </NativeText>
-      </View>
+      <ToneMark tone={base} color={accent} on={background} />
       <View style={styles.content}>
         {title && (
           <Text variant="label" tone="inherit" style={{ color: text }}>
@@ -156,9 +136,8 @@ export function Banner({
   );
 }
 
-const useStyles = themed(({ radius, space, typography, size }) => {
-  const control = size.touch;
-  return StyleSheet.create({
+const useStyles = themed(({ radius, space }) =>
+  StyleSheet.create({
     banner: {
       alignSelf: "stretch",
       flexDirection: "row",
@@ -166,19 +145,6 @@ const useStyles = themed(({ radius, space, typography, size }) => {
       gap: space[3],
       padding: space[3],
       borderRadius: radius.md,
-    },
-    mark: {
-      width: control.iconMd,
-      height: control.iconMd,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: radius.full,
-    },
-    markText: {
-      fontSize: typography.footnote.fontSize,
-      fontFamily: typography.footnote.fontFamily,
-      fontWeight: typography.footnote.fontWeight,
-      lineHeight: 16,
     },
     content: {
       flex: 1,
@@ -198,5 +164,5 @@ const useStyles = themed(({ radius, space, typography, size }) => {
       marginEnd: -space[2],
       marginBottom: -space[2],
     },
-  });
-});
+  }),
+);

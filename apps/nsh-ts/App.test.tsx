@@ -301,3 +301,24 @@ test("a code and a number are typed straight through while the app hands each ke
   expect(app.value("label:Age")).toBe("99");
   expect(app.shows("Age 99")).toBe(true);
 });
+
+test("a file's row says how far it is, and keeps the focus as it goes on", async () => {
+  const app = await open("./test/Uploads.tsx", { ...DESKTOP, clock: {} });
+  // The steps wait for the test.
+  await app.clock?.pause();
+  // The picker's button, and then the control of the first row.
+  await app.keyboard.press("Tab");
+  await app.keyboard.press("Tab");
+  const bar = "role:progressbar[notes.txt]";
+  expect(app.count(bar)).toBe(0);
+  await app.clock?.runFor(1000);
+  expect(app.count(bar)).toBe(1);
+  await app.clock?.runFor(1000);
+  expect(app.count(bar)).toBe(0);
+  expect(app.shows("The connection was lost.")).toBe(true);
+  await app.clock?.runFor(1000);
+  expect(app.shows("The connection was lost.")).toBe(false);
+  expect(app.count("label:Success")).toBe(1);
+  await app.keyboard.press("Enter");
+  expect(app.shows("Left photo.png")).toBe(true);
+});

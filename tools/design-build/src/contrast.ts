@@ -221,6 +221,17 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ),
     ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
   ],
+  "code-block": [
+    ...on("text.primary", ["kbd.background"], TEXT),
+    // The parts of code by what they are, and the numbers of the lines.
+    ...[
+      "code-block.comment",
+      "code-block.keyword",
+      "code-block.number",
+      "code-block.string",
+      "text.secondary",
+    ].flatMap((text) => on(text, ["kbd.background"], TEXT)),
+  ],
   "color-picker": [
     ...on("color-picker.thumb-light", ["color-picker.thumb-dark"], PART),
     ...on("color-picker.text", ["color-picker.surface", ...SURFACES], TEXT),
@@ -324,10 +335,13 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("button.ghost.text", ["field.background"], TEXT),
   ],
   "file-upload": [
+    // The files' own rows, which stand on a field's surface on touch and stay readable while the
+    // field is disabled.
+    ...on("status.success", ["field.background", "background.disabled", ...SURFACES], PART),
     ...["text.primary", "text.secondary", "button.ghost.text"].flatMap((text) =>
       on(text, ["field.background", ...SURFACES, "accent.subtle"], TEXT),
     ),
-    ...on("status.danger", SURFACES, TEXT),
+    ...on("status.danger", ["field.background", "background.disabled", ...SURFACES], TEXT),
     ...on(
       "button.secondary.text",
       [
@@ -534,7 +548,8 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("tab-bar.text-selected", ["tab-bar.background"], TEXT),
   ],
   table: [
-    ...on("table.text", ["table.background"], TEXT),
+    // On the second a row that is selected or pressed.
+    ...on("table.text", ["table.background", "table.header-background"], TEXT),
     // The cell of an empty table.
     ...on("text.secondary", ["table.background"], TEXT),
     ...on("table.header-text", ["table.header-background"], TEXT),
@@ -561,6 +576,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   toast: [
     ...on("toast.text", ["toast.background"], TEXT),
     ...on("toast.action", ["toast.background"], TEXT),
+    ...STATUSES.flatMap((tone) => on(`toast.${tone}`, ["toast.background"], PART)),
   ],
   "toggle-group": [
     ...on(

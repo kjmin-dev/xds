@@ -1,7 +1,17 @@
 import { motion } from "@acme/tokens";
-import { classes, readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  readCssMs,
+  rootPart,
+  TOAST_PARTS,
+  type ToastBaseProps,
+  toastMark,
+} from "@acme/ui-core";
 import { createEffect, createSignal, onSettled, Show } from "solid-js";
+import { useDefaults } from "./Defaults.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+
+export type { ToastTone } from "@acme/ui-core";
 
 export type ToastProps = ToastBaseProps &
   RootProps & {
@@ -21,6 +31,7 @@ const ROOT = rootPart("Toast");
  * Its `class` and `style` are the toast's surface's, which is in the page only while it is open.
  */
 export function Toast(props: ToastProps) {
+  const defaults = useDefaults("Toast");
   let region!: HTMLDivElement;
   // The toast the pointer is over and the one focus is in. A toast that closed under the
   // pointer gets no event to say that the pointer left, so only one still in the page counts.
@@ -77,6 +88,13 @@ export function Toast(props: ToastProps) {
           class={classes(ROOT, TOAST_PARTS.toast, props.class)}
           style={props.style}
         >
+          <Show when={toastMark(props.tone ?? defaults().tone)}>
+            {(mark) => (
+              <svg viewBox="0 0 24 24" aria-hidden="true" class={mark().class}>
+                <path fill="currentColor" d={mark().d} />
+              </svg>
+            )}
+          </Show>
           <span class={TOAST_PARTS.message}>{props.message}</span>
           <Show when={props.action}>
             {(action) => (

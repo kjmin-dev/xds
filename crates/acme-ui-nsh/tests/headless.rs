@@ -50,6 +50,9 @@ mod names;
 /// What the options of the contract do.
 #[path = "headless/options.rs"]
 mod options;
+/// How far something is, and how it went.
+#[path = "headless/progress.rs"]
+mod progress;
 /// The places of an app beside its content.
 #[path = "headless/sidebar.rs"]
 mod sidebar;

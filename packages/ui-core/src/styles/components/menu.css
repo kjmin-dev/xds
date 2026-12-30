@@ -5,8 +5,9 @@
  * Parts: `.acme-menu__trigger` (added to the Button or IconButton that opens it), or
  * `.acme-menu__region` (around what a context menu is asked for on, role="group"),
  * `.acme-menu__underlay` (over the page while the menu is open), `.acme-menu__positioner` (placed by
- * Zag), `.acme-menu` (the surface, role="menu"), `.acme-menu__item` with `.acme-menu__item--danger`,
- * `.acme-menu__item-icon`, `.acme-menu__separator`.
+ * Zag), `.acme-menu` (the surface, role="menu"), `.acme-menu__list` (what scrolls in it),
+ * `.acme-menu__item` with `.acme-menu__item--danger`, `.acme-menu__item-icon`,
+ * `.acme-menu__separator`.
  * States: `[aria-expanded="true"]` on the trigger while open, `:focus-visible` and
  * `[data-touch]` (the last press on it was a finger's or a pen's) on the region, `[data-highlighted]` on the row
  * the arrow keys or the pointer are on (focus stays on the menu, so it is the only sign of it),
@@ -78,17 +79,25 @@
     min-width: calc(4 * var(--acme-space-12));
     max-width: calc(100svw - 2 * var(--acme-space-4));
     max-height: var(--available-height);
-    padding: var(--acme-space-1);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scroll-padding-block: var(--acme-space-1);
-    scrollbar-width: thin;
+    overflow: hidden;
     border: var(--acme-border-width-thin) solid var(--acme-color-menu-border);
     border-radius: var(--acme-radius-md);
     background: var(--acme-color-menu-background);
     box-shadow: var(--acme-shadow-raised);
     outline: none;
     transform-origin: var(--transform-origin);
+  }
+
+  /* What scrolls, inside the surface's border and corners. */
+  .acme-menu__list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--acme-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--acme-space-1);
+    scrollbar-width: thin;
+    outline: none;
   }
 
   /* It grows in from the trigger's side. */

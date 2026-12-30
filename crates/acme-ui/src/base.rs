@@ -35,7 +35,7 @@ pub use crate::choices::{
 };
 pub use crate::combobox::fold_text;
 pub use crate::components::{
-    count_text, field_frame, field_label, field_note, field_outline, shadow,
+    count_text, field_frame, field_label, field_note, field_outline, shadow, tone_mark,
 };
 pub use crate::controls::{
     ClickHandler, Step, ValueHandler, composes, focus_handle, focus_handles, move_index,
@@ -61,6 +61,7 @@ pub use crate::pagination::{Entry, clamp_page, entries};
 pub use crate::pinned::{PinEdge, Pinned, pinned};
 pub use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 pub use crate::scroll_area::{scroll_keys, scrolling};
+pub use crate::selectable_text::SelectableText;
 pub use crate::srgb::{Hsv, normalized};
 pub use crate::step_count::{step_count, step_progress};
 pub use crate::table::{longest_word, word_width};

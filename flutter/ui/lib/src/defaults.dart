@@ -22,6 +22,7 @@ import 'fab.dart' show FabSize, FabTone;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'meter.dart' show MeterTone;
+import 'modals.dart' show ToastTone;
 import 'native_select.dart' show NativeSelectSize;
 import 'progress_ring.dart' show ProgressRingSize;
 import 'sources.dart' show SourcesVariant;
@@ -287,6 +288,13 @@ final class ThumbnailDefaults {
   final ThumbnailRatio? ratio;
 }
 
+/// The defaults of a `Toast`.
+@immutable
+final class ToastDefaults {
+  const ToastDefaults({this.tone});
+  final ToastTone? tone;
+}
+
 /// The defaults of a `ToggleGroup`.
 @immutable
 final class ToggleGroupDefaults {
@@ -342,6 +350,7 @@ final class ComponentDefaults {
     this.tagInput = const TagInputDefaults(),
     this.text = const TextDefaults(),
     this.thumbnail = const ThumbnailDefaults(),
+    this.toast = const ToastDefaults(),
     this.toggleGroup = const ToggleGroupDefaults(),
     this.tracker = const TrackerDefaults(),
   });
@@ -381,6 +390,7 @@ final class ComponentDefaults {
   final TagInputDefaults tagInput;
   final TextDefaults text;
   final ThumbnailDefaults thumbnail;
+  final ToastDefaults toast;
   final ToggleGroupDefaults toggleGroup;
   final TrackerDefaults tracker;
 
@@ -470,6 +480,7 @@ final class ComponentDefaults {
     thumbnail: ThumbnailDefaults(
       ratio: inner.thumbnail.ratio ?? thumbnail.ratio,
     ),
+    toast: ToastDefaults(tone: inner.toast.tone ?? toast.tone),
     toggleGroup: ToggleGroupDefaults(
       size: inner.toggleGroup.size ?? toggleGroup.size,
     ),

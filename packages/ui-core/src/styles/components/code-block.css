@@ -75,11 +75,33 @@
     min-width: 2ch;
     text-align: end;
     color: var(--acme-color-text-secondary);
-    user-select: none;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Drawn and not written: Safari copies a text that cannot be selected with those around it. */
+  .acme-code-block__line-number::before {
+    content: attr(data-line);
+    /* The same, unsaid to assistive technology, where the browser knows how. */
+    content: attr(data-line) / "";
   }
 
   .acme-code-block__line-content {
     white-space: pre;
+  }
+
+  .acme-code-block__comment {
+    color: var(--acme-color-code-block-comment);
+  }
+
+  .acme-code-block__keyword {
+    color: var(--acme-color-code-block-keyword);
+  }
+
+  .acme-code-block__number {
+    color: var(--acme-color-code-block-number);
+  }
+
+  .acme-code-block__string {
+    color: var(--acme-color-code-block-string);
   }
 }

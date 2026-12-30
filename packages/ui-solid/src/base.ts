@@ -31,6 +31,7 @@ export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "
 export { createVirtualRows } from "./virtual-rows.ts";
 export { withStyle } from "./zag-style.ts";
 export {
+  CODE_LANGUAGES,
   blackHex,
   border,
   type ColorName,
@@ -82,9 +83,11 @@ export {
   type ControlSize,
   countLabel,
   DEFAULT_LABELS,
+  dialogMachine,
   createQueryTeller,
   extent,
   focusClearedField,
+  focusFromDisabled,
   focusOnClose,
   focusOnOpen,
   focusWithoutRing,
@@ -105,6 +108,7 @@ export {
   opensOnPress,
   optionGroupId,
   optionSections,
+  overlayDismissable,
   pageDirection,
   PEER_FOCUS,
   PRESSABLE_ROW,
@@ -124,10 +128,14 @@ export {
   trackPointerFocus,
   underlayLayerStyle,
   createRowScroller,
+  revealRow,
   isVirtual,
   isVirtualTable,
   pageRowValue,
   VIRTUAL_ROWS_FROM,
   type WritingDirection,
+  bannerIconPath,
+  type BannerTone,
+  type ToastTone,
 } from "@acme/ui-core";
 // keep-sorted end

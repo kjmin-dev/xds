@@ -8,7 +8,7 @@ use crate::components::buttons::{
 use crate::components::data_nav::{DescriptionListLayout, StepsLayout};
 use crate::components::feedback::{
     BadgeTone, BannerTone, MeterTone, ProgressRingSize, SparklineTone, SparklineVariant,
-    SpinnerSize, StatusDotSize, StatusDotTone,
+    SpinnerSize, StatusDotSize, StatusDotTone, ToastTone,
 };
 use crate::components::inputs::TagInputSize;
 use crate::components::media::{
@@ -250,6 +250,11 @@ pub struct ThumbnailDefaults {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ToastDefaults {
+    pub tone: Option<ToastTone>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ToggleGroupDefaults {
     pub size: Option<ControlSize>,
 }
@@ -392,6 +397,7 @@ pub struct Defaults {
     pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
+    pub toast: ToastDefaults,
     pub toggle_group: ToggleGroupDefaults,
     pub tooltip: TooltipDefaults,
     pub tracker: TrackerDefaults,
@@ -497,6 +503,7 @@ mod tests {
                     tone: _,
                 },
             thumbnail: ThumbnailDefaults { ratio: _ },
+            toast: ToastDefaults { tone: _ },
             toggle_group: ToggleGroupDefaults { size: _ },
             tooltip:
                 TooltipDefaults {
@@ -542,6 +549,7 @@ mod tests {
             ("TagInput", vec!["size"]),
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
+            ("Toast", vec!["tone"]),
             ("ToggleGroup", vec!["size"]),
             ("Tooltip", vec!["variant"]),
             ("Tracker", vec!["size"]),

@@ -206,6 +206,11 @@ interface Colors {
     val chipSelectedText: Color
     val chipDisabledBackground: Color
     val chipDisabledText: Color
+    /** Code by its parts. The text says the same without the color. */
+    val codeBlockComment: Color
+    val codeBlockKeyword: Color
+    val codeBlockNumber: Color
+    val codeBlockString: Color
     val colorPickerSurface: Color
     val colorPickerText: Color
     val colorPickerBorder: Color
@@ -401,6 +406,11 @@ interface Colors {
     val toastBackground: Color
     val toastText: Color
     val toastAction: Color
+    /** The marks of a toast's tones, which stand on an inverse surface. */
+    val toastDanger: Color
+    val toastInfo: Color
+    val toastSuccess: Color
+    val toastWarning: Color
     val tooltipBackground: Color
     val tooltipText: Color
     /** The same as the page: the bar has no edge of its own. */
@@ -569,6 +579,10 @@ interface Colors {
         ColorToken.ChipSelectedText -> chipSelectedText
         ColorToken.ChipDisabledBackground -> chipDisabledBackground
         ColorToken.ChipDisabledText -> chipDisabledText
+        ColorToken.CodeBlockComment -> codeBlockComment
+        ColorToken.CodeBlockKeyword -> codeBlockKeyword
+        ColorToken.CodeBlockNumber -> codeBlockNumber
+        ColorToken.CodeBlockString -> codeBlockString
         ColorToken.ColorPickerSurface -> colorPickerSurface
         ColorToken.ColorPickerText -> colorPickerText
         ColorToken.ColorPickerBorder -> colorPickerBorder
@@ -710,6 +724,10 @@ interface Colors {
         ColorToken.ToastBackground -> toastBackground
         ColorToken.ToastText -> toastText
         ColorToken.ToastAction -> toastAction
+        ColorToken.ToastDanger -> toastDanger
+        ColorToken.ToastInfo -> toastInfo
+        ColorToken.ToastSuccess -> toastSuccess
+        ColorToken.ToastWarning -> toastWarning
         ColorToken.TooltipBackground -> tooltipBackground
         ColorToken.TooltipText -> tooltipText
         ColorToken.TopBarBackground -> topBarBackground
@@ -877,6 +895,10 @@ interface Colors {
         "chip-selected-text" to chipSelectedText,
         "chip-disabled-background" to chipDisabledBackground,
         "chip-disabled-text" to chipDisabledText,
+        "code-block-comment" to codeBlockComment,
+        "code-block-keyword" to codeBlockKeyword,
+        "code-block-number" to codeBlockNumber,
+        "code-block-string" to codeBlockString,
         "color-picker-surface" to colorPickerSurface,
         "color-picker-text" to colorPickerText,
         "color-picker-border" to colorPickerBorder,
@@ -1018,6 +1040,10 @@ interface Colors {
         "toast-background" to toastBackground,
         "toast-text" to toastText,
         "toast-action" to toastAction,
+        "toast-danger" to toastDanger,
+        "toast-info" to toastInfo,
+        "toast-success" to toastSuccess,
+        "toast-warning" to toastWarning,
         "tooltip-background" to tooltipBackground,
         "tooltip-text" to tooltipText,
         "top-bar-background" to topBarBackground,
@@ -1186,6 +1212,10 @@ enum class ColorToken {
     ChipSelectedText,
     ChipDisabledBackground,
     ChipDisabledText,
+    CodeBlockComment,
+    CodeBlockKeyword,
+    CodeBlockNumber,
+    CodeBlockString,
     ColorPickerSurface,
     ColorPickerText,
     ColorPickerBorder,
@@ -1327,6 +1357,10 @@ enum class ColorToken {
     ToastBackground,
     ToastText,
     ToastAction,
+    ToastDanger,
+    ToastInfo,
+    ToastSuccess,
+    ToastWarning,
     TooltipBackground,
     TooltipText,
     TopBarBackground,
@@ -2008,6 +2042,10 @@ private object DefaultLightColors : Colors {
     override val chipSelectedText = Color(0xFF18181C)
     override val chipDisabledBackground = Color(0xFFECECF0)
     override val chipDisabledText = Color(0xFFA9A9B4)
+    override val codeBlockComment = Color(0xFF5C5C66)
+    override val codeBlockKeyword = Color(0xFF4F46E5)
+    override val codeBlockNumber = Color(0xFFB54708)
+    override val codeBlockString = Color(0xFF067647)
     override val colorPickerSurface = Color(0xFFFFFFFF)
     override val colorPickerText = Color(0xFF18181C)
     override val colorPickerBorder = Color(0xFF84848F)
@@ -2149,6 +2187,10 @@ private object DefaultLightColors : Colors {
     override val toastBackground = Color(0xFF18181C)
     override val toastText = Color(0xFFF5F5F7)
     override val toastAction = Color(0xFFA5B4FC)
+    override val toastDanger = Color(0xFFF97066)
+    override val toastInfo = Color(0xFF53B1FD)
+    override val toastSuccess = Color(0xFF47CD89)
+    override val toastWarning = Color(0xFFFDB022)
     override val tooltipBackground = Color(0xFF18181C)
     override val tooltipText = Color(0xFFF5F5F7)
     override val topBarBackground = Color(0xFFF5F5F7)
@@ -2315,6 +2357,10 @@ private object DefaultDarkColors : Colors {
     override val chipSelectedText = Color(0xFFF5F5F7)
     override val chipDisabledBackground = Color(0xFF2C2C33)
     override val chipDisabledText = Color(0xFF5C5C66)
+    override val codeBlockComment = Color(0xFFA9A9B4)
+    override val codeBlockKeyword = Color(0xFFA5B4FC)
+    override val codeBlockNumber = Color(0xFFFDB022)
+    override val codeBlockString = Color(0xFF47CD89)
     override val colorPickerSurface = Color(0xFF222228)
     override val colorPickerText = Color(0xFFF5F5F7)
     override val colorPickerBorder = Color(0xFF84848F)
@@ -2456,6 +2502,10 @@ private object DefaultDarkColors : Colors {
     override val toastBackground = Color(0xFFF5F5F7)
     override val toastText = Color(0xFF18181C)
     override val toastAction = Color(0xFF4F46E5)
+    override val toastDanger = Color(0xFFB42318)
+    override val toastInfo = Color(0xFF175CD3)
+    override val toastSuccess = Color(0xFF067647)
+    override val toastWarning = Color(0xFFB54708)
     override val tooltipBackground = Color(0xFFF5F5F7)
     override val tooltipText = Color(0xFF18181C)
     override val topBarBackground = Color(0xFF0E0E11)
@@ -2514,6 +2564,8 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val checkboxDisabledMark = Color(0xFF84848F)
     override val chipSelectedBorder = Color(0xFF4338CA)
     override val chipDisabledText = Color(0xFF84848F)
+    override val codeBlockComment = Color(0xFF44444C)
+    override val codeBlockKeyword = Color(0xFF4338CA)
     override val colorPickerBorder = Color(0xFF44444C)
     override val colorPickerFocus = Color(0xFF4338CA)
     override val datePickerWeekday = Color(0xFF44444C)
@@ -2615,6 +2667,8 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val checkboxDisabledMark = Color(0xFF84848F)
     override val chipSelectedBorder = Color(0xFF5B5EF0)
     override val chipDisabledText = Color(0xFF84848F)
+    override val codeBlockComment = Color(0xFFE2E2E8)
+    override val codeBlockKeyword = Color(0xFFC7D2FE)
     override val colorPickerBorder = Color(0xFFC9C9D1)
     override val colorPickerFocus = Color(0xFFA5B4FC)
     override val datePickerWeekday = Color(0xFFE2E2E8)
@@ -3810,6 +3864,226 @@ enum class LabelLocale(
                 return En
             }
             return entries.firstOrNull { it.tag.lowercase() == language } ?: En
+        }
+    }
+}
+
+/** What CodeBlock knows of a language, generated from design/languages.json. */
+@Immutable
+class CodeLanguage(
+    val names: List<String>,
+    val lineComments: List<String>,
+    val blockComment: List<String>,
+    val strings: List<String>,
+    val multilineStrings: List<String>,
+    val keywords: List<String>,
+    val ignoreCase: Boolean,
+    val tags: Boolean,
+) {
+    companion object {
+        val all: List<CodeLanguage> by lazy {
+            listOf(
+                CodeLanguage(
+                    names = listOf("c", "h"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("NULL", "auto", "bool", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "true", "typedef", "union", "unsigned", "void", "volatile", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("c++", "cc", "cpp", "cxx", "hpp"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("alignas", "auto", "bool", "break", "case", "catch", "char", "class", "co_await", "co_return", "co_yield", "concept", "const", "const_cast", "consteval", "constexpr", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false", "final", "float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "override", "private", "protected", "public", "register", "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static", "static_assert", "static_cast", "struct", "switch", "template", "this", "throw", "true", "try", "typedef", "typename", "union", "unsigned", "using", "virtual", "void", "volatile", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("c#", "cs", "csharp"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("abstract", "as", "async", "await", "base", "bool", "break", "byte", "case", "catch", "char", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "false", "finally", "float", "for", "foreach", "get", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "record", "ref", "return", "sealed", "set", "short", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "using", "var", "virtual", "void", "while", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("css", "less", "scss"),
+                    lineComments = emptyList(),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("!important", "@container", "@font-face", "@import", "@keyframes", "@layer", "@media", "@property", "@supports"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("dart"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("\"\"\"", "'''"),
+                    keywords = listOf("String", "abstract", "as", "assert", "async", "await", "base", "bool", "break", "case", "catch", "class", "const", "continue", "default", "do", "double", "dynamic", "else", "enum", "export", "extends", "extension", "external", "factory", "false", "final", "finally", "for", "get", "if", "implements", "import", "in", "int", "interface", "is", "late", "library", "mixin", "new", "null", "on", "operator", "part", "required", "rethrow", "return", "sealed", "set", "static", "super", "switch", "sync", "this", "throw", "true", "try", "typedef", "var", "void", "when", "while", "with", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("go", "golang"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("`"),
+                    keywords = listOf("any", "bool", "break", "byte", "case", "chan", "const", "continue", "default", "defer", "else", "error", "fallthrough", "false", "float32", "float64", "for", "func", "go", "goto", "if", "import", "int", "int64", "interface", "iota", "map", "nil", "package", "range", "return", "rune", "select", "string", "struct", "switch", "true", "type", "uint", "var"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("html", "svg", "vue", "xml"),
+                    lineComments = emptyList(),
+                    blockComment = listOf("<!--", "-->"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = emptyList(),
+                    ignoreCase = false,
+                    tags = true,
+                ),
+                CodeLanguage(
+                    names = listOf("java"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("\"\"\""),
+                    keywords = listOf("abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "if", "implements", "import", "instanceof", "int", "interface", "long", "native", "new", "null", "package", "permits", "private", "protected", "public", "record", "return", "sealed", "short", "static", "super", "switch", "synchronized", "this", "throw", "throws", "transient", "true", "try", "var", "void", "volatile", "while", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("cjs", "cts", "javascript", "js", "jsx", "mjs", "mts", "ts", "tsx", "typescript"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("`"),
+                    keywords = listOf("abstract", "any", "as", "asserts", "async", "await", "boolean", "break", "case", "catch", "class", "const", "continue", "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "from", "function", "get", "if", "implements", "import", "in", "infer", "instanceof", "interface", "is", "keyof", "let", "namespace", "never", "new", "null", "number", "of", "private", "protected", "public", "readonly", "return", "satisfies", "set", "static", "string", "super", "switch", "symbol", "this", "throw", "true", "try", "type", "typeof", "undefined", "unknown", "using", "var", "void", "while", "with", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("json", "json5", "jsonc"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("false", "null", "true"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("kotlin", "kt", "kts"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("\"\"\""),
+                    keywords = listOf("abstract", "actual", "as", "break", "by", "catch", "class", "companion", "const", "constructor", "continue", "crossinline", "data", "do", "else", "enum", "expect", "false", "final", "finally", "for", "fun", "if", "import", "in", "infix", "init", "inline", "inner", "interface", "internal", "is", "lateinit", "noinline", "null", "object", "open", "operator", "out", "override", "package", "private", "protected", "public", "reified", "return", "sealed", "super", "suspend", "tailrec", "this", "throw", "true", "try", "typealias", "val", "value", "var", "vararg", "when", "where", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("php"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("abstract", "and", "array", "as", "break", "case", "catch", "class", "clone", "const", "continue", "declare", "default", "do", "echo", "else", "elseif", "enum", "extends", "false", "final", "finally", "fn", "for", "foreach", "function", "global", "if", "implements", "include", "instanceof", "interface", "match", "namespace", "new", "null", "or", "private", "protected", "public", "readonly", "require", "require_once", "return", "static", "string", "switch", "this", "throw", "trait", "true", "try", "use", "var", "void", "while", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("py", "python"),
+                    lineComments = listOf("#"),
+                    blockComment = emptyList(),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("\"\"\"", "'''"),
+                    keywords = listOf("False", "None", "True", "and", "as", "assert", "async", "await", "break", "case", "class", "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "match", "nonlocal", "not", "or", "pass", "raise", "return", "self", "try", "while", "with", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("rb", "ruby"),
+                    lineComments = listOf("#"),
+                    blockComment = emptyList(),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("BEGIN", "END", "alias", "and", "begin", "break", "case", "class", "def", "do", "else", "elsif", "end", "ensure", "false", "for", "if", "in", "module", "next", "nil", "not", "or", "redo", "require", "rescue", "retry", "return", "self", "super", "then", "true", "undef", "unless", "until", "when", "while", "yield"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("rs", "rust"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\""),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("Self", "as", "async", "await", "bool", "break", "char", "const", "continue", "crate", "dyn", "else", "enum", "extern", "f32", "f64", "false", "fn", "for", "i32", "i64", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "static", "str", "struct", "super", "trait", "true", "type", "u32", "u64", "u8", "union", "unsafe", "use", "usize", "where", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("bash", "sh", "shell", "zsh"),
+                    lineComments = listOf("#"),
+                    blockComment = emptyList(),
+                    strings = emptyList(),
+                    multilineStrings = listOf("\"", "'"),
+                    keywords = listOf("case", "do", "done", "elif", "else", "esac", "exec", "exit", "export", "fi", "for", "function", "if", "in", "local", "readonly", "return", "select", "set", "shift", "source", "then", "trap", "unset", "until", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("mysql", "postgres", "postgresql", "sql", "sqlite"),
+                    lineComments = listOf("--"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = emptyList(),
+                    multilineStrings = listOf("'", "\""),
+                    keywords = listOf("add", "all", "alter", "and", "as", "asc", "between", "by", "case", "cast", "column", "constraint", "create", "cross", "default", "delete", "desc", "distinct", "drop", "else", "end", "exists", "false", "foreign", "from", "full", "group", "having", "if", "in", "index", "inner", "insert", "into", "is", "join", "key", "left", "like", "limit", "not", "null", "offset", "on", "or", "order", "outer", "primary", "references", "returning", "right", "select", "set", "table", "then", "true", "union", "unique", "update", "using", "values", "view", "when", "where", "with"),
+                    ignoreCase = true,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("swift"),
+                    lineComments = listOf("//"),
+                    blockComment = listOf("/*", "*/"),
+                    strings = listOf("\""),
+                    multilineStrings = listOf("\"\"\""),
+                    keywords = listOf("Any", "Self", "actor", "any", "as", "associatedtype", "async", "await", "break", "case", "catch", "class", "continue", "default", "defer", "deinit", "do", "else", "enum", "extension", "fallthrough", "false", "fileprivate", "final", "for", "func", "get", "guard", "if", "import", "in", "indirect", "init", "inout", "internal", "is", "isolated", "lazy", "let", "mutating", "nil", "nonisolated", "open", "operator", "override", "private", "protocol", "public", "repeat", "required", "rethrows", "return", "self", "set", "some", "static", "struct", "subscript", "super", "switch", "throw", "throws", "true", "try", "typealias", "unowned", "var", "weak", "where", "while"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("ini", "toml"),
+                    lineComments = listOf("#"),
+                    blockComment = emptyList(),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = listOf("\"\"\"", "'''"),
+                    keywords = listOf("false", "true"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+                CodeLanguage(
+                    names = listOf("yaml", "yml"),
+                    lineComments = listOf("#"),
+                    blockComment = emptyList(),
+                    strings = listOf("\"", "'"),
+                    multilineStrings = emptyList(),
+                    keywords = listOf("false", "no", "null", "true", "yes"),
+                    ignoreCase = false,
+                    tags = false,
+                ),
+            )
         }
     }
 }

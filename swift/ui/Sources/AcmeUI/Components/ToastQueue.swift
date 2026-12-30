@@ -4,6 +4,8 @@ import UIKit
 public struct ToastEntry: Identifiable {
     public let id: String
     public let message: String
+    /// What it reports, as `AcmeToast`'s `tone`.
+    public let tone: ToastTone
     public let actionLabel: String?
     public let onAction: (() -> Void)?
     public let duration: TimeInterval?
@@ -11,12 +13,14 @@ public struct ToastEntry: Identifiable {
     public init(
         id: String = UUID().uuidString,
         message: String,
+        tone: ToastTone = .neutral,
         actionLabel: String? = nil,
         onAction: (() -> Void)? = nil,
         duration: TimeInterval? = nil
     ) {
         self.id = id
         self.message = message
+        self.tone = tone
         self.actionLabel = actionLabel
         self.onAction = onAction
         self.duration = duration
@@ -39,6 +43,7 @@ public struct AcmeToastQueue: View {
         if let current = toasts.first {
             AcmeToastBanner(
                 message: current.message,
+                tone: current.tone,
                 actionLabel: current.actionLabel,
                 onAction: {
                     current.onAction?()

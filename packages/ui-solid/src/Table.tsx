@@ -13,19 +13,23 @@ import {
   keepScrollInReach,
   nextSort,
   paginatedTableRows,
+  pressesTableRow,
   rootPart,
   setTableFilter,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
+  type TableCell,
   type TableCellEdit,
   type TableFilter,
   type TableRow,
   type TableRowGroup,
   type TableSort,
   tableColumnHas,
+  tableColumnStyle,
   tableEditKey,
   tableFilterValue,
+  tablePressColumn,
   tableSelectAllState,
   toggleAllTableRows,
   toggleExpandedRow,
@@ -34,7 +38,7 @@ import {
   type VisibleTableColumn,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { createEffect, createMemo, createSignal, flush, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, type Element, flush, For, Show } from "solid-js";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -44,6 +48,7 @@ import { createVirtualRows } from "./virtual-rows.ts";
 
 export type {
   SortDirection,
+  TableCell,
   TableCellEdit,
   TableColumn,
   TableFilter,
@@ -60,6 +65,13 @@ export type TableProps = TableBaseProps &
     onFiltersChange?: (filters: TableFilter[]) => void;
     onHiddenColumnsChange?: (keys: string[]) => void;
     onCellEdit?: (edit: TableCellEdit) => void;
+    /**
+     * Draws the cells of each column that is `custom`. It may hold controls: a press on one does
+     * not press the row.
+     */
+    renderCell?: (cell: TableCell) => Element;
+    /** Makes each row one to press, with a button named by its first text, and gets its id. */
+    onRowPress?: (id: string) => void;
   };
 
 const ROOT = rootPart("Table");
@@ -95,6 +107,9 @@ export function Table(props: TableProps) {
 
   const visibleColumns = createMemo(() =>
     visibleTableColumns(props.columns, activeHiddenColumns()),
+  );
+  const pressColumn = createMemo(() =>
+    props.onRowPress ? tablePressColumn(visibleColumns(), props.editable) : undefined,
   );
   const hideableColumns = createMemo(() => hideableTableColumns(props.columns));
   const hiddenColumnSet = createMemo(() => new Set(activeHiddenColumns()));
@@ -248,7 +263,15 @@ export function Table(props: TableProps) {
         <tr
           aria-rowindex={isVirtualRow() ? drawn.start() + rowIndex() + 2 : undefined}
           aria-selected={props.selectable ? (isSelected() ? "true" : "false") : undefined}
-          class={classes(TABLE_PARTS.row, isSelected() && TABLE_PARTS.rowSelected)}
+          class={classes(
+            TABLE_PARTS.row,
+            isSelected() && TABLE_PARTS.rowSelected,
+            pressColumn() !== undefined && TABLE_PARTS.rowPressable,
+          )}
+          onClick={(event) => {
+            if (pressColumn() !== undefined && pressesTableRow(event.currentTarget, event))
+              props.onRowPress?.(row().id);
+          }}
         >
           <Show when={props.expandable}>
             <td class={classes(TABLE_PARTS.cell, TABLE_PARTS.expand)}>
@@ -286,12 +309,35 @@ export function Table(props: TableProps) {
                 isEditable() &&
                 editingCell()?.rowId === row().id &&
                 editingCell()?.columnKey === entry().column.key;
+              const isDrawn = () => Boolean(entry().column.custom && props.renderCell);
+              const content = () => (
+                <Show when={isDrawn()} fallback={row().cells[entry().index]}>
+                  {props.renderCell?.({
+                    rowId: row().id,
+                    column: entry().column.key,
+                    value: cellValue(),
+                  })}
+                </Show>
+              );
               return (
                 <td class={classes(TABLE_PARTS.cell, end(entry().column.align))}>
                   <Show
                     when={isEditing()}
                     fallback={
-                      <Show when={isEditable()} fallback={row().cells[entry().index]}>
+                      <Show
+                        when={isEditable()}
+                        fallback={
+                          <Show when={entry().column.key === pressColumn()} fallback={content()}>
+                            <button
+                              type="button"
+                              class={TABLE_PARTS.rowBtn}
+                              onClick={() => props.onRowPress?.(row().id)}
+                            >
+                              {content()}
+                            </button>
+                          </Show>
+                        }
+                      >
                         <button
                           type="button"
                           class={TABLE_PARTS.cellBtn}
@@ -401,10 +447,7 @@ export function Table(props: TableProps) {
               {(entry) => {
                 const column = () => entry().column;
                 const direction = () => columnSort(props.sort, column().key);
-                const widthStyle = () => {
-                  const w = columnWidths()[column().key];
-                  return w ? { width: `${w}px`, "min-width": `${w}px` } : undefined;
-                };
+                const widthStyle = () => tableColumnStyle(column(), columnWidths()[column().key]);
                 return (
                   <th
                     scope="col"

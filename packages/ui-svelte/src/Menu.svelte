@@ -79,7 +79,7 @@
       const item = items[Number(details.value)];
       if (item && item !== "separator") item.onSelect();
     },
-    onEscapeKeyDown: leaveEscapeToFields,
+    dismissable: leaveEscapeToFields,
     // The arrow keys go round from the last item to the first, as in a native menu.
     loopFocus: true,
   }));
@@ -91,11 +91,7 @@
   let pressOpened = false;
   provideTrigger(() => {
     if (triggerMode === "context") return {};
-    // Zag's handler for a press is left out: it keeps the press from focusing the trigger, so
-    // the focus would reach the menu, and come back to the trigger as the menu closes, only
-    // from a script, which the browser marks with the keyboard ring.
-    const { onpointerdown: _onPointerDown, ...rest } = api.getTriggerProps() as TriggerProps;
-    return mergeProps(rest, {
+    return mergeProps(api.getTriggerProps() as TriggerProps, {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       class: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click, as
@@ -139,6 +135,7 @@
   });
   let positioner = $state<HTMLDivElement>();
   let surface = $state<HTMLDivElement>();
+  let list = $state<HTMLDivElement>();
   modalPopover(
     () => api.open,
     () => positioner,
@@ -154,7 +151,7 @@
       style,
       // This handler runs before Zag's.
       onkeydown: (event: KeyboardEvent) =>
-        keepListKeys(event, surface, ".acme-menu__item:not([data-disabled])", (value) =>
+        keepListKeys(event, list, ".acme-menu__item:not([data-disabled])", (value) =>
           api.setHighlightedValue(value),
         ),
     }),
@@ -190,29 +187,31 @@
     <div {...api.getPositionerProps()} bind:this={positioner} class="acme-menu__positioner">
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
       <div {...content} bind:this={surface} hidden={false}>
-        {#each items as item, index (index)}
-          {#if item === "separator"}
-            <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
-          {:else}
-            <div
-              {...keep(
-                `item:${index}`,
-                api.getItemProps({ value: String(index), disabled: item.disabled }),
-              )}
-              class={menuItemClass(item.danger)}
-            >
-              {#if item.icon}
-                <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
-              {/if}
-              <span class="flex-1">{item.label}</span>
-              {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
-              <!-- Named, so a screen reader hears the state that the check shows. -->
-              {#if item.selected}
-                <Icon icon={check} size="sm" label={labels().stateSelected} />
-              {/if}
-            </div>
-          {/if}
-        {/each}
+        <div {...api.getListProps()} bind:this={list} class="acme-menu__list">
+          {#each items as item, index (index)}
+            {#if item === "separator"}
+              <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
+            {:else}
+              <div
+                {...keep(
+                  `item:${index}`,
+                  api.getItemProps({ value: String(index), disabled: item.disabled }),
+                )}
+                class={menuItemClass(item.danger)}
+              >
+                {#if item.icon}
+                  <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
+                {/if}
+                <span class="flex-1">{item.label}</span>
+                {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
+                <!-- Named, so a screen reader hears the state that the check shows. -->
+                {#if item.selected}
+                  <Icon icon={check} size="sm" label={labels().stateSelected} />
+                {/if}
+              </div>
+            {/if}
+          {/each}
+        </div>
       </div>
     </div>
   </Portal>

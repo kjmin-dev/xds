@@ -112,6 +112,8 @@ export function ColorPicker(props: ColorPickerProps) {
                 <div
                   {...api.getChannelSliderThumbProps({ channel: "hue" })}
                   aria-label={labels.hue}
+                  // Zag adds the color's name, in English.
+                  aria-valuetext={api.getChannelValueText("hue")}
                   className="acme-color-picker__thumb"
                 />
               </div>

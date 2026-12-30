@@ -287,6 +287,19 @@
     overflow-wrap: break-word;
   }
 
+  /* Where a row is follows from its kind (`data-virtual`), so the room over a group is part of its
+     name, the first one's too, and the name is one line. */
+  .acme-combobox__list[data-virtual] .acme-combobox__group {
+    margin-top: 0;
+  }
+
+  .acme-combobox__list[data-virtual] .acme-combobox__group-label {
+    padding-top: calc(2 * var(--acme-space-1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* A compact list row, at least the smallest pressable size on a touch screen. */
   .acme-combobox__item {
     display: flex;

@@ -336,6 +336,8 @@ pub struct SearchFieldProps {
     pub clear_label: Prop<Option<SharedString>>,
     /// It takes no input, and is drawn dimmed.
     pub disabled: Prop<Option<bool>>,
+    /// It shows its value and takes no change.
+    pub read_only: Prop<Option<bool>>,
 }
 
 /// The events of a [`SearchField`].
@@ -367,6 +369,9 @@ pub fn SearchField(props: SearchFieldProps, cx: Scope<SearchFieldEvent>) -> impl
         }
         if let Some(value) = props.disabled.get() {
             it = it.disabled(value);
+        }
+        if let Some(value) = props.read_only.get() {
+            it = it.read_only(value);
         }
         it = it.on_change(move |value| {
             held_value.said(Some(value.clone()));

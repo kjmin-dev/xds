@@ -1,7 +1,10 @@
 import { focusWithoutRing } from "./focus.ts";
 import type { ComponentLabels } from "./labels.ts";
 
-/** Slider's props in every framework, short of `onChange` and `onValuesChange`. */
+/**
+ * Slider's props in every framework, short of `onChange`, `onValuesChange` and what tells of the end
+ * of each.
+ */
 export type SliderBaseProps = {
   /** Shown above the track, and names the slider for assistive technology. */
   label: string;
@@ -29,6 +32,28 @@ export type SliderBaseProps = {
   /** Formats the displayed value in a fixed locale (useful for SSR). */
   locale?: string;
 };
+
+/**
+ * Tells an app that the person is done with a change: `end`, for Zag's `onValueChangeEnd`, gives it
+ * the value of the last `change`. Zag's own is the value the slider has, which is the one before
+ * where the app has not given the new one yet.
+ */
+export function createSliderEnd<Value>(): {
+  change: (value: Value) => void;
+  end: (tell: ((value: Value) => void) | undefined) => void;
+} {
+  let last: { value: Value } | undefined;
+  return {
+    change(value) {
+      last = { value };
+    },
+    end(tell) {
+      const changed = last;
+      last = undefined;
+      if (changed) tell?.(changed.value);
+    },
+  };
+}
 
 /** Clamps and orders a two-thumb slider's bounds within `[min, max]`. */
 export function normalizeSliderRange(

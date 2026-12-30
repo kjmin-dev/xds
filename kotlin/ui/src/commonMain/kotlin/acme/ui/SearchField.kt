@@ -25,6 +25,8 @@ import androidx.compose.ui.text.input.ImeAction
  *   placeholder say what the field is for.
  * @param onSubmit Called for Enter, or the search key of an on-screen keyboard.
  * @param clearLabel Names the control that empties the field: `clear` of [Labels] unless set.
+ * @param readOnly The query can be selected and copied, and neither changed nor emptied. The field
+ *   takes the focus, and no on-screen keyboard comes up for it.
  */
 @Composable
 fun SearchField(
@@ -36,11 +38,12 @@ fun SearchField(
     enabled: Boolean = true,
     onSubmit: (() -> Unit)? = null,
     clearLabel: String = LocalLabels.current.clear,
+    readOnly: Boolean = false,
 ) {
     val sizes = LocalSizes.current
     val focus = remember { FocusRequester() }
     // A field that cannot be typed in cannot be emptied either.
-    val clearable = enabled && value.isNotEmpty()
+    val clearable = enabled && !readOnly && value.isNotEmpty()
     FieldFrame(
         label = label,
         value = value,
@@ -90,5 +93,6 @@ fun SearchField(
             },
         // The clear control sits as far from the end of the pill as from its top and bottom.
         endPadding = if (clearable) (sizes.controlMd - sizes.controlSm) / 2 else Space.s3,
+        readOnly = readOnly,
     )
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sliderArrowValue, sliderPageSize } from "./slider.ts";
+import { createSliderEnd, sliderArrowValue, sliderPageSize } from "./slider.ts";
 
 test("a page is a tenth of the range in whole steps", () => {
   assert.equal(sliderPageSize({ min: 0, max: 100, step: 1 }), 10);
@@ -23,4 +23,21 @@ test("Up and Down move a step, or a page with Shift, within the range", () => {
     100,
   );
   assert.equal(sliderArrowValue({ key: "ArrowRight", shiftKey: false }, options), undefined);
+});
+
+test("the end of a change is told once, with its last value, and not without one", () => {
+  const told: number[] = [];
+  const tell = (value: number) => told.push(value);
+  const end = createSliderEnd<number>();
+  end.end(tell);
+  end.change(1);
+  end.change(2);
+  end.end(tell);
+  end.end(tell);
+  assert.deepEqual(told, [2]);
+  // One nobody hears of is over all the same.
+  end.change(3);
+  end.end(undefined);
+  end.end(tell);
+  assert.deepEqual(told, [2]);
 });

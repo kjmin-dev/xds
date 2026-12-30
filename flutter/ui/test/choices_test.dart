@@ -36,6 +36,12 @@ const _places = [
   SelectOption(value: 'busan', label: 'Busan', group: 'Asia'),
 ];
 
+const _topics = [
+  SelectOption(value: 'bug', label: 'Bug'),
+  SelectOption(value: 'cafe', label: 'Café'),
+  SelectOption(value: 'bugle', label: 'Bugle'),
+];
+
 /// What a list shows from top to bottom, of [texts].
 List<String> _inOrder(WidgetTester tester, Iterable<String> texts) {
   final tops = {
@@ -489,6 +495,141 @@ void main() {
   ];
 
   for (final input in Input.values) {
+    // behavior: Combobox.createsOption
+    testWidgets('what is typed and names no option is made one by a press or '
+        'Enter (${input.name})', (tester) async {
+      final made = <String>[], chosen = <String>[];
+      await tester.pumpWidget(
+        _host(
+          Combobox<String>(
+            label: 'Label',
+            options: _topics,
+            value: 'cafe',
+            onChanged: chosen.add,
+            onCreate: made.add,
+          ),
+          input: input,
+        ),
+      );
+      Future<void> search(String text) async {
+        if (input == Input.touch) {
+          await _press(tester, find.byType(FieldBox).first, input);
+        }
+        await _type(tester, text);
+      }
+
+      await search('bug');
+      expect(find.text('Bugle'), findsOneWidget);
+      expect(find.textContaining('Create'), findsNothing);
+      await _type(tester, ' CAFE ');
+      expect(find.textContaining('Create'), findsNothing);
+      await _type(tester, ' bu ');
+      expect(_inOrder(tester, ['Create "bu"', 'Bugle', 'Bug']), [
+        'Bug',
+        'Bugle',
+        'Create "bu"',
+      ]);
+      await _press(tester, find.text('Create "bu"'), input);
+      expect(made, ['bu']);
+      // It chose nothing by itself, and the list went.
+      expect(chosen, isEmpty);
+      expect(find.text('Bugle'), findsNothing);
+      expect(find.text('Café'), findsOneWidget);
+
+      // With nothing else to choose, Enter creates it. Otherwise it is the last to reach.
+      await search('Chore');
+      expect(find.text('Create "Chore"'), findsOneWidget);
+      await _enter(tester);
+      expect(made, ['bu', 'Chore']);
+      if (input == Input.touch) return;
+      await search('bu');
+      await _enter(tester);
+      expect(chosen, ['bug']);
+      await search('bu');
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _enter(tester);
+      expect(made, ['bu', 'Chore', 'bu']);
+      expect(chosen, ['bug']);
+    });
+
+    testWidgets('a combobox of several stays open on every option once one is '
+        'made (${input.name})', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var options = _topics, values = {'bug'};
+      final told = <String>[];
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (_, setState) => Combobox<String>.multiple(
+              label: 'Labels',
+              options: options,
+              values: values,
+              onValuesChanged: (next) => setState(() => values = next),
+              onQueryChanged: told.add,
+              onCreate: (name) => setState(() {
+                options = [...options, SelectOption(value: name, label: name)];
+                values = {...values, name};
+              }),
+            ),
+          ),
+          input: input,
+        ),
+      );
+      if (input == Input.touch) {
+        await _press(tester, find.byType(FieldBox).first, input);
+      }
+      await _type(tester, 'Go ');
+      // No box to check, as the options have.
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Create "Go"')),
+        isSemantics(hasCheckedState: false, hasTapAction: true),
+      );
+      await _press(tester, find.text('Create "Go"'), input);
+      expect(values, {'bug', 'Go'});
+      expect(told, ['Go ', '']);
+      expect(
+        tester
+            .widget<w.EditableText>(find.byType(w.EditableText).last)
+            .controller
+            .text,
+        '',
+      );
+      expect(_inOrder(tester, ['Go', 'Bugle', 'Café', 'Bug']), [
+        'Bug',
+        'Café',
+        'Bugle',
+        'Go',
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('an app that searches offers to create once its options are '
+        'there (${input.name})', (tester) async {
+      Future<void> show({required bool loading}) => tester.pumpWidget(
+        _host(
+          Combobox<String>(
+            label: 'Owner',
+            options: people.sublist(0, 2),
+            onChanged: (_) {},
+            filter: false,
+            loading: loading,
+            onCreate: (_) {},
+          ),
+          input: input,
+        ),
+      );
+      await show(loading: true);
+      if (input == Input.touch) {
+        await _press(tester, find.byType(FieldBox), input);
+      }
+      await _type(tester, 'Grace');
+      expect(find.text('Ada Lovelace'), findsOneWidget);
+      expect(find.textContaining('Create'), findsNothing);
+      await show(loading: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Create "Grace"'), findsOneWidget);
+    });
+
     // behavior: Combobox.leavesTheSearchToTheApp
     testWidgets('a combobox whose app searches lists its answer, says that it '
         'waits, and keeps the choice (${input.name})', (tester) async {

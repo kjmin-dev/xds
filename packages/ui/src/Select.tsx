@@ -2,7 +2,7 @@ import { space } from "@acme/tokens";
 import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   classes,
-  createRowScroller,
+  createOptionScroller,
   focusClearedField,
   hiddenSelectOptions,
   isControlled,
@@ -11,9 +11,11 @@ import {
   keepSubmittedAfterReset,
   listedOptions,
   optionGroupId,
+  optionGroupProps,
+  optionLines,
   optionSections,
   orderedValues,
-  pageRowValue,
+  pageLineValue,
   readCssPx,
   rootAttributes,
   type SelectBaseProps,
@@ -22,6 +24,7 @@ import {
   sameRowProps,
   selectOptionIds,
   underlayLayerStyle,
+  revealOptionLine,
   revealRow,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -130,14 +133,15 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       }),
     [options],
   );
-  const [scroller] = useState(createRowScroller);
+  const [scroller] = useState(createOptionScroller);
   const virtual = isVirtual(options);
+  const lines = useMemo(() => optionLines(options), [options]);
   const service = useMachine(select.machine, {
     id,
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual ? (details) => revealOptionLine(scroller, lines, details) : revealRow,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details) => {
       if (multiple) {
@@ -192,7 +196,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         event,
         surface.current,
         virtual
-          ? (direction) => pageRowValue(scroller, collection.items, api.highlightedValue, direction)
+          ? (direction) => pageLineValue(scroller, lines, api.highlightedValue, direction)
           : ".acme-select__item:not([data-disabled])",
         (row) => api.setHighlightedValue(row),
       );
@@ -204,10 +208,10 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   const rows = useVirtualRows(
     scroller,
     virtual,
-    collection.items,
+    lines,
     present,
     () => surface.current,
-    ".acme-select__item",
+    ".acme-select__group-label, .acme-select__item",
   );
   const positionerProps = api.getPositionerProps();
   const hiddenOptions = hiddenSelectOptions(
@@ -306,18 +310,24 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           <div {...positionerProps} ref={positioner} className="acme-select__positioner">
             {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
             <div {...content} ref={surface} hidden={false} className="acme-select__content">
-              <div {...api.getListProps()} style={rows.style} className="acme-select__list">
-                {optionSections(rows.items, rows.start, virtual).map((section) => (
+              <div
+                {...api.getListProps()}
+                data-virtual={virtual ? "" : undefined}
+                style={rows.style}
+                className="acme-select__list"
+              >
+                {optionSections(rows.items).map((section) => (
                   <div
                     key={section.key}
-                    role={section.label === undefined ? "presentation" : "group"}
-                    aria-labelledby={
-                      section.label === undefined ? undefined : optionGroupId(id, section)
-                    }
+                    {...optionGroupProps(id, section)}
                     className="acme-select__group"
                   >
-                    {section.label !== undefined && (
-                      <div id={optionGroupId(id, section)} className="acme-select__group-label">
+                    {section.named !== undefined && (
+                      <div
+                        id={optionGroupId(id, section.named)}
+                        data-row="heading"
+                        className="acme-select__group-label"
+                      >
                         {section.label}
                       </div>
                     )}
@@ -332,8 +342,8 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                           itemProps={api.getItemProps({ item: option })}
                           textProps={api.getItemTextProps({ item: option })}
                           selected={api.getItemState({ item: option }).selected}
-                          position={rows.count === undefined ? undefined : index + 1}
-                          count={rows.count}
+                          position={virtual ? index + 1 : undefined}
+                          count={virtual ? options.length : undefined}
                         />
                       );
                     })}

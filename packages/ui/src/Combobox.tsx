@@ -3,6 +3,7 @@ import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
+  asksToCreate,
   classes,
   comboboxKnownOptions,
   comboboxOptions,
@@ -10,13 +11,16 @@ import {
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
   createQueryTeller,
-  createRowScroller,
+  createOptionScroller,
   focusClearedField,
+  isCreateOption,
   isControlled,
   isVirtual,
   keepChosenLabel,
   onFormReset,
   optionGroupId,
+  optionGroupProps,
+  optionLines,
   optionSections,
   readCssPx,
   rootAttributes,
@@ -25,7 +29,9 @@ import {
   selectOptionIds,
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
+  revealOptionLine,
   revealRow,
+  withCreateOption,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -56,6 +62,12 @@ export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Val
     onClear?: () => void;
     /** Called with what is in the field each time the person types, and with "" as the list closes. */
     onQueryChange?: (query: string) => void;
+    /**
+     * Called with what was typed when the person chooses to create an option of it. With it, a
+     * row after the matches offers that while no option has that name. The app adds the option
+     * and chooses it.
+     */
+    onCreate?: (name: string) => void;
   };
 
 /**
@@ -87,6 +99,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     filter = true,
     loading = false,
     onQueryChange,
+    onCreate,
     className,
     style,
   } = props;
@@ -132,11 +145,22 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   // field without narrowing it, so the list opens on every option again.
   const [query, setOwnQuery] = useState("");
   const [tellQuery] = useState(createQueryTeller);
+  // What was typed last, which stays as the list closes: that comes before the machine says what
+  // was chosen.
+  const typedRef = useRef("");
   const setQuery = (next: string) => {
     setOwnQuery(next);
     tellQuery(next, onQueryChange);
   };
-  const shown = useMemo(() => comboboxOptions(options, query, filter), [options, query, filter]);
+  const listed = useMemo(() => comboboxOptions(options, query, filter), [options, query, filter]);
+  // Not while the options are on their way: the one that is typed may be among them.
+  const creates = onCreate !== undefined && !loading;
+  const shown = useMemo(
+    () =>
+      creates ? withCreateOption(listed, filter ? [] : all, query, labels.createOption) : listed,
+    [creates, listed, filter, all, query, labels.createOption],
+  );
+  const lines = useMemo(() => optionLines(shown), [shown]);
   const collection = useMemo(
     () =>
       combobox.collection<SelectOption<Value>>({
@@ -151,7 +175,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const invalid = error !== undefined;
-  const [scroller] = useState(createRowScroller);
+  const [scroller] = useState(createOptionScroller);
   // By all the options, not the ones that match: the list is drawn one way however far what
   // the person typed has narrowed it.
   const virtual = isVirtual(options);
@@ -160,11 +184,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual ? (details) => revealOptionLine(scroller, lines, details) : revealRow,
     multiple,
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details) => {
+      if (asksToCreate(details.value)) {
+        create();
+        return;
+      }
       for (const item of details.items) known.set(item.value, item);
       if (multiple) {
         const chosen = details.value as Value[];
@@ -178,7 +206,9 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       if (next !== undefined) setValue(next as Value);
     },
     onInputValueChange: (details) => {
-      if (details.reason === "input-change") setQuery(details.inputValue);
+      if (details.reason !== "input-change") return;
+      typedRef.current = details.inputValue;
+      setQuery(details.inputValue);
     },
     onOpenChange: (details) => {
       if (!details.open) setQuery("");
@@ -202,10 +232,10 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   const rows = useVirtualRows(
     scroller,
     virtual,
-    shown,
+    lines,
     api.open,
     () => contentRef.current,
-    `.${PARTS.item}`,
+    `.${PARTS.groupLabel}, .${PARTS.item}`,
   );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
@@ -213,6 +243,16 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   useLayoutEffect(() => {
     if (!filter) keepChosenLabel(api, chosenLabel);
   }, [api, chosenLabel, filter]);
+  // It chooses nothing: the app does, once it has the option. The machine puts the row's own words
+  // in the field after this, so what the field has then is put back a moment later.
+  const create = () => {
+    onCreate?.(typedRef.current.trim());
+    setQuery("");
+    queueMicrotask(() => {
+      const label = resetLatestRef.current.chosenLabel;
+      combobox.connect(service, normalizeProps).setInputValue(label, "script");
+    });
+  };
   const resetLatestRef = useRef({
     controlled: multiple ? multiControlled : singleControlled,
     multiple,
@@ -372,21 +412,19 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               aria-multiselectable={multiple || undefined}
               aria-busy={loading || undefined}
               hidden={shown.length === 0}
+              data-virtual={virtual ? "" : undefined}
               style={rows.style}
               className={PARTS.list}
             >
               {api.open &&
-                optionSections(rows.items, rows.start, virtual).map((section) => (
-                  <div
-                    key={section.key}
-                    role={section.label === undefined ? "presentation" : "group"}
-                    aria-labelledby={
-                      section.label === undefined ? undefined : optionGroupId(id, section)
-                    }
-                    className={PARTS.group}
-                  >
-                    {section.label !== undefined && (
-                      <div id={optionGroupId(id, section)} className={PARTS.groupLabel}>
+                optionSections(rows.items, isCreateOption).map((section) => (
+                  <div key={section.key} {...optionGroupProps(id, section)} className={PARTS.group}>
+                    {section.named !== undefined && (
+                      <div
+                        id={optionGroupId(id, section.named)}
+                        data-row="heading"
+                        className={PARTS.groupLabel}
+                      >
                         {section.label}
                       </div>
                     )}
@@ -401,8 +439,8 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                           itemProps={api.getItemProps({ item: option })}
                           textProps={api.getItemTextProps({ item: option })}
                           selected={api.getItemState({ item: option }).selected}
-                          position={rows.count === undefined ? undefined : index + 1}
-                          count={rows.count}
+                          position={virtual ? index + 1 : undefined}
+                          count={virtual ? shown.length : undefined}
                         />
                       );
                     })}

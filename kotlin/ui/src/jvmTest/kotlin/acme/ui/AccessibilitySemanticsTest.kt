@@ -114,6 +114,7 @@ class AccessibilitySemanticsTest {
         onAllNodesWithText("Rename").assertCountEquals(0)
     }
 
+    // behavior: Checkbox.showsMixed
     @Test
     fun buttonsAndSelectionControlsExposeRolesNamesAndStates() = runComposeUiTest {
         var checked by mutableStateOf(false)

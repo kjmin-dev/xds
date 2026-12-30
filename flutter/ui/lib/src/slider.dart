@@ -74,6 +74,7 @@ class Slider extends w.StatefulWidget {
     required this.label,
     required double this.value,
     required w.ValueChanged<double> this.onChanged,
+    this.onChangeEnd,
     this.min = 0,
     this.max = 100,
     this.step = 1,
@@ -81,6 +82,7 @@ class Slider extends w.StatefulWidget {
     this.showValue = false,
   }) : values = null,
        onValuesChanged = null,
+       onValuesChangeEnd = null,
        assert(max >= min),
        assert(step > 0);
 
@@ -90,6 +92,7 @@ class Slider extends w.StatefulWidget {
     required this.label,
     required SliderRange this.values,
     required w.ValueChanged<SliderRange> this.onValuesChanged,
+    this.onValuesChangeEnd,
     this.min = 0,
     this.max = 100,
     this.step = 1,
@@ -97,6 +100,7 @@ class Slider extends w.StatefulWidget {
     this.showValue = false,
   }) : value = null,
        onChanged = null,
+       onChangeEnd = null,
        assert(max >= min),
        assert(step > 0);
 
@@ -108,6 +112,13 @@ class Slider extends w.StatefulWidget {
   final w.ValueChanged<double>? onChanged;
   final w.ValueChanged<SliderRange>? onValuesChanged;
 
+  /// Called with the value once the person is done with a change: as a press or a drag ends, and
+  /// after a key or a step of a screen reader, where that changed it.
+  final w.ValueChanged<double>? onChangeEnd;
+
+  /// The same as [onChangeEnd], for the bounds of a [Slider.range].
+  final w.ValueChanged<SliderRange>? onValuesChangeEnd;
+
   @override
   w.State<Slider> createState() => _SliderState();
 }
@@ -118,10 +129,29 @@ class _SliderState extends w.State<Slider> {
   bool _focusedEnd = false;
   int? _activeThumb;
 
+  /// What the change that is still going on told the app last. Its end tells the same: the app may
+  /// not have given it back by then.
+  double? _changedTo;
+  SliderRange? _changedBoundsTo;
+
+  void _end() {
+    final value = _changedTo, bounds = _changedBoundsTo;
+    _changedTo = null;
+    _changedBoundsTo = null;
+    if (value != null) widget.onChangeEnd?.call(value);
+    if (bounds != null) widget.onValuesChangeEnd?.call(bounds);
+  }
+
   @override
   void didUpdateWidget(Slider old) {
     super.didUpdateWidget(old);
-    if (widget.disabled && !old.disabled) _activeThumb = null;
+    if (widget.disabled && !old.disabled) {
+      _activeThumb = null;
+      // The drag under way moves nothing any more. The app can hear of it once this frame is built.
+      w.WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _end();
+      });
+    }
   }
 
   @override
@@ -146,8 +176,14 @@ class _SliderState extends w.State<Slider> {
     void set(double raw) {
       final next = snapSlider(raw, widget.min, widget.max, widget.step);
       if (!widget.disabled && (!rawCurrent.isFinite || next != current)) {
+        _changedTo = next;
         widget.onChanged?.call(next);
       }
+    }
+
+    void step(double raw) {
+      set(raw);
+      _end();
     }
 
     final inc = snapSlider(
@@ -169,8 +205,8 @@ class _SliderState extends w.State<Slider> {
       enabled: !widget.disabled,
       increasedValue: inc.toStringAsFixed(precision),
       decreasedValue: dec.toStringAsFixed(precision),
-      onIncrease: widget.disabled || inc == current ? null : () => set(inc),
-      onDecrease: widget.disabled || dec == current ? null : () => set(dec),
+      onIncrease: widget.disabled || inc == current ? null : () => step(inc),
+      onDecrease: widget.disabled || dec == current ? null : () => step(dec),
       child: w.ExcludeSemantics(
         child: w.Column(
           mainAxisSize: w.MainAxisSize.min,
@@ -195,15 +231,16 @@ class _SliderState extends w.State<Slider> {
             w.CallbackShortcuts(
               bindings: {
                 w.SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                    set(rtl ? dec : inc),
+                    step(rtl ? dec : inc),
                 w.SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                    set(rtl ? inc : dec),
-                w.SingleActivator(LogicalKeyboardKey.arrowUp): () => set(inc),
-                w.SingleActivator(LogicalKeyboardKey.arrowDown): () => set(dec),
+                    step(rtl ? inc : dec),
+                w.SingleActivator(LogicalKeyboardKey.arrowUp): () => step(inc),
+                w.SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                    step(dec),
                 w.SingleActivator(LogicalKeyboardKey.home): () =>
-                    set(widget.min),
+                    step(widget.min),
                 w.SingleActivator(LogicalKeyboardKey.end): () =>
-                    set(widget.max),
+                    step(widget.max),
               },
               child: w.FocusableActionDetector(
                 enabled: !widget.disabled,
@@ -228,13 +265,20 @@ class _SliderState extends w.State<Slider> {
                       behavior: w.HitTestBehavior.opaque,
                       onTapUp: widget.disabled
                           ? null
-                          : (d) => move(d.localPosition.dx),
+                          : (d) {
+                              move(d.localPosition.dx);
+                              _end();
+                            },
                       onHorizontalDragStart: widget.disabled
                           ? null
                           : (d) => move(d.localPosition.dx),
                       onHorizontalDragUpdate: widget.disabled
                           ? null
                           : (d) => move(d.localPosition.dx),
+                      onHorizontalDragEnd: widget.disabled
+                          ? null
+                          : (_) => _end(),
+                      onHorizontalDragCancel: widget.disabled ? null : _end,
                       child: w.SizedBox(
                         height: s.targetMin,
                         child: w.Stack(
@@ -325,7 +369,8 @@ class _SliderState extends w.State<Slider> {
       final snapped = snapSlider(raw, widget.min, widget.max, widget.step);
       final next = math.min(snapped, end);
       if (!rawStart.isFinite || !rawEnd.isFinite || next != start) {
-        widget.onValuesChanged?.call(SliderRange(next, end));
+        final bounds = _changedBoundsTo = SliderRange(next, end);
+        widget.onValuesChanged?.call(bounds);
       }
     }
 
@@ -334,7 +379,8 @@ class _SliderState extends w.State<Slider> {
       final snapped = snapSlider(raw, widget.min, widget.max, widget.step);
       final next = math.max(snapped, start);
       if (!rawStart.isFinite || !rawEnd.isFinite || next != end) {
-        widget.onValuesChanged?.call(SliderRange(start, next));
+        final bounds = _changedBoundsTo = SliderRange(start, next);
+        widget.onValuesChanged?.call(bounds);
       }
     }
 
@@ -371,7 +417,7 @@ class _SliderState extends w.State<Slider> {
       required double endValue,
       required bool isFocused,
       required w.ValueChanged<bool> onFocusChanged,
-      required void Function(double) set,
+      required void Function(double) step,
     }) => w.PositionedDirectional(
       start: travel * fraction,
       top: 0,
@@ -383,18 +429,18 @@ class _SliderState extends w.State<Slider> {
         enabled: !widget.disabled,
         increasedValue: inc.toStringAsFixed(precision),
         decreasedValue: dec.toStringAsFixed(precision),
-        onIncrease: widget.disabled || inc == current ? null : () => set(inc),
-        onDecrease: widget.disabled || dec == current ? null : () => set(dec),
+        onIncrease: widget.disabled || inc == current ? null : () => step(inc),
+        onDecrease: widget.disabled || dec == current ? null : () => step(dec),
         child: w.CallbackShortcuts(
           bindings: {
             w.SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                set(rtl ? dec : inc),
+                step(rtl ? dec : inc),
             w.SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                set(rtl ? inc : dec),
-            w.SingleActivator(LogicalKeyboardKey.arrowUp): () => set(inc),
-            w.SingleActivator(LogicalKeyboardKey.arrowDown): () => set(dec),
-            w.SingleActivator(LogicalKeyboardKey.home): () => set(homeValue),
-            w.SingleActivator(LogicalKeyboardKey.end): () => set(endValue),
+                step(rtl ? inc : dec),
+            w.SingleActivator(LogicalKeyboardKey.arrowUp): () => step(inc),
+            w.SingleActivator(LogicalKeyboardKey.arrowDown): () => step(dec),
+            w.SingleActivator(LogicalKeyboardKey.home): () => step(homeValue),
+            w.SingleActivator(LogicalKeyboardKey.end): () => step(endValue),
           },
           child: w.FocusableActionDetector(
             enabled: !widget.disabled,
@@ -487,6 +533,7 @@ class _SliderState extends w.State<Slider> {
                       if (pickThumb(raw, allowDefer: false)
                           case final target?) {
                         moveThumb(target, d.localPosition.dx);
+                        _end();
                       }
                     },
               onHorizontalDragStart: widget.disabled
@@ -512,10 +559,16 @@ class _SliderState extends w.State<Slider> {
                     },
               onHorizontalDragEnd: widget.disabled
                   ? null
-                  : (_) => _activeThumb = null,
+                  : (_) {
+                      _activeThumb = null;
+                      _end();
+                    },
               onHorizontalDragCancel: widget.disabled
                   ? null
-                  : () => _activeThumb = null,
+                  : () {
+                      _activeThumb = null;
+                      _end();
+                    },
               child: w.SizedBox(
                 height: s.targetMin,
                 child: w.Stack(
@@ -560,7 +613,10 @@ class _SliderState extends w.State<Slider> {
                       endValue: end,
                       isFocused: _focusedStart,
                       onFocusChanged: (f) => setState(() => _focusedStart = f),
-                      set: setStart,
+                      step: (raw) {
+                        setStart(raw);
+                        _end();
+                      },
                     ),
                     thumb(
                       travel: travel,
@@ -574,7 +630,10 @@ class _SliderState extends w.State<Slider> {
                       endValue: widget.max,
                       isFocused: _focusedEnd,
                       onFocusChanged: (f) => setState(() => _focusedEnd = f),
-                      set: setEnd,
+                      step: (raw) {
+                        setEnd(raw);
+                        _end();
+                      },
                     ),
                   ],
                 ),

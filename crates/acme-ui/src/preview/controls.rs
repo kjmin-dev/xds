@@ -109,6 +109,8 @@ pub(super) struct State {
     reminder_days: Vec<SharedString>,
     city: SharedString,
     tags: Vec<SharedString>,
+    /// The tags there are, to which the person may add.
+    known_tags: Vec<(SharedString, SharedString)>,
     due_date: NaiveDate,
     start_date: Option<NaiveDate>,
     stay: DateRange,
@@ -129,6 +131,9 @@ impl Default for State {
             reminder_days: vec!["mon".into(), "thu".into()],
             city: "lisbon".into(),
             tags: vec!["design".into(), "a11y".into()],
+            known_tags: TAGS
+                .map(|(value, label)| (value.into(), label.into()))
+                .into(),
             due_date: day(2026, 3, 10),
             start_date: None,
             stay: DateRange::new(day(2026, 3, 10), day(2026, 3, 14)),
@@ -234,14 +239,23 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                         Combobox::multiple(
                             "tags",
                             "Tags",
-                            TAGS.map(|(value, label)| SelectOption::new(value, label)),
+                            state.known_tags.iter().map(|(value, label)| {
+                                SelectOption::new(value.clone(), label.clone())
+                            }),
                         )
                         .placeholder("Add tags")
-                        .description("Choose several tags; Backspace removes the last.")
+                        .description(
+                            "Choose several tags, or type a new one. Backspace removes the last.",
+                        )
                         .values(state.tags.clone())
-                        .on_values_change(cx.listener(
-                            |this, values: &[SharedString], _, cx| {
-                                this.controls.tags = values.to_vec();
+                        .on_values_change(cx.listener(|this, values: &[SharedString], _, cx| {
+                            this.controls.tags = values.to_vec();
+                            cx.notify();
+                        }))
+                        .on_create(cx.listener(
+                            |this, name: &SharedString, _, cx| {
+                                this.controls.known_tags.push((name.clone(), name.clone()));
+                                this.controls.tags.push(name.clone());
                                 cx.notify();
                             },
                         )),

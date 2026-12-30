@@ -1,0 +1,1 @@
+- **A2UI** — A Slider tells the agent once the person is done with it (`onChangeEnd`, `onValuesChangeEnd`), and a Combobox can offer to create an option of what was typed (`onCreate`, with the name at the path of `newOption`). The catalogs only gain these props.

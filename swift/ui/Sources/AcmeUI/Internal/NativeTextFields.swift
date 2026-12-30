@@ -33,6 +33,7 @@ struct NativeSingleLineField: UIViewRepresentable {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.setContentHuggingPriority(.defaultHigh, for: .vertical)
         applyConfiguration(to: field)
+        keepKeyboardAway(from: field)
         if autoFocus && !disabled && !readOnly {
             DispatchQueue.main.async {
                 field.becomeFirstResponder()
@@ -47,6 +48,16 @@ struct NativeSingleLineField: UIViewRepresentable {
             uiView.text = text
         }
         applyConfiguration(to: uiView)
+        keepKeyboardAway(from: uiView)
+    }
+
+    /// A read-only field takes the focus, to select and copy its text, and has nothing to type. A
+    /// text field that is not enabled takes neither, and it has no other switch: its keyboard is an
+    /// empty view instead.
+    private func keepKeyboardAway(from field: UITextField) {
+        guard readOnly != (field.inputView != nil) else { return }
+        field.inputView = readOnly ? UIView() : nil
+        field.reloadInputViews()
     }
 
     private func applyConfiguration(to field: UITextField) {

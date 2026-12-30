@@ -90,6 +90,9 @@ pub struct ComboboxProps {
     pub loading: Prop<Option<bool>>,
     /// More than one can be chosen: `values` holds them, not `value`.
     pub multiple: Prop<Option<bool>>,
+    /// While no option has the name that is typed, a row after those that match offers to create
+    /// one, and `onCreate` reports it.
+    pub creatable: Prop<Option<bool>>,
 }
 
 /// The events of a [`Combobox`].
@@ -103,6 +106,9 @@ pub enum ComboboxEvent {
     Clear,
     /// What is typed changed: the text, or an empty one once the list closes.
     QueryChange(SharedString),
+    /// The user chose to create an option of what is typed: its name, for the app to add to
+    /// `options` and to choose.
+    Create(SharedString),
 }
 
 /// A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.
@@ -110,19 +116,27 @@ pub enum ComboboxEvent {
 pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElement {
     let held_value = controlled(props.value);
     let held_values = controlled(props.values);
+    let multiple = computed(move || {
+        let given = props.multiple.get();
+        given.unwrap_or_else(|| props.values.with(Option::is_some))
+    });
     dynamic(move || {
-        // An answer to a search changes the one field: made again, it would lose what is typed.
+        let multiple = multiple.get();
+        // An answer to a search and a choice the app makes, as of an option it has just created,
+        // change the one field: made again, it would close and lose what is typed.
         let mut it = c::Combobox::new([])
             .options(props.options)
+            .multiple(multiple)
+            .chosen(move || {
+                if multiple {
+                    held_values.get().unwrap_or_default()
+                } else {
+                    held_value.get().into_iter().collect::<Vec<_>>()
+                }
+            })
             .loading(move || props.loading.get() == Some(true));
         if let Some(value) = props.label.get() {
             it = it.label(value);
-        }
-        if let Some(value) = held_value.get() {
-            it = it.value(value);
-        }
-        if let Some(value) = held_values.get() {
-            it = it.values(value);
         }
         if let Some(value) = props.placeholder.get() {
             it = it.placeholder(value);
@@ -145,8 +159,8 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         if let Some(value) = props.filter.get() {
             it = it.filter(value);
         }
-        if let Some(value) = props.multiple.get() {
-            it = it.multiple(value);
+        if props.creatable.get() == Some(true) {
+            it = it.on_create(move |name| cx.emit(ComboboxEvent::Create(name)));
         }
         it = it.on_change(move |value| {
             held_value.said(Some(value.clone()));
@@ -159,7 +173,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         it = it.on_query_change(move |value| cx.emit(ComboboxEvent::QueryChange(value)));
         it = it.on_clear(move || {
             // The values are reported as they go.
-            if props.multiple.get_untracked() != Some(true) {
+            if !multiple {
                 held_value.said(None);
             }
             cx.emit(ComboboxEvent::Clear);

@@ -2883,7 +2883,7 @@
           "symbol": "Checkbox"
         },
         "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
+          "source": "crates/acme-ui/src/checkbox.rs",
           "symbol": "checkbox"
         },
         "rust-nsh": {
@@ -2911,6 +2911,11 @@
           "symbol": "AcmeCheckbox"
         }
       },
+      "behaviors": {
+        "showsMixed": {
+          "note": "With `indeterminate` it has a dash in place of the check and is reported as mixed, whatever `checked` is. A press reports the opposite of `checked` as ever, and the app clears `indeterminate`."
+        }
+      },
       "differences": [
         {
           "clients": [
@@ -2925,23 +2930,6 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
-        },
-        {
-          "option": "indeterminate",
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte",
-            "mobile-react-native",
-            "kotlin-compose",
-            "dart-flutter",
-            "ios-swiftui",
-            "rust-nsh",
-            "ts-nsh"
-          ],
-          "kind": "only",
-          "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
         },
         {
           "option": "defaultChecked",
@@ -2973,7 +2961,8 @@
             "web-vue",
             "web-svelte",
             "mobile-react-native",
-            "dart-flutter"
+            "dart-flutter",
+            "desktop-gpui"
           ],
           "kind": "only",
           "note": "Accessible name (`aria-label` on the web) when the checkbox is rendered without a visible `label`."
@@ -3885,6 +3874,12 @@
           },
           "loading": {
             "type": "boolean"
+          },
+          "creatable": {
+            "type": "boolean"
+          },
+          "chosen": {
+            "type": "string[]"
           }
         },
         "events": {
@@ -3899,6 +3894,9 @@
           },
           "onQueryChange": {
             "type": "(query: string) => void"
+          },
+          "onCreate": {
+            "type": "(name: string) => void"
           }
         },
         "types": {
@@ -3928,7 +3926,7 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.",
+      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status. With `onCreate`, the row that creates an option is the last of the list and says so by its name.",
       "tokens": [
         "color.field",
         "color.menu",
@@ -4085,22 +4083,28 @@
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
         },
         {
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "adapts",
-          "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
-        },
-        {
           "option": "clearable",
           "clients": [
             "ios-swiftui"
           ],
           "kind": "adapts",
           "note": "The control empties the binding, as every change of a SwiftUI control does, and then calls `onClear`."
+        },
+        {
+          "option": "creatable",
+          "clients": [
+            "ts-nsh"
+          ],
+          "kind": "only",
+          "note": "Offers to create an option, in TSX on NSH, where NSH tells a component whether the app listens to any of its events and not to which. On the other clients the row shows when `onCreate` is given."
+        },
+        {
+          "option": "chosen",
+          "clients": [
+            "rust-nsh"
+          ],
+          "kind": "only",
+          "note": "What is chosen, as a signal or a closure gives it. In Rust on NSH `value` and `values` are what is chosen at the start, and the field keeps the choice from there: with `chosen` it follows the app's, which an app needs to choose an option it has just created."
         }
       ],
       "a2ui": {
@@ -4164,11 +4168,21 @@
           "clearable": {
             "type": "boolean",
             "description": "Puts a control in the field that takes the choice away while there is one: `value` becomes an empty text, or `values` an empty list. Give it where the field may be left empty."
+          },
+          "newOption": {
+            "type": "string",
+            "description": "What the person typed when they asked for an option of it. The component shows nothing for it."
+          },
+          "onCreate": {
+            "type": "action",
+            "description": "Offers to create an option of what was typed, where no option has that name, and is sent when the person does. Answer it by adding the option to the list and choosing it.",
+            "carries": "newOption"
           }
         },
         "value": [
           "value",
-          "values"
+          "values",
+          "newOption"
         ],
         "checks": "error"
       },
@@ -4214,6 +4228,9 @@
             "kotlin-compose"
           ],
           "note": "The list scrolls with the option the keys are on, no further than it has to, and the first of a group brings the group's name with it. Only the rows in view are drawn, and assistive technology still hears how many there are."
+        },
+        "createsOption": {
+          "note": "With `onCreate`, what was typed and is the label of no option, as the search compares them, gets a row of its own after the matches, named by `createOption` from Labels. It is an option for the keys and for assistive technology, and is highlighted first only when nothing else matches. Choosing it calls `onCreate` with what was typed, without the spaces around it, and chooses nothing: the app adds the option and chooses it. The list then closes, or with `multiple` stays with the query emptied. There is no such row while `loading`."
         }
       }
     },
@@ -12005,21 +12022,12 @@
             "kotlin-compose"
           ],
           "note": "While an input method composes, Enter and Escape are its own: the query is neither submitted nor cleared. Once the composition is over they are the field's again."
+        },
+        "keepsReadOnlyText": {
+          "note": "With `readOnly` the query can be selected and copied, and not changed, and there is no control to empty it. The field takes the focus, no on-screen keyboard comes up for it, and assistive technology hears that it is read-only."
         }
       },
       "differences": [
-        {
-          "option": "readOnly",
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte",
-            "ios-swiftui"
-          ],
-          "kind": "only",
-          "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
-        },
         {
           "option": "value",
           "clients": [
@@ -12123,6 +12131,23 @@
           ],
           "kind": "only",
           "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "iOS has no way to say of a field that it is read-only, and React Native has none on Android either, so assistive technology hears such a field as any other."
+        },
+        {
+          "behavior": "keepsReadOnlyText",
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "On iOS NSH turns a read-only field of one line off, so it takes neither the focus nor a selection there. On the other systems it does."
         }
       ]
     },
@@ -12696,16 +12721,6 @@
           "note": "Without one of the app's own, the field shows `choose` from Labels until something is chosen. Elsewhere it is empty."
         },
         {
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "adapts",
-          "note": "A list of 500 options or more, which draws only the rows in view, keeps the options of a group together and writes no names over them."
-        },
-        {
           "option": "clearable",
           "clients": [
             "ios-swiftui"
@@ -13149,6 +13164,18 @@
           },
           "onValuesChange": {
             "type": "(values: [number, number]) => void"
+          },
+          "onChangeEnd": {
+            "type": "(value: number) => void",
+            "names": {
+              "kotlin-compose": "onValueChangeFinished"
+            }
+          },
+          "onValuesChangeEnd": {
+            "type": "(values: [number, number]) => void",
+            "names": {
+              "kotlin-compose": "onValuesChangeFinished"
+            }
           }
         }
       },
@@ -13292,6 +13319,15 @@
           ],
           "kind": "system",
           "note": "GPUI sliders expose AccessKit Increment and Decrement actions (matching gpui-base Slider) and omit direct SetValue."
+        },
+        {
+          "behavior": "reportsEnd",
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "adapts",
+          "note": "NSH takes a key that is held down as one change, as a drag is, so the end is told once, as the key comes up."
         }
       ],
       "a2ui": {
@@ -13319,6 +13355,16 @@
           "values": {
             "type": "numberRange",
             "description": "The lower and upper bounds of a range slider with `range`. Bind it to a path, which the slider writes."
+          },
+          "onChangeEnd": {
+            "type": "action",
+            "description": "Sent once the person is done with a change of a single-thumb slider: as a drag ends, or after a key.",
+            "carries": "value"
+          },
+          "onValuesChangeEnd": {
+            "type": "action",
+            "description": "The same for the bounds of a slider with `range`.",
+            "carries": "values"
           }
         },
         "value": [
@@ -13332,6 +13378,9 @@
             "web"
           ],
           "note": "It runs from the start of the direction around it, also in a part of the page with a direction of its own, and its arrow keys go the way they point."
+        },
+        "reportsEnd": {
+          "note": "`onChangeEnd`, or `onValuesChangeEnd` for the bounds of a range, is called once the person is done with a change: as a press or a drag ends, and after a key that moved the thumb. It comes after the last `onChange`, with the same value, and not where nothing changed."
         }
       }
     },
@@ -16648,20 +16697,6 @@
           "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
         },
         {
-          "option": "readOnly",
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte",
-            "ios-swiftui",
-            "rust-nsh",
-            "ts-nsh"
-          ],
-          "kind": "only",
-          "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
-        },
-        {
           "clients": [
             "desktop-gpui"
           ],
@@ -16889,6 +16924,23 @@
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input/Textarea omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "iOS has no way to say of a one-line field that it is read-only, and React Native has none on Android either, so assistive technology hears such a field as any other."
+        },
+        {
+          "behavior": "keepsReadOnlyText",
+          "clients": [
+            "rust-nsh",
+            "ts-nsh"
+          ],
+          "kind": "system",
+          "note": "On iOS NSH turns a read-only field of one line off, so it takes neither the focus nor a selection there. On the other systems it does."
         }
       ],
       "a2ui": {
@@ -16944,6 +16996,9 @@
             "kotlin-compose"
           ],
           "note": "The return key calls `onSubmit` of a one-line field also when the app names no action for the keyboard, which is then the system's \"done\". An action the app names stays."
+        },
+        "keepsReadOnlyText": {
+          "note": "With `readOnly` the text can be selected and copied, and not changed. The field takes the focus, no on-screen keyboard comes up for it, and assistive technology hears that it is read-only."
         }
       }
     },
@@ -19157,6 +19212,12 @@
         "CodeBlock",
         "CopyButton",
         "Message"
+      ]
+    },
+    "createOption": {
+      "default": "Create \"{name}\"",
+      "components": [
+        "Combobox"
       ]
     },
     "dateField": {

@@ -59,6 +59,8 @@ export type DesignState = {
   // Also the switch in the List section: the same setting.
   notifications: boolean;
   numberValue: number | null;
+  // Where the company has an office, to which the person may add.
+  offices: readonly { value: string; label: string }[];
   opened: string;
   page: string;
   paletteLast: string;

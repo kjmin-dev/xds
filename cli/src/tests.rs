@@ -3103,10 +3103,7 @@ fn scaffolded_contract_prunes_api_options_exclusive_to_other_clients() {
         .expect("TextField");
     let props = text_field["api"]["props"].as_object().expect("props");
     assert!(props.contains_key("secure"), "Compose keeps secure");
-    assert!(
-        !props.contains_key("readOnly"),
-        "Compose drops web readOnly"
-    );
+    assert!(props.contains_key("readOnly"), "Compose keeps readOnly");
     assert!(!props.contains_key("type"), "Compose drops web type");
     assert!(
         inspect::api_problems(text_field).is_empty(),

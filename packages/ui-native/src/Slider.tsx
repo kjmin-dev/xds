@@ -42,12 +42,19 @@ export type SliderProps = {
       range?: false;
       value: number;
       onChange: (value: number) => void;
+      /**
+       * Called with the value once the person is done with a change: as a press or a drag ends,
+       * and after a step of a screen reader.
+       */
+      onChangeEnd?: ((value: number) => void) | undefined;
     }
   | {
       /** Enables two-thumb range selection with lower and upper bounds that never cross. */
       range: true;
       values: readonly [number, number];
       onValuesChange: (values: [number, number]) => void;
+      /** The same as `onChangeEnd`, for the bounds. */
+      onValuesChangeEnd?: ((values: [number, number]) => void) | undefined;
     }
 );
 
@@ -85,6 +92,9 @@ export function Slider(props: SliderProps) {
   const width = useRef(0);
   const startX = useRef(0);
   const activeThumb = useRef<0 | 1 | null>(null);
+  // Whether this press has changed anything yet, and what it told the app last: the app may not
+  // have given that back when the press ends.
+  const changed = useRef<{ value: number; values: [number, number] } | null>(null);
 
   const moveSingleTo = (next: number) => {
     const cur = latest.current;
@@ -92,6 +102,7 @@ export function Slider(props: SliderProps) {
     if (next === cur.singleValue) return;
     // Moves come faster than renders; this keeps a move to the same step from calling twice.
     cur.singleValue = next;
+    changed.current = { value: next, values: cur.bounds };
     cur.props.onChange(next);
   };
 
@@ -101,7 +112,17 @@ export function Slider(props: SliderProps) {
     const next = moveRangeThumb(cur.bounds, thumbIndex, target, cur.rangeSpec);
     if (next[0] === cur.bounds[0] && next[1] === cur.bounds[1]) return;
     cur.bounds = next;
+    changed.current = { value: cur.singleValue, values: next };
     cur.props.onValuesChange(next);
+  };
+
+  const finish = () => {
+    const last = changed.current;
+    changed.current = null;
+    if (!last) return;
+    const given = latest.current.props;
+    if (given.range === true) given.onValuesChangeEnd?.(last.values);
+    else given.onChangeEnd?.(last.value);
   };
 
   const panHandlers = usePanHandlers(() => ({
@@ -154,9 +175,11 @@ export function Slider(props: SliderProps) {
     },
     onPanResponderRelease: () => {
       activeThumb.current = null;
+      finish();
     },
     onPanResponderTerminate: () => {
       activeThumb.current = null;
+      finish();
     },
   }));
 
@@ -165,6 +188,7 @@ export function Slider(props: SliderProps) {
     if (cur.disabled) return;
     const direction = event.nativeEvent.actionName === "increment" ? 1 : -1;
     moveSingleTo(snap(cur.singleValue + direction * cur.rangeSpec.step, cur.rangeSpec));
+    finish();
   };
 
   const adjustRange = (thumbIndex: 0 | 1, event: AccessibilityActionEvent) => {
@@ -172,6 +196,7 @@ export function Slider(props: SliderProps) {
     if (cur.disabled) return;
     const direction = event.nativeEvent.actionName === "increment" ? 1 : -1;
     moveRangeTo(thumbIndex, cur.bounds[thumbIndex] + direction * cur.rangeSpec.step);
+    finish();
   };
 
   const fill = disabled ? colors.sliderDisabledFill : colors.sliderFill;

@@ -22,6 +22,7 @@ class _ComboboxSpecimenState extends State<ComboboxSpecimen> {
 
   String city = 'lisbon';
   Set<String> hubs = {'lisbon', 'seoul'};
+  List<SelectOption<String>> places = _cities;
 
   @override
   Widget build(BuildContext context) => specimenColumn(context, [
@@ -36,10 +37,14 @@ class _ComboboxSpecimenState extends State<ComboboxSpecimen> {
     Combobox<String>.multiple(
       label: 'Hubs',
       placeholder: 'Add cities',
-      description: 'Select one or more hubs.',
-      options: _cities,
+      description: 'Select one or more hubs, or type a new one.',
+      options: places,
       values: hubs,
       onValuesChanged: (next) => setState(() => hubs = next),
+      onCreate: (name) => setState(() {
+        places = [...places, SelectOption(value: name, label: name)];
+        hubs = {...hubs, name};
+      }),
     ),
   ]);
 }

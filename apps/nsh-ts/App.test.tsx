@@ -132,6 +132,33 @@ test("a choice that is cleared goes from the app's state and from the field", as
   }
 });
 
+test("an option that is typed is made, chosen and leaves the field as it was", async () => {
+  const app = await preview(DESKTOP);
+  await app.type("label:Offices", "Oslo");
+  await app.press('text:Create "Oslo"');
+  expect(app.count("label:Remove Oslo")).toBe(1);
+  expect(app.count("label:Remove Seoul")).toBe(1);
+  // The list is still open, with nothing typed.
+  expect(app.count("role:option[Oslo]")).toBe(1);
+  expect(app.count("role:option[Berlin]")).toBe(1);
+  expect(app.value("label:Offices")).toBe("");
+});
+
+test("a slider says where a drag ended once it has", async () => {
+  const app = await open("./test/Parts.tsx", { ...DESKTOP, height: TALL });
+  await app.dragAndHold("role:adjustable[Volume]", { x: 200, y: 0 });
+  expect(app.shows("Volume 40, kept 40")).toBe(false);
+  expect(app.texts().some((text) => text.endsWith("kept 40"))).toBe(true);
+  await app.drop();
+  const [, moved, kept] =
+    app
+      .texts()
+      .join(" ")
+      .match(/Volume (\d+), kept (\d+)/) ?? [];
+  expect(kept).toBe(moved);
+  expect(kept).not.toBe("40");
+});
+
 test("a day and its time go together, with one control in the field of the day", async () => {
   for (const device of [DESKTOP, PHONE]) {
     const app = await preview(device);

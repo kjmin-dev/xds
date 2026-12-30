@@ -36,13 +36,16 @@
   import {
     classes,
     createItemPropsCache,
-    createRowScroller,
+    createOptionScroller,
     hiddenSelectOptions,
     isVirtual,
     keepListKeys,
     keepSubmittedAfterReset,
     orderedValues,
-    pageRowValue,
+    optionGroupProps,
+    optionLines,
+    pageLineValue,
+    revealOptionLine,
     readCssPx,
     rootAttributes,
     type SelectOption,
@@ -125,8 +128,9 @@
       isItemDisabled: (option) => option.disabled === true,
     }),
   );
-  const scroller = createRowScroller();
+  const scroller = createOptionScroller();
   const virtual = $derived(isVirtual(options));
+  const lines = $derived(optionLines(options));
   const hiddenOptions = $derived(
     hiddenSelectOptions(
       options,
@@ -140,7 +144,9 @@
     collection,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual
+      ? (details: select.ScrollToIndexDetails) => revealOptionLine(scroller, lines, details)
+      : revealRow,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -210,10 +216,10 @@
   const rows = createVirtualRows(
     scroller,
     () => virtual,
-    () => collection.items,
+    () => lines,
     present,
     () => surface,
-    ".acme-select__item",
+    ".acme-select__group-label, .acme-select__item",
   );
   const content = $derived.by(() => {
     const { onkeydown: _onKeyDown, ...rest } = api.getContentProps();
@@ -223,8 +229,7 @@
           event,
           surface,
           virtual
-            ? (direction) =>
-                pageRowValue(scroller, collection.items, api.highlightedValue, direction)
+            ? (direction) => pageLineValue(scroller, lines, api.highlightedValue, direction)
             : ".acme-select__item:not([data-disabled])",
           (value) => api.setHighlightedValue(value),
         );
@@ -315,20 +320,19 @@
         <div {...content} bind:this={surface} hidden={false} class="acme-select__content">
           <div
             {...api.getListProps()}
+            data-virtual={virtual ? "" : undefined}
             style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
             style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
             class="acme-select__list"
           >
-            {#each optionSections(rows.items, rows.start, virtual) as section (section.key)}
-              <div
-                role={section.label === undefined ? "presentation" : "group"}
-                aria-labelledby={section.label === undefined
-                  ? undefined
-                  : optionGroupId(id, section)}
-                class="acme-select__group"
-              >
-                {#if section.label !== undefined}
-                  <div id={optionGroupId(id, section)} class="acme-select__group-label">
+            {#each optionSections(rows.items) as section (section.key)}
+              <div {...optionGroupProps(id, section)} class="acme-select__group">
+                {#if section.named !== undefined}
+                  <div
+                    id={optionGroupId(id, section.named)}
+                    data-row="heading"
+                    class="acme-select__group-label"
+                  >
                     {section.label}
                   </div>
                 {/if}
@@ -339,8 +343,8 @@
                     {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
                     aria-labelledby={ids.label}
                     aria-describedby={option.description ? ids.description : undefined}
-                    aria-posinset={rows.count === undefined ? undefined : index + 1}
-                    aria-setsize={rows.count}
+                    aria-posinset={virtual ? index + 1 : undefined}
+                    aria-setsize={virtual ? options.length : undefined}
                     class="acme-select__item"
                   >
                     <span class="acme-select__item-words">

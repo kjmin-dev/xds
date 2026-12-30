@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
+import { READ_ONLY } from "./TextField.tsx";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type SearchFieldProps = {
@@ -21,6 +22,11 @@ export type SearchFieldProps = {
   label: string;
   placeholder?: string;
   disabled?: boolean;
+  /**
+   * The query can be selected and copied, and not changed. The field takes the focus, no on-screen
+   * keyboard comes up for it, and it has no clear button.
+   */
+  readOnly?: boolean;
   /** What a screen reader says for the button that empties the field: `clear` of `Labels`. */
   clearLabel?: string;
   /** Put on the component's root view, after its own style. */
@@ -49,6 +55,7 @@ export function SearchBox({
   label,
   placeholder,
   disabled = false,
+  readOnly = false,
   clearLabel: givenClearLabel,
   autoFocus = false,
   style,
@@ -66,7 +73,7 @@ export function SearchBox({
   const outline = focused ? border.width.thick : border.width.thin;
   const edge = space[3] - (outline - border.width.thin);
   const inner = control.controlMd - 2 * outline;
-  const clearable = value !== "" && !disabled;
+  const clearable = value !== "" && !disabled && !readOnly;
 
   return (
     <View
@@ -90,8 +97,9 @@ export function SearchBox({
         ref={input}
         aria-label={label}
         editable={!disabled}
+        {...(readOnly ? READ_ONLY : {})}
         value={value}
-        onChangeText={onChange}
+        {...(readOnly ? {} : { onChangeText: onChange })}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         {...(onSubmit ? { onSubmitEditing: onSubmit } : {})}

@@ -184,6 +184,7 @@ interface Own<N, At, AtCell> {
     onValuesChange?: (values: string[]) => void;
     onClear?: () => void;
     onQueryChange?: (query: string) => void;
+    onCreate?: (name: string) => void;
   };
   CommandPalette: CommandPaletteBaseProps & {
     onOpenChange?: (open: boolean) => void;
@@ -294,6 +295,8 @@ interface Own<N, At, AtCell> {
   Slider: SliderBaseProps & {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
+    onChangeEnd?: (value: number) => void;
+    onValuesChangeEnd?: (values: [number, number]) => void;
   };
   SortableList: SortableListBaseProps & { onReorder?: (ids: string[]) => void };
   Sources: SourcesBaseProps & { onSelect?: (id: string) => void };

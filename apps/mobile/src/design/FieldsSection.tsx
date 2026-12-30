@@ -43,6 +43,13 @@ export function FieldsSection() {
       />
       <TextField label="Organization" value="Acme Inc." onChange={() => {}} disabled />
       <TextField
+        label="Workspace ID"
+        description="Read-only, to select and copy."
+        value="ws-7f3a9"
+        onChange={() => {}}
+        readOnly
+      />
+      <TextField
         label="Search"
         placeholder="People and teams"
         value={query}

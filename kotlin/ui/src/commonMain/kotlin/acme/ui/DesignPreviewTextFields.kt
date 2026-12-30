@@ -25,6 +25,13 @@ internal fun TextFieldsSection() {
             error = "That code is wrong or has expired.",
         )
         TextField(label = "Organization", value = "Acme Inc.", onValueChange = {}, enabled = false)
+        TextField(
+            label = "Workspace ID",
+            value = "ws-7f3a9",
+            onValueChange = {},
+            description = "Read-only, to select and copy.",
+            readOnly = true,
+        )
 
         var query by remember { mutableStateOf("") }
         TextField(

@@ -39,7 +39,8 @@
     ],
     "Combobox": [
       "value",
-      "values"
+      "values",
+      "newOption"
     ],
     "CommandPalette": [
       "open",
@@ -140,6 +141,9 @@
     "BarList": {
       "onSelect": "chosenId"
     },
+    "Combobox": {
+      "onCreate": "newOption"
+    },
     "CommandPalette": {
       "onSelect": "chosenId"
     },
@@ -169,6 +173,10 @@
     },
     "SearchField": {
       "onSubmit": "value"
+    },
+    "Slider": {
+      "onChangeEnd": "value",
+      "onValuesChangeEnd": "values"
     },
     "SortableList": {
       "onReorder": "items"

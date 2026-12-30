@@ -244,6 +244,7 @@ export {
   pickerSwatches,
 } from "./color-picker.ts";
 export {
+  asksToCreate,
   COMBOBOX_PARTS,
   type ComboboxBaseProps,
   comboboxKnownOptions,
@@ -252,10 +253,13 @@ export {
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
   createQueryTeller,
+  isCreateOption,
   keepChosenLabel,
   matchOptions,
+  newOptionName,
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
+  withCreateOption,
 } from "./combobox.ts";
 export {
   COMMAND_PALETTE_PARTS,
@@ -680,13 +684,19 @@ export {
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
 export {
+  createOptionScroller,
   hiddenSelectOptions,
   keepSubmittedAfterReset,
   listedOptions,
   optionGroupId,
+  optionGroupProps,
+  type OptionLine,
+  optionLines,
   type OptionSection,
   optionSections,
   orderedValues,
+  pageLineValue,
+  revealOptionLine,
   type SelectBaseProps,
   type SelectOption,
   selectedLabels,
@@ -714,6 +724,7 @@ export {
   skeletonSize,
 } from "./skeleton.ts";
 export {
+  createSliderEnd,
   focusRangeThumbOnPress,
   focusThumbOnPress,
   normalizeSliderRange,
@@ -1017,6 +1028,7 @@ export {
   createRowScroller,
   isVirtual,
   isVirtualTable,
+  LIST_ROW_HEIGHTS,
   NO_ROWS,
   pageRowValue,
   type RowHeights,

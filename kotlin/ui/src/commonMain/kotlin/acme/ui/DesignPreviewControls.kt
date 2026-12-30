@@ -111,14 +111,19 @@ internal fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateR
             placeholder = "Search cities",
             description = "Type a few letters to find it.",
         )
+        var places by remember { mutableStateOf(Cities) }
         var destinations by remember { mutableStateOf(listOf("lisbon", "seoul")) }
         Combobox(
             label = "Destinations",
-            options = Cities,
+            options = places,
             values = destinations,
             onValuesChange = { destinations = it },
             placeholder = "Add destinations",
-            description = "Choose several cities; remove any tag to clear it.",
+            description = "Choose several cities, or type a new one. Remove a tag to take it away.",
+            onCreate = { name ->
+                places = places + SelectOption(name, name)
+                destinations = destinations + name
+            },
         )
         var room by remember { mutableStateOf<String?>("maple") }
         Select(

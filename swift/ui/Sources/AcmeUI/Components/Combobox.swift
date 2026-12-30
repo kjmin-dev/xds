@@ -5,6 +5,10 @@ import SwiftUI
 ///
 /// An app that searches by itself, such as on a server, turns `filter` off: the list then shows
 /// `options` as they are given, whatever is typed, and `onQueryChange` tells what is typed.
+///
+/// With `onCreate`, a row after the matches offers to create an option named as what is typed, while
+/// no option has that name. Choosing it calls `onCreate` with the name: the app adds the option and
+/// chooses it.
 public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private let label: String?
     private let options: [SelectOption<Value>]
@@ -21,6 +25,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private let loading: Bool
     private let onClear: (() -> Void)?
     private let onQueryChange: ((String) -> Void)?
+    private let onCreate: ((String) -> Void)?
 
     @State private var isOpen = false
     @State private var query = ""
@@ -43,7 +48,8 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         filter: Bool = true,
         loading: Bool = false,
         onClear: (() -> Void)? = nil,
-        onQueryChange: ((String) -> Void)? = nil
+        onQueryChange: ((String) -> Void)? = nil,
+        onCreate: ((String) -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -60,6 +66,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         self.loading = loading
         self.onClear = onClear
         self.onQueryChange = onQueryChange
+        self.onCreate = onCreate
     }
 
     public init(
@@ -75,7 +82,8 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         filter: Bool = true,
         loading: Bool = false,
         onClear: (() -> Void)? = nil,
-        onQueryChange: ((String) -> Void)? = nil
+        onQueryChange: ((String) -> Void)? = nil,
+        onCreate: ((String) -> Void)? = nil
     ) {
         self.label = label
         self.options = options
@@ -92,6 +100,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         self.loading = loading
         self.onClear = onClear
         self.onQueryChange = onQueryChange
+        self.onCreate = onCreate
     }
 
     /// Toggles `target` in `current` and orders the result in `options` order.
@@ -112,31 +121,40 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         }
     }
 
+    /// Text as the search compares it: without its case, its accents and the spaces around it.
+    nonisolated private static func folded(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    /// The name of the option that `query` can create: what was typed, without the spaces around
+    /// it, where neither one of `listed` nor of `chosen`, which may no longer be listed, has it.
+    nonisolated static func newName(
+        _ query: String,
+        listed: [SelectOption<Value>],
+        chosen: [SelectOption<Value>]
+    ) -> String? {
+        let wanted = folded(query)
+        guard !wanted.isEmpty, !(listed + chosen).contains(where: { folded($0.label) == wanted })
+        else { return nil }
+        return query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Matches options against `query`, placing prefix matches before substring matches.
     nonisolated static func filterOptions(
         _ options: [SelectOption<Value>],
         query: String
     ) -> [SelectOption<Value>] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return options }
-        let foldedQuery = trimmed.folding(
-            options: [.caseInsensitive, .diacriticInsensitive],
-            locale: .current
-        )
+        let foldedQuery = folded(query)
+        guard !foldedQuery.isEmpty else { return options }
         var startsWith: [SelectOption<Value>] = []
         var contains: [SelectOption<Value>] = []
         for option in options {
-            let foldedLabel = option.label.folding(
-                options: [.caseInsensitive, .diacriticInsensitive],
-                locale: .current
-            )
+            let foldedLabel = folded(option.label)
             if foldedLabel.hasPrefix(foldedQuery) {
                 startsWith.append(option)
             } else if foldedLabel.contains(foldedQuery)
-                || (option.description?.folding(
-                    options: [.caseInsensitive, .diacriticInsensitive],
-                    locale: .current
-                ).contains(foldedQuery) ?? false)
+                || (option.description.map(folded)?.contains(foldedQuery) ?? false)
             {
                 contains.append(option)
             }
@@ -177,6 +195,21 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
     private var listedOptions: [SelectOption<Value>] {
         let found = filter ? Self.filterOptions(options, query: query) : options
         return OptionSection.sections(of: found).flatMap(\.options)
+    }
+
+    /// Not while the options are on their way: the one that is typed may be among them.
+    private func newName(besides listed: [SelectOption<Value>]) -> String? {
+        guard onCreate != nil, !loading else { return nil }
+        return Self.newName(query, listed: listed, chosen: chosenOptions)
+    }
+
+    private func create(_ name: String) {
+        onCreate?(name)
+        if multiple {
+            query = ""
+        } else {
+            isOpen = false
+        }
     }
 
     /// Keeps what the chosen options are called while they are listed.
@@ -391,6 +424,7 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
         .background(
             AcmeBottomSheet(open: $isOpen, title: label ?? placeholder) {
                 let listed = listedOptions
+                let newName = newName(besides: listed)
                 let selectedValues = multiple ? Set(multipleValues?.wrappedValue ?? []) : []
                 VStack(spacing: theme.space.s3) {
                     AcmeSearchField(
@@ -403,12 +437,14 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                                 if multiple {
                                     query = ""
                                 }
+                            } else if let newName {
+                                create(newName)
                             }
                         }
                     )
                     .padding(.horizontal, theme.space.s4)
 
-                    if listed.isEmpty {
+                    if listed.isEmpty && newName == nil {
                         AcmeText(
                             loading ? labels.stateLoading : emptyLabel ?? labels.noMatches,
                             variant: .detail,
@@ -420,6 +456,9 @@ public struct AcmeCombobox<Value: Hashable & Sendable>: View {
                     } else {
                         PickerOptionList(
                             options: listed,
+                            added: newName.map { name in
+                                AddedRow(title: labels.formatCreateOption(name)) { create(name) }
+                            },
                             maxHeight: 320,
                             isSelected: { value in
                                 multiple

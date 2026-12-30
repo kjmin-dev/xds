@@ -20,6 +20,11 @@ pub(super) fn render() -> AnyElement {
     let search = SearchField::new()
         .label("Filter")
         .placeholder("Filter components...");
+    let id = TextField::new()
+        .label("Workspace ID")
+        .description("Read-only, to select and copy.")
+        .value("ws-7f3a9")
+        .read_only(true);
     let number = NumberField::new(42.0).label("Quantity").min(0.0).max(999.0);
     let pin = PinInput::new(4).label("Verification code");
     let tags = TagInput::new()
@@ -53,6 +58,7 @@ pub(super) fn render() -> AnyElement {
             .flex_col()
             .gap(px(tok.space.s3))
             .child(fieldset)
+            .child(id)
             .child(number)
             .child(pin)
             .child(tags)

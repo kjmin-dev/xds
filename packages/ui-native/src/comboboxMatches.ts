@@ -2,6 +2,7 @@
 // packages/ui-core), which this package does not depend on.
 
 import { foldText } from "./foldText.ts";
+import { CREATE_VALUE } from "./optionRows.ts";
 
 /**
  * The options whose label holds what was typed, in their own order, those whose label starts
@@ -21,6 +22,27 @@ export function matchOptions<Option extends { label: string }>(
     else if (label.includes(wanted)) holding.push(option);
   }
   return [...starting, ...holding];
+}
+
+/**
+ * What a Combobox with `onCreate` lists: `listed`, and after them a row that creates an option
+ * named as what was typed, without the spaces around it, where none has that name as the search
+ * compares them. `chosen` are options that are chosen and may not be listed. `label` is
+ * `createOption` of Labels.
+ */
+export function withCreateOption<Option extends { value: string; label: string }>(
+  listed: readonly Option[],
+  chosen: readonly { label: string }[],
+  query: string,
+  label: string,
+): readonly Option[] {
+  const wanted = foldText(query);
+  const named = (option: { label: string }) => foldText(option.label) === wanted;
+  // The option that has the name is one that the search found, so the others need no look.
+  if (wanted === "" || listed.some(named) || chosen.some(named)) return listed;
+  const name = query.trim();
+  const row = { value: CREATE_VALUE, label: label.replaceAll("{name}", () => name) };
+  return [...listed, row as Option];
 }
 
 /** Selected options in `options` order, deduplicated. */

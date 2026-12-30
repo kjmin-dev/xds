@@ -3823,6 +3823,7 @@ final class LabelPreset {
     required this.confirm,
     required this.copied,
     required this.copy,
+    required this.createOption,
     required this.dateField,
     required this.decrement,
     required this.dismiss,
@@ -3922,6 +3923,7 @@ final class LabelPreset {
   final String confirm;
   final String copied;
   final String copy;
+  final String createOption;
   final String dateField;
   final String decrement;
   final String dismiss;
@@ -4027,6 +4029,7 @@ enum LabelLocale {
       confirm: "تأكيد",
       copied: "تم النسخ",
       copy: "نسخ",
+      createOption: "إنشاء «{name}»",
       dateField: "{name}: التاريخ",
       decrement: "تقليل",
       dismiss: "تجاهل",
@@ -4130,6 +4133,7 @@ enum LabelLocale {
       confirm: "Bestätigen",
       copied: "Kopiert",
       copy: "Kopieren",
+      createOption: "„{name}“ anlegen",
       dateField: "{name}: Datum",
       decrement: "Verringern",
       dismiss: "Verwerfen",
@@ -4233,6 +4237,7 @@ enum LabelLocale {
       confirm: "Confirm",
       copied: "Copied",
       copy: "Copy",
+      createOption: "Create \"{name}\"",
       dateField: "{name} date",
       decrement: "Decrease",
       dismiss: "Dismiss",
@@ -4336,6 +4341,7 @@ enum LabelLocale {
       confirm: "Confirmar",
       copied: "Copiado",
       copy: "Copiar",
+      createOption: "Crear «{name}»",
       dateField: "{name}: fecha",
       decrement: "Disminuir",
       dismiss: "Descartar",
@@ -4439,6 +4445,7 @@ enum LabelLocale {
       confirm: "Confirmer",
       copied: "Copié",
       copy: "Copier",
+      createOption: "Créer « {name} »",
       dateField: "{name} : date",
       decrement: "Diminuer",
       dismiss: "Ignorer",
@@ -4542,6 +4549,7 @@ enum LabelLocale {
       confirm: "確認",
       copied: "コピーしました",
       copy: "コピー",
+      createOption: "「{name}」を作成",
       dateField: "{name}の日付",
       decrement: "減らす",
       dismiss: "閉じる",
@@ -4645,6 +4653,7 @@ enum LabelLocale {
       confirm: "확인",
       copied: "복사됨",
       copy: "복사",
+      createOption: "\"{name}\" 만들기",
       dateField: "{name} 날짜",
       decrement: "감소",
       dismiss: "닫기",
@@ -4748,6 +4757,7 @@ enum LabelLocale {
       confirm: "确认",
       copied: "已复制",
       copy: "复制",
+      createOption: "创建“{name}”",
       dateField: "{name}日期",
       decrement: "减少",
       dismiss: "关闭",

@@ -79,6 +79,8 @@ import androidx.compose.ui.unit.dp
  * @param multiline Makes the field a text area, `rows` lines tall. More text scrolls inside it.
  * @param maxLength The field takes no more characters than this, and shows how many of them
  *   are used under its end edge.
+ * @param readOnly The text can be selected and copied, and not changed. The field takes the focus,
+ *   and no on-screen keyboard comes up for it.
  */
 @Composable
 fun TextField(
@@ -98,6 +100,7 @@ fun TextField(
     multiline: Boolean = false,
     rows: Int = 3,
     maxLength: Int? = null,
+    readOnly: Boolean = false,
 ) {
     FieldFrame(
         label = label,
@@ -118,6 +121,7 @@ fun TextField(
         multiline = multiline,
         rows = rows,
         maxLength = maxLength,
+        readOnly = readOnly,
     )
 }
 
@@ -162,6 +166,7 @@ fun FieldFrame(
     onEdited: ((TextFieldValue) -> Unit)? = null,
     // Given by a field whose keys depend on whether an input method is composing.
     edit: FieldEdit = remember { FieldEdit(value) },
+    readOnly: Boolean = false,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -211,6 +216,7 @@ fun FieldFrame(
                     if (maxLength != null) maxTextLength = maxLength
                 },
             enabled = enabled,
+            readOnly = readOnly,
             singleLine = !multiline,
             // Both, so the area is `rows` lines tall whatever it holds and scrolls beyond that.
             minLines = lines,
@@ -223,31 +229,34 @@ fun FieldFrame(
             keyboardActions = if (onSubmit != null) KeyboardActions(onAny = { onSubmit() }) else KeyboardActions.Default,
             interactionSource = interactions,
             decorationBox = { input ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = sizes.controlMd)
-                        .fieldBox(colors, shape, enabled, focused, invalid = error != null)
-                        .padding(start = Space.s3, end = endPadding)
-                        .padding(vertical = if (multiline) inset else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
-                    verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
-                ) {
-                    if (leading != null) Slot(line, multiline, leading)
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
+                // Around the padding, so that a popup lines up with the edges of the box.
+                Box(propagateMinConstraints = true) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = sizes.controlMd)
+                            .fieldBox(colors, shape, enabled, focused, invalid = error != null)
+                            .padding(start = Space.s3, end = endPadding)
+                            .padding(vertical = if (multiline) inset else 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                        verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
                     ) {
-                        if (value.isEmpty() && placeholder != null) {
-                            BasicText(
-                                text = placeholder,
-                                style = Typography.body.resolved(colors.fieldPlaceholder),
-                                maxLines = lines,
-                            )
+                        if (leading != null) Slot(line, multiline, leading)
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
+                        ) {
+                            if (value.isEmpty() && placeholder != null) {
+                                BasicText(
+                                    text = placeholder,
+                                    style = Typography.body.resolved(colors.fieldPlaceholder),
+                                    maxLines = lines,
+                                )
+                            }
+                            input()
                         }
-                        input()
+                        if (trailing != null) Slot(line, multiline, trailing)
                     }
-                    if (trailing != null) Slot(line, multiline, trailing)
                     anchored?.invoke()
                 }
             },

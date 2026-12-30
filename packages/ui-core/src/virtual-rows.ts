@@ -4,8 +4,9 @@
 // rows in view and a few around them, with the room of the others kept as padding, so the list
 // scrolls as if they were all there. A row is one line or, with a description, two, and never
 // wraps, so where each row is follows from the two heights, which are measured from the rows
-// drawn. The names a CommandPalette writes over its groups are rows of a third height. The machine moves the highlight and searches by typing in the options, not in the page,
-// so both reach a row that is not drawn; `reveal` then scrolls to it.
+// drawn. The names written over groups are rows of a third height. The machine moves the highlight
+// and searches by typing in the options, not in the page, so both reach a row that is not drawn;
+// `reveal` then scrolls to it.
 
 import { size, space, typography } from "@acme/tokens";
 
@@ -207,7 +208,7 @@ export function isVirtualTable(rows: readonly unknown[]): boolean {
  */
 export function pageRowValue(
   scroller: RowScroller,
-  options: readonly { readonly value: string; readonly disabled?: boolean | undefined }[],
+  options: readonly { readonly value?: string; readonly disabled?: boolean | undefined }[],
   highlighted: string | null,
   direction: 1 | -1,
 ): string | undefined {
@@ -248,7 +249,7 @@ export type RowScroller = {
 const plain = Math.max(size.pointer.listRowCompact, size.pointer.targetMin);
 
 /** A row's sizes before any is drawn: the tokens', for a pointer. */
-const TOKEN_HEIGHTS: RowHeights = {
+export const LIST_ROW_HEIGHTS: RowHeights = {
   plain,
   described: Math.max(
     plain,
@@ -323,7 +324,7 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   const initialHeights: RowHeights =
     options?.rowHeight !== undefined
       ? { plain: options.rowHeight, described: options.rowHeight }
-      : (options?.heights ?? TOKEN_HEIGHTS);
+      : (options?.heights ?? LIST_ROW_HEIGHTS);
   const followAncestor = options?.followAncestor === true;
   // Until the scroller has a size, the tallest it could be: a first draw then has rows to
   // measure, whatever room the list is given.

@@ -20,6 +20,13 @@ export const textFields = () => [
     }),
     ui.TextField({ label: "Organization", value: "Acme Inc.", onChange: keep, disabled: true }),
     ui.TextField({
+      label: "Workspace ID",
+      description: "Read-only, to select and copy.",
+      value: "ws-7f3a9",
+      onChange: keep,
+      readOnly: true,
+    }),
+    ui.TextField({
       label: "Search",
       placeholder: "Projects, people, files",
       leading: ui.Icon({ icon: search, size: "sm" }),

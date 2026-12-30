@@ -41,6 +41,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,6 +72,8 @@ import kotlin.math.roundToLong
  * @param label Shown above the track, and names the slider for a screen reader.
  * @param step The values the slider stops at are `min` plus whole steps.
  * @param showValue Shows the current value at the end of the label's line.
+ * @param onValueChangeFinished Called with the value once the person is done with a change: as a
+ *   press or a drag ends, and after a key or a step of a screen reader, where that changed it.
  */
 @Composable
 fun Slider(
@@ -82,6 +86,7 @@ fun Slider(
     step: Float = 1f,
     enabled: Boolean = true,
     showValue: Boolean = false,
+    onValueChangeFinished: ((Float) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -95,6 +100,8 @@ fun Slider(
     // Read by the gestures, which outlive the composition that started them.
     val latest by rememberUpdatedState(current)
     val change by rememberUpdatedState(onValueChange)
+    val finished by rememberUpdatedState(onValueChangeFinished)
+    val end = remember { ChangeEnd<Float>() }
     var width by remember { mutableIntStateOf(0) }
     val thumb = sizes.sliderThumb
     val thumbBorder = Border.widthThick
@@ -102,7 +109,10 @@ fun Slider(
 
     fun choose(next: Float) {
         val snappedNext = snapped(next, min, max, step)
-        if (snappedNext != latest) change(snappedNext)
+        if (snappedNext != latest) {
+            end.changed(snappedNext)
+            change(snappedNext)
+        }
     }
 
     // The thumb's center travels from half its width in from one end to as far from the other,
@@ -137,6 +147,7 @@ fun Slider(
                     if (enabled) {
                         setProgress { target ->
                             choose(target)
+                            end.reach(finished)
                             true
                         }
                     } else {
@@ -166,13 +177,14 @@ fun Slider(
                         else -> return@onKeyEvent false
                     }
                     choose(sliderKeyTarget(latest, min, max, step, key))
+                    end.reach(finished)
                     true
                 }
                 .focusable(enabled, interactions)
                 .pointerInput(enabled, ltr, min, max, step) {
                     if (!enabled) return@pointerInput
                     val thumbPx = thumb.toPx()
-                    awaitEachGesture {
+                    awaitEachChange(end, { finished }) {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // A mouse press moves the thumb at once. A finger on a page that scrolls
                         // may be starting a scroll, so the thumb waits to see which way it goes.
@@ -239,6 +251,8 @@ fun Slider(
  * @param onValuesChange Called whenever either bound changes.
  * @param step The values each thumb stops at are `min` plus whole steps.
  * @param showValue Shows the current bounds formatted with an en-dash at the end of the label's line.
+ * @param onValuesChangeFinished Called with the bounds once the person is done with a change: as a
+ *   press or a drag ends, and after a key or a step of a screen reader, where that changed them.
  */
 @Composable
 fun Slider(
@@ -251,6 +265,7 @@ fun Slider(
     step: Float = 1f,
     enabled: Boolean = true,
     showValue: Boolean = false,
+    onValuesChangeFinished: ((ClosedFloatingPointRange<Float>) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -272,6 +287,8 @@ fun Slider(
     val rangeText = "$startText \u2013 $endText"
     val latest by rememberUpdatedState(current)
     val change by rememberUpdatedState(onValuesChange)
+    val finished by rememberUpdatedState(onValuesChangeFinished)
+    val end = remember { ChangeEnd<ClosedFloatingPointRange<Float>>() }
     var width by remember { mutableIntStateOf(0) }
     val thumb = sizes.sliderThumb
     val hitSize = maxOf(sizes.targetMin, thumb)
@@ -287,7 +304,10 @@ fun Slider(
             RangeThumb.Start -> snappedTarget.coerceIn(min, range.endInclusive)..range.endInclusive
             RangeThumb.End -> range.start..snappedTarget.coerceIn(range.start, max)
         }
-        if (next != range) change(next)
+        if (next != range) {
+            end.changed(next)
+            change(next)
+        }
     }
 
     fun valueAt(x: Float, thumbPx: Float): Float {
@@ -319,6 +339,7 @@ fun Slider(
         }
         val base = if (which == RangeThumb.Start) latest.start else latest.endInclusive
         chooseThumb(which, sliderKeyTarget(base, min, max, step, sliderKey))
+        end.reach(finished)
         return true
     }
 
@@ -340,7 +361,7 @@ fun Slider(
                 .pointerInput(enabled, ltr, min, max, step) {
                     if (!enabled) return@pointerInput
                     val thumbPx = thumb.toPx()
-                    awaitEachGesture {
+                    awaitEachChange(end, { finished }) {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val touch = down.type == PointerType.Touch
                         val downTarget = valueAt(down.position.x, thumbPx)
@@ -466,6 +487,7 @@ fun Slider(
                         if (enabled) {
                             setProgress { target ->
                                 chooseThumb(RangeThumb.Start, target)
+                                end.reach(finished)
                                 true
                             }
                         } else {
@@ -501,6 +523,7 @@ fun Slider(
                         if (enabled) {
                             setProgress { target ->
                                 chooseThumb(RangeThumb.End, target)
+                                end.reach(finished)
                                 true
                             }
                         } else {
@@ -526,6 +549,38 @@ fun Slider(
 }
 
 internal enum class RangeThumb { Start, End }
+
+/**
+ * What a change that is still going on has told the app last. It is what the end of the change
+ * tells: the app may not have given it back by then.
+ */
+private class ChangeEnd<V : Any> {
+    private var last: V? = null
+
+    fun changed(value: V) {
+        last = value
+    }
+
+    /** Tells [finished] of the end, unless nothing changed. */
+    fun reach(finished: ((V) -> Unit)?) {
+        val value = last ?: return
+        last = null
+        finished?.invoke(value)
+    }
+}
+
+/** [awaitEachGesture], each of which ends the change it made, also where it is cut short. */
+private suspend fun <V : Any> PointerInputScope.awaitEachChange(
+    end: ChangeEnd<V>,
+    finished: () -> ((V) -> Unit)?,
+    gesture: suspend AwaitPointerEventScope.() -> Unit,
+) = awaitEachGesture {
+    try {
+        gesture()
+    } finally {
+        end.reach(finished())
+    }
+}
 
 internal fun normalizedRange(
     values: ClosedFloatingPointRange<Float>,

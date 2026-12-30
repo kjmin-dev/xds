@@ -13,6 +13,12 @@ public struct FieldsSection: View {
     @State private var selectedTags: Set<String> = ["ios", "swift"]
     @State private var comboValue: String? = "seoul"
     @State private var comboValues: [String] = ["seoul", "tokyo"]
+    @State private var cities = [
+        SelectOption(value: "seoul", label: "Seoul"),
+        SelectOption(value: "busan", label: "Busan"),
+        SelectOption(value: "tokyo", label: "Tokyo"),
+        SelectOption(value: "sanfrancisco", label: "San Francisco"),
+    ]
     @State private var pickedDate: CalendarDate? = previewReferenceDate
     @State private var pickedRange: CalendarDateRange? = CalendarDateRange(
         start: previewReferenceDate,
@@ -45,8 +51,9 @@ public struct FieldsSection: View {
                     error: "Enter a valid email address."
                 )
                 AcmeTextField(
-                    label: "Read only",
-                    value: .constant("xds-1.3.0"),
+                    label: "Workspace ID",
+                    value: .constant("ws-7f3a9"),
+                    description: "Read-only, to select and copy.",
                     readOnly: true
                 )
                 AcmeTextField(
@@ -102,13 +109,13 @@ public struct FieldsSection: View {
                 )
                 AcmeCombobox(
                     label: "Cities",
-                    options: [
-                        SelectOption(value: "seoul", label: "Seoul"),
-                        SelectOption(value: "busan", label: "Busan"),
-                        SelectOption(value: "tokyo", label: "Tokyo"),
-                        SelectOption(value: "sanfrancisco", label: "San Francisco"),
-                    ],
-                    values: $comboValues
+                    options: cities,
+                    values: $comboValues,
+                    description: "Choose several cities, or type a new one.",
+                    onCreate: { name in
+                        cities.append(SelectOption(value: name, label: name))
+                        comboValues.append(name)
+                    }
                 )
                 AcmeDatePicker(label: "Release date", value: $pickedDate, today: previewReferenceDate)
                 AcmeDateRangePicker(label: "Sprint window", value: $pickedRange, today: previewReferenceDate)

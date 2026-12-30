@@ -2,13 +2,14 @@
 import { space } from "@acme/tokens";
 import { check, chevronsUpDown, circleX, x } from "@acme/tokens/icons";
 import {
+  asksToCreate,
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
   createItemPropsCache,
-  createRowScroller,
+  createOptionScroller,
   isVirtual,
   onFormReset,
   readCssPx,
@@ -21,10 +22,15 @@ import {
   comboboxOptions,
   createQueryTeller,
   focusClearedField,
+  isCreateOption,
   keepChosenLabel,
   optionGroupId,
+  optionGroupProps,
+  optionLines,
   optionSections,
+  revealOptionLine,
   revealRow,
+  withCreateOption,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
@@ -43,7 +49,14 @@ import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
 import { useVirtualRows } from "./virtual-rows.ts";
 
-export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value>;
+export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> & {
+  /**
+   * `@create`: called with what was typed when the person chooses to create an option of it. With
+   * it, a row after the matches offers that while no option has that name. The app adds the option
+   * and chooses it.
+   */
+  onCreate?: (name: string) => void;
+};
 
 // A field for choosing one option—or with `multiple` any number of options shown as removable
 // tags—from a list by typing part of its name. As the person types, the options whose label holds
@@ -67,6 +80,7 @@ const {
   // Vue reads a missing boolean as false.
   filter = true,
   loading = false,
+  onCreate,
 } = defineProps<ComboboxProps<Value>>();
 const emit = defineEmits<{
   "update:value": [value: Value];
@@ -133,11 +147,27 @@ const invalid = computed(() => error !== undefined);
 // without narrowing it, so the list opens on every option again.
 const query = shallowRef("");
 const tellQuery = createQueryTeller();
+// What was typed last, which stays as the list closes: that comes before the machine says what
+// was chosen.
+let typed = "";
 const setQuery = (next: string) => {
   query.value = next;
   tellQuery(next, (typed) => emit("queryChange", typed));
 };
-const shown = computed(() => comboboxOptions(options, query.value, filter));
+const listed = computed(() => comboboxOptions(options, query.value, filter));
+// Not while the options are on their way: the one that is typed may be among them.
+const creates = computed(() => onCreate !== undefined && !loading);
+const shown = computed(() =>
+  creates.value
+    ? withCreateOption(
+        listed.value,
+        filter ? [] : all.value,
+        query.value,
+        labels.value.createOption,
+      )
+    : listed.value,
+);
+const lines = computed(() => optionLines(shown.value));
 const collection = computed(() =>
   combobox.collection<SelectOption<Value>>({
     items: shown.value,
@@ -146,22 +176,37 @@ const collection = computed(() =>
     isItemDisabled: (option) => option.disabled === true,
   }),
 );
-const scroller = createRowScroller();
+const scroller = createOptionScroller();
 // By all the options, not the ones that match: the list is drawn one way however far what the
 // person typed has narrowed it.
 const virtual = computed(() => isVirtual(options));
+// It chooses nothing: the app does, once it has the option. The machine puts the row's own words
+// in the field after this, so what the field has then is put back a moment later.
+const create = () => {
+  onCreate?.(typed.trim());
+  setQuery("");
+  queueMicrotask(() => {
+    combobox.connect(service, normalizeProps).setInputValue(chosenLabel.value, "script");
+  });
+};
 const service = useMachine(
   combobox.machine,
   computed(() => ({
     id,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual.value ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual.value
+      ? (details: combobox.ScrollToIndexDetails) => revealOptionLine(scroller, lines.value, details)
+      : revealRow,
     collection: collection.value,
     multiple,
     closeOnSelect: !multiple,
     value: multiple ? [...ordered.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      if (asksToCreate(details.value)) {
+        create();
+        return;
+      }
       for (const item of details.items) known.set(item.value, item);
       if (multiple) {
         const chosen = details.value as Value[];
@@ -175,7 +220,9 @@ const service = useMachine(
       if (next !== undefined) setValue(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
-      if (details.reason === "input-change") setQuery(details.inputValue);
+      if (details.reason !== "input-change") return;
+      typed = details.inputValue;
+      setQuery(details.inputValue);
     },
     onOpenChange: (details: combobox.OpenChangeDetails) => {
       if (!details.open) setQuery("");
@@ -202,19 +249,16 @@ const itemProps = (option: SelectOption<Value>) =>
 const itemTextProps = (option: SelectOption<Value>) =>
   keep(`text:${option.value}`, api.value.getItemTextProps({ item: option }));
 const content = useTemplateRef<HTMLDivElement>("content");
-const {
-  items: rowItems,
-  start: rowStart,
-  style: rowStyle,
-  count: rowCount,
-} = useVirtualRows(
+const { items: rowItems, style: rowStyle } = useVirtualRows(
   scroller,
   () => virtual.value,
-  () => shown.value,
+  () => lines.value,
   () => api.value.open,
   () => content.value,
-  `.${PARTS.item}`,
+  `.${PARTS.groupLabel}, .${PARTS.item}`,
 );
+// How many options match, for a list that draws only some of them.
+const rowCount = computed(() => (virtual.value ? shown.value.length : undefined));
 let stopReset: (() => void) | undefined;
 onMounted(() => {
   stopReset = onFormReset(root.value, () => {
@@ -237,7 +281,7 @@ onBeforeUnmount(() => stopReset?.());
 watch([() => api.value.open, () => api.value.inputValue, chosenLabel], () => {
   if (!filter) keepChosenLabel(api.value, chosenLabel.value);
 });
-const sections = computed(() => optionSections(rowItems.value, rowStart.value, virtual.value));
+const sections = computed(() => optionSections(rowItems.value, isCreateOption));
 // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
 // text that names no option would stay in a field that has left it.
 const input = computed(() =>
@@ -358,24 +402,23 @@ const clear = (event: MouseEvent) => {
             :aria-multiselectable="multiple || undefined"
             :aria-busy="loading || undefined"
             :hidden="shown.length === 0"
+            :data-virtual="virtual ? '' : undefined"
             :style="rowStyle"
             :class="PARTS.list"
           >
-            <!-- `rowStart + offset` is where the option is among the ones that match, of which
-                 the list may draw only some. -->
+            <!-- `index` is where the option is among the ones that match, of which the list may
+                 draw only some. -->
             <template v-if="api.open">
               <div
                 v-for="section in sections"
                 :key="section.key"
-                :role="section.label === undefined ? 'presentation' : 'group'"
-                :aria-labelledby="
-                  section.label === undefined ? undefined : optionGroupId(id, section)
-                "
+                v-bind="optionGroupProps(id, section)"
                 :class="PARTS.group"
               >
                 <div
-                  v-if="section.label !== undefined"
-                  :id="optionGroupId(id, section)"
+                  v-if="section.named !== undefined"
+                  :id="optionGroupId(id, section.named)"
+                  data-row="heading"
                   :class="PARTS.groupLabel"
                 >
                   {{ section.label }}

@@ -707,3 +707,188 @@ fn a_tsx_app_that_searches_and_clears_leaves_the_fields_in_place() {
     assert!(!app.screen().shows("Mar 10, 2026"));
     assert_eq!(app.screen().id("role:button[Due]"), Ok(kept));
 }
+
+fn topics() -> Vec<SelectOption> {
+    [("bug", "Bug"), ("cafe", "Café"), ("bugle", "Bugle")]
+        .map(|(value, label)| SelectOption::new(value, label))
+        .into()
+}
+
+const TOPICS: [&str; 5] = ["Bug", "Bugle", "Create \"bu\"", "Create \"Chore\"", "Go"];
+
+#[test]
+fn what_is_typed_and_names_no_option_is_made_one() {
+    // behavior: Combobox.createsOption
+    let _guard = serial();
+    for device in DEVICES {
+        let (heard, write) = log();
+        let desktop = matches!(device, Device::Desktop);
+        let mut app = mount_on(device, move || {
+            let (chosen, made) = (write.clone(), write.clone());
+            Combobox::new(topics())
+                .label("Topic")
+                .value("cafe")
+                .on_change(move |value| chosen(value.to_string()))
+                .on_create(move |name| made(format!("+{name}")))
+                .into_element()
+        });
+        let field = "label:Topic";
+        let search = |app: &mut Headless, query: &str| {
+            if desktop {
+                app.clear(field).expect("start again");
+            } else {
+                app.press("role:button[Topic]").expect("open it");
+                app.wait_for("text:Bugle").expect("the options");
+            }
+            app.type_text(field, query).expect("search");
+        };
+        search(&mut app, "bug");
+        app.wait_for("text:Bugle").expect("the matches");
+        assert_eq!(listed(&app, &TOPICS), ["Bug", "Bugle"], "{device:?}");
+        app.clear(field).expect("start again");
+        app.type_text(field, " CAFE ").expect("search");
+        app.wait_for_gone("text:Bugle", SOON).expect("no match");
+        assert_eq!(app.screen().count("text:Create \"CAFE\""), Ok(0));
+        app.clear(field).expect("start again");
+        app.type_text(field, " bu ").expect("search");
+        app.wait_for("text:Create \"bu\"").expect("the offer");
+        assert_eq!(
+            listed(&app, &TOPICS),
+            ["Bug", "Bugle", "Create \"bu\""],
+            "{device:?}"
+        );
+        app.press("text:Create \"bu\"").expect("create it");
+        app.wait_for_gone("text:Bugle", SOON).expect("it closes");
+        // It chose nothing by itself.
+        assert_eq!(said(&heard), ["+bu"], "{device:?}");
+        if desktop {
+            assert_eq!(app.screen().input_text(field), Ok(Some("Café")));
+        } else {
+            assert!(app.screen().shows("Café"));
+        }
+
+        // With nothing else to choose, Enter creates it. Otherwise it is the last to reach.
+        search(&mut app, "Chore");
+        app.wait_for("text:Create \"Chore\"").expect("the offer");
+        assert_eq!(listed(&app, &TOPICS), ["Create \"Chore\""], "{device:?}");
+        app.press_key("enter").expect("create it");
+        assert_eq!(said(&heard), ["+bu", "+Chore"], "{device:?}");
+        if desktop {
+            search(&mut app, "bu");
+            app.press_key("enter").expect("choose the first");
+            search(&mut app, "bu");
+            app.press_key("up").expect("round to the last");
+            app.press_key("enter").expect("create it");
+            assert_eq!(said(&heard), ["+bu", "+Chore", "bug", "+bu"]);
+        }
+    }
+}
+
+/// Topics that the app keeps, and adds those the person makes to.
+fn growing(log: impl Fn(String) + Clone + 'static) -> AnyElement {
+    let options = signal(topics());
+    let chosen = signal(vec![SharedString::from("bug")]);
+    let asked = log.clone();
+    Combobox::new([])
+        .options(options)
+        .multiple(true)
+        .chosen(chosen)
+        .label("Topics")
+        .on_values_change(move |values| chosen.set(values))
+        .on_query_change(move |query| asked(format!("?{query}")))
+        .on_create(move |name| {
+            log(format!("+{name}"));
+            options.update(|options| options.push(SelectOption::new(name.clone(), name.clone())));
+            chosen.update(|chosen| chosen.push(name));
+        })
+        .into_element()
+}
+
+#[test]
+fn a_combobox_of_several_stays_open_once_an_option_is_made() {
+    let _guard = serial();
+    for device in DEVICES {
+        let (heard, write) = log();
+        let desktop = matches!(device, Device::Desktop);
+        let mut app = mount_on(device, move || growing(write.clone()));
+        if !desktop {
+            app.press("role:button[Topics]").expect("open it");
+        }
+        app.type_text("label:Topics", "Go ").expect("search");
+        app.wait_for("text:Create \"Go\"").expect("the offer");
+        app.press("text:Create \"Go\"").expect("create it");
+        app.wait_for("text:Bugle").expect("every option again");
+        assert_eq!(
+            said(&heard),
+            ["?G", "?Go", "?Go ", "+Go", "?"],
+            "{device:?}"
+        );
+        assert_eq!(app.screen().count("text:Create \"Go\""), Ok(0));
+        if desktop {
+            assert_eq!(app.screen().count("label:Remove Go"), Ok(1));
+            assert_eq!(app.screen().count("role:option[Go]"), Ok(1));
+        } else {
+            assert!(app.screen().shows("Bug, Go"));
+        }
+    }
+}
+
+#[test]
+fn an_app_that_searches_offers_to_create_once_its_options_are_there() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        let loading = signal(true);
+        answers(move || loading.set(false));
+        Combobox::new(people("a"))
+            .filter(false)
+            .loading(loading)
+            .label("Owner")
+            .on_create(|_| {})
+            .into_element()
+    });
+    app.type_text("label:Owner", "Grace").expect("search");
+    app.wait_for("text:Ada Lovelace").expect("what there is");
+    assert_eq!(app.screen().count("text:Create \"Grace\""), Ok(0));
+    app.press_key("f5").expect("the answer comes");
+    app.wait_for("text:Create \"Grace\"").expect("the offer");
+}
+
+/// The app gives back an option it has just made, and chooses it: the field stays as it is, open
+/// and with the focus.
+#[test]
+fn a_tsx_app_that_makes_an_option_leaves_the_field_open() {
+    use acme_ui_nsh::native::pickers;
+
+    let _guard = serial();
+    let mut app = mount(|| {
+        let options = signal(topics());
+        let chosen = signal(Some(vec![SharedString::from("bug")]));
+        pickers::combobox()
+            .label("Topics")
+            .options(options)
+            .values(chosen)
+            .creatable(true)
+            .on_values_change(move |values: &Vec<SharedString>| chosen.set(Some(values.clone())))
+            .on_create(move |name: &SharedString| {
+                let name = name.clone();
+                options.update(|options| {
+                    options.push(SelectOption::new(name.clone(), name.clone()));
+                });
+                chosen.update(|chosen| chosen.get_or_insert_default().push(name));
+            })
+            .into_element()
+    });
+    let field = "role:combobox[Topics]";
+    let kept = app.screen().id(field).expect("the field");
+    app.type_text(field, "Go").expect("search");
+    app.wait_for("text:Create \"Go\"").expect("the offer");
+    app.press_key("enter").expect("create it");
+    app.wait_for("role:option[Go]").expect("it is an option");
+    assert_eq!(app.screen().count("label:Remove Go"), Ok(1));
+    assert_eq!(app.screen().id(field), Ok(kept));
+    assert_eq!(app.screen().input_text(field), Ok(Some("")));
+    // Still typed in, for the next one.
+    app.press_key("b").expect("search on");
+    app.wait_for_gone("role:option[Go]", SOON)
+        .expect("no match");
+}

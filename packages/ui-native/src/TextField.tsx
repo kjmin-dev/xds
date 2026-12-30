@@ -83,6 +83,14 @@ export function FieldMessage({
   );
 }
 
+/**
+ * A read-only input. `editable` off, or React Native's own `readOnly`, which is the same, takes
+ * the focus and the selection too: this one stays on and has no keyboard. What a hardware
+ * keyboard or a paste still puts in it is not told to the app, and React Native then puts back
+ * the text the app gave.
+ */
+export const READ_ONLY = { showSoftInputOnFocus: false, caretHidden: true } as const;
+
 export type TextFieldProps = {
   /** Always visible. A placeholder is not a label: it disappears as soon as the person types. */
   label: string;
@@ -94,6 +102,11 @@ export type TextFieldProps = {
   error?: string | undefined;
   placeholder?: string;
   disabled?: boolean;
+  /**
+   * The text can be selected and copied, and not changed. The field takes the focus, and no
+   * on-screen keyboard comes up for it.
+   */
+  readOnly?: boolean;
   /**
    * Inside the box, before the text: an icon, a unit, a small button. Icons and text in it
    * take the placeholder's color unless they are given one.
@@ -133,6 +146,7 @@ export function TextField({
   error,
   placeholder,
   disabled = false,
+  readOnly = false,
   leading,
   trailing,
   multiline = false,
@@ -200,11 +214,12 @@ export function TextField({
           accessibilityHint={error ?? description}
           aria-invalid={invalid}
           editable={!disabled}
+          {...(readOnly ? READ_ONLY : {})}
           multiline={multiline}
           secureTextEntry={!multiline && (secure || Boolean(secureTextEntry))}
           {...(maxLength === undefined ? {} : { maxLength })}
           value={value}
-          onChangeText={onChange}
+          {...(readOnly ? {} : { onChangeText: onChange })}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           {...(onSubmit ? { onSubmitEditing: onSubmit } : {})}

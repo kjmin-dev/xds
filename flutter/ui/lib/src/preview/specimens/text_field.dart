@@ -50,5 +50,12 @@ class _TextFieldSpecimenState extends State<TextFieldSpecimen> {
       disabled: true,
       onChanged: edit,
     ),
+    TextField(
+      label: 'Workspace ID',
+      value: 'ws-7f3a9',
+      description: 'Read-only, to select and copy.',
+      readOnly: true,
+      onChanged: edit,
+    ),
   ]);
 }

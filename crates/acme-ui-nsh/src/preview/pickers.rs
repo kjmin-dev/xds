@@ -38,6 +38,24 @@ pub(super) fn render() -> AnyElement {
     let combobox = Combobox::new(options)
         .label("Region")
         .placeholder("Search region...");
+    let offices = signal(vec![
+        SelectOption::new("berlin", "Berlin"),
+        SelectOption::new("lisbon", "Lisbon"),
+        SelectOption::new("seoul", "Seoul"),
+    ]);
+    let cities = signal(vec![SharedString::from("seoul")]);
+    let several = Combobox::new([])
+        .label("Offices")
+        .placeholder("Add cities")
+        .description("Choose one or more offices, or type a new one.")
+        .options(offices)
+        .multiple(true)
+        .chosen(cities)
+        .on_values_change(move |values| cities.set(values))
+        .on_create(move |name| {
+            offices.update(|all| all.push(SelectOption::new(name.clone(), name.clone())));
+            cities.update(|chosen| chosen.push(name));
+        });
     let date = DatePicker::new()
         .label("Launch date")
         .value(NaiveDate::from_ymd_opt(2026, 6, 15));
@@ -61,6 +79,7 @@ pub(super) fn render() -> AnyElement {
             .child(select)
             .child(room)
             .child(combobox)
+            .child(several)
             .child(date)
             .child(date_range)
             .child(time)

@@ -40,6 +40,7 @@ export const DEFAULT_LABELS = {
   confirm: "Confirm",
   copied: "Copied",
   copy: "Copy",
+  createOption: 'Create "{name}"',
   dateField: "{name} date",
   decrement: "Decrease",
   dismiss: "Dismiss",

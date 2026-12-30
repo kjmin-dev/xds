@@ -32,6 +32,7 @@ export function describeSwitchAndCheckbox(mount: Mount) {
       await expect.element(remember).not.toBeChecked();
     });
 
+    // behavior: Checkbox.showsMixed
     test("an indeterminate checkbox is mixed and shows a dash until the app clears it", async () => {
       await mount("indeterminate");
       const all = page.getByRole("checkbox", { name: "All", exact: true });

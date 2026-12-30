@@ -103,6 +103,9 @@ import kotlinx.coroutines.flow.first
  *   [Labels], in place of saying that nothing matches. Options already listed stay.
  * @param onQueryChange Called with what is typed, once each time it changes, and with "" once the
  *   list has closed.
+ * @param onCreate Called with what was typed when the person chooses to create an option of it.
+ *   With it, a row after the matches offers that while no option has that name. The app adds the
+ *   option and chooses it.
  */
 @Composable
 fun <T> Combobox(
@@ -121,12 +124,13 @@ fun <T> Combobox(
     filter: Boolean = true,
     loading: Boolean = false,
     onQueryChange: ((String) -> Unit)? = null,
+    onCreate: ((String) -> Unit)? = null,
 ) {
     Combobox(
         label, options, value, onValueChange, modifier, placeholder, description, error, enabled, emptyLabel,
         initialQuery = null,
         clear = clearing(clearable && value != null, onClear),
-        search = ComboboxSearch(filter, loading, onQueryChange),
+        search = ComboboxSearch(filter, loading, onQueryChange, onCreate),
     )
 }
 
@@ -146,6 +150,9 @@ fun <T> Combobox(
  *   [Labels], in place of saying that nothing matches. Options already listed stay.
  * @param onQueryChange Called with what is typed, once each time it changes, and with "" once the
  *   list has closed.
+ * @param onCreate Called with what was typed when the person chooses to create an option of it.
+ *   With it, a row after the matches offers that while no option has that name. The app adds the
+ *   option and chooses it.
  */
 @Composable
 fun <T> Combobox(
@@ -164,6 +171,7 @@ fun <T> Combobox(
     filter: Boolean = true,
     loading: Boolean = false,
     onQueryChange: ((String) -> Unit)? = null,
+    onCreate: ((String) -> Unit)? = null,
 ) {
     val resolvedEmptyLabel = emptyLabel ?: LocalLabels.current.noMatches
     Combobox(
@@ -182,7 +190,7 @@ fun <T> Combobox(
             onValuesChange(emptyList())
             onClear?.invoke()
         },
-        search = ComboboxSearch(filter, loading, onQueryChange),
+        search = ComboboxSearch(filter, loading, onQueryChange, onCreate),
     )
 }
 
@@ -190,11 +198,13 @@ fun <T> Combobox(
  * How a combobox's options are searched.
  *
  * @param filter Whether the list does it. Otherwise the app does, as [onQueryChange] tells it.
+ * @param onCreate Makes an option of what is typed, which the list then offers.
  */
 class ComboboxSearch(
     val filter: Boolean = true,
     val loading: Boolean = false,
     val onQueryChange: ((String) -> Unit)? = null,
+    val onCreate: ((String) -> Unit)? = null,
 )
 
 /** What a combobox keeps of the app's search while it is shown. */
@@ -232,9 +242,52 @@ class ComboboxMemory<T> {
     }
 }
 
-/** What the list shows for what is typed: the options that match, or all where the app searches. */
-private fun <T> comboboxOptions(options: List<SelectOption<T>>, query: String, filter: Boolean): List<SelectOption<T>> =
-    listedOptions(if (filter) matchOptions(options, query) else options)
+/**
+ * What the list shows for what is typed: the options that match, or all where the app searches, and
+ * after them the row that creates an option.
+ *
+ * @param chosen The options that are chosen, some of which the app may not list.
+ */
+@Composable
+private fun <T> comboboxRows(
+    options: List<SelectOption<T>>,
+    query: String,
+    search: ComboboxSearch,
+    chosen: List<SelectOption<T>>,
+): List<SelectOption<T>> {
+    val listed = remember(options, query, search.filter) {
+        listedOptions(if (search.filter) matchOptions(options, query) else options)
+    }
+    val label = LocalLabels.current.createOption
+    // Not while the options are on their way: the one that is typed may be among them.
+    val creates = search.onCreate != null && !search.loading
+    return remember(listed, query, creates, chosen, label) {
+        if (creates) withCreateOption(listed, chosen, query, label) else listed
+    }
+}
+
+/** The value of the row that creates an option. No option of an app has it. */
+private object CreateValue
+
+private val SelectOption<*>.creates: Boolean get() = value === CreateValue
+
+/**
+ * [listed], and after them a row that creates an option named as what was typed, without the spaces
+ * around it, where none has that name as the search compares them. The same as the web's.
+ */
+internal fun <T> withCreateOption(
+    listed: List<SelectOption<T>>,
+    chosen: List<SelectOption<T>>,
+    query: String,
+    label: String,
+): List<SelectOption<T>> {
+    val wanted = foldText(query)
+    if (wanted.isEmpty() || (listed + chosen).any { foldText(it.label) == wanted }) return listed
+    // The list only compares the values of its options, and hands on none before it has looked for
+    // this one, so the row takes the place of an option without a value of the app's type.
+    @Suppress("UNCHECKED_CAST")
+    return listed + SelectOption(CreateValue as T, formatNameLabel(label, query.trim()))
+}
 
 /**
  * Where the option that Enter chooses is among [shown]: the one the keys have [reached], or while
@@ -375,9 +428,10 @@ private fun <T> TypedCombobox(
     val colors = LocalColors.current
     val density = LocalDensity.current
     val memory = remember { ComboboxMemory<T>() }
-    val chosenLabel = remember(options, value, search.filter) {
-        memory.chosen(options, listOfNotNull(value), search.filter).firstOrNull()?.label.orEmpty()
+    val chosen = remember(options, value, search.filter) {
+        memory.chosen(options, listOfNotNull(value), search.filter)
     }
+    val chosenLabel = chosen.firstOrNull()?.label.orEmpty()
     // What the person typed, which the field holds in place of the chosen label until it loses the
     // focus or an option is chosen.
     var typed by remember { mutableStateOf(initialQuery) }
@@ -402,7 +456,7 @@ private fun <T> TypedCombobox(
         }
     }
     val query = if (typing) text else ""
-    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val shown = comboboxRows(options, query, search, chosen)
     // As the person types, the first match is the one Enter chooses.
     val active = activeOption(shown, highlighted, typing)
     val close = {
@@ -415,8 +469,12 @@ private fun <T> TypedCombobox(
         typed = null
     }
     val choose = { option: SelectOption<T> ->
-        memory.choose(option)
-        onValueChange(option.value)
+        if (option.creates) {
+            search.onCreate?.invoke(query.trim())
+        } else {
+            memory.choose(option)
+            onValueChange(option.value)
+        }
         restore()
     }
 
@@ -664,7 +722,8 @@ private fun <T> ComboboxList(
                 enabled = option.enabled,
                 selected = isSelected(option.value),
                 option = true,
-                checkbox = multiple,
+                // The row that creates an option is none to check.
+                checkbox = multiple && !option.creates,
                 marked = index == highlighted,
             )
         }
@@ -701,13 +760,18 @@ private fun <T> SheetCombobox(
     LaunchedEffect(enabled) {
         if (!enabled) close()
     }
-    val chosenLabel = remember(options, value, search.filter) {
-        memory.chosen(options, listOfNotNull(value), search.filter).firstOrNull()?.label
+    val chosen = remember(options, value, search.filter) {
+        memory.chosen(options, listOfNotNull(value), search.filter)
     }
-    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val chosenLabel = chosen.firstOrNull()?.label
+    val shown = comboboxRows(options, query, search, chosen)
     val choose = { option: SelectOption<T> ->
-        memory.choose(option)
-        onValueChange(option.value)
+        if (option.creates) {
+            search.onCreate?.invoke(query.trim())
+        } else {
+            memory.choose(option)
+            onValueChange(option.value)
+        }
         close()
     }
     val searchFocus = remember { FocusRequester() }
@@ -831,11 +895,18 @@ private fun <T> TypedMultiCombobox(
         }
     }
     val query = if (typing) text else ""
-    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val shown = comboboxRows(options, query, search, chosenOptions)
     val active = activeOption(shown, highlighted, typing = query.isNotEmpty())
     val toggleOption = { option: SelectOption<T> ->
-        memory.choose(option)
-        onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
+        if (option.creates) {
+            search.onCreate?.invoke(query.trim())
+            text = ""
+            highlighted = null
+            memory.tell("", search.onQueryChange)
+        } else {
+            memory.choose(option)
+            onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
+        }
     }
     val close = {
         open = false
@@ -1010,11 +1081,17 @@ private fun <T> SheetMultiCombobox(
     }
     val chosenOptions = remember(options, values, search.filter) { memory.chosen(options, values, search.filter) }
     val chosenLabels = chosenOptions.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
-    val shown = remember(options, query, search.filter) { comboboxOptions(options, query, search.filter) }
+    val shown = comboboxRows(options, query, search, chosenOptions)
     val searchFocus = remember { FocusRequester() }
     val toggleOption = { option: SelectOption<T> ->
-        memory.choose(option)
-        onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
+        if (option.creates) {
+            search.onCreate?.invoke(query.trim())
+            query = ""
+            memory.tell("", search.onQueryChange)
+        } else {
+            memory.choose(option)
+            onValuesChange(toggleComboboxValues(options, values, option.value, search.filter))
+        }
     }
     LaunchedEffect(open) {
         if (open && initialQuery == null) searchFocus.requestFocus()

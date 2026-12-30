@@ -667,6 +667,7 @@ pub struct TextField {
     description: Option<SharedString>,
     error: Option<SharedString>,
     disabled: bool,
+    read_only: bool,
     leading: Option<AnyElement>,
     trailing: Option<AnyElement>,
     rows: usize,
@@ -696,6 +697,7 @@ impl TextField {
             description: None,
             error: None,
             disabled: false,
+            read_only: false,
             leading: None,
             trailing: None,
             rows: 3,
@@ -728,6 +730,12 @@ impl TextField {
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// The text can be selected and copied, and not changed. The field takes the focus.
+    pub const fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
         self
     }
 
@@ -908,6 +916,7 @@ impl TextField {
                     .when_some(self.role, |input, role| input.role(role))
                     .aria_label(self.label.clone())
                     .disabled(self.disabled)
+                    .readonly(self.read_only)
                     .flex_1()
                     .min_w_0()
                     .px(inset)
@@ -922,6 +931,7 @@ impl TextField {
                 .with_size(Size::Small)
                 .aria_label(self.label.clone())
                 .disabled(self.disabled)
+                .readonly(self.read_only)
                 .h(line * self.rows.max(1) as f32 + area_inset * 2.0)
                 .flex_1()
                 .min_w_0()
@@ -1068,6 +1078,7 @@ pub struct SearchField {
     label: SharedString,
     state: Entity<InputState>,
     disabled: bool,
+    read_only: bool,
     clear_label: Option<SharedString>,
     on_submit: Option<SubmitHandler>,
 }
@@ -1084,6 +1095,7 @@ impl SearchField {
             label: label.into(),
             state: state.clone(),
             disabled: false,
+            read_only: false,
             clear_label: None,
             on_submit: None,
         }
@@ -1091,6 +1103,13 @@ impl SearchField {
 
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// The query can be selected and copied, and neither changed nor emptied. The field takes the
+    /// focus.
+    pub const fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
         self
     }
 
@@ -1137,7 +1156,8 @@ impl SearchField {
 
         let has_value = !self.state.read(cx).value().is_empty();
         let clear_label = self.clear_label.unwrap_or_else(|| labels(cx).clear);
-        let clear = (has_value && !self.disabled).then(|| {
+        let editable = !self.disabled && !self.read_only;
+        let clear = (has_value && editable).then(|| {
             let id: ElementId = (self.id.clone(), "clear").into();
             let state = self.state.clone();
             let empty = move |window: &mut Window, cx: &mut App| {
@@ -1153,13 +1173,13 @@ impl SearchField {
             .search()
             .role(Role::SearchInput)
             .disabled(self.disabled)
+            .read_only(self.read_only)
             .leading(icon(tokens::Icon::Search).icon_size(IconSize::Sm));
         let field = match clear {
             Some(clear) => field.trailing(clear),
             None => field,
         };
         let state = self.state;
-        let disabled = self.disabled;
         div()
             .w_full()
             .capture_action({
@@ -1176,7 +1196,7 @@ impl SearchField {
                     cx.stop_propagation();
                     return;
                 }
-                if disabled || state.read(cx).value().is_empty() {
+                if !editable || state.read(cx).value().is_empty() {
                     cx.propagate();
                     return;
                 }

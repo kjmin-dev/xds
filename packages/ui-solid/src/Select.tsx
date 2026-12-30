@@ -2,14 +2,17 @@ import { space } from "@acme/tokens";
 import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   classes,
-  createRowScroller,
+  createOptionScroller,
   hiddenSelectOptions,
   isControlled,
   isVirtual,
   keepListKeys,
   keepSubmittedAfterReset,
   orderedValues,
-  pageRowValue,
+  optionGroupProps,
+  optionLines,
+  pageLineValue,
+  revealOptionLine,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
@@ -98,8 +101,9 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       isItemDisabled: (option) => option.disabled === true,
     }),
   );
-  const scroller = createRowScroller();
+  const scroller = createOptionScroller();
   const virtual = createMemo(() => isVirtual(options()));
+  const lines = createMemo(() => optionLines(options()));
   const hiddenOptions = createMemo(() =>
     hiddenSelectOptions(
       options(),
@@ -119,7 +123,9 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     collection: collection(),
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual() ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual()
+      ? (details: select.ScrollToIndexDetails) => revealOptionLine(scroller, lines(), details)
+      : revealRow,
     value: multiple()
       ? [...values.value()]
       : value.value() === undefined
@@ -199,12 +205,12 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   const rows = createVirtualRows(
     scroller,
     virtual,
-    () => collection().items,
+    lines,
     present,
     () => surface,
-    ".acme-select__item",
+    ".acme-select__group-label, .acme-select__item",
   );
-  const sections = createMemo(() => optionSections(rows.items(), rows.start(), virtual()));
+  const sections = createMemo(() => optionSections(rows.items()));
   const content = mergeProps(
     () => {
       const { onKeyDown: _onKeyDown, ...rest } = api().getContentProps();
@@ -216,8 +222,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           event,
           surface,
           virtual()
-            ? (direction) =>
-                pageRowValue(scroller, collection().items, api().highlightedValue, direction)
+            ? (direction) => pageLineValue(scroller, lines(), api().highlightedValue, direction)
             : ".acme-select__item:not([data-disabled])",
           (value) => api().setHighlightedValue(value),
         );
@@ -322,18 +327,21 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
               hidden={false}
               class="acme-select__content"
             >
-              <div {...api().getListProps()} style={rows.style()} class="acme-select__list">
+              <div
+                {...api().getListProps()}
+                data-virtual={virtual() ? "" : undefined}
+                style={rows.style()}
+                class="acme-select__list"
+              >
                 <For each={sections()} keyed={(section) => section.key}>
                   {(section) => (
-                    <div
-                      role={section().label === undefined ? "presentation" : "group"}
-                      aria-labelledby={
-                        section().label === undefined ? undefined : optionGroupId(id, section())
-                      }
-                      class="acme-select__group"
-                    >
-                      <Show when={section().label !== undefined}>
-                        <div id={optionGroupId(id, section())} class="acme-select__group-label">
+                    <div {...optionGroupProps(id, section())} class="acme-select__group">
+                      <Show when={section().named !== undefined}>
+                        <div
+                          id={optionGroupId(id, section().named ?? 0)}
+                          data-row="heading"
+                          class="acme-select__group-label"
+                        >
                           {section().label}
                         </div>
                       </Show>
@@ -358,8 +366,8 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                               {...itemProps()}
                               aria-labelledby={ids().label}
                               aria-describedby={option.description ? ids().description : undefined}
-                              aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                              aria-setsize={rows.count()}
+                              aria-posinset={virtual() ? index() + 1 : undefined}
+                              aria-setsize={virtual() ? options().length : undefined}
                               class="acme-select__item"
                             >
                               <span class="acme-select__item-words">

@@ -17,6 +17,10 @@ const INPUT: &str = "pointer";
 /// Plumbing parameters shared across GPUI constructors and builders rather than component options.
 const PLUMBING: [&str; 6] = ["id", "cx", "_cx", "window", "tokens", "self"];
 
+/// What an app could call on [`crate::checkbox`] while that was GPUI Component's own type, and still
+/// can. They are GPUI's and no part of the design system, which the contract describes.
+const KEPT_ON_CHECKBOX: [&str; 5] = ["child", "on_change", "tab_index", "tab_stop", "tooltip"];
+
 /// Converts `camelCase` (`iconStart`, `maxLength`) to `snake_case` (`icon_start`, `max_length`).
 fn to_snake_case(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 4);
@@ -231,11 +235,15 @@ fn extract_gpui_options(file: &syn::File, symbol: &str) -> BTreeSet<String> {
         }
     }
 
+    if symbol == "checkbox" {
+        options.retain(|option| !KEPT_ON_CHECKBOX.contains(&option.as_str()));
+    }
     options
 }
 
 #[test]
 fn wrapped_gpui_component_controls_expose_contract_builders() {
+    use gpui_kit::ParentElement as _;
     use gpui_kit::component::Disableable as _;
 
     // Compile-time check for the methods `extract_gpui_options` credits to `gpui_kit`'s
@@ -249,6 +257,13 @@ fn wrapped_gpui_component_controls_expose_contract_builders() {
             .label("Label")
             .disabled(true)
             .on_click(|_, _, _| {});
+        // `KEPT_ON_CHECKBOX`.
+        let _ = crate::checkbox("c", false)
+            .on_change(|_, _, _| {})
+            .tooltip("Tooltip")
+            .tab_index(1)
+            .tab_stop(false)
+            .child("Child");
     }
     let _ = std::hint::black_box(assert_builders as fn());
 }

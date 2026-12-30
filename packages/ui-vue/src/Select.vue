@@ -15,13 +15,16 @@ import { space } from "@acme/tokens";
 import { check, chevronsUpDown, circleX } from "@acme/tokens/icons";
 import {
   createItemPropsCache,
-  createRowScroller,
+  createOptionScroller,
   hiddenSelectOptions,
   isVirtual,
   keepListKeys,
   keepSubmittedAfterReset,
   orderedValues,
-  pageRowValue,
+  optionGroupProps,
+  optionLines,
+  pageLineValue,
+  revealOptionLine,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
@@ -111,8 +114,9 @@ const collection = computed(() =>
     isItemDisabled: (option) => option.disabled === true,
   }),
 );
-const scroller = createRowScroller();
+const scroller = createOptionScroller();
 const virtual = computed(() => isVirtual(options.value));
+const lines = computed(() => optionLines(options.value));
 const hiddenOptions = computed(() =>
   hiddenSelectOptions(
     options.value,
@@ -128,7 +132,9 @@ const service = useMachine(
     collection: collection.value,
     // The machine scrolls to the highlighted row by finding it in the page, where a list that
     // draws only the rows in view may not have it.
-    scrollToIndexFn: virtual.value ? scroller.reveal : revealRow,
+    scrollToIndexFn: virtual.value
+      ? (details: select.ScrollToIndexDetails) => revealOptionLine(scroller, lines.value, details)
+      : revealRow,
     value: multiple ? [...values.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -202,19 +208,16 @@ const present = usePresence(
   () => api.value.open,
   () => [surface.value],
 );
-const {
-  items: rowItems,
-  start: rowStart,
-  style: rowStyle,
-  count: rowCount,
-} = useVirtualRows(
+const { items: rowItems, style: rowStyle } = useVirtualRows(
   scroller,
   () => virtual.value,
-  () => collection.value.items,
+  () => lines.value,
   () => present.value,
   () => surface.value,
-  ".acme-select__item",
+  ".acme-select__group-label, .acme-select__item",
 );
+// How many options there are, for a list that draws only some of them.
+const rowCount = computed(() => (virtual.value ? options.value.length : undefined));
 const content = computed(() => {
   const { onKeydown: _onKeydown, ...rest } = api.value.getContentProps();
   return {
@@ -225,7 +228,7 @@ const content = computed(() => {
         surface.value,
         virtual.value
           ? (direction) =>
-              pageRowValue(scroller, collection.value.items, api.value.highlightedValue, direction)
+              pageLineValue(scroller, lines.value, api.value.highlightedValue, direction)
           : ".acme-select__item:not([data-disabled])",
         (next) => api.value.setHighlightedValue(next),
       );
@@ -233,7 +236,7 @@ const content = computed(() => {
     },
   };
 });
-const sections = computed(() => optionSections(rowItems.value, rowStart.value, virtual.value));
+const sections = computed(() => optionSections(rowItems.value));
 const clear = (event: MouseEvent) => {
   if (multiple) setValues([]);
   else set(undefined);
@@ -302,22 +305,25 @@ const clear = (event: MouseEvent) => {
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-select__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div v-bind="content" ref="surface" :hidden="false" class="acme-select__content">
-          <div v-bind="api.getListProps()" :style="rowStyle" class="acme-select__list">
+          <div
+            v-bind="api.getListProps()"
+            :data-virtual="virtual ? '' : undefined"
+            :style="rowStyle"
+            class="acme-select__list"
+          >
             <!-- Named by its label alone, as the field shows it; the help line describes it.
-                 `rowStart + offset` is where the option is among them all, of which the list
-                 may draw only some. -->
+                 `index` is where the option is among them all, of which the list may draw only
+                 some. -->
             <div
               v-for="section in sections"
               :key="section.key"
-              :role="section.label === undefined ? 'presentation' : 'group'"
-              :aria-labelledby="
-                section.label === undefined ? undefined : optionGroupId(id, section)
-              "
+              v-bind="optionGroupProps(id, section)"
               class="acme-select__group"
             >
               <div
-                v-if="section.label !== undefined"
-                :id="optionGroupId(id, section)"
+                v-if="section.named !== undefined"
+                :id="optionGroupId(id, section.named)"
+                data-row="heading"
                 class="acme-select__group-label"
               >
                 {{ section.label }}

@@ -1,0 +1,1 @@
+- **Combobox** — On the desktop, Compose opened the list 12 dp to the right of its field. It lines up with both edges of the field now.

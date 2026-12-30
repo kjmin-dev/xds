@@ -353,4 +353,118 @@ final class ChoicesTests: XCTestCase {
         try page.press("Remove Grace Hopper")
         XCTAssertEqual(search.several, ["ada"])
     }
+
+    // MARK: Creating an option
+
+    private final class Topics: ObservableObject {
+        @Published var options = [
+            SelectOption(value: "bug", label: "Bug"),
+            SelectOption(value: "cafe", label: "Café"),
+            SelectOption(value: "bugle", label: "Bugle"),
+        ]
+        @Published var one: String? = "cafe"
+        @Published var several = ["bug"]
+        @Published var loading = false
+        var made: [String] = []
+        var asked: [String] = []
+    }
+
+    private struct TopicsOnScreen: View {
+        @ObservedObject var topics: Topics
+        let several: Bool
+        var filter = true
+
+        var body: some View {
+            AcmeTheme {
+                if several {
+                    AcmeCombobox(
+                        label: "Topics", options: topics.options, values: $topics.several,
+                        onQueryChange: { topics.asked.append($0) },
+                        onCreate: { name in
+                            topics.made.append(name)
+                            topics.options.append(SelectOption(value: name, label: name))
+                            topics.several.append(name)
+                        })
+                } else {
+                    AcmeCombobox(
+                        label: "Topic", options: topics.options, value: $topics.one,
+                        filter: filter, loading: topics.loading,
+                        onCreate: { topics.made.append($0) })
+                }
+            }
+        }
+    }
+
+    // behavior: Combobox.createsOption
+    func testWhatIsTypedAndNamesNoOptionIsMadeOneByTheSearchKey() throws {
+        for (typed, made, one) in [(" bu ", [], "bug"), (" CAFE ", [], "cafe"), (" Chore ", ["Chore"], "cafe")] {
+            let topics = Topics()
+            let page = HostedView(TopicsOnScreen(topics: topics, several: false))
+            let (sheet, field) = try open("Topic", in: page)
+            type(typed, in: field, of: sheet)
+            XCTAssertNil(sheet.element("No matches"), "there is a row to choose")
+            submit(field, of: sheet)
+            XCTAssertEqual(topics.made, made)
+            XCTAssertEqual(topics.one, one, "to create an option chooses nothing by itself")
+            XCTAssertTrue(waits { field.text == "" }, "the sheet closes")
+        }
+    }
+
+    func testASheetOfSeveralStaysOpenWithNothingTypedOnceAnOptionIsMade() throws {
+        let topics = Topics()
+        let page = HostedView(TopicsOnScreen(topics: topics, several: true))
+        let (sheet, field) = try open("Topics", in: page)
+        type("Go", in: field, of: sheet)
+        submit(field, of: sheet)
+        XCTAssertEqual(topics.several, ["bug", "Go"])
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(topics.asked, ["Go", ""])
+        XCTAssertNotNil(page.window.rootViewController?.presentedViewController)
+        XCTAssertEqual(try button("Topics", in: page).accessibilityValue, "Bug, Go")
+    }
+
+    func testNothingIsOfferedWhileTheOptionsAreOnTheirWay() throws {
+        let topics = Topics()
+        topics.options = []
+        topics.loading = true
+        let page = HostedView(TopicsOnScreen(topics: topics, several: false, filter: false))
+        let (sheet, field) = try open("Topic", in: page)
+        type("Grace", in: field, of: sheet)
+        XCTAssertNotNil(sheet.element("Loading"))
+        submit(field, of: sheet)
+        XCTAssertEqual(topics.made, [])
+        topics.loading = false
+        sheet.settle()
+        submit(field, of: sheet)
+        XCTAssertEqual(topics.made, ["Grace"])
+    }
+
+    // behavior: Combobox.createsOption
+    func testTheRowThatCreatesAnOptionComesAfterTheMatchesAndTakesAPress() throws {
+        let topics = Topics().options
+        func name(_ query: String, chosen: [SelectOption<String>] = []) -> String? {
+            let listed = AcmeCombobox<String>.filterOptions(topics, query: query)
+            return AcmeCombobox<String>.newName(query, listed: listed, chosen: chosen)
+        }
+        XCTAssertNil(name("bug"))
+        XCTAssertNil(name("  "))
+        XCTAssertEqual(name(" bu "), "bu")
+        // An app that searches by itself no longer lists the one that is chosen.
+        XCTAssertNil(name("Grace", chosen: [SelectOption(value: "g", label: "GRACE")]))
+
+        var made = 0
+        let hosted = HostedView(
+            AcmeTheme {
+                VStack(spacing: 0) {
+                    PickerOptionRows(
+                        options: AcmeCombobox<String>.filterOptions(topics, query: "bu"),
+                        added: AddedRow(title: BuiltInLabels.english.formatCreateOption("bu")) { made += 1 },
+                        isSelected: { _ in false }, onSelect: { _ in })
+                }
+            })
+        XCTAssertEqual(
+            hosted.elements.compactMap(\.accessibilityLabel), ["Bug", "Bugle", "Create \"bu\""])
+        try hosted.press("Create \"bu\"")
+        XCTAssertEqual(made, 1)
+    }
 }

@@ -36,6 +36,12 @@ export function Pickers() {
   const country = signal("kr");
   const room = signal<string | null>("maple");
   const region = signal<string | null>(null);
+  const offices = signal([
+    { value: "berlin", label: "Berlin" },
+    { value: "lisbon", label: "Lisbon" },
+    { value: "seoul", label: "Seoul" },
+  ]);
+  const cities = signal(["seoul"]);
   const launch = signal<string | null>("2026-06-15");
   const sprint = signal<DayRange | null>(null);
   const standup = signal("09:30");
@@ -67,6 +73,20 @@ export function Pickers() {
         options={COUNTRIES}
         value={region()}
         onChange={(event) => region.set(event.value)}
+      />
+      <Combobox
+        label="Offices"
+        placeholder="Add cities"
+        description="Choose one or more offices, or type a new one."
+        options={offices()}
+        multiple
+        values={cities()}
+        creatable
+        onValuesChange={(event) => cities.set(event.value)}
+        onCreate={(event) => {
+          offices.set([...offices(), { value: event.value, label: event.value }]);
+          cities.set([...cities(), event.value]);
+        }}
       />
       <DatePicker
         label="Launch date"

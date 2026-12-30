@@ -267,6 +267,10 @@ pub enum SliderEvent {
     Change(f64),
     /// The user changed what is chosen: the next values.
     ValuesChange(Vec<f64>),
+    /// The user is done with a change: the value it ended on.
+    ChangeEnd(f64),
+    /// The user is done with a change of the bounds: those it ended on.
+    ValuesChangeEnd(Vec<f64>),
 }
 
 /// Picks a number, or with `range` a lower and upper bound with two thumbs, by dragging or with the arrow keys.
@@ -308,6 +312,10 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
             let value = vec![value.0, value.1];
             held_values.said(Some(value.clone()));
             cx.emit(SliderEvent::ValuesChange(value));
+        });
+        it = it.on_change_end(move |value| cx.emit(SliderEvent::ChangeEnd(value)));
+        it = it.on_values_change_end(move |(start, end)| {
+            cx.emit(SliderEvent::ValuesChangeEnd(vec![start, end]));
         });
         it.into_element()
     })
